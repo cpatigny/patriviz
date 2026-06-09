@@ -8,6 +8,16 @@ const listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioPositionsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioTaxLotsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const findUsablePrismaPortfolioProfileAnalyticsAggregateMock =
+  jest.fn<(input: { profileId: string }) => Promise<unknown>>();
+const listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock =
+  jest.fn<(input: { profileId: string }) => Promise<unknown>>();
 const readCacheMock =
   jest.fn<
     (
@@ -56,8 +66,16 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     listPrismaActivePortfolioAccountsByProfileIdMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
+  findUsablePrismaPortfolioProfileAnalyticsAggregate:
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
+  listPrismaActivePortfolioAccountAnalyticsAggregateCoverage:
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
-  listPrismaPortfolioPositionsByProfileId: jest.fn(),
+  listPrismaPortfolioPositionsByProfileId:
+    listPrismaPortfolioPositionsByProfileIdMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
@@ -70,11 +88,13 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   listPrismaLatestActivePortfolioAccountValuationsByProfileId: jest.fn(),
   listPrismaLatestActivePortfolioPositionValuationsByProfileId: jest.fn(),
-  listPrismaPortfolioCalculationValuationSnapshotsByProfileId: jest.fn(),
+  listPrismaPortfolioCalculationValuationSnapshotsByProfileId:
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
 }));
 
 jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
-  listPrismaPortfolioTaxLotsByProfileId: jest.fn(),
+  listPrismaPortfolioTaxLotsByProfileId:
+    listPrismaPortfolioTaxLotsByProfileIdMock,
 }));
 
 describe('dashboard server data split loaders', () => {
@@ -82,6 +102,20 @@ describe('dashboard server data split loaders', () => {
     jest.clearAllMocks();
     readCacheMock.mockResolvedValue({ hit: false, value: null });
     writeCacheMock.mockResolvedValue(true);
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioTaxLotsByProfileIdMock.mockResolvedValue([]);
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      null,
+    );
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: [],
+        aggregates: [],
+      },
+    );
   });
 
   it('loads activity totals from account-scoped transaction aggregates', async () => {
@@ -203,6 +237,67 @@ describe('dashboard server data split loaders', () => {
     ).not.toHaveBeenCalled();
     expect(writeCacheMock).not.toHaveBeenCalled();
   });
+
+  it('loads KPI summaries from fresh analytics aggregates without full histories', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({
+        computedAt: new Date('2026-06-01T00:00:00.000Z'),
+        latestPositionValue: '11000.00',
+        latestTotalValue: '11500.00',
+        latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+        unrealizedGainLossAmount: '1500.00',
+        unrealizedGainLossRate: '0.1364',
+      }),
+    );
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: ['account-pea'],
+        aggregates: [
+          createAnalyticsAggregate({
+            cashBalance: '500.00',
+            latestPositionValue: '11000.00',
+            latestTotalValue: '11500.00',
+            latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+            portfolioAccountId: 'account-pea',
+            unrealizedGainLossAmount: '1500.00',
+            unrealizedGainLossRate: '0.1364',
+          }),
+        ],
+      },
+    );
+
+    const { loadDashboardKpiServerData } =
+      await import('./dashboard-server-data');
+
+    const kpiData = await loadDashboardKpiServerData(createProfile());
+
+    expect(
+      findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(
+      listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
+    ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(
+      listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
+    expect(kpiData.currentWealth?.totalValue).toBe('11500.00');
+    expect(kpiData.cashBalanceBreakdown).toEqual([
+      {
+        accountId: 'account-pea',
+        accountName: 'PEA Core',
+        secondaryLabel: 'PEA',
+        value: '500.00',
+      },
+    ]);
+    expect(kpiData.unrealizedGainLoss?.amount).toBe('1500.00');
+  });
 });
 
 function createAccount(id: string, name: string, kind: string) {
@@ -248,5 +343,41 @@ function createAggregate(
     incomeTotal: values.incomeTotal ?? '0.00',
     netCashContributions: values.netCashContributions ?? '0.00',
     otherIncomeTotal: values.otherIncomeTotal ?? '0.00',
+  };
+}
+
+function createAnalyticsAggregate(
+  values: Partial<{
+    cashBalance: string;
+    computedAt: Date;
+    latestPositionValue: string | null;
+    latestTotalValue: string | null;
+    latestValuedAt: Date | null;
+    portfolioAccountId: string;
+    unrealizedGainLossAmount: string | null;
+    unrealizedGainLossRate: string | null;
+  }> = {},
+) {
+  return {
+    annualPerformance: null,
+    cashBalance: values.cashBalance ?? '0.00',
+    computedAt: values.computedAt ?? new Date('2026-06-01T00:00:00.000Z'),
+    feesTotal: '0.00',
+    id: 'aggregate-1',
+    incomeTotal: '0.00',
+    lastError: null,
+    latestPositionValue: values.latestPositionValue ?? null,
+    latestTotalValue: values.latestTotalValue ?? null,
+    latestValuedAt: values.latestValuedAt ?? null,
+    netCashContributions: '0.00',
+    portfolioAccountId: values.portfolioAccountId ?? 'account-pea',
+    profileId: 'profile-1',
+    staleReason: null,
+    status: 'FRESH',
+    taxTrackingSummary: null,
+    unrealizedGainLossAmount: values.unrealizedGainLossAmount ?? null,
+    unrealizedGainLossRate: values.unrealizedGainLossRate ?? null,
+    unrealizedGainTaxTrackingSummary: null,
+    version: 1,
   };
 }

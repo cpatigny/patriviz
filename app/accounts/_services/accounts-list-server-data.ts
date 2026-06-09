@@ -10,6 +10,10 @@ import {
   listPrismaActivePortfolioAccountsByProfileId,
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  listPrismaActivePortfolioAccountAnalyticsAggregateCoverage,
+  type PortfolioAccountAnalyticsAggregateSummary,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import {
@@ -209,6 +213,15 @@ async function getActiveAccountCardMetrics(
   profileId: string,
   accounts: readonly PortfolioAccountSummary[],
 ) {
+  const aggregateMetrics = await getAggregateAccountCardMetrics(
+    profileId,
+    accounts,
+  );
+
+  if (aggregateMetrics) {
+    return aggregateMetrics;
+  }
+
   const [
     positions,
     transactions,
@@ -267,6 +280,59 @@ async function getActiveAccountCardMetrics(
       ];
     }),
   );
+}
+
+async function getAggregateAccountCardMetrics(
+  profileId: string,
+  accounts: readonly PortfolioAccountSummary[],
+) {
+  const coverage =
+    await listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
+      profileId,
+    });
+  const requestedAccountIds = new Set(accounts.map((account) => account.id));
+  const aggregatesByAccountId = new Map(
+    coverage.aggregates
+      .filter((aggregate) =>
+        requestedAccountIds.has(aggregate.portfolioAccountId),
+      )
+      .map((aggregate) => [aggregate.portfolioAccountId, aggregate]),
+  );
+
+  if (aggregatesByAccountId.size !== requestedAccountIds.size) {
+    return null;
+  }
+
+  const accountMetrics = new Map<string, PortfolioAccountCardMetrics>();
+
+  for (const account of accounts) {
+    const aggregate = aggregatesByAccountId.get(account.id);
+
+    if (!aggregate) {
+      return null;
+    }
+
+    accountMetrics.set(
+      account.id,
+      createAccountCardMetricsFromAggregate(aggregate),
+    );
+  }
+
+  return accountMetrics;
+}
+
+function createAccountCardMetricsFromAggregate(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+): PortfolioAccountCardMetrics {
+  return {
+    latestTotalValue: aggregate.latestTotalValue,
+    latestValuedAt: aggregate.latestValuedAt,
+    unrealizedGainLossAmount: aggregate.unrealizedGainLossAmount,
+    unrealizedGainLossRate:
+      aggregate.unrealizedGainLossRate === null
+        ? null
+        : Number(aggregate.unrealizedGainLossRate),
+  };
 }
 
 async function getLegacyAccountCardMetrics(

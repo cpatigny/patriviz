@@ -6,6 +6,10 @@ import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import {
+  findUsablePrismaPortfolioAccountAnalyticsAggregate,
+  type PortfolioAccountAnalyticsAggregateSummary,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import {
   calculatePortfolioUnrealizedGainLoss,
   type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
@@ -40,6 +44,10 @@ import {
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import { getExpectedPortfolioValuationPositionsAtDate } from '@/lib/portfolio/portfolio-valuations';
+import {
+  centsToMoneyAmount,
+  moneyAmountToCents,
+} from '@/lib/portfolio/tax/shared/portfolio-tax-money';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -164,11 +172,12 @@ export type AccountSummaryServerData = Pick<
   | 'accountCashBalance'
   | 'accountTaxEstimate'
   | 'accountUnrealizedGainLoss'
-  | 'accountUnrealizedGainTaxEstimate'
   | 'estimatedAt'
   | 'hasTaxLots'
   | 'latestAccountValuation'
->;
+> & {
+  accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
+};
 
 export type AccountFiscalServerData = Pick<
   AccountDetailServerData,
@@ -350,6 +359,15 @@ export async function loadAccountSummaryServerData({
   dataPromises: AccountDetailServerDataPromises;
   profile: ProfileSummary;
 }): Promise<AccountSummaryServerData> {
+  const aggregate = await findUsablePrismaPortfolioAccountAnalyticsAggregate({
+    portfolioAccountId: account.id,
+    profileId: profile.id,
+  });
+
+  if (aggregate) {
+    return createAccountSummaryServerDataFromAggregate(account, aggregate);
+  }
+
   const [positionShells, transactions, valuationSnapshots, taxLots] =
     await Promise.all([
       dataPromises.positionShells,
@@ -386,6 +404,83 @@ export async function loadAccountSummaryServerData({
     estimatedAt,
     hasTaxLots: taxLots.length > 0,
     latestAccountValuation: calculationData.latestAccountValuation,
+  };
+}
+
+function createAccountSummaryServerDataFromAggregate(
+  account: PortfolioAccountDetail,
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+): AccountSummaryServerData {
+  const accountTaxEstimate =
+    aggregate.taxTrackingSummary?.accountEstimates.find(
+      (estimate) => estimate.accountId === account.id,
+    ) ?? null;
+  const accountUnrealizedGainTaxEstimate =
+    aggregate.unrealizedGainTaxTrackingSummary?.accountEstimates.find(
+      (estimate) => estimate.accountId === account.id,
+    ) ?? null;
+
+  return {
+    accountCashBalance: aggregate.cashBalance,
+    accountTaxEstimate,
+    accountUnrealizedGainLoss:
+      createAccountUnrealizedGainLossFromAggregate(aggregate),
+    accountUnrealizedGainTaxEstimate,
+    estimatedAt: aggregate.computedAt ?? new Date(),
+    hasTaxLots:
+      Boolean(aggregate.taxTrackingSummary) ||
+      Boolean(aggregate.unrealizedGainTaxTrackingSummary),
+    latestAccountValuation:
+      createLatestAccountValuationFromAggregate(aggregate),
+  };
+}
+
+function createAccountUnrealizedGainLossFromAggregate(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+): PortfolioUnrealizedGainLossSummary | null {
+  if (aggregate.unrealizedGainLossAmount === null) {
+    return null;
+  }
+
+  const currentValueTotal = aggregate.latestPositionValue ?? '0.00';
+
+  return {
+    amount: aggregate.unrealizedGainLossAmount,
+    costBasisTotal: centsToMoneyAmount(
+      moneyAmountToCents(currentValueTotal) -
+        moneyAmountToCents(aggregate.unrealizedGainLossAmount),
+    ),
+    currentValueTotal,
+    excludedCashAccountNames: [],
+    excludedCashValueTotal: '0.00',
+    excludedUnmeasurablePositions: [],
+    excludedUnmeasurablePositionsCount: 0,
+    excludedUnmeasurableValueTotal: '0.00',
+    rate:
+      aggregate.unrealizedGainLossRate === null
+        ? null
+        : Number(aggregate.unrealizedGainLossRate),
+  };
+}
+
+function createLatestAccountValuationFromAggregate(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+): PortfolioAccountValuationTimelinePoint | null {
+  if (!aggregate.latestTotalValue || !aggregate.latestValuedAt) {
+    return null;
+  }
+
+  return {
+    cashBalance: aggregate.cashBalance,
+    positionValueTotal: aggregate.latestPositionValue ?? '0.00',
+    positions: [],
+    totalValue: aggregate.latestTotalValue,
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 0,
+      valuedPositionsCount: 0,
+    },
+    valuedAt: aggregate.latestValuedAt,
   };
 }
 

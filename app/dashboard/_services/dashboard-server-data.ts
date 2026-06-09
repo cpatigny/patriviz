@@ -21,6 +21,12 @@ import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
 import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  findUsablePrismaPortfolioProfileAnalyticsAggregate,
+  listPrismaActivePortfolioAccountAnalyticsAggregateCoverage,
+  type PortfolioAccountAnalyticsAggregateSummary,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import { createPortfolioAggregateCurrentWealthTimeline } from '@/lib/portfolio/portfolio-analytics-aggregate-service';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
 import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
@@ -32,6 +38,7 @@ import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calcu
 import {
   calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
+  type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
 import {
   listPrismaPortfolioPositionsByProfileId,
@@ -51,6 +58,7 @@ import {
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import type {
   PortfolioAccountKind,
+  PortfolioAccountSummary,
   PortfolioPositionLatestValuationSummary,
   PortfolioTaxLotSummary,
   PortfolioValuationSnapshotSummary,
@@ -188,6 +196,12 @@ export async function loadDashboardKpiServerData(profile: ProfileSummary) {
 }
 
 async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
+  const aggregateData = await loadDashboardAggregateKpiServerData(profile);
+
+  if (aggregateData) {
+    return aggregateData;
+  }
+
   const dataSources = await loadDashboardDataSources(profile.id, {
     includeFullValuationSnapshots: false,
   });
@@ -222,6 +236,59 @@ async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
+  };
+}
+
+async function loadDashboardAggregateKpiServerData(profile: ProfileSummary) {
+  const [accounts, accountCoverage, profileAggregate] = await Promise.all([
+    listDashboardActiveAccounts(profile.id),
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
+      profileId: profile.id,
+    }),
+    findUsablePrismaPortfolioProfileAnalyticsAggregate({
+      profileId: profile.id,
+    }),
+  ]);
+
+  if (!profileAggregate) {
+    return null;
+  }
+
+  const accountAggregatesByAccountId = new Map(
+    accountCoverage.aggregates.map((aggregate) => [
+      aggregate.portfolioAccountId,
+      aggregate,
+    ]),
+  );
+  const accountAggregates = accounts.flatMap((account) => {
+    const aggregate = accountAggregatesByAccountId.get(account.id);
+    return aggregate ? [{ account, aggregate }] : [];
+  });
+
+  if (accountAggregates.length !== accounts.length) {
+    return null;
+  }
+
+  const wealthTimeline =
+    createPortfolioAggregateCurrentWealthTimeline(accountAggregates);
+  const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
+
+  return {
+    cashBalanceBreakdown:
+      createDashboardCashBalanceBreakdownFromAccountAggregates(
+        accountAggregates,
+      ),
+    currentWealth,
+    estimatedAt: profileAggregate.computedAt ?? new Date(),
+    taxEstimateSummary: profileAggregate.taxTrackingSummary,
+    unrealizedGainLoss:
+      createDashboardUnrealizedGainLossFromAggregate(profileAggregate),
+    unrealizedGainLossBreakdown:
+      createDashboardUnrealizedGainLossBreakdownFromAccountAggregates(
+        accountAggregates,
+      ),
+    unrealizedGainTaxEstimateSummary:
+      profileAggregate.unrealizedGainTaxTrackingSummary,
   };
 }
 
@@ -727,6 +794,88 @@ function createDashboardCurrentSummary(input: {
     netCashContributionBreakdown,
     netCashContributions,
   };
+}
+
+function createDashboardCashBalanceBreakdownFromAccountAggregates(
+  accountAggregates: readonly {
+    account: PortfolioAccountSummary;
+    aggregate: PortfolioAccountAnalyticsAggregateSummary;
+  }[],
+) {
+  return accountAggregates
+    .map(({ account, aggregate }) =>
+      createDashboardAccountMetricBreakdownRow(
+        account.id,
+        account.kind,
+        account.name,
+        aggregate.cashBalance,
+      ),
+    )
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
+}
+
+function createDashboardUnrealizedGainLossFromAggregate(
+  aggregate: Pick<
+    PortfolioAccountAnalyticsAggregateSummary,
+    | 'latestPositionValue'
+    | 'unrealizedGainLossAmount'
+    | 'unrealizedGainLossRate'
+  >,
+): PortfolioUnrealizedGainLossSummary | null {
+  if (aggregate.unrealizedGainLossAmount === null) {
+    return null;
+  }
+
+  const currentValueTotal = aggregate.latestPositionValue ?? '0.00';
+
+  return {
+    amount: aggregate.unrealizedGainLossAmount,
+    costBasisTotal: centsToMoneyAmount(
+      moneyAmountToCents(currentValueTotal) -
+        moneyAmountToCents(aggregate.unrealizedGainLossAmount),
+    ),
+    currentValueTotal,
+    excludedCashAccountNames: [],
+    excludedCashValueTotal: '0.00',
+    excludedUnmeasurablePositions: [],
+    excludedUnmeasurablePositionsCount: 0,
+    excludedUnmeasurableValueTotal: '0.00',
+    rate:
+      aggregate.unrealizedGainLossRate === null
+        ? null
+        : Number(aggregate.unrealizedGainLossRate),
+  };
+}
+
+function createDashboardUnrealizedGainLossBreakdownFromAccountAggregates(
+  accountAggregates: readonly {
+    account: PortfolioAccountSummary;
+    aggregate: PortfolioAccountAnalyticsAggregateSummary;
+  }[],
+) {
+  return accountAggregates
+    .map(({ account, aggregate }) => {
+      const accountTaxEstimate =
+        aggregate.unrealizedGainTaxTrackingSummary?.accountEstimates.find(
+          (estimate) => estimate.accountId === account.id,
+        );
+
+      return {
+        accountId: account.id,
+        accountName: account.name,
+        afterTaxGainCents: accountTaxEstimate?.afterTaxGainCents ?? null,
+        grossValue: aggregate.unrealizedGainLossAmount ?? '0.00',
+        secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind],
+        status: accountTaxEstimate?.status ?? 'not_estimable',
+      };
+    })
+    .filter((row) => Number(row.grossValue) !== 0)
+    .sort((left, right) => {
+      return (
+        Math.abs(Number(right.grossValue)) - Math.abs(Number(left.grossValue))
+      );
+    });
 }
 
 function createDashboardActivitySummary(input: {
