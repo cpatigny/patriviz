@@ -115,7 +115,7 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getAllByText('-200,00 €').length).toBeGreaterThan(0);
     expect(
       screen.getByText(
-        'Les flux cash consolidés peuvent inclure des transferts internes s’ils ont été saisis comme versement ou retrait.',
+        'Les virements entre vos comptes peuvent être comptés comme des flux externes, ce qui peut rendre cette estimation moins précise.',
       ),
     ).toBeInTheDocument();
     expect(
