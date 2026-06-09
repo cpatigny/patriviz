@@ -35,6 +35,13 @@ describe('BillingPlanCards', () => {
     expect(
       screen.getByRole('link', { name: 'Choisir Pro' }).getAttribute('href'),
     ).toBe('/checkout/plan?plan=PRO');
+    expect(
+      screen.getAllByText(/Jusqu’à 5\s?000 supports/u).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText('Jusqu’à 100 comptes suivis')).toBeTruthy();
+    expect(
+      screen.queryByText(new RegExp(['illi', 'mit'].join(''), 'i')),
+    ).toBeNull();
   });
 
   it('still sends free users with a Stripe customer to checkout', () => {

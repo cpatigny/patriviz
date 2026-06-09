@@ -4,6 +4,8 @@
 
 import type { ServerEnv } from '@/lib/config/server-env';
 
+import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
+
 export const BILLING_PLANS = {
   free: 'FREE',
   essential: 'ESSENTIAL',
@@ -31,6 +33,8 @@ export const BILLING_PLAN_MONTHLY_PRICES = {
   [BILLING_PLANS.pro]: 9,
 } as const satisfies Record<BillingPlan, number>;
 
+const BILLING_LIMIT_NUMBER_FORMATTER = new Intl.NumberFormat('fr-FR');
+
 export type BillingPlanQuota = {
   portfolioImportsIncluded: boolean;
   portfolioAccountLimit: number | null;
@@ -54,20 +58,20 @@ export const BILLING_PLAN_QUOTAS = {
   [BILLING_PLANS.essential]: {
     portfolioImportsIncluded: true,
     portfolioAccountLimit: 5,
-    positionLimit: null,
-    taxHistoryEntryLimit: null,
+    positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
+    taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
     taxImportsIncluded: true,
-    transactionLimit: null,
+    transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
     valuationLimit: 500,
   },
   [BILLING_PLANS.pro]: {
     portfolioImportsIncluded: true,
-    portfolioAccountLimit: null,
-    positionLimit: null,
-    taxHistoryEntryLimit: null,
+    portfolioAccountLimit: PORTFOLIO_SAFETY_CAPS.portfolioAccounts,
+    positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
+    taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
     taxImportsIncluded: true,
-    transactionLimit: null,
-    valuationLimit: null,
+    transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
+    valuationLimit: PORTFOLIO_SAFETY_CAPS.valuations,
   },
 } as const satisfies Record<BillingPlan, BillingPlanQuota>;
 
@@ -129,4 +133,14 @@ export function getPlanForStripePriceId(
  */
 export function isPaidBillingPlan(value: unknown): value is PaidBillingPlan {
   return value === BILLING_PLANS.essential || value === BILLING_PLANS.pro;
+}
+
+/**
+ * Formats a billing quota number for user-facing French plan copy.
+ *
+ * @param limit Numeric quota or technical cap.
+ * @returns Locale-formatted integer.
+ */
+export function formatBillingLimitNumber(limit: number) {
+  return BILLING_LIMIT_NUMBER_FORMATTER.format(limit);
 }

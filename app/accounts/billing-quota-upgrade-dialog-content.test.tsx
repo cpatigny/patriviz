@@ -52,9 +52,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(
       screen.getByText(/limite de comptes suivis de votre plan Essentiel/i),
     ).toBeVisible();
-    expect(
-      screen.getByText(/autant de comptes suivis que nécessaire/i),
-    ).toBeVisible();
+    expect(screen.getByText(/davantage de comptes suivis/i)).toBeVisible();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
       'href',
       '/checkout/plan?plan=PRO',
@@ -130,14 +128,16 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(screen.getByText(/CSV fiscal est inclus/i)).toBeVisible();
   });
 
-  it('uses fallback copy for limits that should be unlimited on Essential', () => {
+  it('uses fallback copy for high technical caps on Essential', () => {
     renderUpgradeDialog(BILLING_PLANS.essential, 'positions');
 
     expect(
       screen.queryByRole('link', { name: /Choisir Essentiel/i }),
     ).toBeNull();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toBeVisible();
-    expect(screen.getByText(/supports sont illimités/i)).toBeVisible();
+    expect(
+      screen.getByText(/plafond technique élevé de supports/i),
+    ).toBeVisible();
   });
 });
 

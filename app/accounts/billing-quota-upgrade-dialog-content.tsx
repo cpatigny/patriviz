@@ -10,6 +10,7 @@ import {
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
+  formatBillingLimitNumber,
   type BillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
@@ -68,18 +69,20 @@ const BILLING_QUOTA_UPGRADE_PLANS = [
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
-      'Supports et opérations illimités',
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.essential,
   },
   {
     description:
-      'Pour suivre un patrimoine étendu, sans limite de comptes suivis, supports, opérations ni valorisations.',
+      'Pour suivre un patrimoine étendu avec des plafonds techniques élevés.',
     features: [
-      'Comptes suivis illimités',
-      'Supports et opérations illimités',
-      'Valorisations illimitées',
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.pro,
@@ -146,7 +149,7 @@ function getUpgradePlans(currentPlan: BillingPlan) {
 const BILLING_QUOTA_UPGRADE_DESCRIPTIONS = {
   portfolioAccounts: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.essential
-      ? 'Vous avez atteint la limite de comptes suivis de votre plan Essentiel. Passez au plan Pro pour ajouter autant de comptes suivis que nécessaire.'
+      ? 'Vous avez atteint la limite de comptes suivis de votre plan Essentiel. Passez au plan Pro pour ajouter davantage de comptes suivis.'
       : 'Votre plan gratuit inclut un compte suivi. Passez à une formule payante pour ajouter davantage de comptes suivis.',
   portfolioImports: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
@@ -154,12 +157,12 @@ const BILLING_QUOTA_UPGRADE_DESCRIPTIONS = {
       : 'L’import CSV est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
   positions: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
-      ? 'Vous avez atteint la limite de supports de votre plan gratuit. Passez à une formule payante pour ajouter autant de supports que nécessaire.'
-      : 'Les supports sont illimités dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+      ? 'Vous avez atteint la limite de supports de votre plan gratuit. Passez à une formule payante pour ajouter davantage de supports.'
+      : 'Votre plan inclut un plafond technique élevé de supports. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
   taxHistoryEntries: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
       ? 'Vous avez atteint la limite de données fiscales manuelles de votre plan gratuit. Passez à une formule payante pour continuer à compléter l’historique fiscal.'
-      : 'L’historique fiscal est illimité dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+      : 'Votre plan inclut un plafond technique élevé de données fiscales manuelles. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
   taxImports: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
       ? 'L’import CSV fiscal est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
@@ -167,10 +170,10 @@ const BILLING_QUOTA_UPGRADE_DESCRIPTIONS = {
   transactions: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
       ? 'Vous avez atteint la limite d’opérations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.'
-      : 'Les opérations sont illimitées dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+      : 'Votre plan inclut un plafond technique élevé d’opérations. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
   valuations: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.essential
-      ? 'Vous avez atteint la limite de valorisations de votre plan Essentiel. Passez au plan Pro pour ajouter autant de valorisations que nécessaire.'
+      ? 'Vous avez atteint la limite de valorisations de votre plan Essentiel. Passez au plan Pro pour ajouter davantage de valorisations.'
       : 'Vous avez atteint la limite de valorisations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.',
 } as const satisfies Record<
   BillingQuotaUpgradeReason,

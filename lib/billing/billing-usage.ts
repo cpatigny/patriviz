@@ -7,7 +7,10 @@ import 'server-only';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
-import { BILLING_QUOTA_ERROR_MESSAGES } from './billing-quota-messages';
+import {
+  BILLING_QUOTA_ERROR_MESSAGES,
+  BILLING_SAFETY_CAP_ERROR_MESSAGES,
+} from './billing-quota-messages';
 import {
   countBillingQuotaUsage,
   findBillingSubscriptionByProfileId,
@@ -20,6 +23,7 @@ import {
   canCreateValuations,
   getBillingEntitlements,
 } from './billing-entitlements';
+import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
 
 const BILLING_QUOTA_PROFILE_NOT_FOUND_MESSAGE = 'Profil introuvable.';
 
@@ -151,6 +155,16 @@ export async function assertCanCreatePortfolioAccount(
 ): Promise<BillingQuotaCheckResult> {
   const { entitlements, usage } = await getProfileBillingUsage(profileId);
 
+  if (
+    usage.portfolioAccountCount + 1 >
+    PORTFOLIO_SAFETY_CAPS.portfolioAccounts
+  ) {
+    return {
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.portfolioAccounts,
+      ok: false,
+    };
+  }
+
   if (canCreatePortfolioAccount(entitlements, usage.portfolioAccountCount)) {
     return { ok: true };
   }
@@ -173,6 +187,16 @@ export async function assertCanCreatePortfolioPositions(
   requestedCount: number,
 ): Promise<BillingQuotaCheckResult> {
   const { entitlements, usage } = await getProfileBillingUsage(profileId);
+
+  if (
+    usage.portfolioPositionCount + requestedCount >
+    PORTFOLIO_SAFETY_CAPS.positions
+  ) {
+    return {
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.positions,
+      ok: false,
+    };
+  }
 
   if (
     canCreatePortfolioPositions(
@@ -204,6 +228,16 @@ export async function assertCanCreatePortfolioTransactions(
   const { entitlements, usage } = await getProfileBillingUsage(profileId);
 
   if (
+    usage.portfolioTransactionCount + requestedCount >
+    PORTFOLIO_SAFETY_CAPS.transactions
+  ) {
+    return {
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.transactions,
+      ok: false,
+    };
+  }
+
+  if (
     canCreatePortfolioTransactions(
       entitlements,
       usage.portfolioTransactionCount,
@@ -233,6 +267,16 @@ export async function assertCanCreateTaxHistoryEntries(
   const { entitlements, usage } = await getProfileBillingUsage(profileId);
 
   if (
+    usage.taxHistoryEntryCount + requestedCount >
+    PORTFOLIO_SAFETY_CAPS.taxHistoryEntries
+  ) {
+    return {
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.taxHistoryEntries,
+      ok: false,
+    };
+  }
+
+  if (
     canCreateTaxHistoryEntries(
       entitlements,
       usage.taxHistoryEntryCount,
@@ -260,6 +304,16 @@ export async function assertCanCreateValuations(
   requestedCount: number,
 ): Promise<BillingQuotaCheckResult> {
   const { entitlements, usage } = await getProfileBillingUsage(profileId);
+
+  if (
+    usage.valuationCount + requestedCount >
+    PORTFOLIO_SAFETY_CAPS.valuations
+  ) {
+    return {
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.valuations,
+      ok: false,
+    };
+  }
 
   if (canCreateValuations(entitlements, usage.valuationCount, requestedCount)) {
     return { ok: true };
