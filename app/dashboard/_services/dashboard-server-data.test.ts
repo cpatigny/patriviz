@@ -442,6 +442,78 @@ describe('dashboard server data split loaders', () => {
       totalValue: 1000,
     });
   });
+
+  it('falls back to scoped support valuation reads when the profile aggregate has no asset allocation', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [
+        createAggregate('account-pea', {
+          cashBalance: '500.00',
+        }),
+      ],
+    );
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          accountId: 'account-pea',
+          latestValuedAt: new Date('2026-06-01T00:00:00.000Z'),
+          positionValueTotal: '1000.00',
+        },
+      ],
+    );
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({ assetAllocation: null }),
+    );
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition({
+        assetType: 'ETF',
+        id: 'position-cw8',
+        label: 'Amundi MSCI World',
+        portfolioAccountId: 'account-pea',
+        symbol: 'CW8',
+      }),
+    ]);
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          portfolioPositionId: 'position-cw8',
+          valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+          value: '1000.00',
+        },
+      ],
+    );
+
+    const { loadDashboardAllocationServerData } =
+      await import('./dashboard-server-data');
+
+    const data = await loadDashboardAllocationServerData('profile-1');
+
+    expect(
+      findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(listPrismaPortfolioPositionsByProfileIdMock).toHaveBeenCalledWith(
+      'profile-1',
+    );
+    expect(
+      listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
+    ).toHaveBeenCalledWith('profile-1');
+    expect(data.assetTypeAllocation).toMatchObject({
+      families: [
+        expect.objectContaining({
+          family: 'etf',
+          totalValue: '1000.00',
+        }),
+        expect.objectContaining({
+          family: 'cash',
+          totalValue: '500.00',
+        }),
+      ],
+      totalSupportCount: 2,
+      totalValue: 1500,
+    });
+  });
 });
 
 function createAccount(id: string, name: string, kind: string) {
@@ -487,6 +559,30 @@ function createAggregate(
     incomeTotal: values.incomeTotal ?? '0.00',
     netCashContributions: values.netCashContributions ?? '0.00',
     otherIncomeTotal: values.otherIncomeTotal ?? '0.00',
+  };
+}
+
+function createPosition(
+  values: Partial<{
+    assetType: string;
+    id: string;
+    isArchived: boolean;
+    isin: string | null;
+    label: string;
+    portfolioAccountId: string;
+    symbol: string | null;
+  }> = {},
+) {
+  return {
+    assetType: values.assetType ?? 'ETF',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    id: values.id ?? 'position-1',
+    isArchived: values.isArchived ?? false,
+    isin: values.isin ?? null,
+    label: values.label ?? 'ETF Monde',
+    portfolioAccountId: values.portfolioAccountId ?? 'account-pea',
+    symbol: values.symbol ?? 'CW8',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
 }
 

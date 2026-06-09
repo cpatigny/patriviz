@@ -4,7 +4,13 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
+import type {
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
 
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
@@ -247,6 +253,51 @@ describe('account detail server data split loaders', () => {
     expect(summary.accountUnrealizedGainLoss?.amount).toBe('1500.00');
   });
 
+  it('falls back to scoped account histories when no fresh aggregate is available', async () => {
+    const { loadAccountSummaryServerData } =
+      await import('./account-detail-server-data');
+
+    const summary = await loadAccountSummaryServerData({
+      account: createAccount(),
+      dataPromises: {
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: neverResolvingPromise(),
+        positionShells: Promise.resolve([createPosition()]),
+        taxLots: Promise.resolve([]),
+        transactionHistoryPresence: neverResolvingPromise(),
+        transactionKindFilterSummaries: neverResolvingPromise(),
+        transactionPage: neverResolvingPromise(),
+        transactions: Promise.resolve([
+          createTransaction({
+            amount: '1000.00',
+            id: 'deposit-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        ]),
+        valuationHistoryPresence: neverResolvingPromise(),
+        valuationPositionFilterSummaries: neverResolvingPromise(),
+        valuationSnapshotGroupPage: neverResolvingPromise(),
+        valuationSnapshots: Promise.resolve([
+          createValuationSnapshot({
+            value: '1250.00',
+            valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+          }),
+        ]),
+      },
+      profile: createProfile(),
+    });
+
+    expect(
+      findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+    });
+    expect(summary.accountCashBalance).toBe('1000.00');
+    expect(summary.latestAccountValuation?.totalValue).toBe('2250.00');
+    expect(summary.latestAccountValuation?.positionValueTotal).toBe('1250.00');
+  });
+
   it('prefers materialized account annual performance rows for analysis data', async () => {
     const annualPerformance = createAnnualPerformance();
 
@@ -383,6 +434,49 @@ function createPosition() {
     label: 'Air Liquide',
     symbol: 'AI',
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createTransaction(
+  overrides: Partial<PortfolioTransactionSummary> = {},
+): PortfolioTransactionSummary {
+  return {
+    amount: '1000.00',
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    description: null,
+    executedAt: new Date('2026-01-01T00:00:00.000Z'),
+    feeAmount: null,
+    id: 'transaction-1',
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    portfolioPositionId: null,
+    quantity: null,
+    transactionGroupId: null,
+    unitPrice: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
+  };
+}
+
+function createValuationSnapshot(
+  overrides: Partial<PortfolioValuationSnapshotSummary> = {},
+): PortfolioValuationSnapshotSummary {
+  return {
+    createdAt: new Date('2026-06-01T00:00:00.000Z'),
+    id: 'valuation-1',
+    portfolioPositionId: 'position-1',
+    positionAssetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    positionLabel: 'Air Liquide',
+    positionSymbol: 'AI',
+    source: PORTFOLIO_VALUATION_SOURCES.manual,
+    updatedAt: new Date('2026-06-01T00:00:00.000Z'),
+    valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+    value: '1250.00',
+    ...overrides,
   };
 }
 
