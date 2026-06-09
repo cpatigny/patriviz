@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
+import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
+
 const mockGetAuthenticatedAppUser = jest.fn();
 const mockRequireCurrentProfile = jest.fn();
 const mockGetProfileBillingUsage = jest.fn();
@@ -115,7 +117,7 @@ describe('billing settings page', () => {
     ).toBe('9');
   });
 
-  it('renders unlimited usage for the pro plan', async () => {
+  it('renders bounded high usage for the pro plan', async () => {
     mockGetProfileBillingUsage.mockResolvedValue(
       createBillingUsage({
         subscription: {
@@ -138,13 +140,13 @@ describe('billing settings page', () => {
 
     render(await BillingSettingsPage());
 
-    expect(screen.getAllByText('12 / illimité').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('850 / illimité').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('120 / illimité').length).toBeGreaterThan(0);
+    expect(screen.getByText('12 / 100')).toBeTruthy();
+    expect(screen.getByText(/850 \/ 50\s?000/u)).toBeTruthy();
+    expect(screen.getByText(/120 \/ 5\s?000/u)).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Gérer mon abonnement' }),
     ).toBeTruthy();
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.getByRole('progressbar', { name: 'Comptes' })).toBeTruthy();
   });
 
   it('renders past due and cancel-at-period-end states', async () => {
@@ -304,7 +306,7 @@ describe('billing settings page', () => {
 
     expect(screen.getByText('Abonnement activé')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain(
-      'Vous êtes maintenant sur le plan Essentiel : 5 comptes suivis, 500 valorisations, supports illimités, opérations illimitées, données fiscales manuelles illimitées, imports CSV portefeuille et fiscaux inclus.',
+      'Vous êtes maintenant sur le plan Essentiel : 5 comptes suivis, 500 valorisations, 5 000 supports, 50 000 opérations, 50 000 données fiscales manuelles, imports CSV portefeuille et fiscaux inclus.',
     );
     expect(screen.queryByText(/compte portefeuille/i)).toBeNull();
   });
@@ -383,9 +385,9 @@ function createBillingUsage(
       accessPlan: plan,
       hasPaidAccess: plan === 'ESSENTIAL' || plan === 'PRO',
       portfolioAccountLimit: getTestPortfolioAccountLimit(plan),
-      positionLimit: getTestFreeOnlyLimit(plan, 10),
-      taxHistoryEntryLimit: getTestFreeOnlyLimit(plan, 100),
-      transactionLimit: getTestFreeOnlyLimit(plan, 50),
+      positionLimit: getTestPositionLimit(plan),
+      taxHistoryEntryLimit: getTestTaxHistoryEntryLimit(plan),
+      transactionLimit: getTestTransactionLimit(plan),
       valuationLimit: getTestValuationLimit(plan),
     },
     subscription,
@@ -402,7 +404,7 @@ function createBillingUsage(
 
 function getTestPortfolioAccountLimit(plan: string) {
   if (plan === 'PRO') {
-    return null;
+    return PORTFOLIO_SAFETY_CAPS.portfolioAccounts;
   }
 
   return plan === 'ESSENTIAL' ? 5 : 1;
@@ -410,12 +412,20 @@ function getTestPortfolioAccountLimit(plan: string) {
 
 function getTestValuationLimit(plan: string) {
   if (plan === 'PRO') {
-    return null;
+    return PORTFOLIO_SAFETY_CAPS.valuations;
   }
 
   return plan === 'ESSENTIAL' ? 500 : 10;
 }
 
-function getTestFreeOnlyLimit(plan: string, freeLimit: number) {
-  return plan === 'FREE' ? freeLimit : null;
+function getTestPositionLimit(plan: string) {
+  return plan === 'FREE' ? 10 : PORTFOLIO_SAFETY_CAPS.positions;
+}
+
+function getTestTransactionLimit(plan: string) {
+  return plan === 'FREE' ? 50 : PORTFOLIO_SAFETY_CAPS.transactions;
+}
+
+function getTestTaxHistoryEntryLimit(plan: string) {
+  return plan === 'FREE' ? 100 : PORTFOLIO_SAFETY_CAPS.taxHistoryEntries;
 }

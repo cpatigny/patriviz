@@ -83,8 +83,8 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('6 €')).toBeVisible();
     expect(screen.getByText('5 comptes suivis')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
-    expect(screen.getByText('Supports illimités')).toBeVisible();
-    expect(screen.getByText('Opérations illimitées')).toBeVisible();
+    expect(screen.getByText(/Jusqu’à 5\s?000 supports/u)).toBeVisible();
+    expect(screen.getByText(/Jusqu’à 50\s?000 opérations/u)).toBeVisible();
     expect(
       screen.getByText('Imports CSV portefeuille et fiscaux inclus'),
     ).toBeVisible();
@@ -107,10 +107,10 @@ describe('CheckoutPlanPage', () => {
       screen.getByRole('heading', { name: 'Finaliser Pro' }),
     ).toBeVisible();
     expect(screen.getByText('9 €')).toBeVisible();
-    expect(screen.getByText('Comptes suivis illimités')).toBeVisible();
-    expect(screen.getByText('Valorisations illimitées')).toBeVisible();
+    expect(screen.getByText('Jusqu’à 100 comptes suivis')).toBeVisible();
+    expect(screen.getByText(/Jusqu’à 50\s?000 valorisations/u)).toBeVisible();
     expect(
-      screen.getByText('Données fiscales manuelles illimitées'),
+      screen.getByText(/Jusqu’à 50\s?000 données fiscales manuelles/u),
     ).toBeVisible();
     expect(
       screen.getByText('Confirmer le plan PRO avec acceptation'),

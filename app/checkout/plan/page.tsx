@@ -18,6 +18,7 @@ import {
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
+  formatBillingLimitNumber,
   isPaidBillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
@@ -161,10 +162,10 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
         'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
       features: [
         `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-        'Supports illimités',
-        'Opérations illimitées',
+        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
+        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
         `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
-        'Données fiscales manuelles illimitées',
+        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
         'Imports CSV portefeuille et fiscaux inclus',
       ],
       title: BILLING_PLAN_LABELS[BILLING_PLANS.essential],
@@ -173,13 +174,13 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
 
   return {
     description:
-      'Pour les patrimoines plus étendus, les historiques denses et les usages sans limite.',
+      'Pour les patrimoines plus étendus, les historiques denses et les usages très élevés.',
     features: [
-      'Comptes suivis illimités',
-      'Supports illimités',
-      'Opérations illimitées',
-      'Valorisations illimitées',
-      'Données fiscales manuelles illimitées',
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     title: BILLING_PLAN_LABELS[BILLING_PLANS.pro],

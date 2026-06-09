@@ -17,6 +17,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
+  formatBillingLimitNumber,
   type BillingPlan,
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
@@ -331,14 +332,13 @@ function getScheduledBillingCancellation(
 function formatBillingLimit(
   singularLabel: string,
   pluralLabel: string,
-  unlimitedLabel: string,
   limit: number | null,
 ) {
   if (limit === null) {
-    return unlimitedLabel;
+    return `Quota non défini pour ${pluralLabel}`;
   }
 
-  return `${limit} ${limit > 1 ? pluralLabel : singularLabel}`;
+  return `${formatBillingLimitNumber(limit)} ${limit > 1 ? pluralLabel : singularLabel}`;
 }
 
 function BillingMetric({ label, value }: { label: string; value: string }) {
@@ -406,9 +406,9 @@ function getUsageProgress(current: number, limit: number | null) {
       badgeClassName:
         'border-app-divider-accent-soft bg-app-accent-muted text-accent',
       barClassName: 'bg-accent',
-      description: 'Usage illimité avec votre plan actuel.',
+      description: 'Aucun plafond chiffré n’est défini pour ce compteur.',
       percent: 100,
-      value: `${current} / illimité`,
+      value: `${formatBillingLimitNumber(current)} / non défini`,
     };
   }
 
@@ -424,7 +424,7 @@ function getUsageProgress(current: number, limit: number | null) {
       barClassName: 'bg-red-500',
       description: 'Limite atteinte pour votre plan actuel.',
       percent,
-      value: `${current} / ${limit}`,
+      value: `${formatBillingLimitNumber(current)} / ${formatBillingLimitNumber(limit)}`,
     };
   }
 
@@ -435,7 +435,7 @@ function getUsageProgress(current: number, limit: number | null) {
       barClassName: 'bg-amber-500',
       description: 'Vous approchez de la limite de votre plan.',
       percent,
-      value: `${current} / ${limit}`,
+      value: `${formatBillingLimitNumber(current)} / ${formatBillingLimitNumber(limit)}`,
     };
   }
 
@@ -445,7 +445,7 @@ function getUsageProgress(current: number, limit: number | null) {
     barClassName: 'bg-accent',
     description: 'Usage disponible sur votre plan actuel.',
     percent,
-    value: `${current} / ${limit}`,
+    value: `${formatBillingLimitNumber(current)} / ${formatBillingLimitNumber(limit)}`,
   };
 }
 
@@ -463,34 +463,13 @@ function getBillingLimitSummary({
   valuationLimit: number | null;
 }) {
   return [
-    formatBillingLimit(
-      'compte suivi',
-      'comptes suivis',
-      'comptes suivis illimités',
-      portfolioAccountLimit,
-    ),
-    formatBillingLimit(
-      'valorisation',
-      'valorisations',
-      'valorisations illimitées',
-      valuationLimit,
-    ),
-    formatBillingLimit(
-      'support',
-      'supports',
-      'supports illimités',
-      positionLimit,
-    ),
-    formatBillingLimit(
-      'opération',
-      'opérations',
-      'opérations illimitées',
-      transactionLimit,
-    ),
+    formatBillingLimit('compte suivi', 'comptes suivis', portfolioAccountLimit),
+    formatBillingLimit('valorisation', 'valorisations', valuationLimit),
+    formatBillingLimit('support', 'supports', positionLimit),
+    formatBillingLimit('opération', 'opérations', transactionLimit),
     formatBillingLimit(
       'donnée fiscale manuelle',
       'données fiscales manuelles',
-      'données fiscales manuelles illimitées',
       taxHistoryEntryLimit,
     ),
     'imports CSV portefeuille et fiscaux inclus',
