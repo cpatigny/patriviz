@@ -121,5 +121,6 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not commit directly to `main` unless the user explicitly asks for a direct production commit.
 - Do not push directly to `main` unless the user explicitly asks for a direct production push.
 - For normal work, create a task branch using the `codex/` prefix, commit there, push the branch, and open a pull request to `main`.
+- When creating a pull request, always include an English description with `Summary`, `Changes`, and `Checks` sections.
 - Before opening a pull request, run the relevant checks for the change.
 - Vercel production deploys only from `main`, so only merge pull requests after CI is green.
