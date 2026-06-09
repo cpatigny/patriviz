@@ -110,7 +110,7 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('Jusqu’à 100 comptes suivis')).toBeVisible();
     expect(screen.getByText(/Jusqu’à 50\s?000 valorisations/u)).toBeVisible();
     expect(
-      screen.getByText(/Jusqu’à 50\s?000 données fiscales manuelles/u),
+      screen.getByText(/Jusqu’à 5\s?000 données fiscales manuelles/u),
     ).toBeVisible();
     expect(
       screen.getByText('Confirmer le plan PRO avec acceptation'),

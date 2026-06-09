@@ -127,7 +127,7 @@ describe('billing entitlements', () => {
         1,
       ),
     ).toBe(false);
-    expect(canCreateTaxHistoryEntries(pro, 10_000, 500)).toBe(true);
+    expect(canCreateTaxHistoryEntries(pro, 4_000, 500)).toBe(true);
     expect(
       canCreateTaxHistoryEntries(
         pro,

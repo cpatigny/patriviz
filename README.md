@@ -143,8 +143,8 @@ V1 quotas are enforced per profile:
 | Plan      | Portfolios | Positions | Transactions | Valuations | Manual fiscal rows | Portfolio CSV imports | Fiscal CSV imports |
 | --------- | ---------- | --------- | ------------ | ---------- | ------------------ | --------------------- | ------------------ |
 | Free      | 1          | 10        | 50           | 10         | 100                | No                    | No                 |
-| Essentiel | 5          | 5,000     | 50,000       | 500        | 50,000             | Yes                   | Yes                |
-| Pro       | 100        | 5,000     | 50,000       | 50,000     | 50,000             | Yes                   | Yes                |
+| Essentiel | 5          | 5,000     | 50,000       | 500        | 5,000              | Yes                   | Yes                |
+| Pro       | 100        | 5,000     | 50,000       | 50,000     | 5,000              | Yes                   | Yes                |
 
 Personal data exports, legal pages, tax settings, and support access remain
 available without a commercial quota. CSV imports also have technical anti-abuse

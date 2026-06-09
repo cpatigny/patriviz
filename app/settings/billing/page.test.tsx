@@ -308,7 +308,7 @@ describe('billing settings page', () => {
 
     expect(screen.getByText('Abonnement activé')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain(
-      'Vous êtes maintenant sur le plan Essentiel : 5 comptes suivis, 500 valorisations, 5 000 supports, 50 000 opérations, 50 000 données fiscales manuelles, imports CSV portefeuille et fiscaux inclus.',
+      'Vous êtes maintenant sur le plan Essentiel : 5 comptes suivis, 500 valorisations, 5 000 supports, 50 000 opérations, 5 000 données fiscales manuelles, imports CSV portefeuille et fiscaux inclus.',
     );
     expect(screen.queryByText(/compte portefeuille/i)).toBeNull();
   });
