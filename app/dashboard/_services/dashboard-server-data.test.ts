@@ -12,6 +12,10 @@ const listPrismaPortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTaxLotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const findUsablePrismaPortfolioProfileAnalyticsAggregateMock =
@@ -96,8 +100,10 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
-  listPrismaLatestActivePortfolioAccountValuationsByProfileId: jest.fn(),
-  listPrismaLatestActivePortfolioPositionValuationsByProfileId: jest.fn(),
+  listPrismaLatestActivePortfolioAccountValuationsByProfileId:
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock,
+  listPrismaLatestActivePortfolioPositionValuationsByProfileId:
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId:
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
 }));
@@ -114,6 +120,12 @@ describe('dashboard server data split loaders', () => {
     writeCacheMock.mockResolvedValue(true);
     listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([]);
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
       [],
     );
     listPrismaPortfolioTaxLotsByProfileIdMock.mockResolvedValue([]);
@@ -355,6 +367,81 @@ describe('dashboard server data split loaders', () => {
       listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
     ).not.toHaveBeenCalled();
   });
+
+  it('loads asset allocation from fresh profile aggregate without support valuation reads', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [
+        createAggregate('account-pea', {
+          cashBalance: '500.00',
+        }),
+      ],
+    );
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          accountId: 'account-pea',
+          latestValuedAt: new Date('2026-06-01T00:00:00.000Z'),
+          positionValueTotal: '1000.00',
+        },
+      ],
+    );
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({
+        assetAllocation: {
+          families: [
+            {
+              detail: 'Trackers indiciels',
+              family: 'etf',
+              label: 'ETF',
+              percentage: 100,
+              totalValue: '1000.00',
+            },
+          ],
+          hiddenSupportCount: 0,
+          supports: [
+            {
+              assetType: 'ETF',
+              detail: null,
+              family: 'etf',
+              id: 'isin:LU1681043599',
+              isin: 'LU1681043599',
+              label: 'Amundi MSCI World',
+              percentage: 100,
+              symbol: 'CW8',
+              totalValue: '1000.00',
+            },
+          ],
+          totalSupportCount: 1,
+          totalValue: '1000.00',
+        },
+      }),
+    );
+
+    const { loadDashboardAllocationServerData } =
+      await import('./dashboard-server-data');
+
+    const data = await loadDashboardAllocationServerData('profile-1');
+
+    expect(
+      findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(listPrismaPortfolioPositionsByProfileIdMock).not.toHaveBeenCalled();
+    expect(
+      listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(data.assetTypeAllocation).toMatchObject({
+      families: [
+        expect.objectContaining({
+          family: 'etf',
+          totalValue: '1000.00',
+        }),
+      ],
+      totalValue: 1000,
+    });
+  });
 });
 
 function createAccount(id: string, name: string, kind: string) {
@@ -406,6 +493,7 @@ function createAggregate(
 function createAnalyticsAggregate(
   values: Partial<{
     annualPerformance: unknown;
+    assetAllocation: unknown;
     cashBalance: string;
     computedAt: Date;
     latestPositionValue: string | null;
@@ -418,6 +506,7 @@ function createAnalyticsAggregate(
 ) {
   return {
     annualPerformance: values.annualPerformance ?? null,
+    assetAllocation: values.assetAllocation ?? null,
     cashBalance: values.cashBalance ?? '0.00',
     computedAt: values.computedAt ?? new Date('2026-06-01T00:00:00.000Z'),
     feesTotal: '0.00',
@@ -436,7 +525,7 @@ function createAnalyticsAggregate(
     unrealizedGainLossAmount: values.unrealizedGainLossAmount ?? null,
     unrealizedGainLossRate: values.unrealizedGainLossRate ?? null,
     unrealizedGainTaxTrackingSummary: null,
-    version: 1,
+    version: 2,
   };
 }
 

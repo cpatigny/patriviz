@@ -21,6 +21,10 @@ import {
   calculatePortfolioWealthValuationTimeline,
 } from './portfolio-valuations';
 import {
+  calculatePortfolioAssetAllocation,
+  consolidatePortfolioAssetAllocations,
+} from './portfolio-asset-allocation';
+import {
   addMoneyAmounts,
   calculatePortfolioAccountCashBalance,
   calculatePortfolioIncomeAndFees,
@@ -117,6 +121,18 @@ export function calculatePortfolioAccountAnalyticsAggregate({
         scope: 'account',
       },
     ),
+    assetAllocation: calculatePortfolioAssetAllocation({
+      cashBreakdown: [
+        {
+          accountId: account.id,
+          accountKind: account.kind,
+          accountName: account.name,
+          cashBalance,
+        },
+      ],
+      positions: activePositions,
+      valuationSnapshots,
+    }),
     cashBalance,
     feesTotal: incomeAndFees.feesTotal,
     incomeTotal: incomeAndFees.incomeTotal,
@@ -167,6 +183,9 @@ export function calculatePortfolioProfileAnalyticsAggregate({
 
   return {
     annualPerformance,
+    assetAllocation: consolidatePortfolioAssetAllocations(
+      accountAggregates.map((aggregate) => aggregate.assetAllocation),
+    ),
     cashBalance: sumAggregateMoney(
       accountAggregates.map((aggregate) => aggregate.cashBalance),
     ),

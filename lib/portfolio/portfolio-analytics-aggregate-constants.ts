@@ -2,7 +2,7 @@
  * @fileoverview Shared constants for persisted portfolio analytics aggregates.
  */
 
-export const PORTFOLIO_ANALYTICS_AGGREGATE_VERSION = 1;
+export const PORTFOLIO_ANALYTICS_AGGREGATE_VERSION = 2;
 
 export const PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES = {
   failed: 'FAILED',
