@@ -41,10 +41,16 @@ describe('TermsPage', () => {
     ).toBeVisible();
     expect(screen.getByText('Usage autorisé')).toBeVisible();
     expect(
+      screen.getByText(/plafonds techniques de volume participent/u),
+    ).toBeVisible();
+    expect(
       screen.getByText('Modification des Conditions générales d’utilisation'),
     ).toBeVisible();
     expect(archive).toContain(
       'Les présentes Conditions générales d’utilisation définissent les règles applicables à l’accès et à l’utilisation de Patriviz.',
+    );
+    expect(archive).toContain(
+      'Les quotas commerciaux et les plafonds techniques de volume',
     );
     expect(archive).not.toContain('draft V1');
     expect(archive).not.toContain('mise en production publique');

@@ -32,11 +32,15 @@ describe('SubscriptionTermsPage', () => {
       '/',
     );
     expect(screen.getByText('Offres et quotas')).toBeVisible();
+    expect(
+      screen.getByText(/plafonds techniques de protection du service/u),
+    ).toBeVisible();
     expect(screen.getByText('Droit de rétractation')).toBeVisible();
     expect(screen.getByText('Médiation et litiges')).toBeVisible();
     expect(archive).toContain(
       'Les présentes Conditions générales de vente décrivent les conditions commerciales applicables aux offres payantes de Patriviz.',
     );
+    expect(archive).toContain('| Pro       | 100');
     expect(archive).not.toContain('draft V1');
     expect(archive).not.toContain('mise en production payante');
   });
