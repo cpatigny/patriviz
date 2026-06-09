@@ -52,9 +52,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(
       screen.getByText(/limite de comptes suivis de votre plan Essentiel/i),
     ).toBeVisible();
-    expect(
-      screen.getByText(/autant de comptes suivis que nécessaire/i),
-    ).toBeVisible();
+    expect(screen.getByText(/davantage de comptes suivis/i)).toBeVisible();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
       'href',
       '/checkout/plan?plan=PRO',

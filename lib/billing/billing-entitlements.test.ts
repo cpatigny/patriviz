@@ -115,7 +115,7 @@ describe('billing entitlements', () => {
     expect(
       canCreatePortfolioAccount(pro, PORTFOLIO_SAFETY_CAPS.portfolioAccounts),
     ).toBe(false);
-    expect(canCreatePortfolioPositions(pro, 10_000, 500)).toBe(true);
+    expect(canCreatePortfolioPositions(pro, 4_000, 500)).toBe(true);
     expect(
       canCreatePortfolioPositions(pro, PORTFOLIO_SAFETY_CAPS.positions, 1),
     ).toBe(false);

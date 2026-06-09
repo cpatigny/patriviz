@@ -146,7 +146,9 @@ describe('billing settings page', () => {
     expect(
       screen.getByRole('button', { name: 'Gérer mon abonnement' }),
     ).toBeTruthy();
-    expect(screen.getByRole('progressbar', { name: 'Comptes' })).toBeTruthy();
+    expect(
+      screen.getByRole('progressbar', { name: 'Comptes suivis' }),
+    ).toBeTruthy();
   });
 
   it('renders past due and cancel-at-period-end states', async () => {
