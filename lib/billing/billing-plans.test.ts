@@ -5,6 +5,7 @@ import {
   getStripePriceIdForPlan,
   isPaidBillingPlan,
 } from './billing-plans';
+import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
 
 const env = {
   STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
@@ -45,20 +46,20 @@ describe('billing plans', () => {
     expect(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential]).toEqual({
       portfolioAccountLimit: 5,
       portfolioImportsIncluded: true,
-      positionLimit: null,
-      taxHistoryEntryLimit: null,
+      positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
+      taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
       taxImportsIncluded: true,
-      transactionLimit: null,
+      transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
       valuationLimit: 500,
     });
     expect(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro]).toEqual({
-      portfolioAccountLimit: null,
+      portfolioAccountLimit: PORTFOLIO_SAFETY_CAPS.portfolioAccounts,
       portfolioImportsIncluded: true,
-      positionLimit: null,
-      taxHistoryEntryLimit: null,
+      positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
+      taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
       taxImportsIncluded: true,
-      transactionLimit: null,
-      valuationLimit: null,
+      transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
+      valuationLimit: PORTFOLIO_SAFETY_CAPS.valuations,
     });
   });
 });

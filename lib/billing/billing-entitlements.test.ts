@@ -7,6 +7,7 @@ import {
   getBillingEntitlements,
 } from './billing-entitlements';
 import { BILLING_PLANS } from './billing-plans';
+import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
 
 describe('billing entitlements', () => {
   it('applies free, essential, and pro quotas', () => {
@@ -29,10 +30,10 @@ describe('billing entitlements', () => {
       accessPlan: BILLING_PLANS.essential,
       portfolioImportsIncluded: true,
       portfolioAccountLimit: 5,
-      positionLimit: null,
-      taxHistoryEntryLimit: null,
+      positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
+      taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
       taxImportsIncluded: true,
-      transactionLimit: null,
+      transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
       valuationLimit: 500,
     });
     expect(
@@ -43,12 +44,12 @@ describe('billing entitlements', () => {
     ).toMatchObject({
       accessPlan: BILLING_PLANS.pro,
       portfolioImportsIncluded: true,
-      portfolioAccountLimit: null,
-      positionLimit: null,
-      taxHistoryEntryLimit: null,
+      portfolioAccountLimit: PORTFOLIO_SAFETY_CAPS.portfolioAccounts,
+      positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
+      taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
       taxImportsIncluded: true,
-      transactionLimit: null,
-      valuationLimit: null,
+      transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
+      valuationLimit: PORTFOLIO_SAFETY_CAPS.valuations,
     });
   });
 
@@ -99,16 +100,44 @@ describe('billing entitlements', () => {
     expect(canCreateValuations(free, 10, 1)).toBe(false);
   });
 
-  it('treats unlimited pro quotas as always creatable', () => {
+  it('treats pro quotas as high but bounded technical caps', () => {
     const pro = getBillingEntitlements({
       plan: BILLING_PLANS.pro,
       subscriptionStatus: 'ACTIVE',
     });
 
-    expect(canCreatePortfolioAccount(pro, 100)).toBe(true);
+    expect(
+      canCreatePortfolioAccount(
+        pro,
+        PORTFOLIO_SAFETY_CAPS.portfolioAccounts - 1,
+      ),
+    ).toBe(true);
+    expect(
+      canCreatePortfolioAccount(pro, PORTFOLIO_SAFETY_CAPS.portfolioAccounts),
+    ).toBe(false);
     expect(canCreatePortfolioPositions(pro, 10_000, 500)).toBe(true);
+    expect(
+      canCreatePortfolioPositions(pro, PORTFOLIO_SAFETY_CAPS.positions, 1),
+    ).toBe(false);
     expect(canCreatePortfolioTransactions(pro, 10_000, 500)).toBe(true);
+    expect(
+      canCreatePortfolioTransactions(
+        pro,
+        PORTFOLIO_SAFETY_CAPS.transactions,
+        1,
+      ),
+    ).toBe(false);
     expect(canCreateTaxHistoryEntries(pro, 10_000, 500)).toBe(true);
+    expect(
+      canCreateTaxHistoryEntries(
+        pro,
+        PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
+        1,
+      ),
+    ).toBe(false);
     expect(canCreateValuations(pro, 10_000, 500)).toBe(true);
+    expect(canCreateValuations(pro, PORTFOLIO_SAFETY_CAPS.valuations, 1)).toBe(
+      false,
+    );
   });
 });

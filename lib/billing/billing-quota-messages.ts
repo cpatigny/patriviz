@@ -21,6 +21,19 @@ export const BILLING_QUOTA_ERROR_MESSAGES = {
 
 export type BillingQuotaErrorKey = keyof typeof BILLING_QUOTA_ERROR_MESSAGES;
 
+export const BILLING_SAFETY_CAP_ERROR_MESSAGES = {
+  portfolioAccounts:
+    'Le profil a atteint le nombre maximal de comptes suivis autorisé par Patriviz.',
+  positions:
+    'Le profil a atteint le nombre maximal de supports autorisé par Patriviz.',
+  taxHistoryEntries:
+    'Le profil a atteint le nombre maximal de données fiscales autorisé par Patriviz.',
+  transactions:
+    'Le profil a atteint le nombre maximal d’opérations autorisé par Patriviz.',
+  valuations:
+    'Le profil a atteint le nombre maximal de valorisations autorisé par Patriviz.',
+} as const;
+
 /**
  * Returns the quota category associated with a user-facing action message.
  *

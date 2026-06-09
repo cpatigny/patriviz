@@ -117,7 +117,11 @@ jest.doMock('@/lib/prisma', () => {
   };
 });
 
-import { BILLING_QUOTA_ERROR_MESSAGES } from '@/lib/billing/billing-quota-messages';
+import {
+  BILLING_QUOTA_ERROR_MESSAGES,
+  BILLING_SAFETY_CAP_ERROR_MESSAGES,
+} from '@/lib/billing/billing-quota-messages';
+import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
@@ -345,7 +349,7 @@ describe('billing usage integration', () => {
     );
   });
 
-  it('keeps paid plans unlimited for free-only counters with real usage', async () => {
+  it('keeps paid plans within high technical caps for free-only counters', async () => {
     const user = await seedUser({
       email: 'essential-billing-usage@example.com',
       name: 'Essential Billing Usage',
@@ -386,6 +390,72 @@ describe('billing usage integration', () => {
     await expect(
       assertCanCreateTaxHistoryEntries(user.profileId, 100),
     ).resolves.toEqual({ ok: true });
+  });
+
+  it('blocks paid users at technical safety caps with non-upgrade messages', async () => {
+    const user = await seedUser({
+      email: 'pro-safety-cap@example.com',
+      name: 'Pro Safety Cap',
+    });
+    await seedActiveBillingSubscription({
+      plan: 'PRO',
+      profileId: user.profileId,
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'Compte pro',
+      kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    });
+
+    await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+      label: 'Crypto plafonnée',
+    });
+
+    const {
+      assertCanCreatePortfolioPositions,
+      assertCanCreatePortfolioTransactions,
+      assertCanCreateTaxHistoryEntries,
+      assertCanCreateValuations,
+    } = await importBillingUsageModules();
+
+    await expect(
+      assertCanCreatePortfolioPositions(
+        user.profileId,
+        PORTFOLIO_SAFETY_CAPS.positions,
+      ),
+    ).resolves.toEqual({
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.positions,
+      ok: false,
+    });
+    await expect(
+      assertCanCreatePortfolioTransactions(
+        user.profileId,
+        PORTFOLIO_SAFETY_CAPS.transactions + 1,
+      ),
+    ).resolves.toEqual({
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.transactions,
+      ok: false,
+    });
+    await expect(
+      assertCanCreateTaxHistoryEntries(
+        user.profileId,
+        PORTFOLIO_SAFETY_CAPS.taxHistoryEntries + 1,
+      ),
+    ).resolves.toEqual({
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.taxHistoryEntries,
+      ok: false,
+    });
+    await expect(
+      assertCanCreateValuations(
+        user.profileId,
+        PORTFOLIO_SAFETY_CAPS.valuations + 1,
+      ),
+    ).resolves.toEqual({
+      message: BILLING_SAFETY_CAP_ERROR_MESSAGES.valuations,
+      ok: false,
+    });
   });
 });
 
