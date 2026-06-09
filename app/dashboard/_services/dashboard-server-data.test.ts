@@ -18,6 +18,8 @@ const findUsablePrismaPortfolioProfileAnalyticsAggregateMock =
   jest.fn<(input: { profileId: string }) => Promise<unknown>>();
 const listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock =
   jest.fn<(input: { profileId: string }) => Promise<unknown>>();
+const listUsablePrismaPortfolioProfileTimelineAggregateMock =
+  jest.fn<(input: { kind: string; profileId: string }) => Promise<unknown[]>>();
 const readCacheMock =
   jest.fn<
     (
@@ -73,6 +75,14 @@ jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
     listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
 }));
 
+jest.mock(
+  '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository',
+  () => ({
+    listUsablePrismaPortfolioProfileTimelineAggregate:
+      listUsablePrismaPortfolioProfileTimelineAggregateMock,
+  }),
+);
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByProfileId:
     listPrismaPortfolioPositionsByProfileIdMock,
@@ -116,6 +126,7 @@ describe('dashboard server data split loaders', () => {
         aggregates: [],
       },
     );
+    listUsablePrismaPortfolioProfileTimelineAggregateMock.mockResolvedValue([]);
   });
 
   it('loads activity totals from account-scoped transaction aggregates', async () => {
@@ -298,6 +309,52 @@ describe('dashboard server data split loaders', () => {
     ]);
     expect(kpiData.unrealizedGainLoss?.amount).toBe('1500.00');
   });
+
+  it('loads secondary annual performance from materialized aggregates without full histories', async () => {
+    const annualPerformance = createAnnualPerformance();
+
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({ annualPerformance }),
+    );
+    listUsablePrismaPortfolioProfileTimelineAggregateMock.mockImplementation(
+      async (input) => {
+        if (input.kind === 'WEALTH') {
+          return [
+            {
+              value: {
+                accounts: [],
+                totalValue: '1100.00',
+                valuedAt: '2026-12-31T00:00:00.000Z',
+              },
+            },
+          ];
+        }
+
+        return [
+          {
+            value: {
+              investedValue: '1000.00',
+              totalValue: '1100.00',
+              valuedAt: '2026-12-31T00:00:00.000Z',
+            },
+          },
+        ];
+      },
+    );
+
+    const { loadDashboardSecondaryServerData } =
+      await import('./dashboard-server-data');
+
+    const data = await loadDashboardSecondaryServerData(createProfile());
+
+    expect(data.annualPerformanceRows).toEqual(annualPerformance.rows);
+    expect(
+      listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+  });
 });
 
 function createAccount(id: string, name: string, kind: string) {
@@ -348,6 +405,7 @@ function createAggregate(
 
 function createAnalyticsAggregate(
   values: Partial<{
+    annualPerformance: unknown;
     cashBalance: string;
     computedAt: Date;
     latestPositionValue: string | null;
@@ -359,7 +417,7 @@ function createAnalyticsAggregate(
   }> = {},
 ) {
   return {
-    annualPerformance: null,
+    annualPerformance: values.annualPerformance ?? null,
     cashBalance: values.cashBalance ?? '0.00',
     computedAt: values.computedAt ?? new Date('2026-06-01T00:00:00.000Z'),
     feesTotal: '0.00',
@@ -379,5 +437,28 @@ function createAnalyticsAggregate(
     unrealizedGainLossRate: values.unrealizedGainLossRate ?? null,
     unrealizedGainTaxTrackingSummary: null,
     version: 1,
+  };
+}
+
+function createAnnualPerformance() {
+  return {
+    method: 'MODIFIED_DIETZ',
+    rows: [
+      {
+        endValue: '1100.00',
+        endValuedAt: '2026-12-31T00:00:00.000Z',
+        gainLossAmount: '100.00',
+        label: '2026',
+        method: 'MODIFIED_DIETZ',
+        netContributionsAmount: '0.00',
+        performanceRate: 0.1,
+        startValue: '1000.00',
+        startValuedAt: '2026-01-01T00:00:00.000Z',
+        status: 'complete',
+        usesCarriedEndValue: false,
+        usesCarriedStartValue: false,
+        year: 2026,
+      },
+    ],
   };
 }

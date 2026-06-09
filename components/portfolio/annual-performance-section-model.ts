@@ -6,6 +6,7 @@
 import type Decimal from 'decimal.js';
 
 import type {
+  PortfolioAnnualPerformanceMethod,
   PortfolioAnnualPerformanceStatus,
   PortfolioAnnualPerformanceSummary,
 } from '@/lib/portfolio/portfolio-annual-performance';
@@ -20,6 +21,7 @@ export type AnnualPerformanceSectionRow = {
   endValuedAt: Date | string | null;
   gainLossAmount: AnnualPerformanceDisplayValue | null;
   label: string;
+  method: PortfolioAnnualPerformanceMethod;
   netContributionsAmount: AnnualPerformanceDisplayValue;
   performanceRate: number | null;
   startValue: AnnualPerformanceDisplayValue | null;

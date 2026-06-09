@@ -204,6 +204,7 @@ export default async function AccountDetailPage({
           <AccountAnalysisSectionServer
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
+            profileId={currentProfile.profile.id}
           />
         </Suspense>
 

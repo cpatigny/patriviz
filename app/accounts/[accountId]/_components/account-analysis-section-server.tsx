@@ -9,6 +9,7 @@ import { AccountAnalysisSectionDeferred } from './account-analysis-section-defer
 type AccountAnalysisSectionServerProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  profileId: string;
 };
 
 /**
@@ -17,10 +18,12 @@ type AccountAnalysisSectionServerProps = {
 export async function AccountAnalysisSectionServer({
   account,
   accountDetailDataPromises,
+  profileId,
 }: AccountAnalysisSectionServerProps) {
   const accountAnalysisData = await loadAccountAnalysisServerData({
     account,
     dataPromises: accountDetailDataPromises,
+    profileId,
   });
 
   return (

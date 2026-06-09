@@ -87,6 +87,7 @@ describe('AccountAnalysisSection', () => {
             endValuedAt: new Date('2026-12-31T00:00:00.000Z'),
             gainLossAmount: '100.00',
             label: '2026',
+            method: 'MODIFIED_DIETZ',
             netContributionsAmount: '400.00',
             performanceRate: 0.25,
             startValue: '0.00',

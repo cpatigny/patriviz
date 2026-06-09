@@ -32,7 +32,10 @@ describe('portfolio analytics aggregate service', () => {
         valuationSnapshots: [],
       }),
     ).toMatchObject({
-      annualPerformance: null,
+      annualPerformance: {
+        method: 'NOT_COMPUTABLE',
+        rows: [],
+      },
       cashBalance: '0.00',
       feesTotal: '0.00',
       incomeTotal: '0.00',
@@ -99,6 +102,16 @@ describe('portfolio analytics aggregate service', () => {
         valuationSnapshots,
       }),
     ).toMatchObject({
+      annualPerformance: {
+        method: 'NOT_COMPUTABLE',
+        rows: [
+          expect.objectContaining({
+            method: 'NOT_COMPUTABLE',
+            status: 'missing_start_value',
+            year: 2026,
+          }),
+        ],
+      },
       cashBalance: '622.00',
       feesTotal: '8.00',
       incomeTotal: '25.00',
@@ -107,6 +120,41 @@ describe('portfolio analytics aggregate service', () => {
       latestValuedAt: new Date('2026-03-01T00:00:00.000Z'),
       netCashContributions: '1000.00',
       unrealizedGainLossAmount: '80.00',
+    });
+  });
+
+  it('materializes account annual performance with an explicit Modified Dietz method', () => {
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount(),
+      estimatedAt: new Date('2026-12-31T00:00:00.000Z'),
+      positions: [createPosition()],
+      taxLots: [],
+      transactions: [],
+      valuationSnapshots: [
+        createSnapshot({
+          value: '1000.00',
+          valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+        }),
+        createSnapshot({
+          id: 'snapshot-end',
+          value: '1100.00',
+          valuedAt: new Date('2026-12-31T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(aggregate.annualPerformance).toMatchObject({
+      method: 'MODIFIED_DIETZ',
+      rows: [
+        {
+          gainLossAmount: '100.00',
+          method: 'MODIFIED_DIETZ',
+          netContributionsAmount: '0.00',
+          performanceRate: 0.1,
+          status: 'complete',
+          year: 2026,
+        },
+      ],
     });
   });
 

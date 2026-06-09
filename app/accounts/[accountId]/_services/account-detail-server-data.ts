@@ -513,16 +513,23 @@ export async function loadAccountFiscalServerData({
 export async function loadAccountAnalysisServerData({
   account,
   dataPromises,
+  profileId,
 }: {
   account: PortfolioAccountDetail;
   dataPromises: AccountDetailServerDataPromises;
+  profileId: string;
 }): Promise<AccountAnalysisServerData> {
   const [
+    aggregate,
     positionShells,
     transactions,
     valuationSnapshots,
     valuationHistoryPresence,
   ] = await Promise.all([
+    findUsablePrismaPortfolioAccountAnalyticsAggregate({
+      portfolioAccountId: account.id,
+      profileId,
+    }),
     dataPromises.positionShells,
     dataPromises.transactions,
     dataPromises.valuationSnapshots,
@@ -536,7 +543,9 @@ export async function loadAccountAnalysisServerData({
   });
 
   return {
-    annualPerformanceRows: performanceData.annualPerformanceRows,
+    annualPerformanceRows:
+      aggregate?.annualPerformance?.rows ??
+      performanceData.annualPerformanceRows,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     positions: calculatePortfolioPositionHoldings(
       account.kind,
