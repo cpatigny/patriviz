@@ -4,6 +4,7 @@
  */
 
 import type { PortfolioMaterializedAnnualPerformance } from './portfolio-annual-performance';
+import type { PortfolioAssetAllocation } from './portfolio-asset-allocation';
 import type {
   PortfolioTaxEstimateSummary,
   PortfolioUnrealizedGainTaxEstimateSummary,
@@ -11,6 +12,7 @@ import type {
 
 export type PortfolioAnalyticsAggregateCalculation = {
   annualPerformance: PortfolioMaterializedAnnualPerformance | null;
+  assetAllocation: PortfolioAssetAllocation | null;
   cashBalance: string;
   feesTotal: string;
   incomeTotal: string;

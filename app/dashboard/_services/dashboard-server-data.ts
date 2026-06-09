@@ -90,6 +90,7 @@ import {
   createDashboardAccountAllocationData,
   createDashboardAccountTypeAllocationData,
   createDashboardAssetTypeAllocationData,
+  createDashboardAssetTypeAllocationDataFromAggregate,
 } from '../_components/dashboard-allocation-model';
 import type { DashboardWealthEvolutionTimelinePoint } from '../_components/wealth-evolution-chart';
 import { createDashboardTaxSummary } from './dashboard-tax-summary';
@@ -357,16 +358,14 @@ export async function loadDashboardAllocationServerData(profileId: string) {
 async function loadUncachedDashboardAllocationServerData(profileId: string) {
   const [
     accounts,
-    allPositions,
     transactionAggregates,
     latestAccountValuations,
-    latestPositionValuations,
+    profileAggregate,
   ] = await Promise.all([
     listDashboardActiveAccounts(profileId),
-    listDashboardPositions(profileId),
     listDashboardTransactionAggregates(profileId),
     listDashboardLatestAccountValuations(profileId),
-    listDashboardLatestPositionValuations(profileId),
+    findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
   ]);
   const transactionAggregatesByAccountId = new Map(
     transactionAggregates.map((row) => [row.accountId, row]),
@@ -376,21 +375,55 @@ async function loadUncachedDashboardAllocationServerData(profileId: string) {
     latestAccountValuations,
     transactionAggregatesByAccountId,
   });
+  const assetTypeAllocation = profileAggregate?.assetAllocation
+    ? createDashboardAssetTypeAllocationDataFromAggregate(
+        profileAggregate.assetAllocation,
+      )
+    : await loadFallbackDashboardAssetTypeAllocation({
+        accounts,
+        transactionAggregatesByAccountId,
+        profileId,
+      });
+
+  return {
+    accountAllocation: createDashboardAccountAllocationData(wealthTimeline),
+    accountTypeAllocation:
+      createDashboardAccountTypeAllocationData(wealthTimeline),
+    assetTypeAllocation,
+  };
+}
+
+async function loadFallbackDashboardAssetTypeAllocation(input: {
+  accounts: DashboardDataSources['accounts'];
+  profileId: string;
+  transactionAggregatesByAccountId: ReadonlyMap<
+    string,
+    PortfolioDashboardTransactionAggregateRow
+  >;
+}) {
+  const [allPositions, latestPositionValuations] = await Promise.all([
+    listDashboardPositions(input.profileId),
+    listDashboardLatestPositionValuations(input.profileId),
+  ]);
   const activePositions = filterActivePortfolioPositions(allPositions);
   const latestValuationSnapshots = groupLatestValuationSnapshotsByAccountId(
     activePositions,
     latestPositionValuations,
   );
 
-  return {
-    accountAllocation: createDashboardAccountAllocationData(wealthTimeline),
-    accountTypeAllocation:
-      createDashboardAccountTypeAllocationData(wealthTimeline),
-    assetTypeAllocation: createDashboardAssetTypeAllocationData(
-      activePositions,
-      Array.from(latestValuationSnapshots.values()).flat(),
-    ),
-  };
+  return createDashboardAssetTypeAllocationData(
+    activePositions,
+    Array.from(latestValuationSnapshots.values()).flat(),
+    input.accounts.map((account) => ({
+      accountId: account.id,
+      accountKind: account.kind,
+      accountName: account.name,
+      cashBalance: getDashboardTransactionAggregateForAccount(
+        input.transactionAggregatesByAccountId,
+        account.id,
+      ).cashBalance,
+    })),
+  );
 }
 
 /**

@@ -36,6 +36,13 @@ describe('portfolio analytics aggregate service', () => {
         method: 'NOT_COMPUTABLE',
         rows: [],
       },
+      assetAllocation: {
+        families: [],
+        hiddenSupportCount: 0,
+        supports: [],
+        totalSupportCount: 0,
+        totalValue: '0.00',
+      },
       cashBalance: '0.00',
       feesTotal: '0.00',
       incomeTotal: '0.00',
@@ -112,6 +119,19 @@ describe('portfolio analytics aggregate service', () => {
           }),
         ],
       },
+      assetAllocation: expect.objectContaining({
+        families: [
+          expect.objectContaining({
+            family: 'cash',
+            totalValue: '622.00',
+          }),
+          expect.objectContaining({
+            family: 'etf',
+            totalValue: '480.00',
+          }),
+        ],
+        totalValue: '1102.00',
+      }),
       cashBalance: '622.00',
       feesTotal: '8.00',
       incomeTotal: '25.00',
@@ -255,6 +275,19 @@ describe('portfolio analytics aggregate service', () => {
         accountAggregates: [firstAccount, secondAccount],
       }),
     ).toMatchObject({
+      assetAllocation: expect.objectContaining({
+        families: [
+          expect.objectContaining({
+            family: 'cash',
+            totalValue: '1500.00',
+          }),
+          expect.objectContaining({
+            family: 'etf',
+            totalValue: '300.00',
+          }),
+        ],
+        totalValue: '1800.00',
+      }),
       cashBalance: '1500.00',
       latestPositionValue: '300.00',
       latestTotalValue: '1800.00',

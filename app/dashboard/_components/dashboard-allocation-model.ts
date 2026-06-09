@@ -2,16 +2,18 @@
  * @fileoverview Display-row builders for dashboard allocation cards.
  */
 
-import {
-  PORTFOLIO_ACCOUNT_KINDS,
-  PORTFOLIO_POSITION_ASSET_TYPES,
-} from '@/lib/constants/portfolio';
 import type { ChartConfig } from '@/components/ui/chart';
-import { calculateLatestPortfolioPositionValuations } from '@/lib/portfolio/portfolio-valuations';
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  calculatePortfolioAssetAllocation,
+  type PortfolioAssetAllocation,
+  type PortfolioAssetAllocationCashInput,
+  type PortfolioAssetAllocationFamilyRow,
+  type PortfolioAssetAllocationSupportRow,
+} from '@/lib/portfolio/portfolio-asset-allocation';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationFamily,
-  PortfolioPositionAssetType,
   PortfolioPositionSummary,
   PortfolioValuationSnapshotSummary,
   PortfolioWealthValuationTimelinePoint,
@@ -49,19 +51,12 @@ export type DashboardAccountTypeAllocationData = {
 };
 
 export type DashboardAssetTypeAllocationData = {
-  rows: DashboardAllocationListRow[];
+  families: PortfolioAssetAllocationFamilyRow[];
+  hiddenSupportCount: number;
+  supports: PortfolioAssetAllocationSupportRow[];
+  totalSupportCount: number;
   totalValue: number;
 };
-
-type AssetTypeAllocationFamily =
-  | 'bonds'
-  | 'crypto'
-  | 'euroFunds'
-  | 'etf'
-  | 'funds'
-  | 'other'
-  | 'realEstate'
-  | 'stocks';
 
 const ACCOUNT_TYPE_ALLOCATION_LABELS = {
   bankSavings: 'Épargne bancaire',
@@ -80,28 +75,6 @@ const ACCOUNT_TYPE_ALLOCATION_DETAILS = {
   lifeInsurance: "Contrats d'assurance-vie",
   retirement: 'PER individuel',
 } as const satisfies Record<DashboardAccountTypeAllocationFamily, string>;
-
-const ASSET_TYPE_ALLOCATION_LABELS = {
-  bonds: 'Obligations',
-  crypto: 'Crypto',
-  euroFunds: 'Fonds euros',
-  etf: 'ETF',
-  funds: 'Fonds',
-  other: 'Autres',
-  realEstate: 'Immobilier papier',
-  stocks: 'Actions',
-} as const satisfies Record<AssetTypeAllocationFamily, string>;
-
-const ASSET_TYPE_ALLOCATION_DETAILS = {
-  bonds: 'Titres obligataires',
-  crypto: 'Actifs numériques',
-  euroFunds: 'Supports en euros',
-  etf: 'Trackers indiciels',
-  funds: 'Fonds, OPCVM, SICAV, FCP',
-  other: 'Supports atypiques hors liquidités',
-  realEstate: 'SCPI',
-  stocks: 'Actions cotées',
-} as const satisfies Record<AssetTypeAllocationFamily, string>;
 
 const DASHBOARD_ACCOUNT_TYPE_ALLOCATION_COLORS = [
   '#2dd4bf',
@@ -152,21 +125,42 @@ export function createDashboardAccountTypeAllocationData(
 }
 
 /**
- * Builds asset-family allocation rows from active positions and latest values.
+ * Builds asset allocation data from active positions, latest values, and cash.
  *
  * @param positions Active dashboard positions.
  * @param valuationSnapshots Latest valuation snapshots for active positions.
+ * @param cashBreakdown Account-scoped cash balances included as liquidities.
  * @returns Display-ready asset allocation data.
  */
 export function createDashboardAssetTypeAllocationData(
   positions: readonly PortfolioPositionSummary[],
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+  cashBreakdown: readonly PortfolioAssetAllocationCashInput[] = [],
 ): DashboardAssetTypeAllocationData {
-  const rows = getAssetTypeAllocationRows(positions, valuationSnapshots);
+  return createDashboardAssetTypeAllocationDataFromAggregate(
+    calculatePortfolioAssetAllocation({
+      cashBreakdown,
+      positions,
+      valuationSnapshots,
+    }),
+  );
+}
 
+/**
+ * Converts a materialized asset allocation aggregate into dashboard props.
+ *
+ * @param allocation Fresh/current aggregate asset allocation payload.
+ * @returns Dashboard card data without additional portfolio history reads.
+ */
+export function createDashboardAssetTypeAllocationDataFromAggregate(
+  allocation: PortfolioAssetAllocation,
+): DashboardAssetTypeAllocationData {
   return {
-    rows,
-    totalValue: sumAllocationValues(rows),
+    families: allocation.families,
+    hiddenSupportCount: allocation.hiddenSupportCount,
+    supports: allocation.supports,
+    totalSupportCount: allocation.totalSupportCount,
+    totalValue: Number(allocation.totalValue),
   };
 }
 
@@ -272,53 +266,6 @@ function getAccountTypeAllocationRows(
     }));
 }
 
-function getAssetTypeAllocationRows(
-  positions: readonly PortfolioPositionSummary[],
-  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
-): DashboardAllocationListRow[] {
-  const latestValuations = calculateLatestPortfolioPositionValuations(
-    positions,
-    valuationSnapshots,
-  );
-  const totalsByFamily = new Map<AssetTypeAllocationFamily, number>();
-
-  for (const position of positions) {
-    if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
-      continue;
-    }
-
-    const latestValuation = latestValuations.get(position.id);
-    const latestValue = Number(latestValuation?.value ?? 0);
-
-    if (latestValue <= 0) {
-      continue;
-    }
-
-    const family = getAssetTypeAllocationFamily(position.assetType);
-    totalsByFamily.set(family, (totalsByFamily.get(family) ?? 0) + latestValue);
-  }
-
-  const allocatedTotal = sumMapValues(totalsByFamily);
-
-  if (allocatedTotal <= 0) {
-    return [];
-  }
-
-  return [...totalsByFamily.entries()]
-    .map(([family, totalValue]) => ({
-      detail: ASSET_TYPE_ALLOCATION_DETAILS[family],
-      id: family,
-      label: ASSET_TYPE_ALLOCATION_LABELS[family],
-      percentage: (totalValue / allocatedTotal) * 100,
-      totalValue,
-    }))
-    .sort(
-      (left, right) =>
-        right.totalValue - left.totalValue ||
-        left.label.localeCompare(right.label),
-    );
-}
-
 function getAccountAllocationFamilyLabel(
   valuationFamily: PortfolioAccountValuationFamily,
 ) {
@@ -364,45 +311,6 @@ function getAccountTypeAllocationFamily(
   }
 
   return 'bankSavings';
-}
-
-function getAssetTypeAllocationFamily(
-  assetType: PortfolioPositionAssetType,
-): AssetTypeAllocationFamily {
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf) {
-    return 'etf';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock) {
-    return 'stocks';
-  }
-
-  if (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.opcvm ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.sicav ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp
-  ) {
-    return 'funds';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund) {
-    return 'euroFunds';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'realEstate';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return 'bonds';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return 'crypto';
-  }
-
-  return 'other';
 }
 
 function sumAllocationValues(rows: readonly { totalValue: number }[]) {

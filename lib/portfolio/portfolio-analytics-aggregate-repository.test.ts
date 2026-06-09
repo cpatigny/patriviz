@@ -164,6 +164,7 @@ describe('portfolio analytics aggregate repository', () => {
       upsertFreshPrismaPortfolioAccountAnalyticsAggregate({
         computedAt: new Date('2026-06-08T10:00:00.000Z'),
         data: {
+          assetAllocation: { totalValue: '42.00' },
           cashBalance: '42.00',
           taxTrackingSummary: { status: 'estimated' },
         },
@@ -435,6 +436,7 @@ function createAccountAggregateRow(
 function createBaseAggregateRow(): TestAggregateRow {
   return {
     annualPerformance: null,
+    assetAllocation: null,
     cashBalance: createDecimal('0.00'),
     computedAt: new Date('2026-06-08T10:00:00.000Z'),
     feesTotal: createDecimal('0.00'),
@@ -464,6 +466,7 @@ function createDecimal(value: string) {
 
 type TestAggregateRow = {
   annualPerformance: unknown;
+  assetAllocation: unknown;
   cashBalance: ReturnType<typeof createDecimal>;
   computedAt: Date | null;
   feesTotal: ReturnType<typeof createDecimal>;
