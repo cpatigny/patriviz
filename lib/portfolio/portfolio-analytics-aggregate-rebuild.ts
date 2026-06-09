@@ -23,7 +23,31 @@ import {
   calculatePortfolioAccountAnalyticsAggregate,
   calculatePortfolioProfileAnalyticsAggregate,
 } from './portfolio-analytics-aggregate-service';
+import {
+  PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES,
+  PORTFOLIO_ANALYTICS_TIMELINE_KINDS,
+} from './portfolio-analytics-aggregate-constants';
+import {
+  listUsablePrismaPortfolioAccountTimelineAggregatesByProfile,
+  replaceFreshPrismaPortfolioAccountTimelineAggregate,
+  replaceFreshPrismaPortfolioProfileTimelineAggregate,
+} from './portfolio-analytics-timeline-aggregate-repository';
+import {
+  createInvestmentValueTimelineAggregatePoints,
+  createAccountWealthTimelineAggregatePoints,
+  createProfileInvestmentValueTimelineFromAccountTimelines,
+  createProfileWealthTimelineAggregatePoints,
+  deserializeAccountWealthTimelineAggregatePoints,
+  deserializeInvestmentValueTimelineAggregatePoints,
+  type SerializedPortfolioAccountValuationTimelinePoint,
+  type SerializedPortfolioInvestmentValueTimelinePoint,
+} from './portfolio-analytics-timeline-aggregate-service';
 import type { PortfolioAccountAnalyticsAggregateCalculation } from './portfolio-analytics-aggregate-types';
+import { calculatePortfolioInvestmentValueTimeline } from './portfolio-performance';
+import {
+  calculatePortfolioAccountValuationTimeline,
+  calculatePortfolioWealthValuationTimeline,
+} from './portfolio-valuations';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from './portfolio-position-repository';
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from './portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from './portfolio-valuation-repository';
@@ -189,6 +213,7 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
       data: profileAggregate,
       profileId: input.profileId,
     });
+    await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
 
     writePortfolioAnalyticsRebuildLog({
       accountCount: touchedAccountIds.length,
@@ -304,6 +329,14 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
         profileId: input.profileId,
       },
     );
+
+    await replaceFreshPortfolioAccountTimelineAggregates({
+      account,
+      positions,
+      profileId: input.profileId,
+      transactions,
+      valuationSnapshots,
+    });
 
     if (!persisted) {
       return {
@@ -428,6 +461,7 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
       data: profileAggregate,
       profileId: input.profileId,
     });
+    await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
 
     writePortfolioAnalyticsRebuildLog({
       accountCount: freshAccountAggregates.length,
@@ -514,6 +548,165 @@ function getPortfolioAnalyticsRebuildErrorMessage(error: unknown) {
   }
 
   return 'Portfolio analytics rebuild failed.';
+}
+
+async function replaceFreshPortfolioAccountTimelineAggregates(input: {
+  account: Awaited<ReturnType<typeof findPrismaPortfolioAccountByIdForProfile>>;
+  positions: Awaited<
+    ReturnType<typeof listPrismaPortfolioPositionsByAccountIdForProfile>
+  >;
+  profileId: string;
+  transactions: Awaited<
+    ReturnType<
+      typeof listPrismaPortfolioCalculationTransactionsByAccountIdForProfile
+    >
+  >;
+  valuationSnapshots: Awaited<
+    ReturnType<
+      typeof listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile
+    >
+  >;
+}) {
+  if (!input.account) {
+    return;
+  }
+
+  const activePositions = input.positions.filter(
+    (position) => !position.isArchived,
+  );
+  const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
+    input.transactions,
+    input.valuationSnapshots,
+    activePositions,
+    input.account.kind,
+  );
+  const investmentValueTimeline = calculatePortfolioInvestmentValueTimeline(
+    [
+      {
+        accountKind: input.account.kind,
+        positions: activePositions,
+        transactions: input.transactions,
+        valuationSnapshots: input.valuationSnapshots,
+      },
+    ],
+    { maxTimelinePoints: 80 },
+  );
+  const computedAt = new Date();
+
+  await Promise.all([
+    replaceFreshPrismaPortfolioAccountTimelineAggregate({
+      computedAt,
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+      points: createAccountWealthTimelineAggregatePoints(
+        accountValuationTimeline,
+      ),
+      portfolioAccountId: input.account.id,
+      profileId: input.profileId,
+    }),
+    replaceFreshPrismaPortfolioAccountTimelineAggregate({
+      computedAt,
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+      points: createInvestmentValueTimelineAggregatePoints(
+        investmentValueTimeline,
+      ),
+      portfolioAccountId: input.account.id,
+      profileId: input.profileId,
+    }),
+  ]);
+}
+
+async function replaceFreshPortfolioProfileTimelineAggregates(
+  profileId: string,
+) {
+  const [accounts, wealthRows, investmentRows] = await Promise.all([
+    listPrismaActivePortfolioAccountsByProfileId(profileId),
+    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioAccountValuationTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+        profileId,
+      },
+    ),
+    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioInvestmentValueTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+        profileId,
+      },
+    ),
+  ]);
+  const accountsById = new Map(
+    accounts.map((account) => [account.id, account]),
+  );
+  const wealthRowsByAccountId = groupTimelineRowsByAccountId(wealthRows);
+  const investmentRowsByAccountId =
+    groupTimelineRowsByAccountId(investmentRows);
+  const profileWealthTimeline = calculatePortfolioWealthValuationTimeline(
+    Array.from(wealthRowsByAccountId.entries()).flatMap(
+      ([accountId, accountRows]) => {
+        const account = accountsById.get(accountId);
+
+        if (!account) {
+          return [];
+        }
+
+        return [
+          {
+            accountId: account.id,
+            accountKind: account.kind,
+            accountName: account.name,
+            timeline: deserializeAccountWealthTimelineAggregatePoints(
+              accountRows.map((row) => row.value),
+            ),
+          },
+        ];
+      },
+    ),
+  );
+  const profileInvestmentValueTimeline =
+    createProfileInvestmentValueTimelineFromAccountTimelines(
+      Array.from(investmentRowsByAccountId.values()).map((accountRows) => ({
+        timeline: deserializeInvestmentValueTimelineAggregatePoints(
+          accountRows.map((row) => row.value),
+        ),
+      })),
+    );
+  const computedAt = new Date();
+
+  await Promise.all([
+    replaceFreshPrismaPortfolioProfileTimelineAggregate({
+      computedAt,
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+      points: createProfileWealthTimelineAggregatePoints(profileWealthTimeline),
+      profileId,
+    }),
+    replaceFreshPrismaPortfolioProfileTimelineAggregate({
+      computedAt,
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+      points: createInvestmentValueTimelineAggregatePoints(
+        profileInvestmentValueTimeline,
+      ),
+      profileId,
+    }),
+  ]);
+}
+
+function groupTimelineRowsByAccountId<TValue>(
+  rows: ReadonlyArray<{
+    portfolioAccountId: string;
+    value: TValue;
+  }>,
+) {
+  return rows.reduce<Map<string, Array<{ value: TValue }>>>((groups, row) => {
+    const accountRows = groups.get(row.portfolioAccountId) ?? [];
+    accountRows.push({ value: row.value });
+    groups.set(row.portfolioAccountId, accountRows);
+    return groups;
+  }, new Map<string, Array<{ value: TValue }>>());
 }
 
 async function markAccountAnalyticsAggregateFailedSafely(input: {

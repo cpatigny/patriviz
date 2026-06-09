@@ -27,6 +27,17 @@ import {
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
 import { createPortfolioAggregateCurrentWealthTimeline } from '@/lib/portfolio/portfolio-analytics-aggregate-service';
+import {
+  PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES,
+  PORTFOLIO_ANALYTICS_TIMELINE_KINDS,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-constants';
+import { listUsablePrismaPortfolioProfileTimelineAggregate } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
+import {
+  deserializeInvestmentValueTimelineAggregatePoints,
+  deserializeProfileWealthTimelineAggregatePoints,
+  type SerializedPortfolioInvestmentValueTimelinePoint,
+  type SerializedPortfolioWealthTimelinePoint,
+} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
 import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
@@ -405,6 +416,13 @@ export async function loadDashboardSecondaryServerData(
 async function loadUncachedDashboardSecondaryServerData(
   profile: ProfileSummary,
 ) {
+  const aggregateData =
+    await loadDashboardAggregateSecondaryServerData(profile);
+
+  if (aggregateData) {
+    return aggregateData;
+  }
+
   const dataSources = await loadDashboardDataSources(profile.id);
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
@@ -423,6 +441,63 @@ async function loadUncachedDashboardSecondaryServerData(
     investmentValueTimeline: chartSummary.investmentValueTimeline,
     wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
+}
+
+async function loadDashboardAggregateSecondaryServerData(
+  profile: ProfileSummary,
+) {
+  const profileId = profile.id;
+  const [profileAggregate, wealthRows, investmentRows] = await Promise.all([
+    findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
+    listUsablePrismaPortfolioProfileTimelineAggregate<SerializedPortfolioWealthTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+        profileId,
+      },
+    ),
+    listUsablePrismaPortfolioProfileTimelineAggregate<SerializedPortfolioInvestmentValueTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+        profileId,
+      },
+    ),
+  ]);
+
+  if (
+    !profileAggregate ||
+    wealthRows.length === 0 ||
+    investmentRows.length === 0
+  ) {
+    return null;
+  }
+
+  const wealthTimeline = deserializeProfileWealthTimelineAggregatePoints(
+    wealthRows.map((row) => row.value),
+  );
+  const investmentValueTimeline =
+    deserializeInvestmentValueTimelineAggregatePoints(
+      investmentRows.map((row) => row.value),
+    );
+
+  return {
+    annualPerformanceRows:
+      await loadDashboardHistoricalAnnualPerformanceRows(profile),
+    investmentValueTimeline,
+    wealthTimeline: createDashboardWealthEvolutionTimeline(wealthTimeline),
+  };
+}
+
+async function loadDashboardHistoricalAnnualPerformanceRows(
+  profile: ProfileSummary,
+) {
+  const dataSources = await loadDashboardDataSources(profile.id);
+  const accountAnalytics = createDashboardAccountAnalytics(dataSources);
+  const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
+  const transactions = getDashboardTransactions(accountAnalytics);
+
+  return createDashboardAnnualPerformanceRows(wealthTimeline, transactions);
 }
 
 function isCacheObject(value: unknown) {

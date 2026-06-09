@@ -13,6 +13,24 @@ const upsertAccountMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const upsertProfileMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const calculateAccountMock = jest.fn<(...args: unknown[]) => unknown>();
 const calculateProfileMock = jest.fn<(...args: unknown[]) => unknown>();
+const replaceAccountTimelineMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const replaceProfileTimelineMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const listAccountTimelineRowsByProfileMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
+const createAccountWealthTimelinePointsMock =
+  jest.fn<(...args: unknown[]) => unknown[]>();
+const createInvestmentTimelinePointsMock =
+  jest.fn<(...args: unknown[]) => unknown[]>();
+const createProfileInvestmentTimelineMock =
+  jest.fn<(...args: unknown[]) => unknown[]>();
+const createProfileWealthTimelinePointsMock =
+  jest.fn<(...args: unknown[]) => unknown[]>();
+const deserializeAccountWealthTimelinePointsMock =
+  jest.fn<(...args: unknown[]) => unknown[]>();
+const deserializeInvestmentTimelinePointsMock =
+  jest.fn<(...args: unknown[]) => unknown[]>();
 const findAccountMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const listAccountsMock = jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
 const listPositionsMock = jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
@@ -42,6 +60,56 @@ jest.mock('./portfolio-analytics-aggregate-repository', () => ({
 jest.mock('./portfolio-analytics-aggregate-service', () => ({
   calculatePortfolioAccountAnalyticsAggregate: calculateAccountMock,
   calculatePortfolioProfileAnalyticsAggregate: calculateProfileMock,
+}));
+
+jest.mock('./portfolio-analytics-timeline-aggregate-repository', () => ({
+  listUsablePrismaPortfolioAccountTimelineAggregatesByProfile:
+    listAccountTimelineRowsByProfileMock,
+  replaceFreshPrismaPortfolioAccountTimelineAggregate:
+    replaceAccountTimelineMock,
+  replaceFreshPrismaPortfolioProfileTimelineAggregate:
+    replaceProfileTimelineMock,
+}));
+
+jest.mock('./portfolio-analytics-timeline-aggregate-service', () => ({
+  createAccountWealthTimelineAggregatePoints:
+    createAccountWealthTimelinePointsMock,
+  createInvestmentValueTimelineAggregatePoints:
+    createInvestmentTimelinePointsMock,
+  createProfileInvestmentValueTimelineFromAccountTimelines:
+    createProfileInvestmentTimelineMock,
+  createProfileWealthTimelineAggregatePoints:
+    createProfileWealthTimelinePointsMock,
+  deserializeAccountWealthTimelineAggregatePoints:
+    deserializeAccountWealthTimelinePointsMock,
+  deserializeInvestmentValueTimelineAggregatePoints:
+    deserializeInvestmentTimelinePointsMock,
+}));
+
+jest.mock('./portfolio-performance', () => ({
+  calculatePortfolioInvestmentValueTimeline: jest.fn(() => [
+    { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
+  ]),
+}));
+
+jest.mock('./portfolio-valuations', () => ({
+  calculatePortfolioAccountValuationTimeline: jest.fn(() => [
+    {
+      cashBalance: '0.00',
+      positionValueTotal: '120.00',
+      positions: [],
+      totalValue: '120.00',
+      valuationCoverage: {
+        isComplete: true,
+        totalPositionsCount: 0,
+        valuedPositionsCount: 0,
+      },
+      valuedAt: new Date(),
+    },
+  ]),
+  calculatePortfolioWealthValuationTimeline: jest.fn(() => [
+    { accounts: [], totalValue: '120.00', valuedAt: new Date() },
+  ]),
 }));
 
 jest.mock('./portfolio-account-repository', () => ({
@@ -79,6 +147,32 @@ describe('portfolio analytics aggregate rebuild', () => {
     listTaxLotsMock.mockResolvedValue([]);
     calculateAccountMock.mockReturnValue(createAccountAggregate('account-1'));
     calculateProfileMock.mockReturnValue(createProfileAggregate());
+    createAccountWealthTimelinePointsMock.mockReturnValue([
+      {
+        periodKey: '2026-06-01',
+        value: { valuedAt: '2026-06-01T00:00:00.000Z' },
+      },
+    ]);
+    createInvestmentTimelinePointsMock.mockReturnValue([
+      {
+        periodKey: '2026-06-01',
+        value: { valuedAt: '2026-06-01T00:00:00.000Z' },
+      },
+    ]);
+    createProfileInvestmentTimelineMock.mockReturnValue([
+      { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
+    ]);
+    createProfileWealthTimelinePointsMock.mockReturnValue([
+      {
+        periodKey: '2026-06-01',
+        value: { valuedAt: '2026-06-01T00:00:00.000Z' },
+      },
+    ]);
+    deserializeAccountWealthTimelinePointsMock.mockReturnValue([]);
+    deserializeInvestmentTimelinePointsMock.mockReturnValue([]);
+    listAccountTimelineRowsByProfileMock.mockResolvedValue([]);
+    replaceAccountTimelineMock.mockResolvedValue(true);
+    replaceProfileTimelineMock.mockResolvedValue(undefined);
     listAccountAggregateCoverageMock.mockResolvedValue({
       activeAccountIds: ['account-1'],
       aggregates: [createAccountAggregate('account-1')],
@@ -110,6 +204,7 @@ describe('portfolio analytics aggregate rebuild', () => {
         profileId: 'profile-1',
       }),
     );
+    expect(replaceAccountTimelineMock).toHaveBeenCalledTimes(2);
   });
 
   it('marks the account failed when source history loading fails', async () => {
@@ -187,8 +282,9 @@ describe('portfolio analytics aggregate rebuild', () => {
       profilesRebuilt: 2,
     });
 
-    expect(listAccountsMock).toHaveBeenNthCalledWith(1, 'profile-1');
-    expect(listAccountsMock).toHaveBeenNthCalledWith(2, 'profile-2');
+    expect(listAccountsMock.mock.calls.map(([profileId]) => profileId)).toEqual(
+      expect.arrayContaining(['profile-1', 'profile-2']),
+    );
   });
 
   it('recomputes touched accounts and the profile from existing fresh coverage', async () => {
