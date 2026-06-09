@@ -13,6 +13,10 @@ import type {
 } from '@/lib/types/portfolio';
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
+  calculatePortfolioMaterializedAnnualPerformance,
+  type PortfolioMaterializedAnnualPerformance,
+} from './portfolio-annual-performance';
+import {
   calculatePortfolioAccountValuationTimeline,
   calculatePortfolioWealthValuationTimeline,
 } from './portfolio-valuations';
@@ -46,6 +50,7 @@ export type CalculatePortfolioAccountAnalyticsAggregateInput = {
 
 export type CalculatePortfolioProfileAnalyticsAggregateInput = {
   accountAggregates: readonly PortfolioAccountAnalyticsAggregateCalculation[];
+  annualPerformance?: PortfolioMaterializedAnnualPerformance | null | undefined;
 };
 
 /**
@@ -71,7 +76,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     activePositions,
     account.kind,
     { includeValuationCoverage: false },
-  )[0];
+  );
   const cashBalance = calculatePortfolioAccountCashBalance(transactions);
   const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
@@ -88,7 +93,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     account,
     activePositions,
     estimatedAt,
-    latestTotalValue: latestAccountValuation?.totalValue ?? null,
+    latestTotalValue: latestAccountValuation[0]?.totalValue ?? null,
     taxLots,
     taxProfile,
     transactions,
@@ -104,13 +109,20 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     });
 
   return {
-    annualPerformance: null,
+    annualPerformance: calculatePortfolioMaterializedAnnualPerformance(
+      latestAccountValuation,
+      transactions,
+      {
+        asOf: estimatedAt,
+        scope: 'account',
+      },
+    ),
     cashBalance,
     feesTotal: incomeAndFees.feesTotal,
     incomeTotal: incomeAndFees.incomeTotal,
-    latestPositionValue: latestAccountValuation?.positionValueTotal ?? null,
-    latestTotalValue: latestAccountValuation?.totalValue ?? null,
-    latestValuedAt: latestAccountValuation?.valuedAt ?? null,
+    latestPositionValue: latestAccountValuation[0]?.positionValueTotal ?? null,
+    latestTotalValue: latestAccountValuation[0]?.totalValue ?? null,
+    latestValuedAt: latestAccountValuation[0]?.valuedAt ?? null,
     netCashContributions: calculatePortfolioNetCashContributions(transactions),
     portfolioAccountId: account.id,
     taxTrackingSummary,
@@ -129,6 +141,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
  */
 export function calculatePortfolioProfileAnalyticsAggregate({
   accountAggregates,
+  annualPerformance = null,
 }: CalculatePortfolioProfileAnalyticsAggregateInput): PortfolioAnalyticsAggregateCalculation {
   const latestValuedAt = accountAggregates.reduce<Date | null>(
     (latestDate, aggregate) => {
@@ -153,7 +166,7 @@ export function calculatePortfolioProfileAnalyticsAggregate({
   );
 
   return {
-    annualPerformance: null,
+    annualPerformance,
     cashBalance: sumAggregateMoney(
       accountAggregates.map((aggregate) => aggregate.cashBalance),
     ),

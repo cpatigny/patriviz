@@ -467,6 +467,7 @@ async function loadDashboardAggregateSecondaryServerData(
 
   if (
     !profileAggregate ||
+    !profileAggregate.annualPerformance ||
     wealthRows.length === 0 ||
     investmentRows.length === 0
   ) {
@@ -482,22 +483,10 @@ async function loadDashboardAggregateSecondaryServerData(
     );
 
   return {
-    annualPerformanceRows:
-      await loadDashboardHistoricalAnnualPerformanceRows(profile),
+    annualPerformanceRows: profileAggregate.annualPerformance.rows,
     investmentValueTimeline,
     wealthTimeline: createDashboardWealthEvolutionTimeline(wealthTimeline),
   };
-}
-
-async function loadDashboardHistoricalAnnualPerformanceRows(
-  profile: ProfileSummary,
-) {
-  const dataSources = await loadDashboardDataSources(profile.id);
-  const accountAnalytics = createDashboardAccountAnalytics(dataSources);
-  const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
-  const transactions = getDashboardTransactions(accountAnalytics);
-
-  return createDashboardAnnualPerformanceRows(wealthTimeline, transactions);
 }
 
 function isCacheObject(value: unknown) {

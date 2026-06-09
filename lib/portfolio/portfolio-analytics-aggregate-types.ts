@@ -3,13 +3,14 @@
  * payloads before persistence.
  */
 
+import type { PortfolioMaterializedAnnualPerformance } from './portfolio-annual-performance';
 import type {
   PortfolioTaxEstimateSummary,
   PortfolioUnrealizedGainTaxEstimateSummary,
 } from './tax/estimates/portfolio-tax-estimates';
 
 export type PortfolioAnalyticsAggregateCalculation = {
-  annualPerformance: null;
+  annualPerformance: PortfolioMaterializedAnnualPerformance | null;
   cashBalance: string;
   feesTotal: string;
   incomeTotal: string;

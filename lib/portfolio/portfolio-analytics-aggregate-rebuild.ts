@@ -43,6 +43,10 @@ import {
   type SerializedPortfolioInvestmentValueTimelinePoint,
 } from './portfolio-analytics-timeline-aggregate-service';
 import type { PortfolioAccountAnalyticsAggregateCalculation } from './portfolio-analytics-aggregate-types';
+import {
+  calculatePortfolioMaterializedAnnualPerformance,
+  type PortfolioMaterializedAnnualPerformance,
+} from './portfolio-annual-performance';
 import { calculatePortfolioInvestmentValueTimeline } from './portfolio-performance';
 import {
   calculatePortfolioAccountValuationTimeline,
@@ -204,8 +208,14 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
       };
     }
 
+    const profileTimeline =
+      await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
     const profileAggregate = calculatePortfolioProfileAnalyticsAggregate({
       accountAggregates: coverage.aggregates,
+      annualPerformance: await calculateProfileMaterializedAnnualPerformance({
+        profileId: input.profileId,
+        wealthTimeline: profileTimeline.wealthTimeline,
+      }),
     });
 
     await upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
@@ -213,7 +223,6 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
       data: profileAggregate,
       profileId: input.profileId,
     });
-    await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
 
     writePortfolioAnalyticsRebuildLog({
       accountCount: touchedAccountIds.length,
@@ -451,17 +460,22 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
     };
   }
 
-  const profileAggregate = calculatePortfolioProfileAnalyticsAggregate({
-    accountAggregates: freshAccountAggregates,
-  });
-
   try {
+    const profileTimeline =
+      await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
+    const profileAggregate = calculatePortfolioProfileAnalyticsAggregate({
+      accountAggregates: freshAccountAggregates,
+      annualPerformance: await calculateProfileMaterializedAnnualPerformance({
+        profileId: input.profileId,
+        wealthTimeline: profileTimeline.wealthTimeline,
+      }),
+    });
+
     await upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
       computedAt: new Date(),
       data: profileAggregate,
       profileId: input.profileId,
     });
-    await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
 
     writePortfolioAnalyticsRebuildLog({
       accountCount: freshAccountAggregates.length,
@@ -619,7 +633,9 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
 
 async function replaceFreshPortfolioProfileTimelineAggregates(
   profileId: string,
-) {
+): Promise<{
+  wealthTimeline: ReturnType<typeof calculatePortfolioWealthValuationTimeline>;
+}> {
   const [accounts, wealthRows, investmentRows] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(profileId),
     listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioAccountValuationTimelinePoint>(
@@ -693,6 +709,33 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
       profileId,
     }),
   ]);
+
+  return {
+    wealthTimeline: profileWealthTimeline,
+  };
+}
+
+async function calculateProfileMaterializedAnnualPerformance(input: {
+  profileId: string;
+  wealthTimeline: ReturnType<typeof calculatePortfolioWealthValuationTimeline>;
+}): Promise<PortfolioMaterializedAnnualPerformance> {
+  const accounts = await listPrismaActivePortfolioAccountsByProfileId(
+    input.profileId,
+  );
+  const accountTransactions = await Promise.all(
+    accounts.map((account) =>
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        input.profileId,
+        account.id,
+      ),
+    ),
+  );
+
+  return calculatePortfolioMaterializedAnnualPerformance(
+    input.wealthTimeline,
+    accountTransactions.flat(),
+    { scope: 'portfolio' },
+  );
 }
 
 function groupTimelineRowsByAccountId<TValue>(

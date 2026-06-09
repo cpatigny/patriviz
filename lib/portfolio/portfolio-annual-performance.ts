@@ -21,6 +21,22 @@ export type PortfolioAnnualPerformanceStatus =
   | 'missing_start_value';
 
 /**
+ * Explicit calculation method used for materialized annual performance rows.
+ */
+export type PortfolioAnnualPerformanceMethod =
+  | 'TWR_STRICT'
+  | 'MODIFIED_DIETZ'
+  | 'SIMPLE_APPROXIMATION'
+  | 'NOT_COMPUTABLE';
+
+export const PORTFOLIO_ANNUAL_PERFORMANCE_METHODS = {
+  modifiedDietz: 'MODIFIED_DIETZ',
+  notComputable: 'NOT_COMPUTABLE',
+  simpleApproximation: 'SIMPLE_APPROXIMATION',
+  twrStrict: 'TWR_STRICT',
+} as const satisfies Record<string, PortfolioAnnualPerformanceMethod>;
+
+/**
  * One calendar-year performance summary for an account or consolidated
  * portfolio.
  */
@@ -29,6 +45,7 @@ export type PortfolioAnnualPerformanceSummary = {
   endValuedAt: Date | null;
   gainLossAmount: Decimal | null;
   label: string;
+  method: PortfolioAnnualPerformanceMethod;
   netContributionsAmount: Decimal;
   performanceRate: number | null;
   startValue: Decimal | null;
@@ -56,6 +73,33 @@ export type PortfolioAnnualPerformanceInput = {
   transactions: Array<
     Pick<PortfolioTransactionSummary, 'amount' | 'executedAt' | 'kind'>
   >;
+};
+
+/**
+ * Serializable annual performance row stored inside analytics aggregates.
+ */
+export type PortfolioMaterializedAnnualPerformanceRow = {
+  endValue: string | null;
+  endValuedAt: string | null;
+  gainLossAmount: string | null;
+  label: string;
+  method: PortfolioAnnualPerformanceMethod;
+  netContributionsAmount: string;
+  performanceRate: number | null;
+  startValue: string | null;
+  startValuedAt: string | null;
+  status: PortfolioAnnualPerformanceStatus;
+  usesCarriedEndValue: boolean;
+  usesCarriedStartValue: boolean;
+  year: number;
+};
+
+/**
+ * JSON payload stored in account/profile analytics aggregates.
+ */
+export type PortfolioMaterializedAnnualPerformance = {
+  method: PortfolioAnnualPerformanceMethod;
+  rows: PortfolioMaterializedAnnualPerformanceRow[];
 };
 
 type PortfolioAnnualPerformanceOptions = {
@@ -115,6 +159,39 @@ export function calculatePortfolioAnnualPerformance(
       ),
     )
     .reverse();
+}
+
+/**
+ * Calculates and serializes annual performance for aggregate persistence.
+ *
+ * @param timeline Dated total-value points sorted in any order.
+ * @param transactions Cash and position transaction rows for the same scope.
+ * @param options Calculation date and scope metadata.
+ * @returns JSON-safe annual performance payload with an explicit method.
+ */
+export function calculatePortfolioMaterializedAnnualPerformance(
+  timeline: readonly PortfolioAnnualPerformanceTimelinePoint[],
+  transactions: readonly Pick<
+    PortfolioTransactionSummary,
+    'amount' | 'executedAt' | 'kind'
+  >[],
+  options: PortfolioAnnualPerformanceOptions = {},
+): PortfolioMaterializedAnnualPerformance {
+  const annualPerformanceInput = selectPortfolioAnnualPerformanceInput(
+    timeline,
+    transactions,
+    options,
+  );
+  const rows = calculatePortfolioAnnualPerformance(
+    annualPerformanceInput.timeline,
+    annualPerformanceInput.transactions,
+    options,
+  );
+
+  return {
+    method: getMaterializedAnnualPerformanceMethod(rows),
+    rows: rows.map(serializeMaterializedAnnualPerformanceRow),
+  };
 }
 
 /**
@@ -305,6 +382,10 @@ function calculatePortfolioAnnualPerformanceForYear(
     endValuedAt: endAnchor.point.valuedAt,
     gainLossAmount,
     label: getAnnualPerformanceYearLabel(year, currentYear),
+    method:
+      performanceRateResult.status === 'complete'
+        ? PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.modifiedDietz
+        : PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.notComputable,
     netContributionsAmount,
     performanceRate: performanceRateResult.performanceRate,
     startValue: startAnchor.value,
@@ -341,6 +422,7 @@ function createUnavailableAnnualPerformanceSummary({
     endValuedAt,
     gainLossAmount: null,
     label,
+    method: PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.notComputable,
     netContributionsAmount,
     performanceRate: null,
     startValue,
@@ -349,6 +431,36 @@ function createUnavailableAnnualPerformanceSummary({
     usesCarriedEndValue: endAnchor?.usesCarriedValue ?? false,
     usesCarriedStartValue: startAnchor?.usesCarriedValue ?? false,
     year,
+  };
+}
+
+function getMaterializedAnnualPerformanceMethod(
+  rows: readonly PortfolioAnnualPerformanceSummary[],
+): PortfolioAnnualPerformanceMethod {
+  return rows.some(
+    (row) => row.method === PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.modifiedDietz,
+  )
+    ? PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.modifiedDietz
+    : PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.notComputable;
+}
+
+function serializeMaterializedAnnualPerformanceRow(
+  row: PortfolioAnnualPerformanceSummary,
+): PortfolioMaterializedAnnualPerformanceRow {
+  return {
+    endValue: row.endValue?.toFixed(2) ?? null,
+    endValuedAt: row.endValuedAt?.toISOString() ?? null,
+    gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
+    label: row.label,
+    method: row.method,
+    netContributionsAmount: row.netContributionsAmount.toFixed(2),
+    performanceRate: row.performanceRate,
+    startValue: row.startValue?.toFixed(2) ?? null,
+    startValuedAt: row.startValuedAt?.toISOString() ?? null,
+    status: row.status,
+    usesCarriedEndValue: row.usesCarriedEndValue,
+    usesCarriedStartValue: row.usesCarriedStartValue,
+    year: row.year,
   };
 }
 

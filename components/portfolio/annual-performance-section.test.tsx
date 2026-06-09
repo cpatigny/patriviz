@@ -31,6 +31,7 @@ describe('AnnualPerformanceSection', () => {
             endValuedAt: '2025-12-31T00:00:00.000Z',
             gainLossAmount: '1760.00',
             label: '2025',
+            method: 'MODIFIED_DIETZ',
             netContributionsAmount: '1000.00',
             performanceRate: 0.1675,
             startValue: '10000.00',
@@ -52,6 +53,7 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getAllByText('Gain/perte').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Apports nets').length).toBeGreaterThan(0);
     expect(screen.getAllByText('2025').length).toBeGreaterThan(0);
+    expect(screen.getByText('Méthode : Modified Dietz estimé.')).toBeVisible();
     expect(screen.getAllByText('+16,8 %').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+1 760,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+1 000,00 €').length).toBeGreaterThan(0);
@@ -75,6 +77,7 @@ describe('AnnualPerformanceSection', () => {
             endValuedAt: '2026-05-01T00:00:00.000Z',
             gainLossAmount: '800.00',
             label: '2026 en cours',
+            method: 'MODIFIED_DIETZ',
             netContributionsAmount: '10000.00',
             performanceRate: 0.1583,
             startValue: '0.00',
@@ -89,6 +92,7 @@ describe('AnnualPerformanceSection', () => {
             endValuedAt: '2025-12-31T00:00:00.000Z',
             gainLossAmount: '-200.00',
             label: '2025',
+            method: 'NOT_COMPUTABLE',
             netContributionsAmount: '1000.00',
             performanceRate: null,
             startValue: '10000.00',

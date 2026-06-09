@@ -31,7 +31,10 @@ import {
   DrawerTrigger,
 } from '@/components/ui/drawer';
 import { formatSignedMoneyCurrency } from '@/lib/formatters/money';
-import type { PortfolioAnnualPerformanceStatus } from '@/lib/portfolio/portfolio-annual-performance';
+import {
+  PORTFOLIO_ANNUAL_PERFORMANCE_METHODS,
+  type PortfolioAnnualPerformanceStatus,
+} from '@/lib/portfolio/portfolio-annual-performance';
 import type { AnnualPerformanceSectionRow } from './annual-performance-section-model';
 
 export type { AnnualPerformanceSectionRow } from './annual-performance-section-model';
@@ -74,6 +77,7 @@ export function AnnualPerformanceSection({
   title = 'Performance annuelle',
 }: AnnualPerformanceSectionProps) {
   const titleId = useId();
+  const methodDescription = getAnnualPerformanceMethodDescription(rows);
 
   return (
     <section aria-labelledby={titleId}>
@@ -89,6 +93,11 @@ export function AnnualPerformanceSection({
             </div>
             <div className="flex flex-col items-start gap-3 sm:items-end">
               <AnnualPerformanceHelpDrawer />
+              {methodDescription ? (
+                <p className="max-w-sm text-xs leading-5 text-muted-foreground sm:text-right">
+                  {methodDescription}
+                </p>
+              ) : null}
               {scope === 'portfolio' ? (
                 <p className="max-w-sm text-xs leading-5 text-muted-foreground sm:text-right">
                   Les flux cash consolidés peuvent inclure des transferts
@@ -190,6 +199,16 @@ export function AnnualPerformanceSection({
       </div>
     </section>
   );
+}
+
+function getAnnualPerformanceMethodDescription(
+  rows: readonly AnnualPerformanceSectionRow[],
+) {
+  return rows.some(
+    (row) => row.method === PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.modifiedDietz,
+  )
+    ? 'Méthode : Modified Dietz estimé.'
+    : null;
 }
 
 function AnnualPerformanceLoadingState() {

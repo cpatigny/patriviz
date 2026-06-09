@@ -14,6 +14,7 @@ import {
   PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
   type PortfolioAnalyticsAggregateStatus,
 } from './portfolio-analytics-aggregate-constants';
+import type { PortfolioMaterializedAnnualPerformance } from './portfolio-annual-performance';
 import type {
   PortfolioTaxEstimateSummary,
   PortfolioUnrealizedGainTaxEstimateSummary,
@@ -54,7 +55,7 @@ type PersistPortfolioAnalyticsAggregateData = {
 };
 
 export type PortfolioAnalyticsAggregateSummary = {
-  annualPerformance: null;
+  annualPerformance: PortfolioMaterializedAnnualPerformance | null;
   cashBalance: string;
   computedAt: Date | null;
   feesTotal: string;
@@ -531,7 +532,10 @@ function mapAggregateRecord(
   aggregate: PortfolioAnalyticsAggregateRecord,
 ): PortfolioAnalyticsAggregateSummary {
   return {
-    annualPerformance: null,
+    annualPerformance:
+      mapNullableAggregateJson<PortfolioMaterializedAnnualPerformance>(
+        aggregate.annualPerformance,
+      ),
     cashBalance: formatDecimalString(aggregate.cashBalance),
     computedAt: aggregate.computedAt,
     feesTotal: formatDecimalString(aggregate.feesTotal),

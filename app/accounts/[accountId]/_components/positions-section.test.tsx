@@ -496,6 +496,7 @@ describe('PositionsSection', () => {
           endValuedAt: new Date('2025-12-31T00:00:00.000Z'),
           gainLossAmount: '1760.00',
           label: '2025',
+          method: 'MODIFIED_DIETZ',
           netContributionsAmount: '1000.00',
           performanceRate: 0.168,
           startValue: '10000.00',

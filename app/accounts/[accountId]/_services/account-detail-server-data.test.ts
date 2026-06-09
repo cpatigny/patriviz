@@ -246,6 +246,58 @@ describe('account detail server data split loaders', () => {
     expect(summary.latestAccountValuation?.totalValue).toBe('11500.00');
     expect(summary.accountUnrealizedGainLoss?.amount).toBe('1500.00');
   });
+
+  it('prefers materialized account annual performance rows for analysis data', async () => {
+    const annualPerformance = createAnnualPerformance();
+
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      annualPerformance,
+    });
+
+    const { loadAccountAnalysisServerData } =
+      await import('./account-detail-server-data');
+
+    const analysis = await loadAccountAnalysisServerData({
+      account: createAccount(),
+      dataPromises: {
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: Promise.resolve([]),
+        positionShells: Promise.resolve([createPosition()]),
+        taxLots: Promise.resolve([]),
+        transactionHistoryPresence: Promise.resolve({
+          hasAnyTransactions: false,
+        }),
+        transactionKindFilterSummaries: Promise.resolve([]),
+        transactionPage: Promise.resolve({
+          currentPage: 1,
+          items: [],
+          pageCount: 1,
+          totalCount: 0,
+        }),
+        transactions: Promise.resolve([]),
+        valuationHistoryPresence: Promise.resolve({
+          hasAnyValuationSnapshots: true,
+        }),
+        valuationPositionFilterSummaries: Promise.resolve([]),
+        valuationSnapshotGroupPage: Promise.resolve({
+          currentPage: 1,
+          items: [],
+          pageCount: 1,
+          totalCount: 0,
+        }),
+        valuationSnapshots: Promise.resolve([]),
+      },
+      profileId: 'profile-1',
+    });
+
+    expect(
+      findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+    });
+    expect(analysis.annualPerformanceRows).toEqual(annualPerformance.rows);
+  });
 });
 
 function createAccount() {
@@ -296,6 +348,29 @@ function createProfile(): ProfileSummary {
     taxCapitalLossCarryforwardTaxYear: null,
     taxHouseholdStatus: null,
     taxMarginalIncomeRate: null,
+  };
+}
+
+function createAnnualPerformance() {
+  return {
+    method: 'MODIFIED_DIETZ',
+    rows: [
+      {
+        endValue: '1100.00',
+        endValuedAt: '2026-12-31T00:00:00.000Z',
+        gainLossAmount: '100.00',
+        label: '2026',
+        method: 'MODIFIED_DIETZ',
+        netContributionsAmount: '0.00',
+        performanceRate: 0.1,
+        startValue: '1000.00',
+        startValuedAt: '2026-01-01T00:00:00.000Z',
+        status: 'complete',
+        usesCarriedEndValue: false,
+        usesCarriedStartValue: false,
+        year: 2026,
+      },
+    ],
   };
 }
 
