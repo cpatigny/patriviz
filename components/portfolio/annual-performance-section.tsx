@@ -100,8 +100,9 @@ export function AnnualPerformanceSection({
               ) : null}
               {scope === 'portfolio' ? (
                 <p className="max-w-sm text-xs leading-5 text-muted-foreground sm:text-right">
-                  Les flux cash consolidés peuvent inclure des transferts
-                  internes s’ils ont été saisis comme versement ou retrait.
+                  Les virements entre vos comptes peuvent être comptés comme des
+                  flux externes, ce qui peut rendre cette estimation moins
+                  précise.
                 </p>
               ) : null}
             </div>
@@ -399,7 +400,7 @@ function AnnualPerformanceDrawerContent() {
           </div>
           <AnnualPerformanceHelpPanel
             title="Quand rester prudent"
-            body="C’est une estimation : elle est adaptée aux valorisations périodiques, mais elle ne remplace pas un TWR exact si vous disposez d’une valorisation fiable à chaque flux. Sur le dashboard consolidé, les transferts internes peuvent aussi perturber les flux tant qu’ils sont saisis comme versements ou retraits classiques."
+            body="C’est une estimation : elle est adaptée aux valorisations périodiques, mais elle ne remplace pas un TWR exact si vous disposez d’une valorisation fiable à chaque flux. Sur le dashboard consolidé, les virements entre vos comptes peuvent être comptés comme des flux externes."
           />
         </div>
         <ScrollBar />
