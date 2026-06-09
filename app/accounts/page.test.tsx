@@ -23,6 +23,8 @@ const listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock =
+  jest.fn<(input: { profileId: string }) => Promise<unknown>>();
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
 
@@ -88,6 +90,11 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     listPrismaActivePortfolioAccountsByProfileIdMock,
   listPrismaArchivedPortfolioAccountsByProfileId:
     listPrismaArchivedPortfolioAccountsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
+  listPrismaActivePortfolioAccountAnalyticsAggregateCoverage:
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-performance', () => ({
@@ -186,6 +193,12 @@ describe('AccountsPage', () => {
     );
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
       [],
+    );
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: [],
+        aggregates: [],
+      },
     );
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
@@ -409,6 +422,46 @@ describe('AccountsPage', () => {
     expect(screen.getByText(hasNormalizedText('+1 500,00 €'))).toBeVisible();
     expect(screen.getByText(hasNormalizedText('+13,6 %'))).toBeVisible();
   });
+
+  it('uses fresh account analytics aggregates for active account cards without full histories', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA actif', 'PEA', false),
+    ]);
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: ['account-pea'],
+        aggregates: [
+          {
+            latestTotalValue: '12500.00',
+            latestValuedAt: new Date('2026-05-02T00:00:00.000Z'),
+            portfolioAccountId: 'account-pea',
+            unrealizedGainLossAmount: '1500.00',
+            unrealizedGainLossRate: '0.1364',
+          },
+        ],
+      },
+    );
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(
+      listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
+    ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(
+      listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(screen.getByText(hasNormalizedText('12 500,00 €'))).toBeVisible();
+    expect(screen.getByText(hasNormalizedText('+1 500,00 €'))).toBeVisible();
+  });
 });
 
 function hasNormalizedText(expectedText: string) {
@@ -416,13 +469,18 @@ function hasNormalizedText(expectedText: string) {
     content.replace(/\s/g, ' ').trim() === expectedText;
 }
 
-function createAccount(id: string, name: string, kind = 'PEA') {
+function createAccount(
+  id: string,
+  name: string,
+  kind = 'PEA',
+  isArchived = true,
+) {
   return {
     createdAt: new Date('2026-05-01T00:00:00.000Z'),
     currency: 'EUR',
     id,
     institution: 'Boursobank',
-    isArchived: true,
+    isArchived,
     kind,
     name,
     openedAt: new Date('2021-04-12T00:00:00.000Z'),

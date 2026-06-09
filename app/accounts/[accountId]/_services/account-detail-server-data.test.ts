@@ -28,6 +28,18 @@ const listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMo
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const findUsablePrismaPortfolioAccountAnalyticsAggregateMock =
+  jest.fn<
+    (input: {
+      portfolioAccountId: string;
+      profileId: string;
+    }) => Promise<unknown>
+  >();
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
+  findUsablePrismaPortfolioAccountAnalyticsAggregate:
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+}));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile:
@@ -104,6 +116,9 @@ describe('account detail server data split loaders', () => {
         pageCount: 1,
         totalCount: 0,
       },
+    );
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue(
+      null,
     );
   });
 
@@ -183,6 +198,53 @@ describe('account detail server data split loaders', () => {
       hasAnyValuationSnapshots: false,
       positionShells: [createPosition()],
     });
+  });
+
+  it('resolves account summary from a fresh aggregate without waiting for full histories', async () => {
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      cashBalance: '500.00',
+      computedAt: new Date('2026-06-01T00:00:00.000Z'),
+      latestPositionValue: '11000.00',
+      latestTotalValue: '11500.00',
+      latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+      portfolioAccountId: 'account-1',
+      taxTrackingSummary: null,
+      unrealizedGainLossAmount: '1500.00',
+      unrealizedGainLossRate: '0.1364',
+      unrealizedGainTaxTrackingSummary: null,
+    });
+
+    const { loadAccountSummaryServerData } =
+      await import('./account-detail-server-data');
+
+    const summary = await loadAccountSummaryServerData({
+      account: createAccount(),
+      dataPromises: {
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: neverResolvingPromise(),
+        positionShells: neverResolvingPromise(),
+        taxLots: neverResolvingPromise(),
+        transactionHistoryPresence: neverResolvingPromise(),
+        transactionKindFilterSummaries: neverResolvingPromise(),
+        transactionPage: neverResolvingPromise(),
+        transactions: neverResolvingPromise(),
+        valuationHistoryPresence: neverResolvingPromise(),
+        valuationPositionFilterSummaries: neverResolvingPromise(),
+        valuationSnapshotGroupPage: neverResolvingPromise(),
+        valuationSnapshots: neverResolvingPromise(),
+      },
+      profile: createProfile(),
+    });
+
+    expect(
+      findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+    });
+    expect(summary.accountCashBalance).toBe('500.00');
+    expect(summary.latestAccountValuation?.totalValue).toBe('11500.00');
+    expect(summary.accountUnrealizedGainLoss?.amount).toBe('1500.00');
   });
 });
 
