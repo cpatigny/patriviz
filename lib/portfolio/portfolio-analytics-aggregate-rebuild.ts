@@ -12,6 +12,7 @@ import {
 } from './portfolio-account-repository';
 import {
   findPrismaPortfolioAnalyticsAggregateProfileTaxSettings,
+  listPrismaActivePortfolioAccountAnalyticsAggregateCoverage,
   listPrismaPortfolioAnalyticsAggregateProfileIds,
   markPrismaPortfolioAccountAnalyticsAggregateFailed,
   markPrismaPortfolioProfileAnalyticsAggregateFailed,
@@ -74,6 +75,157 @@ export type PortfolioAnalyticsRebuildAllResult = {
   profilesRebuilt: number;
   results: PortfolioAnalyticsRebuildProfileResult[];
 };
+
+export type PortfolioAnalyticsTouchedRecomputeResult = {
+  accountsFailed: number;
+  accountsTouched: number;
+  ok: boolean;
+  profileStatus: 'FAILED' | 'FRESH';
+};
+
+/**
+ * Recomputes analytics after a successful portfolio mutation without making
+ * the business mutation depend on analytics success.
+ *
+ * @param input Profile scope, touched account ids, and reason used in safe
+ * logs.
+ * @returns Recompute outcome for tests and future diagnostics.
+ */
+export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
+  accountIds: readonly string[];
+  profileId: string;
+  reason: PortfolioAnalyticsRebuildReason;
+}): Promise<PortfolioAnalyticsTouchedRecomputeResult> {
+  const touchedAccountIds = [
+    ...new Set(input.accountIds.map((accountId) => accountId.trim())),
+  ].filter(Boolean);
+  const accountResults: PortfolioAnalyticsRebuildAccountResult[] = [];
+
+  for (const accountId of touchedAccountIds) {
+    try {
+      accountResults.push(
+        await rebuildPortfolioAccountAnalyticsAggregate({
+          accountId,
+          profileId: input.profileId,
+          reason: input.reason,
+        }),
+      );
+    } catch (error) {
+      const message = getPortfolioAnalyticsRebuildErrorMessage(error);
+
+      await markAccountAnalyticsAggregateFailedSafely({
+        accountId,
+        error: message,
+        profileId: input.profileId,
+      });
+      writePortfolioAnalyticsRebuildLog({
+        accountCount: 1,
+        event: 'portfolio_analytics.recompute.touched_account_failed',
+        profileCount: 1,
+        reason: input.reason,
+        status: 'failed',
+      });
+      accountResults.push({
+        accountId,
+        error: message,
+        ok: false,
+        status: 'FAILED',
+      });
+    }
+  }
+
+  const failedAccounts = accountResults.filter(
+    (result) => !result.ok && result.status !== 'NOT_FOUND',
+  );
+
+  if (failedAccounts.length > 0) {
+    await markProfileAnalyticsAggregateFailedSafely({
+      error: 'At least one touched account aggregate recompute failed.',
+      profileId: input.profileId,
+    });
+
+    return {
+      accountsFailed: failedAccounts.length,
+      accountsTouched: touchedAccountIds.length,
+      ok: false,
+      profileStatus: 'FAILED',
+    };
+  }
+
+  try {
+    const coverage =
+      await listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
+        profileId: input.profileId,
+      });
+
+    if (coverage.activeAccountIds.length !== coverage.aggregates.length) {
+      await markProfileAnalyticsAggregateFailedSafely({
+        error: 'At least one active account aggregate is missing or stale.',
+        profileId: input.profileId,
+      });
+
+      writePortfolioAnalyticsRebuildLog({
+        accountCount: touchedAccountIds.length,
+        event: 'portfolio_analytics.recompute.touched_missing_coverage',
+        profileCount: 1,
+        reason: input.reason,
+        status: 'failed',
+      });
+
+      return {
+        accountsFailed: 0,
+        accountsTouched: touchedAccountIds.length,
+        ok: false,
+        profileStatus: 'FAILED',
+      };
+    }
+
+    const profileAggregate = calculatePortfolioProfileAnalyticsAggregate({
+      accountAggregates: coverage.aggregates,
+    });
+
+    await upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
+      computedAt: new Date(),
+      data: profileAggregate,
+      profileId: input.profileId,
+    });
+
+    writePortfolioAnalyticsRebuildLog({
+      accountCount: touchedAccountIds.length,
+      event: 'portfolio_analytics.recompute.touched_fresh',
+      profileCount: 1,
+      reason: input.reason,
+      status: 'success',
+    });
+
+    return {
+      accountsFailed: 0,
+      accountsTouched: touchedAccountIds.length,
+      ok: true,
+      profileStatus: 'FRESH',
+    };
+  } catch (error) {
+    await markProfileAnalyticsAggregateFailedSafely({
+      error: getPortfolioAnalyticsRebuildErrorMessage(error),
+      profileId: input.profileId,
+    });
+
+    writePortfolioAnalyticsRebuildLog({
+      accountCount: touchedAccountIds.length,
+      event: 'portfolio_analytics.recompute.touched_failed',
+      profileCount: 1,
+      reason: input.reason,
+      status: 'failed',
+    });
+
+    return {
+      accountsFailed: 0,
+      accountsTouched: touchedAccountIds.length,
+      ok: false,
+      profileStatus: 'FAILED',
+    };
+  }
+}
 
 /**
  * Rebuilds and persists analytics aggregates for one active account, scoped by
@@ -362,6 +514,45 @@ function getPortfolioAnalyticsRebuildErrorMessage(error: unknown) {
   }
 
   return 'Portfolio analytics rebuild failed.';
+}
+
+async function markAccountAnalyticsAggregateFailedSafely(input: {
+  accountId: string;
+  error: string;
+  profileId: string;
+}) {
+  try {
+    await markPrismaPortfolioAccountAnalyticsAggregateFailed({
+      error: input.error,
+      portfolioAccountId: input.accountId,
+      profileId: input.profileId,
+    });
+  } catch {
+    writePortfolioAnalyticsRebuildLog({
+      accountCount: 1,
+      event: 'portfolio_analytics.recompute.account_failed_mark_failed',
+      profileCount: 1,
+      reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+      status: 'failed',
+    });
+  }
+}
+
+async function markProfileAnalyticsAggregateFailedSafely(input: {
+  error: string;
+  profileId: string;
+}) {
+  try {
+    await markPrismaPortfolioProfileAnalyticsAggregateFailed(input);
+  } catch {
+    writePortfolioAnalyticsRebuildLog({
+      accountCount: 0,
+      event: 'portfolio_analytics.recompute.profile_failed_mark_failed',
+      profileCount: 1,
+      reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+      status: 'failed',
+    });
+  }
 }
 
 function writePortfolioAnalyticsRebuildLog(input: {

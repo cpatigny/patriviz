@@ -18,6 +18,10 @@ import {
 } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import { isPortfolioPositionLinkedTransactionKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
@@ -238,6 +242,10 @@ export async function createPortfolioArbitrageAction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterTransactionMutation(
+    currentProfile.profile.id,
+    account.id,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: account.id,
     profile: currentProfile.profile,
@@ -333,6 +341,10 @@ export async function deletePortfolioTransactionAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTransactionMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId,
     profile: currentProfile.profile,
@@ -426,6 +438,10 @@ async function submitPortfolioTransaction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterTransactionMutation(
+    actionContext.profileId,
+    actionContext.account.id,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: actionContext.account.id,
     profile: actionContext.profile,
@@ -605,6 +621,17 @@ function buildArbitrageServiceInput(
     sourcePositionId: data.sourcePositionId,
     targetPositionId: data.targetPositionId,
   };
+}
+
+async function recomputePortfolioAnalyticsAfterTransactionMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 /**

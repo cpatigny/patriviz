@@ -29,6 +29,10 @@ import {
   updatePrismaPortfolioAccount,
   updatePrismaPortfolioAccountTaxAssumptions,
 } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
 import { normalizePortfolioAccountTaxAssumptions } from '@/lib/portfolio/tax/shared/portfolio-tax-assumptions';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -153,6 +157,10 @@ export async function createPortfolioAccountAction(
     return getCreatePortfolioAccountServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterAccountMutation(
+    currentProfile.profile.id,
+    result.account.id,
+  );
   await invalidateDashboardCachesForProfile(currentProfile.profile);
   revalidatePath(APP_ROUTES.accounts);
   revalidatePath(APP_ROUTES.dashboard);
@@ -216,6 +224,10 @@ export async function updatePortfolioAccountAction(
     return getUpdatePortfolioAccountServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterAccountMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: parsedFormData.data.accountId,
     profile: currentProfile.profile,
@@ -289,6 +301,10 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
     ...normalizedAssumptions,
   });
 
+  await recomputePortfolioAnalyticsAfterAccountMutation(
+    currentProfile.profile.id,
+    account.id,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: account.id,
     profile: currentProfile.profile,
@@ -361,6 +377,10 @@ export async function archivePortfolioAccountAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterAccountMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: parsedFormData.data.accountId,
     profile: currentProfile.profile,
@@ -418,6 +438,10 @@ export async function restorePortfolioAccountAction(
   );
 
   if (result.ok) {
+    await recomputePortfolioAnalyticsAfterAccountMutation(
+      currentProfile.profile.id,
+      parsedFormData.data.accountId,
+    );
     await invalidatePortfolioCachesForAccount({
       accountId: parsedFormData.data.accountId,
       profile: currentProfile.profile,
@@ -487,6 +511,10 @@ export async function deletePortfolioAccountAction(
     return getDeletePortfolioAccountServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterAccountMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: parsedFormData.data.accountId,
     profile: currentProfile.profile,
@@ -499,6 +527,17 @@ export async function deletePortfolioAccountAction(
 
 function readFormScope(formData: FormData, key: string) {
   return formData.get(key)?.toString().trim() || undefined;
+}
+
+async function recomputePortfolioAnalyticsAfterAccountMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 function getPortfolioAccountRateLimitErrorState(

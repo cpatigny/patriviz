@@ -36,6 +36,10 @@ import {
   type PortfolioImportBatchWithRows,
   type PortfolioImportRowStatusCounts,
 } from '@/lib/portfolio/imports/portfolio-import-repository';
+import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
   applyPortfolioValuationsImportBatch,
@@ -422,6 +426,7 @@ async function handlePortfolioImportApplyResult(input: {
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
   }
 
+  await recomputePortfolioAnalyticsAfterImportMutation(profile.id, accountId);
   await revalidatePortfolioImportMutationPaths(accountId, profile);
 
   const preview = await loadPortfolioImportBatchPreview({
@@ -769,6 +774,17 @@ async function revalidatePortfolioImportMutationPaths(
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
+}
+
+async function recomputePortfolioAnalyticsAfterImportMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 function getPortfolioImportLogCounts(

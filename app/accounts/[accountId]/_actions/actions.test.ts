@@ -109,6 +109,8 @@ const findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock =
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const recomputePortfolioAnalyticsForTouchedAccountsMock =
+  jest.fn<() => Promise<unknown>>();
 const assertCanCreatePortfolioPositionsMock =
   jest.fn<
     (
@@ -131,6 +133,15 @@ jest.mock('@/lib/billing/billing-usage', () => ({
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS: {
+    mutation: 'mutation',
+    ownerAdmin: 'owner-admin',
+  },
+  recomputePortfolioAnalyticsForTouchedAccounts:
+    recomputePortfolioAnalyticsForTouchedAccountsMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -186,6 +197,10 @@ describe('portfolio position actions', () => {
     assertCanCreatePortfolioPositionsMock.mockReset();
     assertCanCreatePortfolioPositionsMock.mockResolvedValue({ ok: true });
     refreshMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
+      ok: true,
+    });
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
 

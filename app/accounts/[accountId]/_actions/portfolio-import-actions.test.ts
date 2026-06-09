@@ -70,6 +70,8 @@ const revalidatePathMock = jest.fn();
 const writeServerLogMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const recomputePortfolioAnalyticsForTouchedAccountsMock =
+  jest.fn<() => Promise<unknown>>();
 const assertCanCreateValuationsMock = jest.fn<
   (
     profileId: string,
@@ -136,6 +138,15 @@ jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS: {
+    mutation: 'mutation',
+    ownerAdmin: 'owner-admin',
+  },
+  recomputePortfolioAnalyticsForTouchedAccounts:
+    recomputePortfolioAnalyticsForTouchedAccountsMock,
+}));
+
 jest.mock('@/lib/portfolio/imports/portfolio-valuation-imports', () => ({
   applyPortfolioValuationsImportBatch: applyPortfolioValuationsImportBatchMock,
   stagePortfolioValuationsCsv: stagePortfolioValuationsCsvMock,
@@ -182,6 +193,9 @@ describe('portfolio import actions', () => {
       userId: 'user-1',
     });
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
+      ok: true,
+    });
     assertCanCreatePortfolioPositionsMock.mockResolvedValue({ ok: true });
     assertCanCreatePortfolioTransactionsMock.mockResolvedValue({ ok: true });
     assertCanCreateValuationsMock.mockResolvedValue({ ok: true });

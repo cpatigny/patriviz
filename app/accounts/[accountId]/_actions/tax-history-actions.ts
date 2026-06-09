@@ -16,6 +16,10 @@ import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { PORTFOLIO_TAX_LOT_KINDS } from '@/lib/constants/portfolio';
 import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import {
   createPrismaPortfolioTaxLot,
   deletePrismaPortfolioTaxLot,
   updatePrismaPortfolioTaxLot,
@@ -113,6 +117,10 @@ export async function createPortfolioTaxHistoryAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTaxHistoryMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await revalidateTaxHistoryPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -172,6 +180,10 @@ export async function updatePortfolioTaxHistoryAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTaxHistoryMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await revalidateTaxHistoryPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -228,6 +240,10 @@ export async function deletePortfolioTaxHistoryAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTaxHistoryMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await revalidateTaxHistoryPaths(
     parsedFormData.data.accountId,
     currentProfile.profile,
@@ -311,6 +327,17 @@ async function revalidateTaxHistoryPaths(
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
+}
+
+async function recomputePortfolioAnalyticsAfterTaxHistoryMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 function getPersistableTaxLotData<

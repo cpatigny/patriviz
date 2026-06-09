@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 const findProfileTaxSettingsMock =
   jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const listProfileIdsMock = jest.fn<(...args: unknown[]) => Promise<string[]>>();
+const listAccountAggregateCoverageMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const markAccountFailedMock =
   jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const markProfileFailedMock =
@@ -28,6 +30,8 @@ jest.mock('@/lib/observability/server-logger', () => ({
 jest.mock('./portfolio-analytics-aggregate-repository', () => ({
   findPrismaPortfolioAnalyticsAggregateProfileTaxSettings:
     findProfileTaxSettingsMock,
+  listPrismaActivePortfolioAccountAnalyticsAggregateCoverage:
+    listAccountAggregateCoverageMock,
   listPrismaPortfolioAnalyticsAggregateProfileIds: listProfileIdsMock,
   markPrismaPortfolioAccountAnalyticsAggregateFailed: markAccountFailedMock,
   markPrismaPortfolioProfileAnalyticsAggregateFailed: markProfileFailedMock,
@@ -75,6 +79,10 @@ describe('portfolio analytics aggregate rebuild', () => {
     listTaxLotsMock.mockResolvedValue([]);
     calculateAccountMock.mockReturnValue(createAccountAggregate('account-1'));
     calculateProfileMock.mockReturnValue(createProfileAggregate());
+    listAccountAggregateCoverageMock.mockResolvedValue({
+      activeAccountIds: ['account-1'],
+      aggregates: [createAccountAggregate('account-1')],
+    });
     upsertAccountMock.mockResolvedValue({});
     upsertProfileMock.mockResolvedValue({});
   });
@@ -181,6 +189,154 @@ describe('portfolio analytics aggregate rebuild', () => {
 
     expect(listAccountsMock).toHaveBeenNthCalledWith(1, 'profile-1');
     expect(listAccountsMock).toHaveBeenNthCalledWith(2, 'profile-2');
+  });
+
+  it('recomputes touched accounts and the profile from existing fresh coverage', async () => {
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1', 'account-1', ''],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      accountsFailed: 0,
+      accountsTouched: 1,
+      ok: true,
+      profileStatus: 'FRESH',
+    });
+
+    expect(findAccountMock).toHaveBeenCalledTimes(1);
+    expect(listAccountAggregateCoverageMock).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+    });
+    expect(upsertProfileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'profile-1',
+      }),
+    );
+  });
+
+  it('marks the profile failed when touched recompute cannot produce a fresh account aggregate', async () => {
+    listTransactionsMock.mockRejectedValueOnce(new Error('row limit exceeded'));
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1'],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      accountsFailed: 1,
+      accountsTouched: 1,
+      ok: false,
+      profileStatus: 'FAILED',
+    });
+
+    expect(markAccountFailedMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    );
+    expect(markProfileFailedMock).toHaveBeenCalledWith({
+      error: 'At least one touched account aggregate recompute failed.',
+      profileId: 'profile-1',
+    });
+    expect(upsertProfileMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a failed recompute result instead of throwing when account setup fails', async () => {
+    findProfileTaxSettingsMock.mockRejectedValueOnce(
+      new Error('database unavailable'),
+    );
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1'],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      accountsFailed: 1,
+      accountsTouched: 1,
+      ok: false,
+      profileStatus: 'FAILED',
+    });
+
+    expect(markAccountFailedMock).toHaveBeenCalledWith({
+      error: 'Portfolio analytics rebuild failed: Error',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+    });
+    expect(markProfileFailedMock).toHaveBeenCalledWith({
+      error: 'At least one touched account aggregate recompute failed.',
+      profileId: 'profile-1',
+    });
+  });
+
+  it('marks the profile failed when another active account aggregate is stale or absent', async () => {
+    listAccountAggregateCoverageMock.mockResolvedValueOnce({
+      activeAccountIds: ['account-1', 'account-2'],
+      aggregates: [createAccountAggregate('account-1')],
+    });
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1'],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      accountsFailed: 0,
+      accountsTouched: 1,
+      ok: false,
+      profileStatus: 'FAILED',
+    });
+
+    expect(markProfileFailedMock).toHaveBeenCalledWith({
+      error: 'At least one active account aggregate is missing or stale.',
+      profileId: 'profile-1',
+    });
+    expect(upsertProfileMock).not.toHaveBeenCalled();
+  });
+
+  it('recomputes the profile when a touched deleted account is no longer active', async () => {
+    findAccountMock.mockResolvedValueOnce(null);
+    listAccountAggregateCoverageMock.mockResolvedValueOnce({
+      activeAccountIds: [],
+      aggregates: [],
+    });
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1'],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      accountsFailed: 0,
+      accountsTouched: 1,
+      ok: true,
+      profileStatus: 'FRESH',
+    });
+
+    expect(markAccountFailedMock).not.toHaveBeenCalled();
+    expect(upsertProfileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'profile-1',
+      }),
+    );
   });
 });
 

@@ -70,6 +70,8 @@ const updatePrismaPortfolioTaxLotMock =
 const revalidatePathMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const recomputePortfolioAnalyticsForTouchedAccountsMock =
+  jest.fn<() => Promise<unknown>>();
 const assertCanCreateTaxHistoryEntriesMock =
   jest.fn<
     (
@@ -92,6 +94,15 @@ jest.mock('@/lib/billing/billing-usage', () => ({
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS: {
+    mutation: 'mutation',
+    ownerAdmin: 'owner-admin',
+  },
+  recomputePortfolioAnalyticsForTouchedAccounts:
+    recomputePortfolioAnalyticsForTouchedAccountsMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -124,6 +135,10 @@ describe('portfolio tax history actions', () => {
     updatePrismaPortfolioTaxLotMock.mockReset();
     revalidatePathMock.mockReset();
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
+      ok: true,
+    });
     assertCanCreateTaxHistoryEntriesMock.mockReset();
     assertCanCreateTaxHistoryEntriesMock.mockResolvedValue({ ok: true });
     requireCurrentProfileMock.mockResolvedValue({
