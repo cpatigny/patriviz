@@ -329,6 +329,10 @@ Account-scoped CSV import templates, staging rules, duplicate protection, and
 logging constraints are documented in
 [`docs/portfolio-csv-imports.md`](docs/portfolio-csv-imports.md).
 
+Persisted portfolio analytics aggregates, timeline materialization, rebuild
+rules, and fallback expectations are documented in
+[`docs/portfolio-analytics-aggregates.md`](docs/portfolio-analytics-aggregates.md).
+
 ## Production Runbook
 
 Production environment variables, migration steps, backup expectations,

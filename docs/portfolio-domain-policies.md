@@ -23,6 +23,10 @@ as the portfolio feature grows.
 The architecture test in `tests/architecture/portfolio-ledger-mutations.test.ts`
 guards these boundaries for runtime source folders, including JS scripts.
 
+Portfolio analytics aggregate tables, freshness status, rebuild behavior, and
+full-history fallback expectations are documented in
+`docs/portfolio-analytics-aggregates.md`.
+
 ## Ledger Invariants
 
 - Account transaction mutations are serialized with a database lock on the

@@ -26,5 +26,26 @@ describe('portfolio analytics aggregate schema', () => {
     expect(schema).toMatch(
       /portfolioAccount\s+PortfolioAccount\s+@relation\(fields: \[portfolioAccountId\], references: \[id\], onDelete: Cascade\)/,
     );
+    expect(schema).toContain('annualPerformance                Json?');
+  });
+
+  it('documents aggregate freshness, methods, and fallbacks', () => {
+    const docs = fs.readFileSync(
+      path.join(process.cwd(), 'docs', 'portfolio-analytics-aggregates.md'),
+      'utf8',
+    );
+    const readme = fs.readFileSync(
+      path.join(process.cwd(), 'README.md'),
+      'utf8',
+    );
+
+    expect(readme).toContain('docs/portfolio-analytics-aggregates.md');
+    expect(docs).toContain('PORTFOLIO_ANALYTICS_AGGREGATE_VERSION');
+    expect(docs).toContain('status = FRESH');
+    expect(docs).toContain('profileId');
+    expect(docs).toContain('MODIFIED_DIETZ');
+    expect(docs).toContain('NOT_COMPUTABLE');
+    expect(docs).toContain('full-history fallback');
+    expect(docs).toContain('recomputePortfolioAnalyticsForTouchedAccounts');
   });
 });
