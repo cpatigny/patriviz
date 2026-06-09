@@ -15,6 +15,18 @@ import {
 } from '@/lib/cache/portfolio-cache';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES,
+  PORTFOLIO_ANALYTICS_TIMELINE_KINDS,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-constants';
+import { findUsablePrismaPortfolioAccountAnalyticsAggregate } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import { listUsablePrismaPortfolioAccountTimelineAggregate } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
+import {
+  deserializeAccountWealthTimelineAggregatePoints,
+  deserializeInvestmentValueTimelineAggregatePoints,
+  type SerializedPortfolioAccountValuationTimelinePoint,
+  type SerializedPortfolioInvestmentValueTimelinePoint,
+} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
@@ -94,6 +106,18 @@ export async function loadAccountValuationChartDataAction(
   try {
     const data = await readThroughCache({
       load: async () => {
+        const aggregateTimeline =
+          await loadUsableAccountValuationTimelineAggregate({
+            accountId: account.id,
+            profileId: currentProfile.profile.id,
+          });
+
+        if (aggregateTimeline) {
+          return {
+            accountValuationTimeline: aggregateTimeline,
+          };
+        }
+
         const [positions, transactions, valuationSnapshots] = await Promise.all(
           [
             listPrismaPortfolioPositionsByAccountIdForProfile(
@@ -203,6 +227,18 @@ export async function loadAccountInvestmentValueChartDataAction(
   try {
     const data = await readThroughCache({
       load: async () => {
+        const aggregateTimeline =
+          await loadUsableAccountInvestmentValueTimelineAggregate({
+            accountId: account.id,
+            profileId: currentProfile.profile.id,
+          });
+
+        if (aggregateTimeline) {
+          return {
+            investmentValueTimeline: aggregateTimeline,
+          };
+        }
+
         const [positions, transactions, valuationSnapshots] = await Promise.all(
           [
             listPrismaPortfolioPositionsByAccountIdForProfile(
@@ -260,4 +296,68 @@ export async function loadAccountInvestmentValueChartDataAction(
 
 function isCacheObject(value: unknown) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+async function loadUsableAccountValuationTimelineAggregate(input: {
+  accountId: string;
+  profileId: string;
+}) {
+  const summary = await findUsablePrismaPortfolioAccountAnalyticsAggregate({
+    portfolioAccountId: input.accountId,
+    profileId: input.profileId,
+  });
+
+  if (!summary) {
+    return null;
+  }
+
+  const rows =
+    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioAccountValuationTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+        portfolioAccountId: input.accountId,
+        profileId: input.profileId,
+      },
+    );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return deserializeAccountWealthTimelineAggregatePoints(
+    rows.map((row) => row.value),
+  );
+}
+
+async function loadUsableAccountInvestmentValueTimelineAggregate(input: {
+  accountId: string;
+  profileId: string;
+}) {
+  const summary = await findUsablePrismaPortfolioAccountAnalyticsAggregate({
+    portfolioAccountId: input.accountId,
+    profileId: input.profileId,
+  });
+
+  if (!summary) {
+    return null;
+  }
+
+  const rows =
+    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioInvestmentValueTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+        portfolioAccountId: input.accountId,
+        profileId: input.profileId,
+      },
+    );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return deserializeInvestmentValueTimelineAggregatePoints(
+    rows.map((row) => row.value),
+  );
 }

@@ -11,7 +11,15 @@ describe('portfolio analytics aggregate schema', () => {
 
     expect(schema).toContain('model PortfolioAccountAnalyticsAggregate');
     expect(schema).toContain('model PortfolioProfileAnalyticsAggregate');
+    expect(schema).toContain('model PortfolioAccountTimelineAggregate');
+    expect(schema).toContain('model PortfolioProfileTimelineAggregate');
     expect(schema).toContain('@@unique([profileId, portfolioAccountId])');
+    expect(schema).toContain(
+      '@@unique([portfolioAccountId, kind, granularity, periodKey])',
+    );
+    expect(schema).toContain(
+      '@@unique([profileId, kind, granularity, periodKey])',
+    );
     expect(schema).toMatch(
       /profile\s+Profile\s+@relation\(fields: \[profileId\], references: \[id\], onDelete: Cascade\)/,
     );

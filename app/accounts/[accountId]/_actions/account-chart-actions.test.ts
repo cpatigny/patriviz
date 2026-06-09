@@ -30,6 +30,15 @@ const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock 
   jest.fn() as jest.MockedFunction<
     (profileId: string, accountId: string) => Promise<unknown[]>
   >;
+const findUsablePrismaPortfolioAccountAnalyticsAggregateMock =
+  jest.fn() as jest.MockedFunction<
+    (input: {
+      portfolioAccountId: string;
+      profileId: string;
+    }) => Promise<unknown>
+  >;
+const listUsablePrismaPortfolioAccountTimelineAggregateMock =
+  jest.fn() as jest.MockedFunction<(input: unknown) => Promise<unknown[]>>;
 const buildAccountDetailPerformanceDataMock = jest.fn() as jest.MockedFunction<
   (input: unknown) => {
     accountValuationTimeline: unknown[];
@@ -89,6 +98,19 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
+  findUsablePrismaPortfolioAccountAnalyticsAggregate:
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+}));
+
+jest.mock(
+  '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository',
+  () => ({
+    listUsablePrismaPortfolioAccountTimelineAggregate:
+      listUsablePrismaPortfolioAccountTimelineAggregateMock,
+  }),
+);
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile:
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
@@ -135,6 +157,10 @@ describe('account chart actions', () => {
     listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
       [{ id: 'valuation-1' }],
     );
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue(
+      null,
+    );
+    listUsablePrismaPortfolioAccountTimelineAggregateMock.mockResolvedValue([]);
     buildAccountDetailPerformanceDataMock.mockReturnValue({
       accountValuationTimeline: [{ valuedAt: new Date('2026-01-01') }],
     });
@@ -204,6 +230,57 @@ describe('account chart actions', () => {
         },
       }),
     );
+  });
+
+  it('loads account valuation charts from materialized timelines without full histories', async () => {
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      id: 'aggregate-1',
+    });
+    listUsablePrismaPortfolioAccountTimelineAggregateMock.mockResolvedValue([
+      {
+        periodKey: '2026-01-01',
+        value: {
+          cashBalance: '0.00',
+          positionValueTotal: '1000.00',
+          positions: [],
+          totalValue: '1000.00',
+          valuationCoverage: {
+            isComplete: true,
+            totalPositionsCount: 0,
+            valuedPositionsCount: 0,
+          },
+          valuedAt: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    ]);
+    const { loadAccountValuationChartDataAction } =
+      await import('./account-chart-actions');
+
+    await expect(
+      loadAccountValuationChartDataAction('account-1'),
+    ).resolves.toMatchObject({
+      data: {
+        accountValuationTimeline: [
+          {
+            totalValue: '1000.00',
+            valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+          },
+        ],
+      },
+      status: 'success',
+    });
+    expect(
+      findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+    });
+    expect(
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
   });
 
   it('returns cached valuation chart data after the account access check', async () => {
