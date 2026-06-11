@@ -4,10 +4,6 @@
 
 import { downsamplePortfolioChartTimeline } from './portfolio-chart-timelines';
 import type { PortfolioInvestmentValueTimelinePoint } from './portfolio-performance';
-import {
-  centsToMoneyAmount,
-  moneyAmountToCents,
-} from './tax/shared/portfolio-tax-money';
 import type {
   PortfolioAccountValuationTimelinePoint,
   PortfolioWealthValuationTimelinePoint,
@@ -135,51 +131,6 @@ export function deserializeInvestmentValueTimelineAggregatePoints(
     ...point,
     valuedAt: new Date(point.valuedAt),
   }));
-}
-
-/**
- * Sums account investment timelines by their daily period key for a profile
- * materialized investment chart.
- *
- * @param accountTimelines Account investment timelines keyed by account id.
- * @returns Newest-first profile investment timeline.
- */
-export function createProfileInvestmentValueTimelineFromAccountTimelines(
-  accountTimelines: readonly {
-    timeline: readonly PortfolioInvestmentValueTimelinePoint[];
-  }[],
-): PortfolioInvestmentValueTimelinePoint[] {
-  const totalsByPeriodKey = new Map<
-    string,
-    {
-      investedValueCents: number;
-      totalValueCents: number;
-      valuedAt: Date;
-    }
-  >();
-
-  for (const accountTimeline of accountTimelines) {
-    for (const point of accountTimeline.timeline) {
-      const periodKey = createDailyPeriodKey(point.valuedAt);
-      const existing = totalsByPeriodKey.get(periodKey) ?? {
-        investedValueCents: 0,
-        totalValueCents: 0,
-        valuedAt: point.valuedAt,
-      };
-
-      existing.investedValueCents += moneyAmountToCents(point.investedValue);
-      existing.totalValueCents += moneyAmountToCents(point.totalValue);
-      totalsByPeriodKey.set(periodKey, existing);
-    }
-  }
-
-  return Array.from(totalsByPeriodKey.entries())
-    .sort(([left], [right]) => right.localeCompare(left))
-    .map(([, total]) => ({
-      investedValue: centsToMoneyAmount(total.investedValueCents),
-      totalValue: centsToMoneyAmount(total.totalValueCents),
-      valuedAt: total.valuedAt,
-    }));
 }
 
 /**

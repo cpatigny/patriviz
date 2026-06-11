@@ -35,12 +35,9 @@ import {
 import {
   createInvestmentValueTimelineAggregatePoints,
   createAccountWealthTimelineAggregatePoints,
-  createProfileInvestmentValueTimelineFromAccountTimelines,
   createProfileWealthTimelineAggregatePoints,
   deserializeAccountWealthTimelineAggregatePoints,
-  deserializeInvestmentValueTimelineAggregatePoints,
   type SerializedPortfolioAccountValuationTimelinePoint,
-  type SerializedPortfolioInvestmentValueTimelinePoint,
 } from './portfolio-analytics-timeline-aggregate-service';
 import type { PortfolioAccountAnalyticsAggregateCalculation } from './portfolio-analytics-aggregate-types';
 import {
@@ -636,7 +633,7 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
 ): Promise<{
   wealthTimeline: ReturnType<typeof calculatePortfolioWealthValuationTimeline>;
 }> {
-  const [accounts, wealthRows, investmentRows] = await Promise.all([
+  const [accounts, wealthRows] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(profileId),
     listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioAccountValuationTimelinePoint>(
       {
@@ -645,20 +642,11 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
         profileId,
       },
     ),
-    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioInvestmentValueTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
-        profileId,
-      },
-    ),
   ]);
   const accountsById = new Map(
     accounts.map((account) => [account.id, account]),
   );
   const wealthRowsByAccountId = groupTimelineRowsByAccountId(wealthRows);
-  const investmentRowsByAccountId =
-    groupTimelineRowsByAccountId(investmentRows);
   const profileWealthTimeline = calculatePortfolioWealthValuationTimeline(
     Array.from(wealthRowsByAccountId.entries()).flatMap(
       ([accountId, accountRows]) => {
@@ -682,12 +670,12 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
     ),
   );
   const profileInvestmentValueTimeline =
-    createProfileInvestmentValueTimelineFromAccountTimelines(
-      Array.from(investmentRowsByAccountId.values()).map((accountRows) => ({
-        timeline: deserializeInvestmentValueTimelineAggregatePoints(
-          accountRows.map((row) => row.value),
-        ),
-      })),
+    calculatePortfolioInvestmentValueTimeline(
+      await loadProfileInvestmentValueTimelineInputs({
+        accounts,
+        profileId,
+      }),
+      { maxTimelinePoints: 80 },
     );
   const computedAt = new Date();
 
@@ -713,6 +701,51 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
   return {
     wealthTimeline: profileWealthTimeline,
   };
+}
+
+async function loadProfileInvestmentValueTimelineInputs({
+  accounts,
+  profileId,
+}: {
+  accounts: Awaited<
+    ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
+  >;
+  profileId: string;
+}) {
+  return Promise.all(
+    accounts.map(async (account) => {
+      const [positions, transactions, valuationSnapshots] = await Promise.all([
+        listPrismaPortfolioPositionsByAccountIdForProfile(
+          profileId,
+          account.id,
+        ),
+        listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+          profileId,
+          account.id,
+        ),
+        listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+          profileId,
+          account.id,
+        ),
+      ]);
+      const activePositions = positions.filter(
+        (position) => !position.isArchived,
+      );
+      const activePositionIds = new Set(
+        activePositions.map((position) => position.id),
+      );
+
+      return {
+        accountKind: account.kind,
+        accountName: account.name,
+        positions: activePositions,
+        transactions,
+        valuationSnapshots: valuationSnapshots.filter((snapshot) =>
+          activePositionIds.has(snapshot.portfolioPositionId),
+        ),
+      };
+    }),
+  );
 }
 
 async function calculateProfileMaterializedAnnualPerformance(input: {
