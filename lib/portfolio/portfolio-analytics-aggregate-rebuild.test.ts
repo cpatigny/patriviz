@@ -23,8 +23,6 @@ const createAccountWealthTimelinePointsMock =
   jest.fn<(...args: unknown[]) => unknown[]>();
 const createInvestmentTimelinePointsMock =
   jest.fn<(...args: unknown[]) => unknown[]>();
-const createProfileInvestmentTimelineMock =
-  jest.fn<(...args: unknown[]) => unknown[]>();
 const createProfileWealthTimelinePointsMock =
   jest.fn<(...args: unknown[]) => unknown[]>();
 const deserializeAccountWealthTimelinePointsMock =
@@ -40,6 +38,11 @@ const listValuationsMock =
   jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
 const listTaxLotsMock = jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
 const writeServerLogMock = jest.fn<(...args: unknown[]) => void>();
+const calculateInvestmentValueTimelineMock = jest.fn<
+  (...args: unknown[]) => unknown[]
+>(() => [
+  { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
+]);
 
 jest.mock('@/lib/observability/server-logger', () => ({
   writeServerLog: writeServerLogMock,
@@ -76,8 +79,6 @@ jest.mock('./portfolio-analytics-timeline-aggregate-service', () => ({
     createAccountWealthTimelinePointsMock,
   createInvestmentValueTimelineAggregatePoints:
     createInvestmentTimelinePointsMock,
-  createProfileInvestmentValueTimelineFromAccountTimelines:
-    createProfileInvestmentTimelineMock,
   createProfileWealthTimelineAggregatePoints:
     createProfileWealthTimelinePointsMock,
   deserializeAccountWealthTimelineAggregatePoints:
@@ -87,9 +88,8 @@ jest.mock('./portfolio-analytics-timeline-aggregate-service', () => ({
 }));
 
 jest.mock('./portfolio-performance', () => ({
-  calculatePortfolioInvestmentValueTimeline: jest.fn(() => [
-    { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
-  ]),
+  calculatePortfolioInvestmentValueTimeline:
+    calculateInvestmentValueTimelineMock,
 }));
 
 jest.mock('./portfolio-valuations', () => ({
@@ -159,9 +159,6 @@ describe('portfolio analytics aggregate rebuild', () => {
         value: { valuedAt: '2026-06-01T00:00:00.000Z' },
       },
     ]);
-    createProfileInvestmentTimelineMock.mockReturnValue([
-      { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
-    ]);
     createProfileWealthTimelinePointsMock.mockReturnValue([
       {
         periodKey: '2026-06-01',
@@ -171,6 +168,9 @@ describe('portfolio analytics aggregate rebuild', () => {
     deserializeAccountWealthTimelinePointsMock.mockReturnValue([]);
     deserializeInvestmentTimelinePointsMock.mockReturnValue([]);
     listAccountTimelineRowsByProfileMock.mockResolvedValue([]);
+    calculateInvestmentValueTimelineMock.mockReturnValue([
+      { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
+    ]);
     replaceAccountTimelineMock.mockResolvedValue(true);
     replaceProfileTimelineMock.mockResolvedValue(undefined);
     listAccountAggregateCoverageMock.mockResolvedValue({
@@ -312,6 +312,18 @@ describe('portfolio analytics aggregate rebuild', () => {
       expect.objectContaining({
         profileId: 'profile-1',
       }),
+    );
+    expect(calculateInvestmentValueTimelineMock).toHaveBeenLastCalledWith(
+      [
+        expect.objectContaining({
+          accountKind: 'CTO',
+          accountName: 'account-1',
+          positions: [],
+          transactions: [],
+          valuationSnapshots: [],
+        }),
+      ],
+      { maxTimelinePoints: 80 },
     );
   });
 
