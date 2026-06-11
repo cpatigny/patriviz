@@ -143,7 +143,7 @@ function ValuationHistoryDesktopGroups({
                   {subjectCopy.positionColumnLabel}
                 </TableHead>
                 <TableHead className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
-                  D?tail
+                  Détail
                 </TableHead>
                 <TableHead
                   className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
