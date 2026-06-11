@@ -184,7 +184,7 @@ export function AccountDetailContent({
         />
       ) : null}
       <AccountDetailTabs
-        key="account-detail-tabs"
+        key={initialTab}
         activePanel={activePanel}
         accountKind={accountKind}
         initialTab={initialTab}

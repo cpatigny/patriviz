@@ -1,12 +1,31 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type * as ReactModule from 'react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
-jest.mock('./account-detail-tabs', () => ({
-  AccountDetailTabs: () => <section data-testid="account-detail-tabs" />,
-}));
+jest.mock('./account-detail-tabs', () => {
+  const React = jest.requireActual<typeof ReactModule>('react');
+
+  return {
+    AccountDetailTabs: ({ initialTab }: { initialTab: string }) => {
+      const [pending, setPending] = React.useState(false);
+
+      return (
+        <section
+          data-initial-tab={initialTab}
+          data-pending={pending ? 'true' : 'false'}
+          data-testid="account-detail-tabs"
+        >
+          <button type="button" onClick={() => setPending(true)}>
+            Marquer en chargement
+          </button>
+        </section>
+      );
+    },
+  };
+});
 jest.mock('./account-onboarding-card', () => ({
   AccountOnboardingCard: () => <section data-testid="account-onboarding" />,
 }));
@@ -94,5 +113,99 @@ describe('AccountDetailContent', () => {
       onboarding.compareDocumentPosition(tabs) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('remounts account tabs when browser history changes the selected tab', async () => {
+    const { AccountDetailContent } = await import('./account-detail-content');
+    const { rerender } = render(
+      <AccountDetailContent
+        accountId="account-1"
+        accountKind="PEA"
+        accountOpenedAt="2026-01-01"
+        currency="EUR"
+        hasAnyTransactions={false}
+        hasAnyValuationSnapshots
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+        latestPositionValuations={[]}
+        positionMetrics={[]}
+        positions={[]}
+        readOnly={false}
+        showOnboarding={false}
+        transactionKindOptions={[]}
+        valuationCoverageByDate={undefined}
+        valuationPositionOptions={[]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Marquer en chargement' }),
+    );
+
+    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
+      'data-pending',
+      'true',
+    );
+
+    rerender(
+      <AccountDetailContent
+        accountId="account-1"
+        accountKind="PEA"
+        accountOpenedAt="2026-01-01"
+        currency="EUR"
+        hasAnyTransactions={false}
+        hasAnyValuationSnapshots
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
+        latestPositionValuations={[]}
+        positionMetrics={[]}
+        positions={[]}
+        readOnly={false}
+        showOnboarding={false}
+        transactionKindOptions={[]}
+        valuationCoverageByDate={undefined}
+        valuationPositionOptions={[]}
+      />,
+    );
+
+    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
+      'data-initial-tab',
+      ACCOUNT_DETAIL_TAB_VALUES.valuations,
+    );
+    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
+      'data-pending',
+      'false',
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Marquer en chargement' }),
+    );
+
+    rerender(
+      <AccountDetailContent
+        accountId="account-1"
+        accountKind="PEA"
+        accountOpenedAt="2026-01-01"
+        currency="EUR"
+        hasAnyTransactions={false}
+        hasAnyValuationSnapshots
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+        latestPositionValuations={[]}
+        positionMetrics={[]}
+        positions={[]}
+        readOnly={false}
+        showOnboarding={false}
+        transactionKindOptions={[]}
+        valuationCoverageByDate={undefined}
+        valuationPositionOptions={[]}
+      />,
+    );
+
+    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
+      'data-initial-tab',
+      ACCOUNT_DETAIL_TAB_VALUES.positions,
+    );
+    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
+      'data-pending',
+      'false',
+    );
   });
 });
