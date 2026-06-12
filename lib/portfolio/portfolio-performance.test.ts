@@ -560,6 +560,83 @@ describe('portfolio performance', () => {
     });
   });
 
+  it('neutralizes position openings as portfolio-level external capital', () => {
+    const timeline = [
+      createTimelinePoint('2025-01-01', '10000.00'),
+      createTimelinePoint('2025-12-31', '15000.00'),
+    ];
+    const transactions = [
+      createTransaction({
+        amount: '4000.00',
+        executedAt: new Date('2025-03-31T00:00:00.000Z'),
+        id: 'opening',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'position-a',
+      }),
+    ];
+    const options = {
+      asOf: new Date('2026-05-16T00:00:00.000Z'),
+      scope: 'portfolio' as const,
+    };
+    const annualInput = selectPortfolioAnnualPerformanceInput(
+      timeline,
+      transactions,
+      options,
+    );
+    const [row] = calculatePortfolioAnnualPerformance(
+      annualInput.timeline,
+      annualInput.transactions,
+      options,
+    );
+
+    expect(
+      annualInput.transactions.map((transaction) => transaction.kind),
+    ).toEqual([PORTFOLIO_TRANSACTION_KINDS.positionOpening]);
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '1000.00',
+      label: '2025',
+      netContributionsAmount: '4000.00',
+      performanceRate: 0.0768,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('keeps position openings out of account-level annual cash flows', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-12-31', '15000.00'),
+      ],
+      [
+        createTransaction({
+          amount: '4000.00',
+          executedAt: new Date('2025-03-31T00:00:00.000Z'),
+          id: 'opening',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-a',
+        }),
+      ],
+      {
+        asOf: new Date('2026-05-16T00:00:00.000Z'),
+        scope: 'account',
+      },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '5000.00',
+      label: '2025',
+      netContributionsAmount: '0.00',
+      performanceRate: 0.5,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
   it('calculates annual performance for one position from position flows', () => {
     const [row] = calculatePortfolioPositionAnnualPerformance(
       'position-a',

@@ -126,6 +126,8 @@ type AnnualPerformanceAnchor = {
  *
  * Consolidated portfolio inputs currently cannot reliably identify manual
  * cash transactions that are actually internal transfers between accounts.
+ * Portfolio-scoped calculations treat position openings as external capital
+ * added to tracking so imported initial holdings do not inflate performance.
  * Callers should keep dashboard wording cautious until the transaction model
  * exposes first-class transfer semantics.
  *
@@ -143,8 +145,7 @@ export function calculatePortfolioAnnualPerformance(
   options: PortfolioAnnualPerformanceOptions = {},
 ): PortfolioAnnualPerformanceSummary[] {
   const asOf = options.asOf ?? new Date();
-  const flowKindResolver =
-    options.flowKindResolver ?? getAccountAnnualPerformanceFlowKind;
+  const flowKindResolver = getAnnualPerformanceFlowKindResolver(options);
   const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
   const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
 
@@ -212,8 +213,7 @@ export function selectPortfolioAnnualPerformanceInput(
   options: PortfolioAnnualPerformanceOptions = {},
 ): PortfolioAnnualPerformanceInput {
   const asOf = options.asOf ?? new Date();
-  const flowKindResolver =
-    options.flowKindResolver ?? getAccountAnnualPerformanceFlowKind;
+  const flowKindResolver = getAnnualPerformanceFlowKindResolver(options);
   const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
   const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
   const currentYear = asOf.getUTCFullYear();
@@ -639,6 +639,28 @@ function sumAnnualPerformanceTransactions(
 
     return total.plus(transaction.amount);
   }, new Decimal(0));
+}
+
+function getAnnualPerformanceFlowKindResolver(
+  options: PortfolioAnnualPerformanceOptions,
+): PortfolioAnnualPerformanceFlowKindResolver {
+  if (options.flowKindResolver) {
+    return options.flowKindResolver;
+  }
+
+  return options.scope === 'portfolio'
+    ? getPortfolioAnnualPerformanceFlowKind
+    : getAccountAnnualPerformanceFlowKind;
+}
+
+function getPortfolioAnnualPerformanceFlowKind(
+  transaction: Pick<PortfolioTransactionSummary, 'kind'>,
+): PortfolioAnnualPerformanceFlowKind | null {
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
+    return 'contribution';
+  }
+
+  return getAccountAnnualPerformanceFlowKind(transaction);
 }
 
 function getAccountAnnualPerformanceFlowKind(
