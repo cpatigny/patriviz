@@ -5,8 +5,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const createStripeWebhookEventInTransactionMock = jest.fn();
+const findBillingSubscriptionsByStripeReferencesInTransactionMock = jest.fn();
+const updateBillingSubscriptionFromStripeEventInTransactionMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
 const upsertBillingSubscriptionFromStripeEventInTransactionMock = jest.fn();
+const writeServerLogMock = jest.fn();
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -22,9 +25,17 @@ jest.mock('@/lib/config/server-env', () => ({
   }),
 }));
 
+jest.mock('@/lib/observability/server-logger', () => ({
+  writeServerLog: writeServerLogMock,
+}));
+
 jest.mock('./billing-repository', () => ({
   createStripeWebhookEventInTransaction:
     createStripeWebhookEventInTransactionMock,
+  findBillingSubscriptionsByStripeReferencesInTransaction:
+    findBillingSubscriptionsByStripeReferencesInTransactionMock,
+  updateBillingSubscriptionFromStripeEventInTransaction:
+    updateBillingSubscriptionFromStripeEventInTransactionMock,
   upsertBillingSubscription: upsertBillingSubscriptionMock,
   upsertBillingSubscriptionFromStripeEventInTransaction:
     upsertBillingSubscriptionFromStripeEventInTransactionMock,
@@ -39,10 +50,22 @@ describe('stripe webhook sync', () => {
 
   beforeEach(() => {
     createStripeWebhookEventInTransactionMock.mockReset();
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockReset();
+    updateBillingSubscriptionFromStripeEventInTransactionMock.mockReset();
     upsertBillingSubscriptionMock.mockReset();
     upsertBillingSubscriptionFromStripeEventInTransactionMock.mockReset();
+    writeServerLogMock.mockReset();
     stripeMock.subscriptions.retrieve.mockReset();
     createStripeWebhookEventInTransactionMock.mockResolvedValue(true as never);
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockResolvedValue(
+      [] as never,
+    );
+    updateBillingSubscriptionFromStripeEventInTransactionMock.mockResolvedValue(
+      {
+        applied: true,
+        subscription: {},
+      } as never,
+    );
     upsertBillingSubscriptionFromStripeEventInTransactionMock.mockResolvedValue(
       {
         applied: true,
@@ -68,6 +91,140 @@ describe('stripe webhook sync', () => {
     expect(
       upsertBillingSubscriptionFromStripeEventInTransactionMock,
     ).not.toHaveBeenCalled();
+  });
+
+  it('uses subscription metadata profileId before local Stripe reference fallbacks', async () => {
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    await processStripeWebhookEvent(
+      stripeMock as never,
+      createSubscriptionEvent({
+        eventId: 'evt_metadata',
+        metadataProfileId: 'profile-from-metadata',
+        priceId: 'price_pro',
+        status: 'active',
+      }) as never,
+    );
+
+    expect(
+      findBillingSubscriptionsByStripeReferencesInTransactionMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        plan: 'PRO',
+        profileId: 'profile-from-metadata',
+        subscriptionStatus: 'ACTIVE',
+      }),
+    );
+  });
+
+  it('falls back to a known local Stripe subscription id when metadata is absent', async () => {
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockResolvedValue(
+      [
+        createBillingSubscriptionSummary({
+          profileId: 'profile-from-subscription',
+          stripeSubscriptionId: 'sub_123',
+        }),
+      ] as never,
+    );
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    await processStripeWebhookEvent(
+      stripeMock as never,
+      createSubscriptionEvent({
+        eventId: 'evt_subscription_fallback',
+        metadataProfileId: null,
+        priceId: 'price_pro',
+        status: 'active',
+      }) as never,
+    );
+
+    expect(
+      findBillingSubscriptionsByStripeReferencesInTransactionMock,
+    ).toHaveBeenCalledWith(expect.anything(), {
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: 'sub_123',
+    });
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        profileId: 'profile-from-subscription',
+      }),
+    );
+  });
+
+  it('falls back to a known local Stripe customer id when metadata is absent', async () => {
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockResolvedValue(
+      [
+        createBillingSubscriptionSummary({
+          profileId: 'profile-from-customer',
+          stripeSubscriptionId: null,
+        }),
+      ] as never,
+    );
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    await processStripeWebhookEvent(
+      stripeMock as never,
+      createSubscriptionEvent({
+        eventId: 'evt_customer_fallback',
+        metadataProfileId: null,
+        priceId: 'price_essential',
+        status: 'active',
+      }) as never,
+    );
+
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        plan: 'ESSENTIAL',
+        profileId: 'profile-from-customer',
+      }),
+    );
+  });
+
+  it('logs and ignores supported events that cannot be linked to one profile', async () => {
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockResolvedValue(
+      [
+        createBillingSubscriptionSummary({ profileId: 'profile-1' }),
+        createBillingSubscriptionSummary({ profileId: 'profile-2' }),
+      ] as never,
+    );
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    const result = await processStripeWebhookEvent(
+      stripeMock as never,
+      createSubscriptionEvent({
+        eventId: 'evt_ambiguous',
+        metadataProfileId: null,
+        priceId: 'price_pro',
+        status: 'active',
+      }) as never,
+    );
+
+    expect(result).toEqual({ ignored: true, processed: false });
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).not.toHaveBeenCalled();
+    expect(writeServerLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'billing.stripe_reference_ambiguous',
+        level: 'warn',
+      }),
+    );
+    expect(writeServerLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'billing.stripe_webhook_unresolved',
+        level: 'warn',
+      }),
+    );
   });
 
   it('syncs upgrade ESSENTIAL to PRO from subscription.updated', async () => {
@@ -214,6 +371,104 @@ describe('stripe webhook sync', () => {
     );
   });
 
+  it('retrieves invoice subscriptions and applies the same subscription normalizer', async () => {
+    stripeMock.subscriptions.retrieve.mockResolvedValue(
+      createStripeSubscription({
+        metadataProfileId: null,
+        priceId: 'price_pro',
+        status: 'active',
+      }) as never,
+    );
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockResolvedValue(
+      [
+        createBillingSubscriptionSummary({ profileId: 'profile-from-invoice' }),
+      ] as never,
+    );
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    await processStripeWebhookEvent(
+      stripeMock as never,
+      createInvoiceEvent({
+        eventId: 'evt_invoice',
+        subscriptionId: 'sub_123',
+        type: 'invoice.payment_failed',
+      }) as never,
+    );
+
+    expect(stripeMock.subscriptions.retrieve).toHaveBeenCalledWith('sub_123');
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        plan: 'PRO',
+        profileId: 'profile-from-invoice',
+        subscriptionStatus: 'ACTIVE',
+      }),
+    );
+  });
+
+  it('detaches local billing when a linked Stripe customer is deleted', async () => {
+    findBillingSubscriptionsByStripeReferencesInTransactionMock.mockResolvedValue(
+      [createBillingSubscriptionSummary({ profileId: 'profile-1' })] as never,
+    );
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    const result = await processStripeWebhookEvent(
+      stripeMock as never,
+      createCustomerDeletedEvent({ eventId: 'evt_customer_deleted' }) as never,
+    );
+
+    expect(result).toEqual({ ignored: false, processed: true });
+    expect(
+      updateBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        cancelAtPeriodEnd: false,
+        currentPeriodEnd: null,
+        expectedStripeCustomerId: 'cus_123',
+        plan: 'FREE',
+        priceId: null,
+        profileId: 'profile-1',
+        stripeCustomerId: null,
+        stripeEventCreatedAt: new Date(1_780_000_000 * 1000),
+        stripeSubscriptionId: null,
+        subscriptionStatus: 'CANCELED',
+      }),
+    );
+    expect(writeServerLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'billing.stripe_customer_deleted_detached',
+        level: 'warn',
+      }),
+    );
+  });
+
+  it('logs and ignores customer.deleted when the customer is unknown locally', async () => {
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    const result = await processStripeWebhookEvent(
+      stripeMock as never,
+      createCustomerDeletedEvent({ eventId: 'evt_unknown_customer' }) as never,
+    );
+
+    expect(result).toEqual({ ignored: true, processed: false });
+    expect(
+      updateBillingSubscriptionFromStripeEventInTransactionMock,
+    ).not.toHaveBeenCalled();
+    expect(writeServerLogMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'billing.stripe_webhook_unresolved',
+        fields: expect.objectContaining({
+          stripeCustomerId: 'cus_123',
+          stripeEventId: 'evt_unknown_customer',
+          type: 'customer.deleted',
+        }),
+      }),
+    );
+  });
+
   it('reports stale subscription events as ignored after idempotence is recorded', async () => {
     upsertBillingSubscriptionFromStripeEventInTransactionMock.mockResolvedValue(
       {
@@ -256,6 +511,7 @@ function createSubscriptionEvent(input: {
   cancelAtPeriodEnd?: boolean;
   created?: number;
   eventId: string;
+  metadataProfileId?: string | null;
   omitItemPeriodEnd?: boolean;
   priceId: string;
   status: string;
@@ -263,31 +519,122 @@ function createSubscriptionEvent(input: {
 }) {
   return {
     data: {
-      object: {
-        ...(input.cancelAt ? { cancel_at: input.cancelAt } : {}),
-        cancel_at_period_end: input.cancelAtPeriodEnd ?? false,
-        customer: 'cus_123',
-        id: 'sub_123',
-        items: {
-          data: [
-            {
-              ...(input.omitItemPeriodEnd
-                ? {}
-                : { current_period_end: 1_780_000_000 }),
-              price: {
-                id: input.priceId,
-              },
-            },
-          ],
-        },
-        metadata: {
-          profileId: 'profile-1',
-        },
-        status: input.status,
-      },
+      object: createStripeSubscription(input),
     },
     created: input.created ?? 1_780_000_000,
     id: input.eventId,
     type: input.type ?? 'customer.subscription.updated',
+  };
+}
+
+function createStripeSubscription(input: {
+  cancelAt?: number;
+  cancelAtPeriodEnd?: boolean;
+  metadataProfileId?: string | null;
+  omitItemPeriodEnd?: boolean;
+  priceId: string;
+  status: string;
+}) {
+  return {
+    object: 'subscription',
+    ...(input.cancelAt ? { cancel_at: input.cancelAt } : {}),
+    cancel_at_period_end: input.cancelAtPeriodEnd ?? false,
+    customer: 'cus_123',
+    id: 'sub_123',
+    items: {
+      data: [
+        {
+          ...(input.omitItemPeriodEnd
+            ? {}
+            : { current_period_end: 1_780_000_000 }),
+          price: {
+            id: input.priceId,
+          },
+        },
+      ],
+    },
+    metadata:
+      input.metadataProfileId === null
+        ? {}
+        : {
+            profileId: input.metadataProfileId ?? 'profile-1',
+          },
+    status: input.status,
+  };
+}
+
+function createInvoiceEvent(input: {
+  eventId: string;
+  subscriptionId: string;
+  type: 'invoice.payment_failed' | 'invoice.payment_succeeded';
+}) {
+  return {
+    created: 1_780_000_000,
+    data: {
+      object: {
+        object: 'invoice',
+        customer: 'cus_123',
+        id: 'in_123',
+        parent: {
+          subscription_details: {
+            subscription: input.subscriptionId,
+          },
+        },
+      },
+    },
+    id: input.eventId,
+    type: input.type,
+  };
+}
+
+function createCustomerDeletedEvent(input: { eventId: string }) {
+  return {
+    created: 1_780_000_000,
+    data: {
+      object: {
+        deleted: true,
+        id: 'cus_123',
+        object: 'customer',
+      },
+    },
+    id: input.eventId,
+    type: 'customer.deleted',
+  };
+}
+
+type TestBillingSubscriptionSummary = {
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: Date | null;
+  lastStripeEventCreatedAt: Date | null;
+  lastStripeSyncAt: Date | null;
+  plan: string;
+  priceId: string | null;
+  profileId: string;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  subscriptionStatus: string;
+};
+
+function createBillingSubscriptionSummary(
+  overrides: Partial<TestBillingSubscriptionSummary>,
+) {
+  return {
+    ...createBaseBillingSubscriptionSummary(),
+    ...overrides,
+  };
+}
+
+function createBaseBillingSubscriptionSummary(): TestBillingSubscriptionSummary {
+  return {
+    cancelAtPeriodEnd: false,
+    currentPeriodEnd: new Date('2026-07-07T10:00:00.000Z'),
+    lastStripeEventCreatedAt: new Date('2026-06-07T10:00:00.000Z'),
+    lastStripeSyncAt: new Date('2026-06-07T10:00:01.000Z'),
+    plan: 'PRO',
+    priceId: 'price_pro',
+    profileId: 'profile-1',
+    stripeCustomerId: 'cus_123',
+    stripeSubscriptionId: 'sub_123',
+    subscriptionStatus: 'ACTIVE',
   };
 }

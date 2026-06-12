@@ -10,24 +10,40 @@ import { getServerEnv } from '@/lib/config/server-env';
 import {
   BillingPlan as PrismaBillingPlan,
   BillingSubscriptionStatus as PrismaBillingSubscriptionStatus,
+  type Prisma,
 } from '@/lib/generated/prisma/client';
+import { writeServerLog } from '@/lib/observability/server-logger';
 import { prisma } from '@/lib/prisma';
 
 import { getPlanForStripePriceId } from './billing-plans';
 import {
   createStripeWebhookEventInTransaction,
+  findBillingSubscriptionsByStripeReferencesInTransaction,
   upsertBillingSubscription,
   upsertBillingSubscriptionFromStripeEventInTransaction,
+  updateBillingSubscriptionFromStripeEventInTransaction,
 } from './billing-repository';
 
-export const SUPPORTED_STRIPE_WEBHOOK_EVENTS = new Set([
+const SUPPORTED_STRIPE_WEBHOOK_EVENT_TYPES = [
   'checkout.session.completed',
   'customer.subscription.created',
   'customer.subscription.updated',
   'customer.subscription.deleted',
+  'customer.deleted',
   'invoice.payment_succeeded',
   'invoice.payment_failed',
-]);
+] as const;
+
+export const SUPPORTED_STRIPE_WEBHOOK_EVENTS = new Set(
+  SUPPORTED_STRIPE_WEBHOOK_EVENT_TYPES,
+);
+
+type SupportedStripeWebhookEventType =
+  (typeof SUPPORTED_STRIPE_WEBHOOK_EVENT_TYPES)[number];
+
+type SupportedStripeWebhookEvent = Stripe.Event & {
+  type: SupportedStripeWebhookEventType;
+};
 
 export type StripeWebhookProcessingResult = {
   ignored: boolean;
@@ -51,9 +67,17 @@ type NormalizedStripeSubscription = {
   priceId: string | null;
   profileId: string;
   stripeCustomerId: string | null;
-  stripeSubscriptionId: string;
+  stripeSubscriptionId: string | null;
   subscriptionStatus: PrismaBillingSubscriptionStatus;
 };
+
+type StripeBillingSyncOperation =
+  | {
+      deletedStripeCustomerId: string;
+      kind: 'detachDeletedCustomer';
+      subscription: NormalizedStripeSubscription;
+    }
+  | { kind: 'upsertSubscription'; subscription: NormalizedStripeSubscription };
 
 /**
  * Processes one Stripe event with local idempotence.
@@ -66,11 +90,9 @@ export async function processStripeWebhookEvent(
   stripe: Stripe,
   event: Stripe.Event,
 ): Promise<StripeWebhookProcessingResult> {
-  if (!SUPPORTED_STRIPE_WEBHOOK_EVENTS.has(event.type)) {
+  if (!isSupportedStripeWebhookEventType(event.type)) {
     return { ignored: true, processed: false };
   }
-
-  const normalized = await getNormalizedSubscriptionFromEvent(stripe, event);
 
   return prisma.$transaction(async (transaction) => {
     const created = await createStripeWebhookEventInTransaction(transaction, {
@@ -82,12 +104,23 @@ export async function processStripeWebhookEvent(
       return { ignored: true, processed: false };
     }
 
-    if (normalized) {
+    const operation = await getStripeBillingSyncOperationFromEvent(
+      transaction,
+      stripe,
+      event as SupportedStripeWebhookEvent,
+    );
+
+    if (!operation) {
+      logUnresolvedStripeWebhookEvent(event);
+      return { ignored: true, processed: false };
+    }
+
+    if (operation.kind === 'upsertSubscription') {
       const upsertResult =
         await upsertBillingSubscriptionFromStripeEventInTransaction(
           transaction,
           {
-            ...normalized,
+            ...operation.subscription,
             lastStripeSyncAt: new Date(),
             stripeEventCreatedAt: getStripeEventCreatedAt(event),
           },
@@ -98,12 +131,39 @@ export async function processStripeWebhookEvent(
       }
     }
 
+    if (operation.kind === 'detachDeletedCustomer') {
+      const updateResult =
+        await updateBillingSubscriptionFromStripeEventInTransaction(
+          transaction,
+          {
+            ...operation.subscription,
+            expectedStripeCustomerId: operation.deletedStripeCustomerId,
+            lastStripeSyncAt: new Date(),
+            stripeEventCreatedAt: getStripeEventCreatedAt(event),
+          },
+        );
+
+      if (!updateResult.applied) {
+        return { ignored: true, processed: false };
+      }
+
+      logDeletedStripeCustomerDetached(event, operation.subscription);
+    }
+
     return { ignored: false, processed: true };
   });
 }
 
 function getStripeEventCreatedAt(event: Stripe.Event) {
   return new Date(event.created * 1000);
+}
+
+function isSupportedStripeWebhookEventType(
+  type: string,
+): type is SupportedStripeWebhookEventType {
+  return SUPPORTED_STRIPE_WEBHOOK_EVENTS.has(
+    type as SupportedStripeWebhookEventType,
+  );
 }
 
 /**
@@ -118,7 +178,7 @@ export async function syncBillingSubscriptionFromStripeSubscription(
   subscription: Stripe.Subscription,
   fallbackProfileId: string,
 ) {
-  const normalized = normalizeStripeSubscription(subscription, {
+  const normalized = await normalizeStripeSubscription(null, subscription, {
     fallbackProfileId,
   });
 
@@ -132,66 +192,134 @@ export async function syncBillingSubscriptionFromStripeSubscription(
   });
 }
 
-async function getNormalizedSubscriptionFromEvent(
+async function getStripeBillingSyncOperationFromEvent(
+  transaction: Prisma.TransactionClient,
   stripe: Stripe,
-  event: Stripe.Event,
-) {
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const subscriptionId = getStripeId(session.subscription);
-
-    if (!subscriptionId) {
+  event: SupportedStripeWebhookEvent,
+): Promise<StripeBillingSyncOperation | null> {
+  switch (event.type) {
+    case 'checkout.session.completed':
+      return getCheckoutSessionSyncOperation(transaction, stripe, event);
+    case 'customer.subscription.created':
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted':
+      return getSubscriptionEventSyncOperation(transaction, event);
+    case 'customer.deleted':
+      return getCustomerDeletedSyncOperation(transaction, event);
+    case 'invoice.payment_succeeded':
+    case 'invoice.payment_failed':
+      return getInvoiceSyncOperation(transaction, stripe, event);
+    default:
       return null;
-    }
-
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-    return normalizeStripeSubscription(subscription, {
-      fallbackProfileId:
-        session.client_reference_id ?? session.metadata?.profileId ?? null,
-    });
   }
-
-  if (
-    event.type === 'customer.subscription.created' ||
-    event.type === 'customer.subscription.updated' ||
-    event.type === 'customer.subscription.deleted'
-  ) {
-    const subscription = event.data.object as Stripe.Subscription;
-    return normalizeStripeSubscription(subscription, {
-      forceDeleted: event.type === 'customer.subscription.deleted',
-    });
-  }
-
-  if (
-    event.type === 'invoice.payment_succeeded' ||
-    event.type === 'invoice.payment_failed'
-  ) {
-    const invoice = event.data.object as Stripe.Invoice;
-    const subscriptionId = getInvoiceSubscriptionId(invoice);
-
-    if (!subscriptionId) {
-      return null;
-    }
-
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-    return normalizeStripeSubscription(subscription);
-  }
-
-  return null;
 }
 
-function normalizeStripeSubscription(
+async function getCheckoutSessionSyncOperation(
+  transaction: Prisma.TransactionClient,
+  stripe: Stripe,
+  event: SupportedStripeWebhookEvent,
+): Promise<StripeBillingSyncOperation | null> {
+  const session = event.data.object as Stripe.Checkout.Session;
+  const subscriptionId = getStripeId(session.subscription);
+
+  if (!subscriptionId) {
+    return null;
+  }
+
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  return getUpsertSubscriptionOperation(transaction, subscription, {
+    fallbackProfileId:
+      session.client_reference_id ?? session.metadata?.profileId ?? null,
+  });
+}
+
+async function getSubscriptionEventSyncOperation(
+  transaction: Prisma.TransactionClient,
+  event: SupportedStripeWebhookEvent,
+): Promise<StripeBillingSyncOperation | null> {
+  const subscription = event.data.object as Stripe.Subscription;
+  return getUpsertSubscriptionOperation(transaction, subscription, {
+    forceDeleted: event.type === 'customer.subscription.deleted',
+  });
+}
+
+async function getCustomerDeletedSyncOperation(
+  transaction: Prisma.TransactionClient,
+  event: SupportedStripeWebhookEvent,
+): Promise<StripeBillingSyncOperation | null> {
+  const customer = event.data.object as Stripe.Customer;
+  const subscription = await normalizeDeletedStripeCustomer(
+    transaction,
+    customer,
+  );
+
+  return subscription
+    ? {
+        deletedStripeCustomerId: customer.id,
+        kind: 'detachDeletedCustomer',
+        subscription,
+      }
+    : null;
+}
+
+async function getInvoiceSyncOperation(
+  transaction: Prisma.TransactionClient,
+  stripe: Stripe,
+  event: SupportedStripeWebhookEvent,
+): Promise<StripeBillingSyncOperation | null> {
+  const invoice = event.data.object as Stripe.Invoice;
+  const subscriptionId = getInvoiceSubscriptionId(invoice);
+
+  if (!subscriptionId) {
+    return null;
+  }
+
+  const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+  return getUpsertSubscriptionOperation(transaction, subscription);
+}
+
+async function getUpsertSubscriptionOperation(
+  transaction: Prisma.TransactionClient,
   subscription: Stripe.Subscription,
   options: {
     fallbackProfileId?: string | null | undefined;
     forceDeleted?: boolean | undefined;
   } = {},
-): NormalizedStripeSubscription | null {
+): Promise<StripeBillingSyncOperation | null> {
+  const normalized = await normalizeStripeSubscription(
+    transaction,
+    subscription,
+    {
+      fallbackProfileId: options.fallbackProfileId,
+      forceDeleted: options.forceDeleted,
+    },
+  );
+
+  return normalized
+    ? { kind: 'upsertSubscription', subscription: normalized }
+    : null;
+}
+
+async function normalizeStripeSubscription(
+  transaction: Prisma.TransactionClient | null,
+  subscription: Stripe.Subscription,
+  options: {
+    fallbackProfileId?: string | null | undefined;
+    forceDeleted?: boolean | undefined;
+  } = {},
+): Promise<NormalizedStripeSubscription | null> {
   const stripeSubscriptionId = subscription.id;
   const stripeCustomerId = getStripeId(subscription.customer);
   const priceId = getSubscriptionPriceId(subscription);
   const profileId =
-    subscription.metadata.profileId ?? options.fallbackProfileId ?? null;
+    subscription.metadata.profileId ??
+    options.fallbackProfileId ??
+    (transaction
+      ? await resolveLocalProfileIdFromStripeReferences(transaction, {
+          stripeCustomerId,
+          stripeSubscriptionId,
+        })
+      : null);
 
   if (!profileId) {
     return null;
@@ -227,6 +355,61 @@ function normalizeStripeSubscription(
     stripeSubscriptionId,
     subscriptionStatus: mappedStatus.status,
   };
+}
+
+async function normalizeDeletedStripeCustomer(
+  transaction: Prisma.TransactionClient,
+  customer: Stripe.Customer,
+): Promise<NormalizedStripeSubscription | null> {
+  const profileId = await resolveLocalProfileIdFromStripeReferences(
+    transaction,
+    {
+      stripeCustomerId: customer.id,
+      stripeSubscriptionId: null,
+    },
+  );
+
+  if (!profileId) {
+    return null;
+  }
+
+  return {
+    cancelAtPeriodEnd: false,
+    currentPeriodEnd: null,
+    plan: PrismaBillingPlan.FREE,
+    priceId: null,
+    profileId,
+    stripeCustomerId: null,
+    stripeSubscriptionId: null,
+    subscriptionStatus: PrismaBillingSubscriptionStatus.CANCELED,
+  };
+}
+
+async function resolveLocalProfileIdFromStripeReferences(
+  transaction: Prisma.TransactionClient,
+  input: {
+    stripeCustomerId: string | null;
+    stripeSubscriptionId: string | null;
+  },
+) {
+  const subscriptions =
+    await findBillingSubscriptionsByStripeReferencesInTransaction(transaction, {
+      stripeCustomerId: input.stripeCustomerId,
+      stripeSubscriptionId: input.stripeSubscriptionId,
+    });
+  const profileIds = new Set(
+    subscriptions.map((subscription) => subscription.profileId),
+  );
+
+  if (profileIds.size !== 1) {
+    if (profileIds.size > 1) {
+      logAmbiguousStripeReferenceResolution(input);
+    }
+
+    return null;
+  }
+
+  return [...profileIds][0] ?? null;
 }
 
 function mapStripeStatusToLocal(status: Stripe.Subscription.Status): {
@@ -322,6 +505,87 @@ function getStripeId(value: string | { id: string } | null) {
   }
 
   return value?.id ?? null;
+}
+
+function logUnresolvedStripeWebhookEvent(event: Stripe.Event) {
+  const stripeObject = event.data.object as
+    | Stripe.Checkout.Session
+    | Stripe.Customer
+    | Stripe.Invoice
+    | Stripe.Subscription;
+
+  writeServerLog({
+    event: 'billing.stripe_webhook_unresolved',
+    fields: {
+      stripeCustomerId: getStripeIdFromWebhookObject(stripeObject),
+      stripeEventId: event.id,
+      stripeSubscriptionId:
+        getStripeSubscriptionIdFromWebhookObject(stripeObject),
+      type: event.type,
+    },
+    level: 'warn',
+  });
+}
+
+function logAmbiguousStripeReferenceResolution(input: {
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+}) {
+  writeServerLog({
+    event: 'billing.stripe_reference_ambiguous',
+    fields: {
+      stripeCustomerId: input.stripeCustomerId,
+      stripeSubscriptionId: input.stripeSubscriptionId,
+    },
+    level: 'warn',
+  });
+}
+
+function logDeletedStripeCustomerDetached(
+  event: Stripe.Event,
+  subscription: NormalizedStripeSubscription,
+) {
+  writeServerLog({
+    event: 'billing.stripe_customer_deleted_detached',
+    fields: {
+      profileId: subscription.profileId,
+      stripeEventId: event.id,
+      type: event.type,
+    },
+    level: 'warn',
+  });
+}
+
+function getStripeIdFromWebhookObject(
+  value:
+    | Stripe.Checkout.Session
+    | Stripe.Customer
+    | Stripe.Invoice
+    | Stripe.Subscription,
+) {
+  if ('customer' in value) {
+    return getStripeId(value.customer);
+  }
+
+  return 'id' in value && value.object === 'customer' ? value.id : null;
+}
+
+function getStripeSubscriptionIdFromWebhookObject(
+  value:
+    | Stripe.Checkout.Session
+    | Stripe.Customer
+    | Stripe.Invoice
+    | Stripe.Subscription,
+) {
+  if ('subscription' in value) {
+    return getStripeId(value.subscription);
+  }
+
+  if ('parent' in value) {
+    return getInvoiceSubscriptionId(value);
+  }
+
+  return 'id' in value && value.object === 'subscription' ? value.id : null;
 }
 
 function getInvoiceSubscriptionId(invoice: Stripe.Invoice) {
