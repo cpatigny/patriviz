@@ -44,10 +44,13 @@ type AnnualPerformanceDisplayValue = Exclude<
   null
 >;
 
+type AnnualPerformanceDisplayMode = 'cards' | 'responsive';
+
 type AnnualPerformanceSectionProps = {
   cardLabel?: string;
   currency: string;
   description?: string;
+  displayMode?: AnnualPerformanceDisplayMode;
   loading?: boolean;
   rows: readonly AnnualPerformanceSectionRow[];
   scope: 'account' | 'portfolio' | 'position';
@@ -70,6 +73,7 @@ const PERCENT_FORMATTER = new Intl.NumberFormat('fr-FR', {
 export function AnnualPerformanceSection({
   cardLabel = 'Performance',
   currency,
+  displayMode = 'responsive',
   loading = false,
   description = 'Performance estimée en %, gain ou perte en euros, et apports nets cash par année civile.',
   rows,
@@ -109,109 +113,12 @@ export function AnnualPerformanceSection({
           </div>
         </CardHeader>
 
-        {loading ? (
-          <AnnualPerformanceLoadingState />
-        ) : rows.length > 0 ? (
-          <div className="mt-5 space-y-3 md:hidden">
-            {rows.map((row) => (
-              <AnnualPerformanceMobileRow
-                key={row.year}
-                currency={currency}
-                row={row}
-              />
-            ))}
-          </div>
-        ) : null}
-
-        {loading ? null : rows.length > 0 ? (
-          <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
-            <Table
-              containerClassName="overflow-visible rounded-none border-0 bg-transparent"
-              className="min-w-[50rem] table-fixed"
-            >
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="bg-app-surface-raised">Année</TableHead>
-                  <TableHead className="bg-app-surface-raised text-right">
-                    Valeur initiale
-                  </TableHead>
-                  <TableHead className="bg-app-surface-raised text-right">
-                    Apports nets
-                  </TableHead>
-                  <TableHead className="bg-app-surface-raised text-right">
-                    Gain/perte
-                  </TableHead>
-                  <TableHead className="bg-app-surface-raised text-right">
-                    <span className="inline-flex items-center justify-end gap-1.5">
-                      Performance estimée
-                      <AnnualPerformanceDetailHelp />
-                    </span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-            </Table>
-            <ScrollArea
-              className="max-h-[17.5rem] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
-              contentClassName="min-w-0"
-            >
-              <Table
-                containerClassName="overflow-visible rounded-none border-0 bg-transparent"
-                className="min-w-[50rem] table-fixed"
-              >
-                <TableBody>
-                  {rows.map((row) => (
-                    <TableRow key={row.year}>
-                      <TableCell className="px-4 py-4 font-medium text-white">
-                        <div className="space-y-1">
-                          <div>{row.label}</div>
-                          {row.usesCarriedEndValue ? (
-                            <CarriedValueHelp />
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right">
-                        <div className="space-y-1">
-                          <div className="font-medium text-white">
-                            {formatNullableUnsignedCurrency(
-                              row.startValue,
-                              currency,
-                            )}
-                          </div>
-                          {row.usesCarriedStartValue ? (
-                            <CarriedValueHelp />
-                          ) : null}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right text-muted-foreground">
-                        {formatOptionalSignedCurrency(
-                          row.netCashContributionsAmount,
-                          currency,
-                        )}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right font-medium text-white">
-                        {formatNullableSignedCurrency(
-                          row.gainLossAmount,
-                          currency,
-                        )}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right">
-                        <PerformanceCell row={row} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <ScrollBar keepMounted={false} />
-            </ScrollArea>
-          </div>
-        ) : (
-          <div className="mt-5 rounded-xl border border-border bg-muted/30 px-4 py-5">
-            <p className="text-sm leading-6 text-muted-foreground">
-              Ajoutez des valorisations historiques pour calculer une
-              performance annuelle fiable.
-            </p>
-          </div>
-        )}
+        <AnnualPerformanceRowsContent
+          currency={currency}
+          displayMode={displayMode}
+          loading={loading}
+          rows={rows}
+        />
       </div>
     </section>
   );
@@ -233,6 +140,158 @@ function AnnualPerformanceLoadingState() {
       <p className="animate-pulse text-sm leading-6 text-muted-foreground">
         Chargement de la performance annuelle…
       </p>
+    </div>
+  );
+}
+
+function AnnualPerformanceRowsContent({
+  currency,
+  displayMode,
+  loading,
+  rows,
+}: {
+  currency: string;
+  displayMode: AnnualPerformanceDisplayMode;
+  loading: boolean;
+  rows: readonly AnnualPerformanceSectionRow[];
+}) {
+  if (loading) {
+    return <AnnualPerformanceLoadingState />;
+  }
+
+  if (rows.length === 0) {
+    return <AnnualPerformanceEmptyState />;
+  }
+
+  return (
+    <>
+      <AnnualPerformanceMobileRows
+        currency={currency}
+        displayMode={displayMode}
+        rows={rows}
+      />
+      {displayMode === 'responsive' ? (
+        <AnnualPerformanceDesktopTable currency={currency} rows={rows} />
+      ) : null}
+    </>
+  );
+}
+
+function AnnualPerformanceEmptyState() {
+  return (
+    <div className="mt-5 rounded-xl border border-border bg-muted/30 px-4 py-5">
+      <p className="text-sm leading-6 text-muted-foreground">
+        Ajoutez des valorisations historiques pour calculer une performance
+        annuelle fiable.
+      </p>
+    </div>
+  );
+}
+
+function AnnualPerformanceMobileRows({
+  currency,
+  displayMode,
+  rows,
+}: {
+  currency: string;
+  displayMode: AnnualPerformanceDisplayMode;
+  rows: readonly AnnualPerformanceSectionRow[];
+}) {
+  const className =
+    displayMode === 'cards' ? 'mt-5 space-y-3' : 'mt-5 space-y-3 lg:hidden';
+
+  return (
+    <div className={className}>
+      {rows.map((row) => (
+        <AnnualPerformanceMobileRow
+          key={row.year}
+          currency={currency}
+          row={row}
+        />
+      ))}
+    </div>
+  );
+}
+
+function AnnualPerformanceDesktopTable({
+  currency,
+  rows,
+}: {
+  currency: string;
+  rows: readonly AnnualPerformanceSectionRow[];
+}) {
+  return (
+    <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
+      <Table
+        containerClassName="overflow-visible rounded-none border-0 bg-transparent"
+        className="min-w-[50rem] table-fixed"
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead className="bg-app-surface-raised">Année</TableHead>
+            <TableHead className="bg-app-surface-raised text-right">
+              Valeur au début
+            </TableHead>
+            <TableHead className="bg-app-surface-raised text-right">
+              Apports nets
+            </TableHead>
+            <TableHead className="bg-app-surface-raised text-right">
+              Gain/perte
+            </TableHead>
+            <TableHead className="bg-app-surface-raised text-right">
+              <span className="inline-flex items-center justify-end gap-1.5">
+                Performance estimée
+                <AnnualPerformanceDetailHelp />
+              </span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>
+      <ScrollArea
+        className="max-h-[17.5rem] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+        contentClassName="min-w-0"
+      >
+        <Table
+          containerClassName="overflow-visible rounded-none border-0 bg-transparent"
+          className="min-w-[50rem] table-fixed"
+        >
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.year}>
+                <TableCell className="px-4 py-4 font-medium text-white">
+                  <div className="space-y-1">
+                    <div>{row.label}</div>
+                    {row.usesCarriedEndValue ? <CarriedValueHelp /> : null}
+                  </div>
+                </TableCell>
+                <TableCell className="px-4 py-4 text-right">
+                  <div className="space-y-1">
+                    <div className="font-medium text-white">
+                      {formatNullableUnsignedCurrency(row.startValue, currency)}
+                    </div>
+                    {row.usesCarriedStartValue ? (
+                      <CarriedValueHelp align="end" />
+                    ) : null}
+                  </div>
+                </TableCell>
+                <TableCell className="px-4 py-4 text-right text-muted-foreground">
+                  {formatOptionalSignedCurrency(
+                    row.netCashContributionsAmount,
+                    currency,
+                  )}
+                </TableCell>
+                <TableCell className="px-4 py-4 text-right font-medium text-white">
+                  {formatNullableSignedCurrency(row.gainLossAmount, currency)}
+                </TableCell>
+                <TableCell className="px-4 py-4 text-right">
+                  <PerformanceCell row={row} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        <ScrollBar keepMounted={false} />
+      </ScrollArea>
     </div>
   );
 }
@@ -268,17 +327,17 @@ function AnnualPerformanceMobileRow({
     <article className="rounded-xl border border-border bg-card px-4 py-4">
       <div className="space-y-1">
         <h3 className="font-medium text-white">{row.label}</h3>
-        {row.usesCarriedStartValue || row.usesCarriedEndValue ? (
-          <CarriedValueHelp />
-        ) : null}
+        {row.usesCarriedEndValue ? <CarriedValueHelp /> : null}
       </div>
       <dl className="mt-4 grid gap-3 border-t border-border/60 pt-3 text-sm">
         <AnnualPerformanceMobileMetric
-          label="Valeur initiale"
+          label="Valeur au début"
           value={
             <span className="inline-flex flex-col items-end gap-1">
               {formatNullableUnsignedCurrency(row.startValue, currency)}
-              {row.usesCarriedStartValue ? <CarriedValueHelp /> : null}
+              {row.usesCarriedStartValue ? (
+                <CarriedValueHelp align="end" />
+              ) : null}
             </span>
           }
         />
@@ -418,8 +477,8 @@ function AnnualPerformanceDrawerContent() {
             body="La colonne Apports nets affiche uniquement les versements cash moins les retraits cash. Le calcul de performance peut aussi neutraliser des flux non cash comme les positions initiales importées, afin qu’elles ne soient pas comptées comme un gain."
           />
           <AnnualPerformanceHelpPanel
-            title="Valeur initiale"
-            body="La valeur initiale correspond à la valeur du portefeuille, du compte ou du support au début de l’année. Si cette date exacte n’existe pas, Patriviz utilise la dernière valorisation connue avant cette date."
+            title="Valeur au début"
+            body="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer du solde initial saisi dans les opérations."
           />
           <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-4 py-4 text-sm leading-6">
             <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
@@ -444,9 +503,13 @@ function AnnualPerformanceDrawerContent() {
   );
 }
 
-function CarriedValueHelp() {
+function CarriedValueHelp({ align = 'start' }: { align?: 'end' | 'start' }) {
   return (
-    <div className="flex w-fit items-center gap-1 text-xs font-normal text-muted-foreground">
+    <div
+      className={`flex w-fit items-center gap-1 text-xs font-normal text-muted-foreground ${
+        align === 'end' ? 'ml-auto justify-end' : ''
+      }`}
+    >
       <span>Valeur portée</span>
       <ResponsiveHelp
         label="Valeur portée"

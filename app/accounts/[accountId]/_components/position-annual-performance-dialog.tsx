@@ -194,6 +194,7 @@ export function PositionAnnualPerformanceDialog({
             cardLabel="Performance annuelle"
             currency={currency}
             description="Synthèse par année civile : performance estimée, gain ou perte en euros, et apports nets cash."
+            displayMode="cards"
             loading={isPending && !analysis}
             rows={rows}
             scope="position"

@@ -48,7 +48,7 @@ describe('AnnualPerformanceSection', () => {
 
     expect(screen.getByText('Performance annuelle')).toBeInTheDocument();
     expect(screen.getByText('Année')).toBeInTheDocument();
-    expect(screen.getAllByText('Valeur initiale').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Valeur au début').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Performance estimée').length).toBeGreaterThan(
       0,
     );
@@ -172,6 +172,39 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('10 000,00 €').length).toBeGreaterThan(0);
     expect(screen.queryByText('+4 000,00 €')).not.toBeInTheDocument();
+    await flushScrollAreaMeasurement();
+  });
+
+  it('can render only the card layout for constrained surfaces', async () => {
+    render(
+      <AnnualPerformanceSection
+        currency="EUR"
+        displayMode="cards"
+        scope="position"
+        rows={[
+          {
+            endValue: '12760.00',
+            endValuedAt: '2025-12-31T00:00:00.000Z',
+            gainLossAmount: '1760.00',
+            label: '2025',
+            method: 'MODIFIED_DIETZ',
+            netCashContributionsAmount: '1000.00',
+            performanceNeutralizedFlowsAmount: '1000.00',
+            performanceRate: 0.1675,
+            startValue: '10000.00',
+            startValuedAt: '2025-01-01T00:00:00.000Z',
+            status: 'complete',
+            usesCarriedEndValue: false,
+            usesCarriedStartValue: false,
+            year: 2025,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('2025')).toBeInTheDocument();
+    expect(screen.getByText('Valeur au début')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     await flushScrollAreaMeasurement();
   });
 
