@@ -22,7 +22,8 @@ export type AnnualPerformanceSectionRow = {
   gainLossAmount: AnnualPerformanceDisplayValue | null;
   label: string;
   method: PortfolioAnnualPerformanceMethod;
-  netContributionsAmount: AnnualPerformanceDisplayValue;
+  netCashContributionsAmount?: AnnualPerformanceDisplayValue;
+  performanceNeutralizedFlowsAmount: AnnualPerformanceDisplayValue;
   performanceRate: number | null;
   startValue: AnnualPerformanceDisplayValue | null;
   startValuedAt: Date | string | null;
@@ -47,7 +48,9 @@ export function serializeAnnualPerformanceSectionRows(
     endValue: row.endValue?.toFixed(2) ?? null,
     endValuedAt: row.endValuedAt?.toISOString() ?? null,
     gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
-    netContributionsAmount: row.netContributionsAmount.toFixed(2),
+    netCashContributionsAmount: row.netCashContributionsAmount.toFixed(2),
+    performanceNeutralizedFlowsAmount:
+      row.performanceNeutralizedFlowsAmount.toFixed(2),
     startValue: row.startValue?.toFixed(2) ?? null,
     startValuedAt: row.startValuedAt?.toISOString() ?? null,
   }));

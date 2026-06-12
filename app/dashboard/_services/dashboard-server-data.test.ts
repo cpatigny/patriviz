@@ -368,6 +368,62 @@ describe('dashboard server data split loaders', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('recomputes secondary data when materialized annual performance misses net cash contributions', async () => {
+    const annualPerformance = createAnnualPerformance();
+
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({
+        annualPerformance: {
+          ...annualPerformance,
+          rows: annualPerformance.rows.map((row) => ({
+            endValue: row.endValue,
+            endValuedAt: row.endValuedAt,
+            gainLossAmount: row.gainLossAmount,
+            label: row.label,
+            method: row.method,
+            performanceNeutralizedFlowsAmount:
+              row.performanceNeutralizedFlowsAmount,
+            performanceRate: row.performanceRate,
+            startValue: row.startValue,
+            startValuedAt: row.startValuedAt,
+            status: row.status,
+            usesCarriedEndValue: row.usesCarriedEndValue,
+            usesCarriedStartValue: row.usesCarriedStartValue,
+            year: row.year,
+          })),
+        },
+      }),
+    );
+    listUsablePrismaPortfolioProfileTimelineAggregateMock.mockResolvedValue([
+      {
+        value: {
+          accounts: [],
+          totalValue: '1100.00',
+          valuedAt: '2026-12-31T00:00:00.000Z',
+        },
+      },
+    ]);
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [],
+    );
+
+    const { loadDashboardSecondaryServerData } =
+      await import('./dashboard-server-data');
+
+    await loadDashboardSecondaryServerData(createProfile());
+
+    expect(
+      listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).toHaveBeenCalledWith('profile-1');
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
+    ).toHaveBeenCalledWith('profile-1');
+  });
+
   it('loads asset allocation from fresh profile aggregate without support valuation reads', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA Core', 'PEA'),
@@ -635,7 +691,8 @@ function createAnnualPerformance() {
         gainLossAmount: '100.00',
         label: '2026',
         method: 'MODIFIED_DIETZ',
-        netContributionsAmount: '0.00',
+        netCashContributionsAmount: '0.00',
+        performanceNeutralizedFlowsAmount: '0.00',
         performanceRate: 0.1,
         startValue: '1000.00',
         startValuedAt: '2026-01-01T00:00:00.000Z',

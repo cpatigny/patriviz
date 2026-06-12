@@ -71,7 +71,7 @@ export function AnnualPerformanceSection({
   cardLabel = 'Performance',
   currency,
   loading = false,
-  description = 'Performance estimée en %, gain ou perte en euros, et apports nets par année civile.',
+  description = 'Performance estimée en %, gain ou perte en euros, et apports nets cash par année civile.',
   rows,
   scope,
   title = 'Performance annuelle',
@@ -177,8 +177,8 @@ export function AnnualPerformanceSection({
                         )}
                       </TableCell>
                       <TableCell className="px-4 py-4 text-right text-muted-foreground">
-                        {formatSignedCurrency(
-                          row.netContributionsAmount,
+                        {formatOptionalSignedCurrency(
+                          row.netCashContributionsAmount,
                           currency,
                         )}
                       </TableCell>
@@ -269,7 +269,10 @@ function AnnualPerformanceMobileRow({
         />
         <AnnualPerformanceMobileMetric
           label="Apports nets"
-          value={formatSignedCurrency(row.netContributionsAmount, currency)}
+          value={formatOptionalSignedCurrency(
+            row.netCashContributionsAmount,
+            currency,
+          )}
         />
       </dl>
     </article>
@@ -384,7 +387,11 @@ function AnnualPerformanceDrawerContent() {
           />
           <AnnualPerformanceHelpPanel
             title="Comment le calcul fonctionne"
-            body="Le gain/perte en euros est d’abord calculé avec valeur de fin - valeur de début - apports + retraits. Ce gain est ensuite divisé par le capital moyen exposé, où chaque flux est pondéré selon le temps passé dans la période."
+            body="Le gain/perte en euros est d’abord calculé avec valeur de fin - valeur de début - flux entrants neutralisés + flux sortants neutralisés. Ce gain est ensuite divisé par le capital moyen exposé, où chaque flux est pondéré selon le temps passé dans la période."
+          />
+          <AnnualPerformanceHelpPanel
+            title="Apports nets"
+            body="La colonne Apports nets affiche uniquement les versements cash moins les retraits cash. Le calcul de performance peut aussi neutraliser des flux non cash comme les positions initiales importées, afin qu’elles ne soient pas comptées comme un gain."
           />
           <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-4 py-4 text-sm leading-6">
             <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
@@ -443,6 +450,15 @@ function formatNullableSignedCurrency(
   currency: string,
 ) {
   return amount === null ? '—' : formatSignedCurrency(amount, currency);
+}
+
+function formatOptionalSignedCurrency(
+  amount: AnnualPerformanceDisplayValue | null | undefined,
+  currency: string,
+) {
+  return amount === null || amount === undefined
+    ? '—'
+    : formatSignedCurrency(amount, currency);
 }
 
 function formatSignedCurrency(

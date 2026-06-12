@@ -9,6 +9,7 @@ import {
   findUsablePrismaPortfolioAccountAnalyticsAggregate,
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import { isCompletePortfolioMaterializedAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
   calculatePortfolioUnrealizedGainLoss,
   type PortfolioUnrealizedGainLossSummary,
@@ -543,9 +544,11 @@ export async function loadAccountAnalysisServerData({
   });
 
   return {
-    annualPerformanceRows:
-      aggregate?.annualPerformance?.rows ??
-      performanceData.annualPerformanceRows,
+    annualPerformanceRows: isCompletePortfolioMaterializedAnnualPerformance(
+      aggregate?.annualPerformance,
+    )
+      ? aggregate.annualPerformance.rows
+      : performanceData.annualPerformanceRows,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     positions: calculatePortfolioPositionHoldings(
       account.kind,

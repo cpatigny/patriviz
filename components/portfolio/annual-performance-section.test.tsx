@@ -32,7 +32,8 @@ describe('AnnualPerformanceSection', () => {
             gainLossAmount: '1760.00',
             label: '2025',
             method: 'MODIFIED_DIETZ',
-            netContributionsAmount: '1000.00',
+            netCashContributionsAmount: '1000.00',
+            performanceNeutralizedFlowsAmount: '1000.00',
             performanceRate: 0.1675,
             startValue: '10000.00',
             startValuedAt: '2025-01-01T00:00:00.000Z',
@@ -78,7 +79,8 @@ describe('AnnualPerformanceSection', () => {
             gainLossAmount: '800.00',
             label: '2026 en cours',
             method: 'MODIFIED_DIETZ',
-            netContributionsAmount: '10000.00',
+            netCashContributionsAmount: '10000.00',
+            performanceNeutralizedFlowsAmount: '10000.00',
             performanceRate: 0.1583,
             startValue: '0.00',
             startValuedAt: '2026-01-01T00:00:00.000Z',
@@ -93,7 +95,8 @@ describe('AnnualPerformanceSection', () => {
             gainLossAmount: '-200.00',
             label: '2025',
             method: 'NOT_COMPUTABLE',
-            netContributionsAmount: '1000.00',
+            netCashContributionsAmount: '1000.00',
+            performanceNeutralizedFlowsAmount: '1000.00',
             performanceRate: null,
             startValue: '10000.00',
             startValuedAt: '2025-01-01T00:00:00.000Z',
@@ -135,6 +138,67 @@ describe('AnnualPerformanceSection', () => {
     expect(
       screen.getByText(/Modified Dietz donne une estimation stable/i),
     ).toBeInTheDocument();
+    await flushScrollAreaMeasurement();
+  });
+
+  it('does not display neutralized technical flows as net cash contributions', async () => {
+    render(
+      <AnnualPerformanceSection
+        currency="EUR"
+        scope="portfolio"
+        rows={[
+          {
+            endValue: '15000.00',
+            endValuedAt: '2025-12-31T00:00:00.000Z',
+            gainLossAmount: '1000.00',
+            label: '2025',
+            method: 'MODIFIED_DIETZ',
+            netCashContributionsAmount: '0.00',
+            performanceNeutralizedFlowsAmount: '4000.00',
+            performanceRate: 0.0768,
+            startValue: '10000.00',
+            startValuedAt: '2025-01-01T00:00:00.000Z',
+            status: 'complete',
+            usesCarriedEndValue: false,
+            usesCarriedStartValue: false,
+            year: 2025,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
+    expect(screen.queryByText('+4 000,00 €')).not.toBeInTheDocument();
+    await flushScrollAreaMeasurement();
+  });
+
+  it('renders an empty net cash contribution when an old row misses the field', async () => {
+    render(
+      <AnnualPerformanceSection
+        currency="EUR"
+        scope="portfolio"
+        rows={[
+          {
+            endValue: '15000.00',
+            endValuedAt: '2025-12-31T00:00:00.000Z',
+            gainLossAmount: '1000.00',
+            label: '2025',
+            method: 'MODIFIED_DIETZ',
+            performanceNeutralizedFlowsAmount: '4000.00',
+            performanceRate: 0.0768,
+            startValue: '10000.00',
+            startValuedAt: '2025-01-01T00:00:00.000Z',
+            status: 'complete',
+            usesCarriedEndValue: false,
+            usesCarriedStartValue: false,
+            year: 2025,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.queryByText('+4 000,00 €')).not.toBeInTheDocument();
     await flushScrollAreaMeasurement();
   });
 });
