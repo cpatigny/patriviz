@@ -9,6 +9,7 @@ import {
 
 import {
   calculatePortfolioAnnualPerformance,
+  calculatePortfolioMaterializedAnnualPerformance,
   calculatePortfolioPositionAnnualPerformance,
   selectPortfolioAnnualPerformanceInput,
 } from './portfolio-annual-performance';
@@ -226,7 +227,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '820.00',
       label: '2025',
-      netContributionsAmount: '0.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '0.00',
       performanceRate: 0.082,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -257,7 +259,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '1760.00',
       label: '2025',
-      netContributionsAmount: '1000.00',
+      netCashContributionsAmount: '1000.00',
+      performanceNeutralizedFlowsAmount: '1000.00',
       performanceRate: 0.1675,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -288,7 +291,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '870.00',
       label: '2025',
-      netContributionsAmount: '-1000.00',
+      netCashContributionsAmount: '-1000.00',
+      performanceNeutralizedFlowsAmount: '-1000.00',
       performanceRate: 0.0916,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -327,7 +331,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '1155.00',
       label: '2025',
-      netContributionsAmount: '500.00',
+      netCashContributionsAmount: '500.00',
+      performanceNeutralizedFlowsAmount: '500.00',
       performanceRate: 0.1087,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -409,7 +414,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '100.00',
       label: '2025',
-      netContributionsAmount: '0.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '0.00',
       performanceRate: 0.1,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -431,7 +437,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '34.00',
       label: '2026 en cours',
-      netContributionsAmount: '0.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '0.00',
       performanceRate: 0.034,
       status: 'complete',
       usesCarriedEndValue: true,
@@ -450,7 +457,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: null,
       label: '2025',
-      netContributionsAmount: '0.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '0.00',
       performanceRate: null,
       status: 'missing_start_value',
       usesCarriedEndValue: true,
@@ -480,7 +488,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '800.00',
       label: '2025',
-      netContributionsAmount: '10000.00',
+      netCashContributionsAmount: '10000.00',
+      performanceNeutralizedFlowsAmount: '10000.00',
       performanceRate: 0.1583,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -510,7 +519,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '-200.00',
       label: '2025',
-      netContributionsAmount: '1000.00',
+      netCashContributionsAmount: '1000.00',
+      performanceNeutralizedFlowsAmount: '1000.00',
       performanceRate: -0.019,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -551,8 +561,117 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '500.00',
       label: '2025',
-      netContributionsAmount: '0.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '0.00',
       performanceRate: 0.05,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('neutralizes position openings as portfolio-level external capital', () => {
+    const timeline = [
+      createTimelinePoint('2025-01-01', '10000.00'),
+      createTimelinePoint('2025-12-31', '15000.00'),
+    ];
+    const transactions = [
+      createTransaction({
+        amount: '4000.00',
+        executedAt: new Date('2025-03-31T00:00:00.000Z'),
+        id: 'opening',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'position-a',
+      }),
+    ];
+    const options = {
+      asOf: new Date('2026-05-16T00:00:00.000Z'),
+      scope: 'portfolio' as const,
+    };
+    const annualInput = selectPortfolioAnnualPerformanceInput(
+      timeline,
+      transactions,
+      options,
+    );
+    const [row] = calculatePortfolioAnnualPerformance(
+      annualInput.timeline,
+      annualInput.transactions,
+      options,
+    );
+
+    expect(
+      annualInput.transactions.map((transaction) => transaction.kind),
+    ).toEqual([PORTFOLIO_TRANSACTION_KINDS.positionOpening]);
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '1000.00',
+      label: '2025',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '4000.00',
+      performanceRate: 0.0768,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('materializes separate neutralized flows and net cash contributions', () => {
+    expect(
+      calculatePortfolioMaterializedAnnualPerformance(
+        [
+          createTimelinePoint('2025-01-01', '10000.00'),
+          createTimelinePoint('2025-12-31', '15000.00'),
+        ],
+        [
+          createTransaction({
+            amount: '4000.00',
+            executedAt: new Date('2025-03-31T00:00:00.000Z'),
+            id: 'opening',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            portfolioPositionId: 'position-a',
+          }),
+        ],
+        {
+          asOf: new Date('2026-05-16T00:00:00.000Z'),
+          scope: 'portfolio',
+        },
+      ).rows[0],
+    ).toMatchObject({
+      gainLossAmount: '1000.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '4000.00',
+      year: 2025,
+    });
+  });
+
+  it('keeps position openings out of account-level annual cash flows', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-12-31', '15000.00'),
+      ],
+      [
+        createTransaction({
+          amount: '4000.00',
+          executedAt: new Date('2025-03-31T00:00:00.000Z'),
+          id: 'opening',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-a',
+        }),
+      ],
+      {
+        asOf: new Date('2026-05-16T00:00:00.000Z'),
+        scope: 'account',
+      },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '5000.00',
+      label: '2025',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '0.00',
+      performanceRate: 0.5,
       status: 'complete',
       usesCarriedEndValue: false,
       usesCarriedStartValue: false,
@@ -592,7 +711,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '1760.00',
       label: '2025',
-      netContributionsAmount: '1000.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '1000.00',
       performanceRate: 0.1675,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -646,7 +766,8 @@ describe('portfolio performance', () => {
     expect(toAnnualRowSnapshot(row)).toEqual({
       gainLossAmount: '1000.00',
       label: '2025',
-      netContributionsAmount: '-500.00',
+      netCashContributionsAmount: '0.00',
+      performanceNeutralizedFlowsAmount: '-500.00',
       performanceRate: 0.1013,
       status: 'complete',
       usesCarriedEndValue: false,
@@ -675,7 +796,9 @@ function toAnnualRowSnapshot(
   return {
     gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
     label: row.label,
-    netContributionsAmount: row.netContributionsAmount.toFixed(2),
+    netCashContributionsAmount: row.netCashContributionsAmount.toFixed(2),
+    performanceNeutralizedFlowsAmount:
+      row.performanceNeutralizedFlowsAmount.toFixed(2),
     performanceRate:
       row.performanceRate === null
         ? null

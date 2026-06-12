@@ -34,6 +34,8 @@ describe('AccountValuationChart', () => {
       />,
     );
 
+    expect(screen.getByText('Évolution du compte')).toBeInTheDocument();
+    expect(screen.getByText('Total du compte')).toBeInTheDocument();
     expect(screen.getByText('Valorisations partielles')).toBeInTheDocument();
     expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
   });
@@ -78,7 +80,7 @@ describe('AccountValuationChart', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('uses support breakdown copy for amount-based wrappers', () => {
+  it('uses contract copy for life insurance wrappers', () => {
     mockResizeObserver();
 
     render(
@@ -89,9 +91,37 @@ describe('AccountValuationChart', () => {
       />,
     );
 
-    expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
+    expect(screen.getByText('Évolution du contrat')).toBeInTheDocument();
+    expect(screen.getByText('Total du contrat')).toBeInTheDocument();
     expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
     expect(screen.getAllByText('Supports').length).toBeGreaterThan(0);
+  });
+
+  it('uses plan copy for PEA and PEL wrappers', () => {
+    mockResizeObserver();
+
+    const { rerender } = render(
+      <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        timeline={incompleteAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
+    expect(screen.getByText('Total du plan')).toBeInTheDocument();
+
+    rerender(
+      <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pel}
+        currency="EUR"
+        timeline={incompleteAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
+    expect(screen.getByText('Total du plan')).toBeInTheDocument();
+    expect(screen.queryByText('Supports')).not.toBeInTheDocument();
   });
 });
 

@@ -169,7 +169,8 @@ describe('portfolio analytics aggregate service', () => {
         {
           gainLossAmount: '100.00',
           method: 'MODIFIED_DIETZ',
-          netContributionsAmount: '0.00',
+          netCashContributionsAmount: '0.00',
+          performanceNeutralizedFlowsAmount: '0.00',
           performanceRate: 0.1,
           status: 'complete',
           year: 2026,

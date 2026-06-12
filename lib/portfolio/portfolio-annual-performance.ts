@@ -46,7 +46,8 @@ export type PortfolioAnnualPerformanceSummary = {
   gainLossAmount: Decimal | null;
   label: string;
   method: PortfolioAnnualPerformanceMethod;
-  netContributionsAmount: Decimal;
+  netCashContributionsAmount: Decimal;
+  performanceNeutralizedFlowsAmount: Decimal;
   performanceRate: number | null;
   startValue: Decimal | null;
   startValuedAt: Date | null;
@@ -84,7 +85,8 @@ export type PortfolioMaterializedAnnualPerformanceRow = {
   gainLossAmount: string | null;
   label: string;
   method: PortfolioAnnualPerformanceMethod;
-  netContributionsAmount: string;
+  netCashContributionsAmount: string;
+  performanceNeutralizedFlowsAmount: string;
   performanceRate: number | null;
   startValue: string | null;
   startValuedAt: string | null;
@@ -121,11 +123,13 @@ type AnnualPerformanceAnchor = {
 } | null;
 
 /**
- * Calculates calendar-year gain/loss, net contributions, and an estimated
- * Modified Dietz performance.
+ * Calculates calendar-year gain/loss, cash contributions, neutralized flows,
+ * and an estimated Modified Dietz performance.
  *
  * Consolidated portfolio inputs currently cannot reliably identify manual
  * cash transactions that are actually internal transfers between accounts.
+ * Portfolio-scoped calculations treat position openings as external capital
+ * added to tracking so imported initial holdings do not inflate performance.
  * Callers should keep dashboard wording cautious until the transaction model
  * exposes first-class transfer semantics.
  *
@@ -143,8 +147,7 @@ export function calculatePortfolioAnnualPerformance(
   options: PortfolioAnnualPerformanceOptions = {},
 ): PortfolioAnnualPerformanceSummary[] {
   const asOf = options.asOf ?? new Date();
-  const flowKindResolver =
-    options.flowKindResolver ?? getAccountAnnualPerformanceFlowKind;
+  const flowKindResolver = getAnnualPerformanceFlowKindResolver(options);
   const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
   const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
 
@@ -195,6 +198,27 @@ export function calculatePortfolioMaterializedAnnualPerformance(
 }
 
 /**
+ * Verifies that a materialized annual performance payload contains the current
+ * row contract required for safe display.
+ *
+ * @param annualPerformance Persisted annual performance payload.
+ * @returns Whether every row exposes both calculation and display flow fields.
+ */
+export function isCompletePortfolioMaterializedAnnualPerformance(
+  annualPerformance: PortfolioMaterializedAnnualPerformance | null | undefined,
+): annualPerformance is PortfolioMaterializedAnnualPerformance {
+  return (
+    annualPerformance !== null &&
+    annualPerformance !== undefined &&
+    annualPerformance.rows.every(
+      (row) =>
+        typeof row.netCashContributionsAmount === 'string' &&
+        typeof row.performanceNeutralizedFlowsAmount === 'string',
+    )
+  );
+}
+
+/**
  * Shapes a full timeline and ledger down to the boundary valuation anchors and
  * external cash flows needed by annual performance calculations.
  *
@@ -212,8 +236,7 @@ export function selectPortfolioAnnualPerformanceInput(
   options: PortfolioAnnualPerformanceOptions = {},
 ): PortfolioAnnualPerformanceInput {
   const asOf = options.asOf ?? new Date();
-  const flowKindResolver =
-    options.flowKindResolver ?? getAccountAnnualPerformanceFlowKind;
+  const flowKindResolver = getAnnualPerformanceFlowKindResolver(options);
   const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
   const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
   const currentYear = asOf.getUTCFullYear();
@@ -329,16 +352,22 @@ function calculatePortfolioAnnualPerformanceForYear(
       yearEndKey,
     ),
   );
-  const netContributionsAmount = calculateAnnualPerformanceNetContributions(
+  const performanceNeutralizedFlowsAmount =
+    calculateAnnualPerformanceNetContributions(
+      periodTransactions,
+      flowKindResolver,
+    );
+  const netCashContributionsAmount = calculateAnnualPerformanceNetContributions(
     periodTransactions,
-    flowKindResolver,
+    getAccountAnnualPerformanceFlowKind,
   );
 
   if (!startAnchor) {
     return createUnavailableAnnualPerformanceSummary({
       endAnchor,
       label: getAnnualPerformanceYearLabel(year, currentYear),
-      netContributionsAmount,
+      netCashContributionsAmount,
+      performanceNeutralizedFlowsAmount,
       startAnchor,
       status: 'missing_start_value',
       year,
@@ -349,7 +378,8 @@ function calculatePortfolioAnnualPerformanceForYear(
     return createUnavailableAnnualPerformanceSummary({
       endAnchor,
       label: getAnnualPerformanceYearLabel(year, currentYear),
-      netContributionsAmount,
+      netCashContributionsAmount,
+      performanceNeutralizedFlowsAmount,
       startAnchor,
       status: 'missing_end_value',
       year,
@@ -386,7 +416,8 @@ function calculatePortfolioAnnualPerformanceForYear(
       performanceRateResult.status === 'complete'
         ? PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.modifiedDietz
         : PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.notComputable,
-    netContributionsAmount,
+    netCashContributionsAmount,
+    performanceNeutralizedFlowsAmount,
     performanceRate: performanceRateResult.performanceRate,
     startValue: startAnchor.value,
     startValuedAt: startAnchor.point.valuedAt,
@@ -400,14 +431,16 @@ function calculatePortfolioAnnualPerformanceForYear(
 function createUnavailableAnnualPerformanceSummary({
   endAnchor,
   label,
-  netContributionsAmount,
+  netCashContributionsAmount,
+  performanceNeutralizedFlowsAmount,
   startAnchor,
   status,
   year,
 }: {
   endAnchor: AnnualPerformanceAnchor;
   label: string;
-  netContributionsAmount: Decimal;
+  netCashContributionsAmount: Decimal;
+  performanceNeutralizedFlowsAmount: Decimal;
   startAnchor: AnnualPerformanceAnchor;
   status: 'missing_end_value' | 'missing_start_value';
   year: number;
@@ -423,7 +456,8 @@ function createUnavailableAnnualPerformanceSummary({
     gainLossAmount: null,
     label,
     method: PORTFOLIO_ANNUAL_PERFORMANCE_METHODS.notComputable,
-    netContributionsAmount,
+    netCashContributionsAmount,
+    performanceNeutralizedFlowsAmount,
     performanceRate: null,
     startValue,
     startValuedAt,
@@ -453,7 +487,9 @@ function serializeMaterializedAnnualPerformanceRow(
     gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
     label: row.label,
     method: row.method,
-    netContributionsAmount: row.netContributionsAmount.toFixed(2),
+    netCashContributionsAmount: row.netCashContributionsAmount.toFixed(2),
+    performanceNeutralizedFlowsAmount:
+      row.performanceNeutralizedFlowsAmount.toFixed(2),
     performanceRate: row.performanceRate,
     startValue: row.startValue?.toFixed(2) ?? null,
     startValuedAt: row.startValuedAt?.toISOString() ?? null,
@@ -639,6 +675,28 @@ function sumAnnualPerformanceTransactions(
 
     return total.plus(transaction.amount);
   }, new Decimal(0));
+}
+
+function getAnnualPerformanceFlowKindResolver(
+  options: PortfolioAnnualPerformanceOptions,
+): PortfolioAnnualPerformanceFlowKindResolver {
+  if (options.flowKindResolver) {
+    return options.flowKindResolver;
+  }
+
+  return options.scope === 'portfolio'
+    ? getPortfolioAnnualPerformanceFlowKind
+    : getAccountAnnualPerformanceFlowKind;
+}
+
+function getPortfolioAnnualPerformanceFlowKind(
+  transaction: Pick<PortfolioTransactionSummary, 'kind'>,
+): PortfolioAnnualPerformanceFlowKind | null {
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
+    return 'contribution';
+  }
+
+  return getAccountAnnualPerformanceFlowKind(transaction);
 }
 
 function getAccountAnnualPerformanceFlowKind(

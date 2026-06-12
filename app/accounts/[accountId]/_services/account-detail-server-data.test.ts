@@ -349,6 +349,88 @@ describe('account detail server data split loaders', () => {
     });
     expect(analysis.annualPerformanceRows).toEqual(annualPerformance.rows);
   });
+
+  it('recomputes account annual performance when materialized rows miss net cash contributions', async () => {
+    const annualPerformance = createAnnualPerformance();
+
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      annualPerformance: {
+        ...annualPerformance,
+        rows: annualPerformance.rows.map((row) => ({
+          endValue: row.endValue,
+          endValuedAt: row.endValuedAt,
+          gainLossAmount: '999.00',
+          label: row.label,
+          method: row.method,
+          performanceNeutralizedFlowsAmount:
+            row.performanceNeutralizedFlowsAmount,
+          performanceRate: row.performanceRate,
+          startValue: row.startValue,
+          startValuedAt: row.startValuedAt,
+          status: row.status,
+          usesCarriedEndValue: row.usesCarriedEndValue,
+          usesCarriedStartValue: row.usesCarriedStartValue,
+          year: row.year,
+        })),
+      },
+    });
+
+    const { loadAccountAnalysisServerData } =
+      await import('./account-detail-server-data');
+
+    const analysis = await loadAccountAnalysisServerData({
+      account: createAccount(),
+      dataPromises: {
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: Promise.resolve([]),
+        positionShells: Promise.resolve([createPosition()]),
+        taxLots: Promise.resolve([]),
+        transactionHistoryPresence: Promise.resolve({
+          hasAnyTransactions: false,
+        }),
+        transactionKindFilterSummaries: Promise.resolve([]),
+        transactionPage: Promise.resolve({
+          currentPage: 1,
+          items: [],
+          pageCount: 1,
+          totalCount: 0,
+        }),
+        transactions: Promise.resolve([]),
+        valuationHistoryPresence: Promise.resolve({
+          hasAnyValuationSnapshots: true,
+        }),
+        valuationPositionFilterSummaries: Promise.resolve([]),
+        valuationSnapshotGroupPage: Promise.resolve({
+          currentPage: 1,
+          items: [],
+          pageCount: 1,
+          totalCount: 0,
+        }),
+        valuationSnapshots: Promise.resolve([
+          createValuationSnapshot({
+            id: 'start',
+            valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+            value: '1000.00',
+          }),
+          createValuationSnapshot({
+            id: 'end',
+            valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+            value: '1100.00',
+          }),
+        ]),
+      },
+      profileId: 'profile-1',
+    });
+
+    expect(analysis.annualPerformanceRows).toEqual([
+      expect.objectContaining({
+        gainLossAmount: '100.00',
+        netCashContributionsAmount: '0.00',
+        performanceNeutralizedFlowsAmount: '0.00',
+        year: 2026,
+      }),
+    ]);
+  });
 });
 
 function createAccount() {
@@ -412,7 +494,8 @@ function createAnnualPerformance() {
         gainLossAmount: '100.00',
         label: '2026',
         method: 'MODIFIED_DIETZ',
-        netContributionsAmount: '0.00',
+        netCashContributionsAmount: '0.00',
+        performanceNeutralizedFlowsAmount: '0.00',
         performanceRate: 0.1,
         startValue: '1000.00',
         startValuedAt: '2026-01-01T00:00:00.000Z',

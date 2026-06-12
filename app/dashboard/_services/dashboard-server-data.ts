@@ -43,6 +43,7 @@ import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import {
   calculatePortfolioAnnualPerformance,
+  isCompletePortfolioMaterializedAnnualPerformance,
   selectPortfolioAnnualPerformanceInput,
 } from '@/lib/portfolio/portfolio-annual-performance';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
@@ -501,6 +502,9 @@ async function loadDashboardAggregateSecondaryServerData(
   if (
     !profileAggregate ||
     !profileAggregate.annualPerformance ||
+    !isCompletePortfolioMaterializedAnnualPerformance(
+      profileAggregate.annualPerformance,
+    ) ||
     wealthRows.length === 0 ||
     investmentRows.length === 0
   ) {
