@@ -135,8 +135,19 @@ updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
+- `customer.deleted`
 - `invoice.payment_succeeded`
 - `invoice.payment_failed`
+
+Do not recreate the production webhook endpoint when the URL is already
+correct. Edit the existing Stripe endpoint, add any missing supported events,
+and verify that `STRIPE_WEBHOOK_SECRET` in the deployment platform still
+matches that endpoint's signing secret.
+
+Manual Stripe subscription grants are supported only for customers or
+subscriptions already linked to Patriviz, or for new subscriptions that include
+`subscription.metadata.profileId`. Never grant access by matching a Stripe
+customer email or name manually.
 
 V1 quotas are enforced per profile:
 

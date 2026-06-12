@@ -7,6 +7,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     billingSubscription: {
+      findMany: jest.fn(),
       findUnique: jest.fn(),
       upsert: jest.fn(),
     },
@@ -100,20 +101,137 @@ describe('billing repository', () => {
       }),
     );
   });
+
+  it('finds billing rows by non-empty Stripe references inside a transaction', async () => {
+    const transaction = createBillingTransactionMock({
+      findManyResult: [createBillingSubscriptionSummary()],
+      findUniqueResults: [],
+      updateCount: 0,
+    });
+    const { findBillingSubscriptionsByStripeReferencesInTransaction } =
+      await import('./billing-repository');
+
+    const result =
+      await findBillingSubscriptionsByStripeReferencesInTransaction(
+        transaction as never,
+        {
+          stripeCustomerId: 'cus_123',
+          stripeSubscriptionId: 'sub_123',
+        },
+      );
+
+    expect(result).toEqual([createBillingSubscriptionSummary()]);
+    expect(transaction.billingSubscription.findMany).toHaveBeenCalledWith({
+      select: expect.any(Object),
+      where: {
+        OR: [
+          { stripeCustomerId: 'cus_123' },
+          { stripeSubscriptionId: 'sub_123' },
+        ],
+      },
+    });
+  });
+
+  it('skips billing reference lookups when no Stripe references are present', async () => {
+    const transaction = createBillingTransactionMock({
+      findUniqueResults: [],
+      updateCount: 0,
+    });
+    const { findBillingSubscriptionsByStripeReferencesInTransaction } =
+      await import('./billing-repository');
+
+    const result =
+      await findBillingSubscriptionsByStripeReferencesInTransaction(
+        transaction as never,
+        {
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+        },
+      );
+
+    expect(result).toEqual([]);
+    expect(transaction.billingSubscription.findMany).not.toHaveBeenCalled();
+  });
+
+  it('updates an existing billing row from a Stripe event without creating a row', async () => {
+    const transaction = createBillingTransactionMock({
+      findUniqueResults: [
+        createBillingSubscriptionSummary({
+          currentPeriodEnd: null,
+          priceId: null,
+          plan: 'FREE',
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+          subscriptionStatus: 'CANCELED',
+        }),
+      ],
+      updateCount: 1,
+    });
+    const { updateBillingSubscriptionFromStripeEventInTransaction } =
+      await import('./billing-repository');
+
+    const result = await updateBillingSubscriptionFromStripeEventInTransaction(
+      transaction as never,
+      {
+        ...createPersistInput({
+          stripeEventCreatedAt: new Date('2026-06-07T10:00:00.000Z'),
+        }),
+        currentPeriodEnd: null,
+        expectedStripeCustomerId: 'cus_123',
+        plan: 'FREE',
+        priceId: null,
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
+        subscriptionStatus: 'CANCELED',
+      },
+    );
+
+    expect(result).toEqual({
+      applied: true,
+      subscription: createBillingSubscriptionSummary({
+        currentPeriodEnd: null,
+        priceId: null,
+        plan: 'FREE',
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
+        subscriptionStatus: 'CANCELED',
+      }),
+    });
+    expect(transaction.billingSubscription.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          currentPeriodEnd: null,
+          priceId: null,
+          plan: 'FREE',
+          stripeCustomerId: null,
+          stripeSubscriptionId: null,
+          subscriptionStatus: 'CANCELED',
+        }),
+        where: expect.objectContaining({
+          profileId: 'profile-1',
+          stripeCustomerId: 'cus_123',
+        }),
+      }),
+    );
+    expect(transaction.billingSubscription.create).not.toHaveBeenCalled();
+  });
 });
 
 function createBillingTransactionMock({
   createResult = null,
+  findManyResult = [],
   findUniqueResults,
   updateCount,
 }: {
   createResult?: unknown;
+  findManyResult?: unknown[];
   findUniqueResults: unknown[];
   updateCount: number;
 }) {
   return {
     billingSubscription: {
       create: jest.fn().mockResolvedValue(createResult as never),
+      findMany: jest.fn().mockResolvedValue(findManyResult as never),
       findUnique: jest
         .fn()
         .mockImplementation(() => Promise.resolve(findUniqueResults.shift())),
@@ -141,7 +259,29 @@ function createPersistInput({
   } as const;
 }
 
-function createBillingSubscriptionSummary() {
+type TestBillingSubscriptionSummary = {
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: Date | null;
+  lastStripeEventCreatedAt: Date | null;
+  lastStripeSyncAt: Date | null;
+  plan: string;
+  priceId: string | null;
+  profileId: string;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  subscriptionStatus: string;
+};
+
+function createBillingSubscriptionSummary(
+  overrides: Partial<TestBillingSubscriptionSummary> = {},
+) {
+  return {
+    ...createBaseBillingSubscriptionSummary(),
+    ...overrides,
+  };
+}
+
+function createBaseBillingSubscriptionSummary(): TestBillingSubscriptionSummary {
   return {
     cancelAtPeriodEnd: false,
     currentPeriodEnd: new Date('2026-07-07T10:00:00.000Z'),

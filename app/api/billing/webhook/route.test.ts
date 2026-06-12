@@ -87,6 +87,22 @@ describe('billing webhook route', () => {
       { id: 'evt_123', type: 'customer.subscription.updated' },
     );
   });
+
+  it('passes verified customer deletion events to billing sync', async () => {
+    constructEventMock.mockReturnValue({
+      id: 'evt_customer_deleted',
+      type: 'customer.deleted',
+    });
+    const { POST } = await import('./route');
+
+    const response = await POST(createRequest({ signature: 'sig' }));
+
+    expect(response.status).toBe(200);
+    expect(processStripeWebhookEventMock).toHaveBeenCalledWith(
+      expect.objectContaining({ webhooks: expect.any(Object) }),
+      { id: 'evt_customer_deleted', type: 'customer.deleted' },
+    );
+  });
 });
 
 function createRequest({ signature }: { signature: string | null }) {

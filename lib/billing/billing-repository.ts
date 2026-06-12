@@ -72,6 +72,55 @@ export async function findBillingSubscriptionByStripeCustomerId(
 }
 
 /**
+ * Reads the billing subscription row attached to a Stripe subscription.
+ *
+ * @param stripeSubscriptionId Stripe subscription identifier.
+ * @returns Local billing state or `null` when no profile is linked yet.
+ */
+export async function findBillingSubscriptionByStripeSubscriptionId(
+  stripeSubscriptionId: string,
+): Promise<BillingSubscriptionSummary | null> {
+  return prisma.billingSubscription.findUnique({
+    where: { stripeSubscriptionId },
+    select: billingSubscriptionSelect,
+  });
+}
+
+/**
+ * Reads local billing rows matching Stripe references inside a transaction.
+ *
+ * @param transaction Prisma transaction client.
+ * @param input Stripe references to resolve without guessing.
+ * @returns Local billing rows matching either Stripe reference.
+ */
+export async function findBillingSubscriptionsByStripeReferencesInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    stripeCustomerId?: string | null | undefined;
+    stripeSubscriptionId?: string | null | undefined;
+  },
+): Promise<BillingSubscriptionSummary[]> {
+  const filters: Prisma.BillingSubscriptionWhereInput[] = [];
+
+  if (input.stripeCustomerId) {
+    filters.push({ stripeCustomerId: input.stripeCustomerId });
+  }
+
+  if (input.stripeSubscriptionId) {
+    filters.push({ stripeSubscriptionId: input.stripeSubscriptionId });
+  }
+
+  if (filters.length === 0) {
+    return [];
+  }
+
+  return transaction.billingSubscription.findMany({
+    where: { OR: filters },
+    select: billingSubscriptionSelect,
+  });
+}
+
+/**
  * Creates or updates local billing state for a profile.
  *
  * @param input Normalized local subscription state.
@@ -170,6 +219,53 @@ export async function upsertBillingSubscriptionFromStripeEventInTransaction(
 
     throw error;
   }
+}
+
+/**
+ * Updates an existing billing row from a Stripe event without creating a row.
+ *
+ * @param transaction Prisma transaction client holding webhook idempotence.
+ * @param input Normalized subscription state plus Stripe event creation time.
+ * @returns Whether the event updated an existing local billing state.
+ */
+export async function updateBillingSubscriptionFromStripeEventInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistBillingSubscriptionInput & {
+    expectedStripeCustomerId?: string | undefined;
+    stripeEventCreatedAt: Date;
+  },
+): Promise<OrderedBillingSubscriptionUpsertResult> {
+  const updateResult = await transaction.billingSubscription.updateMany({
+    where: {
+      ...(input.expectedStripeCustomerId
+        ? { stripeCustomerId: input.expectedStripeCustomerId }
+        : {}),
+      profileId: input.profileId,
+      OR: [
+        { lastStripeEventCreatedAt: null },
+        { lastStripeEventCreatedAt: { lte: input.stripeEventCreatedAt } },
+      ],
+    },
+    data: getBillingSubscriptionUpdateData({
+      ...input,
+      lastStripeEventCreatedAt: input.stripeEventCreatedAt,
+    }),
+  });
+
+  if (updateResult.count === 0) {
+    return { applied: false };
+  }
+
+  const subscription = await transaction.billingSubscription.findUnique({
+    where: { profileId: input.profileId },
+    select: billingSubscriptionSelect,
+  });
+
+  if (!subscription) {
+    throw new Error('Updated billing subscription could not be reloaded.');
+  }
+
+  return { applied: true, subscription };
 }
 
 /**

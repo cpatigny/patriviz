@@ -67,6 +67,24 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
   regions, retention windows, DPA status, subprocessors, transfer mechanisms,
   and deletion or restore limits.
 
+## Stripe Billing
+
+- Configure the production Stripe webhook endpoint at
+  `https://patriviz.com/api/billing/webhook`.
+- If that endpoint already exists with the correct URL, edit it instead of
+  recreating it. After any edit, verify that `STRIPE_WEBHOOK_SECRET` in Vercel
+  still matches that endpoint's signing secret.
+- Enable these webhook events: `checkout.session.completed`,
+  `customer.subscription.created`, `customer.subscription.updated`,
+  `customer.subscription.deleted`, `customer.deleted`,
+  `invoice.payment_succeeded`, and `invoice.payment_failed`.
+- Configure Stripe Customer Portal so subscription changes can switch only
+  between the live Essentiel and Pro Price IDs configured in production.
+- For manual subscription grants on a Stripe customer or subscription that is
+  not already linked to Patriviz, set `subscription.metadata.profileId` to the
+  Patriviz profile id. Do not grant app access by matching customer email or
+  name.
+
 ## Migrations
 
 - Review Prisma migrations before deployment, especially `ALTER TABLE`,
