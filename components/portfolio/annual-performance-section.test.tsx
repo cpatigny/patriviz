@@ -49,6 +49,9 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getByText('Performance annuelle')).toBeInTheDocument();
     expect(screen.getByText('Année')).toBeInTheDocument();
     expect(screen.getAllByText('Valeur au début').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/Valeur au début/).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getAllByText('Performance estimée').length).toBeGreaterThan(
       0,
     );
@@ -60,11 +63,24 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getAllByText('+16,8 %').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+1 760,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+1 000,00 €').length).toBeGreaterThan(0);
-    const scrollArea = document.querySelector('[data-slot="scroll-area"]');
+    const scrollAreas = Array.from(
+      document.querySelectorAll('[data-slot="scroll-area"]'),
+    );
     const yearHeader = screen.getByRole('columnheader', { name: 'Année' });
 
-    expect(scrollArea).toHaveClass('max-h-[17.5rem]');
-    expect(scrollArea).not.toContainElement(yearHeader);
+    expect(
+      scrollAreas.some((scrollArea) =>
+        scrollArea.classList.contains('max-h-[17.5rem]'),
+      ),
+    ).toBe(true);
+    expect(
+      scrollAreas.some((scrollArea) =>
+        scrollArea.classList.contains('max-h-[32rem]'),
+      ),
+    ).toBe(true);
+    expect(
+      scrollAreas.every((scrollArea) => !scrollArea.contains(yearHeader)),
+    ).toBe(true);
     expect(yearHeader).not.toHaveClass('sticky');
     await flushScrollAreaMeasurement();
   });
@@ -205,6 +221,9 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getByText('2025')).toBeInTheDocument();
     expect(screen.getByText('Valeur au début')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="scroll-area"]')).toHaveClass(
+      'max-h-[32rem]',
+    );
     await flushScrollAreaMeasurement();
   });
 

@@ -197,11 +197,14 @@ function AnnualPerformanceMobileRows({
   displayMode: AnnualPerformanceDisplayMode;
   rows: readonly AnnualPerformanceSectionRow[];
 }) {
-  const className =
-    displayMode === 'cards' ? 'mt-5 space-y-3' : 'mt-5 space-y-3 lg:hidden';
+  const className = displayMode === 'cards' ? 'mt-5' : 'mt-5 xl:hidden';
 
   return (
-    <div className={className}>
+    <ScrollArea
+      className={`${className} max-h-[32rem] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100`}
+      contentClassName="min-w-0 space-y-3"
+      viewportClassName="pr-3"
+    >
       {rows.map((row) => (
         <AnnualPerformanceMobileRow
           key={row.year}
@@ -209,7 +212,8 @@ function AnnualPerformanceMobileRows({
           row={row}
         />
       ))}
-    </div>
+      <ScrollBar keepMounted={false} />
+    </ScrollArea>
   );
 }
 
@@ -221,7 +225,7 @@ function AnnualPerformanceDesktopTable({
   rows: readonly AnnualPerformanceSectionRow[];
 }) {
   return (
-    <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
+    <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card xl:block">
       <Table
         containerClassName="overflow-visible rounded-none border-0 bg-transparent"
         className="min-w-[50rem] table-fixed"
@@ -230,7 +234,10 @@ function AnnualPerformanceDesktopTable({
           <TableRow>
             <TableHead className="bg-app-surface-raised">Année</TableHead>
             <TableHead className="bg-app-surface-raised text-right">
-              Valeur au début
+              <span className="inline-flex items-center justify-end gap-1.5">
+                Valeur au début
+                <StartValueHelp />
+              </span>
             </TableHead>
             <TableHead className="bg-app-surface-raised text-right">
               Apports nets
@@ -340,6 +347,7 @@ function AnnualPerformanceMobileRow({
               ) : null}
             </span>
           }
+          help={<StartValueHelp />}
         />
         <AnnualPerformanceMobileMetric
           label="Apports nets"
@@ -419,6 +427,16 @@ function AnnualPerformanceDetailHelp() {
       />
       <AnnualPerformanceDrawerContent />
     </Drawer>
+  );
+}
+
+function StartValueHelp() {
+  return (
+    <ResponsiveHelp
+      contentClassName="max-w-[18rem]"
+      label="Valeur au début"
+      description="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer du solde initial saisi dans les opérations."
+    />
   );
 }
 
