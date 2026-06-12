@@ -127,22 +127,25 @@ export function AnnualPerformanceSection({
           <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
             <Table
               containerClassName="overflow-visible rounded-none border-0 bg-transparent"
-              className="min-w-[42rem] table-fixed"
+              className="min-w-[50rem] table-fixed"
             >
               <TableHeader>
                 <TableRow>
                   <TableHead className="bg-app-surface-raised">Année</TableHead>
                   <TableHead className="bg-app-surface-raised text-right">
-                    <span className="inline-flex items-center justify-end gap-1.5">
-                      Performance estimée
-                      <AnnualPerformanceDetailHelp />
-                    </span>
+                    Valeur initiale
+                  </TableHead>
+                  <TableHead className="bg-app-surface-raised text-right">
+                    Apports nets
                   </TableHead>
                   <TableHead className="bg-app-surface-raised text-right">
                     Gain/perte
                   </TableHead>
                   <TableHead className="bg-app-surface-raised text-right">
-                    Apports nets
+                    <span className="inline-flex items-center justify-end gap-1.5">
+                      Performance estimée
+                      <AnnualPerformanceDetailHelp />
+                    </span>
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -153,7 +156,7 @@ export function AnnualPerformanceSection({
             >
               <Table
                 containerClassName="overflow-visible rounded-none border-0 bg-transparent"
-                className="min-w-[42rem] table-fixed"
+                className="min-w-[50rem] table-fixed"
               >
                 <TableBody>
                   {rows.map((row) => (
@@ -161,14 +164,29 @@ export function AnnualPerformanceSection({
                       <TableCell className="px-4 py-4 font-medium text-white">
                         <div className="space-y-1">
                           <div>{row.label}</div>
-                          {row.usesCarriedStartValue ||
-                          row.usesCarriedEndValue ? (
+                          {row.usesCarriedEndValue ? (
                             <CarriedValueHelp />
                           ) : null}
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-4 text-right">
-                        <PerformanceCell row={row} />
+                        <div className="space-y-1">
+                          <div className="font-medium text-white">
+                            {formatNullableUnsignedCurrency(
+                              row.startValue,
+                              currency,
+                            )}
+                          </div>
+                          {row.usesCarriedStartValue ? (
+                            <CarriedValueHelp />
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right text-muted-foreground">
+                        {formatOptionalSignedCurrency(
+                          row.netCashContributionsAmount,
+                          currency,
+                        )}
                       </TableCell>
                       <TableCell className="px-4 py-4 text-right font-medium text-white">
                         {formatNullableSignedCurrency(
@@ -176,11 +194,8 @@ export function AnnualPerformanceSection({
                           currency,
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-4 text-right text-muted-foreground">
-                        {formatOptionalSignedCurrency(
-                          row.netCashContributionsAmount,
-                          currency,
-                        )}
+                      <TableCell className="px-4 py-4 text-right">
+                        <PerformanceCell row={row} />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -259,13 +274,13 @@ function AnnualPerformanceMobileRow({
       </div>
       <dl className="mt-4 grid gap-3 border-t border-border/60 pt-3 text-sm">
         <AnnualPerformanceMobileMetric
-          label="Performance estimée"
-          value={<PerformanceCell row={row} />}
-          help={<AnnualPerformanceDetailHelp />}
-        />
-        <AnnualPerformanceMobileMetric
-          label="Gain/perte"
-          value={formatNullableSignedCurrency(row.gainLossAmount, currency)}
+          label="Valeur initiale"
+          value={
+            <span className="inline-flex flex-col items-end gap-1">
+              {formatNullableUnsignedCurrency(row.startValue, currency)}
+              {row.usesCarriedStartValue ? <CarriedValueHelp /> : null}
+            </span>
+          }
         />
         <AnnualPerformanceMobileMetric
           label="Apports nets"
@@ -273,6 +288,15 @@ function AnnualPerformanceMobileRow({
             row.netCashContributionsAmount,
             currency,
           )}
+        />
+        <AnnualPerformanceMobileMetric
+          label="Gain/perte"
+          value={formatNullableSignedCurrency(row.gainLossAmount, currency)}
+        />
+        <AnnualPerformanceMobileMetric
+          label="Performance estimée"
+          value={<PerformanceCell row={row} />}
+          help={<AnnualPerformanceDetailHelp />}
         />
       </dl>
     </article>
@@ -393,6 +417,10 @@ function AnnualPerformanceDrawerContent() {
             title="Apports nets"
             body="La colonne Apports nets affiche uniquement les versements cash moins les retraits cash. Le calcul de performance peut aussi neutraliser des flux non cash comme les positions initiales importées, afin qu’elles ne soient pas comptées comme un gain."
           />
+          <AnnualPerformanceHelpPanel
+            title="Valeur initiale"
+            body="La valeur initiale correspond à la valeur du portefeuille, du compte ou du support au début de l’année. Si cette date exacte n’existe pas, Patriviz utilise la dernière valorisation connue avant cette date."
+          />
           <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-4 py-4 text-sm leading-6">
             <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
               Exemple
@@ -452,6 +480,13 @@ function formatNullableSignedCurrency(
   return amount === null ? '—' : formatSignedCurrency(amount, currency);
 }
 
+function formatNullableUnsignedCurrency(
+  amount: AnnualPerformanceDisplayValue | null,
+  currency: string,
+) {
+  return amount === null ? '—' : formatUnsignedCurrency(amount, currency);
+}
+
 function formatOptionalSignedCurrency(
   amount: AnnualPerformanceDisplayValue | null | undefined,
   currency: string,
@@ -466,4 +501,11 @@ function formatSignedCurrency(
   currency: string,
 ) {
   return formatSignedMoneyCurrency(Number(amount), currency);
+}
+
+function formatUnsignedCurrency(
+  amount: AnnualPerformanceDisplayValue,
+  currency: string,
+) {
+  return formatSignedMoneyCurrency(Number(amount), currency).replace(/^\+/, '');
 }

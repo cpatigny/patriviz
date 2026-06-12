@@ -48,6 +48,7 @@ describe('AnnualPerformanceSection', () => {
 
     expect(screen.getByText('Performance annuelle')).toBeInTheDocument();
     expect(screen.getByText('Année')).toBeInTheDocument();
+    expect(screen.getAllByText('Valeur initiale').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Performance estimée').length).toBeGreaterThan(
       0,
     );
@@ -55,6 +56,7 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getAllByText('Apports nets').length).toBeGreaterThan(0);
     expect(screen.getAllByText('2025').length).toBeGreaterThan(0);
     expect(screen.getByText('Méthode : Modified Dietz estimé.')).toBeVisible();
+    expect(screen.getAllByText('10 000,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+16,8 %').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+1 760,00 €').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+1 000,00 €').length).toBeGreaterThan(0);
@@ -168,6 +170,7 @@ describe('AnnualPerformanceSection', () => {
     );
 
     expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('10 000,00 €').length).toBeGreaterThan(0);
     expect(screen.queryByText('+4 000,00 €')).not.toBeInTheDocument();
     await flushScrollAreaMeasurement();
   });
@@ -186,7 +189,7 @@ describe('AnnualPerformanceSection', () => {
             method: 'MODIFIED_DIETZ',
             performanceNeutralizedFlowsAmount: '4000.00',
             performanceRate: 0.0768,
-            startValue: '10000.00',
+            startValue: null,
             startValuedAt: '2025-01-01T00:00:00.000Z',
             status: 'complete',
             usesCarriedEndValue: false,
