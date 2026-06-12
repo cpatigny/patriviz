@@ -19,6 +19,11 @@ const REQUIRED_CSP_DIRECTIVES = {
   'style-src': ["'self'"],
 } as const;
 
+const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
+  key: 'X-Robots-Tag',
+  value: 'noindex, nofollow',
+};
+
 /**
  * Builds the app-wide CSP. Production keeps scripts nonce-backed. Styles keep
  * `unsafe-inline` without a nonce because browsers ignore `unsafe-inline` when
@@ -114,6 +119,14 @@ export const SECURITY_HEADERS: readonly SecurityHeader[] = [
   },
 ] as const;
 
+function getApplicationHeaders(vercelEnv = process.env.VERCEL_ENV) {
+  if (vercelEnv !== 'preview') {
+    return [...SECURITY_HEADERS];
+  }
+
+  return [...SECURITY_HEADERS, PREVIEW_ROBOTS_HEADER];
+}
+
 /**
  * Shared Next.js configuration with baseline response hardening headers.
  */
@@ -123,7 +136,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: '/:path*',
-        headers: [...SECURITY_HEADERS],
+        headers: getApplicationHeaders(),
       },
     ];
   },

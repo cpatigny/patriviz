@@ -4,13 +4,40 @@ import nextConfig, {
 } from './next.config';
 
 describe('next security config', () => {
+  const originalVercelEnv = process.env.VERCEL_ENV;
+
+  afterEach(() => {
+    process.env.VERCEL_ENV = originalVercelEnv;
+  });
+
   it('applies the shared security headers to every route', async () => {
+    process.env.VERCEL_ENV = 'production';
+
     const headers = await nextConfig.headers?.();
 
     expect(headers).toEqual([
       {
         source: '/:path*',
         headers: [...SECURITY_HEADERS],
+      },
+    ]);
+  });
+
+  it('prevents preview deployments from being indexed', async () => {
+    process.env.VERCEL_ENV = 'preview';
+
+    const headers = await nextConfig.headers?.();
+
+    expect(headers).toEqual([
+      {
+        source: '/:path*',
+        headers: [
+          ...SECURITY_HEADERS,
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
       },
     ]);
   });
