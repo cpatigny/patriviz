@@ -26,6 +26,7 @@ import { AccountDeletionSection } from './account-deletion-section';
 import { DataExportButton } from './data-export-button';
 import { ProfileDisplayNameForm } from './profile-display-name-form';
 import { ProfileTaxSettingsForm } from './profile-tax-settings-form';
+import { SettingsAppInstallPanel } from './settings-app-install-panel';
 
 type SettingsIdentityCard = {
   description: string;
@@ -271,6 +272,29 @@ export function SettingsBillingSection() {
         >
           Voir mon abonnement et mes quotas
         </ActionLink>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Renders the app installation guidance for supported devices and browsers.
+ *
+ * @returns Application installation settings card.
+ */
+export function SettingsApplicationSection() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <CardLabel>Application</CardLabel>
+          <CardTitle size="lg">Ouvrir Patriviz comme une application</CardTitle>
+          <CardDescription>
+            Retrouvez Patriviz plus facilement depuis votre écran d’accueil ou
+            votre bureau.
+          </CardDescription>
+        </div>
+        <SettingsAppInstallPanel />
       </div>
     </Card>
   );
