@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Manrope } from 'next/font/google';
 import { headers } from 'next/headers';
 
@@ -26,6 +26,20 @@ export const metadata: Metadata = {
   },
   description:
     'Suivez votre patrimoine manuellement avec un tableau de bord clair, sans connexion bancaire ni agrégation automatique.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Patriviz',
+  },
+  icons: {
+    apple: [
+      {
+        url: '/pwa/patriviz-icon-180.png',
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
+  },
   openGraph: {
     title: 'Patriviz',
     description:
@@ -49,6 +63,13 @@ export const metadata: Metadata = {
       follow: true,
     },
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
+    { media: '(prefers-color-scheme: dark)', color: '#070707' },
+  ],
 };
 
 export default async function RootLayout({

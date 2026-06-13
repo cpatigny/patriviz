@@ -20,6 +20,7 @@ import {
 
 import {
   SettingsAdminSection,
+  SettingsApplicationSection,
   SettingsBillingSection,
   SettingsDataExportSection,
   SettingsDisplayNameSection,
@@ -117,6 +118,8 @@ export default async function SettingsPage({
           />
 
           <SettingsBillingSection />
+
+          <SettingsApplicationSection />
 
           <SettingsTaxSection profile={currentProfile.profile} />
 
