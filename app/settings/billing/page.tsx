@@ -184,11 +184,6 @@ export default async function BillingSettingsPage({
                   limit={entitlements.portfolioAccountLimit}
                 />
                 <BillingUsageProgress
-                  current={usage.valuationCount}
-                  label="Valorisations"
-                  limit={entitlements.valuationLimit}
-                />
-                <BillingUsageProgress
                   current={usage.portfolioPositionCount}
                   label="Supports"
                   limit={entitlements.positionLimit}
@@ -197,6 +192,11 @@ export default async function BillingSettingsPage({
                   current={usage.portfolioTransactionCount}
                   label="Opérations"
                   limit={entitlements.transactionLimit}
+                />
+                <BillingUsageProgress
+                  current={usage.valuationCount}
+                  label="Valorisations"
+                  limit={entitlements.valuationLimit}
                 />
                 <BillingUsageProgress
                   current={usage.taxHistoryEntryCount}
@@ -464,9 +464,9 @@ function getBillingLimitSummary({
 }) {
   return [
     formatBillingLimit('compte suivi', 'comptes suivis', portfolioAccountLimit),
-    formatBillingLimit('valorisation', 'valorisations', valuationLimit),
     formatBillingLimit('support', 'supports', positionLimit),
     formatBillingLimit('opération', 'opérations', transactionLimit),
+    formatBillingLimit('valorisation', 'valorisations', valuationLimit),
     formatBillingLimit(
       'donnée fiscale manuelle',
       'données fiscales manuelles',
