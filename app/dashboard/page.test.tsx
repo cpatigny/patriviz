@@ -8,6 +8,8 @@ const countPrismaPortfolioAccountsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
 const countPrismaActivePortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
+const countPrismaPortfolioTransactionsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<number>>();
 const countPrismaActivePortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
 const loadDashboardSecondaryServerDataMock = jest.fn<
@@ -73,6 +75,11 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
     countPrismaActivePortfolioPositionsByProfileIdMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  countPrismaPortfolioTransactionsByProfileId:
+    countPrismaPortfolioTransactionsByProfileIdMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   countPrismaActivePortfolioValuationSnapshotsByProfileId:
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock,
@@ -119,6 +126,7 @@ describe('DashboardPage', () => {
     });
     countPrismaPortfolioAccountsByProfileIdMock.mockResolvedValue(1);
     countPrismaActivePortfolioPositionsByProfileIdMock.mockResolvedValue(1);
+    countPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue(1);
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
       1,
     );
@@ -186,9 +194,10 @@ describe('DashboardPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('keeps a setup checklist visible until the first valuation exists', async () => {
+  it('keeps a setup checklist visible until the first operation and valuation exist', async () => {
     countPrismaPortfolioAccountsByProfileIdMock.mockResolvedValue(1);
     countPrismaActivePortfolioPositionsByProfileIdMock.mockResolvedValue(1);
+    countPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue(0);
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
       0,
     );
@@ -199,7 +208,7 @@ describe('DashboardPage', () => {
 
     expect(
       screen.getByText(
-        'Setup checklist {"hasAccount":true,"hasPosition":true,"hasValuation":false}',
+        'Setup checklist {"hasAccount":true,"hasOperation":false,"hasPosition":true,"hasValuation":false}',
       ),
     ).toBeVisible();
     expect(screen.getByText('KPI section')).toBeVisible();

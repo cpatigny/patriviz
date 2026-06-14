@@ -1,12 +1,14 @@
 'use client';
 
 import { Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
+  SecondaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import type {
@@ -39,7 +41,7 @@ export type AddPortfolioValuationDialogProps = {
   positions: PortfolioPositionHoldingSummary[];
   title?: string | undefined;
   triggerLabel?: string | undefined;
-  triggerVariant?: 'primary' | 'warning' | undefined;
+  triggerVariant?: 'primary' | 'secondary' | 'warning' | undefined;
 };
 
 export function AddPortfolioValuationDialog({
@@ -70,29 +72,12 @@ export function AddPortfolioValuationDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
-      {triggerVariant === 'warning' ? (
-        <DialogTrigger
-          className={cn(
-            buttonVariants({ variant: 'ghost', size: 'sm' }),
-            'rounded-lg border border-app-warning-border bg-app-warning-surface px-3.5 py-[0.4375rem] text-app-warning-text hover:bg-app-warning-surface-hover hover:text-app-warning-text-hover focus-visible:ring-app-warning-text/25',
-            disabled && 'pointer-events-none opacity-50',
-          )}
-          aria-disabled={disabled}
-        >
-          {triggerContent}
-        </DialogTrigger>
-      ) : (
-        <PrimaryDialogTrigger
-          className={
-            disabled
-              ? 'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950'
-              : undefined
-          }
-          aria-disabled={disabled}
-        >
-          {triggerContent}
-        </PrimaryDialogTrigger>
-      )}
+      <AddPortfolioValuationDialogTrigger
+        disabled={disabled}
+        triggerVariant={triggerVariant}
+      >
+        {triggerContent}
+      </AddPortfolioValuationDialogTrigger>
 
       <DialogContent>
         <DialogFormHeader
@@ -127,5 +112,62 @@ export function AddPortfolioValuationDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AddPortfolioValuationDialogTrigger({
+  children,
+  disabled,
+  triggerVariant,
+}: {
+  children: ReactNode;
+  disabled: boolean;
+  triggerVariant: NonNullable<
+    AddPortfolioValuationDialogProps['triggerVariant']
+  >;
+}) {
+  if (triggerVariant === 'primary') {
+    return (
+      <PrimaryDialogTrigger
+        className={
+          disabled
+            ? 'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950'
+            : undefined
+        }
+        aria-disabled={disabled}
+      >
+        {children}
+      </PrimaryDialogTrigger>
+    );
+  }
+
+  if (triggerVariant === 'secondary') {
+    return (
+      <SecondaryDialogTrigger
+        className={disabled ? 'pointer-events-none opacity-50' : undefined}
+        aria-disabled={disabled}
+      >
+        {children}
+      </SecondaryDialogTrigger>
+    );
+  }
+
+  return (
+    <DialogTrigger
+      className={cn(
+        getWarningValuationTriggerClassName(),
+        disabled && 'pointer-events-none opacity-50',
+      )}
+      aria-disabled={disabled}
+    >
+      {children}
+    </DialogTrigger>
+  );
+}
+
+function getWarningValuationTriggerClassName() {
+  return cn(
+    buttonVariants({ variant: 'ghost', size: 'sm' }),
+    'rounded-lg border border-app-warning-border bg-app-warning-surface px-3.5 py-[0.4375rem] text-app-warning-text hover:bg-app-warning-surface-hover hover:text-app-warning-text-hover focus-visible:ring-app-warning-text/25',
   );
 }

@@ -31,12 +31,10 @@ import {
 import { StatusAlert } from '@/components/ui/status-alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
 } from '@/lib/types/portfolio';
-import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import { cn } from '@/lib/utils';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
@@ -44,14 +42,6 @@ import { getAccountDetailSubjectCopy } from './account-detail-copy';
 const TOTAL_VALUE_CHART_COLOR = 'var(--accent)';
 const POSITION_VALUE_CHART_COLOR = '#1f8f70';
 const CASH_BALANCE_CHART_COLOR = 'var(--muted-foreground)';
-const PLAN_VALUATION_ACCOUNT_KINDS = new Set<PortfolioAccountKind>([
-  PORTFOLIO_ACCOUNT_KINDS.pea,
-  PORTFOLIO_ACCOUNT_KINDS.peaPme,
-  PORTFOLIO_ACCOUNT_KINDS.per,
-  PORTFOLIO_ACCOUNT_KINDS.pee,
-  PORTFOLIO_ACCOUNT_KINDS.perco,
-  PORTFOLIO_ACCOUNT_KINDS.pel,
-]);
 
 const accountValuationChartConfig = {
   totalValue: {
@@ -571,7 +561,6 @@ function getAccountValuationChartData(
 
 function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
-  const behavior = getPortfolioAccountBehavior(accountKind);
   const valuationSubject = getAccountValuationSubject(accountKind);
 
   if (valuationSubject === 'solde') {
@@ -585,24 +574,6 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
       showsBreakdown: false,
       title: 'Évolution du solde',
       totalLabel: 'Solde',
-    };
-  }
-
-  if (
-    valuationSubject === 'contrat' ||
-    valuationSubject === 'plan' ||
-    behavior.presentationFamily === 'support'
-  ) {
-    return {
-      breakdownLabel: subjectCopy.capitalizedPlural,
-      emptyChartDescription:
-        'Le graphique apparaîtra dès qu’un premier point de valorisation sera disponible.',
-      emptyDescription: `Ajoutez une valorisation pour commencer à suivre l’évolution de ce ${valuationSubject}.`,
-      incompleteCoverageDescription:
-        'Certains points ne couvrent pas tous les supports suivis. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles.',
-      showsBreakdown: subjectCopy.singular !== 'solde',
-      title: `Évolution du ${valuationSubject}`,
-      totalLabel: `Total du ${valuationSubject}`,
     };
   }
 
@@ -621,14 +592,6 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
 }
 
 function getAccountValuationSubject(accountKind: PortfolioAccountKind) {
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
-    return 'contrat';
-  }
-
-  if (PLAN_VALUATION_ACCOUNT_KINDS.has(accountKind)) {
-    return 'plan';
-  }
-
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
   return subjectCopy.singular === 'solde' ? 'solde' : 'compte';

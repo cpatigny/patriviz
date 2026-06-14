@@ -41,6 +41,7 @@ export type AddPortfolioTransactionDialogProps = {
     | undefined;
   open?: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  triggerLabel?: string;
 };
 
 /**
@@ -58,6 +59,7 @@ export function AddPortfolioTransactionDialog({
   onTransactionCreated,
   open,
   positions,
+  triggerLabel = 'Ajouter une opération',
 }: AddPortfolioTransactionDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
     useAccountDetailMutationDialog({
@@ -84,7 +86,7 @@ export function AddPortfolioTransactionDialog({
       {!hideTrigger ? (
         <PrimaryDialogTrigger>
           <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>Ajouter une opération</span>
+          <span>{triggerLabel}</span>
         </PrimaryDialogTrigger>
       ) : null}
 

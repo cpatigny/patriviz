@@ -5,6 +5,8 @@ import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 jest.mock('server-only', () => ({}));
 
 const queryRawMock = jest.fn<(...input: unknown[]) => Promise<unknown[]>>();
+const portfolioTransactionCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
 const portfolioTransactionCreateMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const portfolioTransactionFindManyMock =
@@ -24,6 +26,9 @@ const transactionMock = jest.fn<
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: transactionMock,
+    portfolioTransaction: {
+      count: portfolioTransactionCountMock,
+    },
   },
 }));
 
@@ -42,6 +47,7 @@ describe('portfolio transaction repository', () => {
     queryRawMock
       .mockResolvedValueOnce([{ id: 'account-1', kind: 'BROKERAGE' }])
       .mockResolvedValueOnce([{ assetType: 'ETF', id: 'position-1' }]);
+    portfolioTransactionCountMock.mockResolvedValue(2);
     portfolioTransactionFindManyMock.mockResolvedValue([]);
     portfolioTransactionCreateMock.mockResolvedValue({
       amount: { toString: () => '1026.59' },
@@ -99,5 +105,23 @@ describe('portfolio transaction repository', () => {
     expect(positionId).toBe('position-1');
     expect(accountId).toBe('account-1');
     expect(profileId).toBe('profile-1');
+  });
+
+  it('counts transactions only from active profile-owned accounts', async () => {
+    const { countPrismaPortfolioTransactionsByProfileId } =
+      await import('./portfolio-transaction-repository');
+
+    await expect(
+      countPrismaPortfolioTransactionsByProfileId('profile-1'),
+    ).resolves.toBe(2);
+
+    expect(portfolioTransactionCountMock).toHaveBeenCalledWith({
+      where: {
+        portfolioAccount: {
+          isArchived: false,
+          profileId: 'profile-1',
+        },
+      },
+    });
   });
 });

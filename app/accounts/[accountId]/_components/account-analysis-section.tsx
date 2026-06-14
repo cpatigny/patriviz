@@ -83,10 +83,6 @@ export function AccountAnalysisSection({
           valorisations disponibles.
         </p>
       </div>
-      <AccountAnnualPerformanceSlot
-        currency={currency}
-        rows={annualPerformanceRows}
-      />
       <AccountDetailChartsSection
         accountKind={accountKind}
         accountValuationTimeline={accountValuationTimeline}
@@ -98,6 +94,10 @@ export function AccountAnalysisSection({
         investmentValueTimelineLoading={investmentValueTimelineLoading}
         investmentValueTimeline={investmentValueTimeline}
         positions={positions}
+      />
+      <AccountAnnualPerformanceSlot
+        currency={currency}
+        rows={annualPerformanceRows}
       />
     </section>
   );

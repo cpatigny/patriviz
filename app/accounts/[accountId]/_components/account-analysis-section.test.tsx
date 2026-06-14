@@ -128,6 +128,12 @@ describe('AccountAnalysisSection', () => {
     ).toBeVisible();
     expect(screen.getByTestId('unrealized-gain-evolution-chart')).toBeVisible();
     expect(mockAnnualPerformanceSection).toHaveBeenCalled();
+    expect(
+      screen
+        .getByTestId('unrealized-gain-evolution-chart')
+        .compareDocumentPosition(screen.getByText('Performance annuelle')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('hides analysis cards when the account has no valuation or performance data', async () => {

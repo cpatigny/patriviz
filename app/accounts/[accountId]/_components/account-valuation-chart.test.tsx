@@ -80,7 +80,7 @@ describe('AccountValuationChart', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('uses contract copy for life insurance wrappers', () => {
+  it('uses account copy for life insurance wrappers', () => {
     mockResizeObserver();
 
     render(
@@ -91,13 +91,13 @@ describe('AccountValuationChart', () => {
       />,
     );
 
-    expect(screen.getByText('Évolution du contrat')).toBeInTheDocument();
-    expect(screen.getByText('Total du contrat')).toBeInTheDocument();
+    expect(screen.getByText('Évolution du compte')).toBeInTheDocument();
+    expect(screen.getByText('Total du compte')).toBeInTheDocument();
     expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
     expect(screen.getAllByText('Supports').length).toBeGreaterThan(0);
   });
 
-  it('uses plan copy for PEA and PEL wrappers', () => {
+  it('uses account copy for PEA wrappers and balance copy for PEL wrappers', () => {
     mockResizeObserver();
 
     const { rerender } = render(
@@ -108,8 +108,8 @@ describe('AccountValuationChart', () => {
       />,
     );
 
-    expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
-    expect(screen.getByText('Total du plan')).toBeInTheDocument();
+    expect(screen.getByText('Évolution du compte')).toBeInTheDocument();
+    expect(screen.getByText('Total du compte')).toBeInTheDocument();
 
     rerender(
       <AccountValuationChart
@@ -119,8 +119,8 @@ describe('AccountValuationChart', () => {
       />,
     );
 
-    expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
-    expect(screen.getByText('Total du plan')).toBeInTheDocument();
+    expect(screen.getByText('Évolution du solde')).toBeInTheDocument();
+    expect(screen.getByText('Solde')).toBeInTheDocument();
     expect(screen.queryByText('Supports')).not.toBeInTheDocument();
   });
 });

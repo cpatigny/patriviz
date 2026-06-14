@@ -1796,9 +1796,9 @@ function formatArchiveHint(
   subject: string,
 ) {
   if (!position.hasHoldingHistory) {
-    return subject === 'support'
-      ? 'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.'
-      : 'Aucune détention enregistrée. Ajoutez un achat ou un solde initial si ce support doit apparaître dans le suivi courant.';
+    return position.holdingMetric === 'AMOUNT'
+      ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou un solde initial pour compléter le suivi.'
+      : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou un solde initial pour suivre la quantité détenue et le montant investi.';
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
