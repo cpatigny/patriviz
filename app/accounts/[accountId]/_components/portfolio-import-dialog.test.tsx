@@ -104,7 +104,7 @@ describe('PortfolioImportDialog', () => {
       batch: createBatchPreview(),
       focusField: null,
       message:
-        'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
+        'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Choisissez Essentiel ou Pro depuis la page Abonnement pour augmenter cette limite.',
       status: 'error',
     });
     const { PortfolioImportDialog } = await import('./portfolio-import-dialog');

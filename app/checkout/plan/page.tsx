@@ -159,7 +159,7 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
   if (plan === BILLING_PLANS.essential) {
     return {
       description:
-        'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
+        'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
       features: [
         `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
         `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,

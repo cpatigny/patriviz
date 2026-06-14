@@ -443,7 +443,7 @@ function getUsageProgress(current: number, limit: number | null) {
     badgeClassName:
       'border-border bg-muted text-muted-foreground dark:text-zinc-200',
     barClassName: 'bg-accent',
-    description: 'Usage disponible sur votre plan actuel.',
+    description: 'Disponible sur votre plan actuel.',
     percent,
     value: `${formatBillingLimitNumber(current)} / ${formatBillingLimitNumber(limit)}`,
   };
