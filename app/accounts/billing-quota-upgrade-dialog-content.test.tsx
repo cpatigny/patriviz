@@ -113,7 +113,17 @@ describe('BillingQuotaUpgradeDialogContent', () => {
         name: 'Limite de données fiscales atteinte',
       }),
     ).toBeVisible();
-    expect(screen.getByText(/données fiscales manuelles/i)).toBeVisible();
+    expect(
+      screen.getByText(
+        /limite de données fiscales manuelles de votre plan gratuit/i,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/1\s?000 données fiscales manuelles/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/5\s?000 données fiscales manuelles/u),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
     ).toBeVisible();

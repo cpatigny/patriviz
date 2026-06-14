@@ -7,5 +7,5 @@ export const PORTFOLIO_SAFETY_CAPS = {
   positions: 5_000,
   taxHistoryEntries: 5_000,
   transactions: 50_000,
-  valuations: 50_000,
+  valuations: 100_000,
 } as const;

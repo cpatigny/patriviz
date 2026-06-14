@@ -58,11 +58,11 @@ export const BILLING_PLAN_QUOTAS = {
   [BILLING_PLANS.essential]: {
     portfolioImportsIncluded: true,
     portfolioAccountLimit: 5,
-    positionLimit: PORTFOLIO_SAFETY_CAPS.positions,
-    taxHistoryEntryLimit: PORTFOLIO_SAFETY_CAPS.taxHistoryEntries,
+    positionLimit: 500,
+    taxHistoryEntryLimit: 1_000,
     taxImportsIncluded: true,
-    transactionLimit: PORTFOLIO_SAFETY_CAPS.transactions,
-    valuationLimit: 500,
+    transactionLimit: 5_000,
+    valuationLimit: 10_000,
   },
   [BILLING_PLANS.pro]: {
     portfolioImportsIncluded: true,

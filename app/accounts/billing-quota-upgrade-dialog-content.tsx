@@ -65,24 +65,26 @@ const BILLING_QUOTA_UPGRADE_COPY = {
 const BILLING_QUOTA_UPGRADE_PLANS = [
   {
     description:
-      'Pour suivre plusieurs enveloppes sans quitter le cadre léger.',
+      'Pour suivre plusieurs enveloppes avec plus d’historique et les imports CSV.',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.essential,
   },
   {
     description:
-      'Pour suivre un patrimoine étendu avec des plafonds techniques élevés.',
+      'Pour les patrimoines étendus, les historiques volumineux et les usages intensifs.',
     features: [
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.pro,
