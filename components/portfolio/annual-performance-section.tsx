@@ -264,42 +264,53 @@ function AnnualPerformanceDesktopTable({
         >
           <TableBody>
             {rows.map((row) => (
-              <TableRow key={row.year}>
-                <TableCell className="px-4 py-4 font-medium text-white">
-                  <div className="space-y-1">
-                    <div>{row.label}</div>
-                    {row.usesCarriedEndValue ? <CarriedValueHelp /> : null}
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 py-4 text-right">
-                  <div className="space-y-1">
-                    <div className="font-medium text-white">
-                      {formatNullableUnsignedCurrency(row.startValue, currency)}
-                    </div>
-                    {row.usesCarriedStartValue ? (
-                      <CarriedValueHelp align="end" />
-                    ) : null}
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 py-4 text-right text-muted-foreground">
-                  {formatOptionalSignedCurrency(
-                    row.netCashContributionsAmount,
-                    currency,
-                  )}
-                </TableCell>
-                <TableCell className="px-4 py-4 text-right font-medium text-white">
-                  {formatNullableSignedCurrency(row.gainLossAmount, currency)}
-                </TableCell>
-                <TableCell className="px-4 py-4 text-right">
-                  <PerformanceCell row={row} />
-                </TableCell>
-              </TableRow>
+              <AnnualPerformanceDesktopRow
+                key={row.year}
+                currency={currency}
+                row={row}
+              />
             ))}
           </TableBody>
         </Table>
         <ScrollBar keepMounted={false} />
       </ScrollArea>
     </div>
+  );
+}
+
+function AnnualPerformanceDesktopRow({
+  currency,
+  row,
+}: {
+  currency: string;
+  row: AnnualPerformanceSectionRow;
+}) {
+  return (
+    <TableRow>
+      <TableCell className="px-4 py-4 font-medium text-white">
+        <div className="space-y-1">
+          <div>{row.label}</div>
+          {row.usesCarriedEndValue ? <CarriedValueHelp /> : null}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right">
+        <div className="space-y-1">
+          <div className="font-medium text-white">
+            {formatNullableUnsignedCurrency(row.startValue, currency)}
+          </div>
+          {row.usesCarriedStartValue ? <CarriedValueHelp align="end" /> : null}
+        </div>
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right text-muted-foreground">
+        {formatOptionalSignedCurrency(row.netCashContributionsAmount, currency)}
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right font-medium text-white">
+        {formatNullableSignedCurrency(row.gainLossAmount, currency)}
+      </TableCell>
+      <TableCell className="px-4 py-4 text-right">
+        <PerformanceCell row={row} />
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -313,12 +324,11 @@ function PerformanceCell({ row }: { row: AnnualPerformanceSectionRow }) {
   }
 
   return (
-    <span className="inline-flex items-center justify-end gap-1.5 text-muted-foreground">
-      —
-      <ResponsiveHelp
-        label="Performance indisponible"
-        description={getUnavailablePerformanceDescription(row.status)}
-      />
+    <span className="inline-flex flex-col items-end gap-0.5 text-right">
+      <span className="font-medium text-muted-foreground">Non calculable</span>
+      <span className="text-xs font-normal leading-5 text-muted-foreground">
+        {getUnavailablePerformanceShortReason(row.status)}
+      </span>
     </span>
   );
 }
@@ -390,14 +400,18 @@ function AnnualPerformanceMobileMetric({
   );
 }
 
-function getUnavailablePerformanceDescription(
+function getUnavailablePerformanceShortReason(
   status: PortfolioAnnualPerformanceStatus,
 ) {
-  if (status === 'insufficient_performance_data') {
-    return 'Données insuffisantes pour calculer une performance fiable.';
+  if (status === 'missing_start_value') {
+    return 'Valeur de départ manquante';
   }
 
-  return 'La valeur au 1er janvier ou la valeur de fin de période est indisponible.';
+  if (status === 'missing_end_value') {
+    return 'Valeur de fin manquante';
+  }
+
+  return 'Historique insuffisant';
 }
 
 function AnnualPerformanceHelpDrawer() {

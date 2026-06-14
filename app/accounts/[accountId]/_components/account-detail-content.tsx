@@ -6,7 +6,7 @@
  */
 
 import dynamic from 'next/dynamic';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import type {
@@ -122,12 +122,21 @@ export function AccountDetailContent({
     activePositions,
     addLocalPosition,
     localPositions,
+    markLocalPositionHoldingHistory,
     removeLocalPosition,
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
     accountKind,
     serverPositions: positions,
   });
+  const handleTransactionCreated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (transaction.portfolioPositionId) {
+        markLocalPositionHoldingHistory(transaction.portfolioPositionId);
+      }
+    },
+    [markLocalPositionHoldingHistory],
+  );
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [
       valuation.portfolioPositionId,
@@ -151,6 +160,7 @@ export function AccountDetailContent({
     initialTab,
     latestPositionValuationsById,
     localPositions,
+    onTransactionCreated: handleTransactionCreated,
     positionLimitReached,
     positionMetricsById,
     readOnly,
@@ -181,6 +191,7 @@ export function AccountDetailContent({
           positions={activePositions}
           readOnly={readOnly}
           onPositionCreated={addLocalPosition}
+          onTransactionCreated={handleTransactionCreated}
         />
       ) : null}
       <AccountDetailTabs
@@ -219,6 +230,7 @@ function getAccountDetailActivePanel({
   positionMetricsById,
   readOnly,
   removeLocalPosition,
+  onTransactionCreated,
   transactionHistory,
   transactionKindOptions,
   updateLocalPosition,
@@ -246,6 +258,7 @@ function getAccountDetailActivePanel({
   positionMetricsById: Map<string, PortfolioPositionMetricsSummary>;
   readOnly: boolean;
   removeLocalPosition: (positionId: string) => void;
+  onTransactionCreated: (transaction: PortfolioTransactionSummary) => void;
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
   transactionKindOptions: AccountHistoryFilterOption[];
   updateLocalPosition: (position: PortfolioPositionSummary) => void;
@@ -269,6 +282,7 @@ function getAccountDetailActivePanel({
         serverHistory={transactionHistory}
         transactionKindOptions={transactionKindOptions}
         transactions={transactionHistory?.transactions ?? []}
+        onTransactionCreated={onTransactionCreated}
       />
     );
   }
@@ -311,6 +325,7 @@ function getAccountDetailActivePanel({
       onPositionCreated={addLocalPosition}
       onPositionDeleted={removeLocalPosition}
       onPositionUpdated={updateLocalPosition}
+      onTransactionCreated={onTransactionCreated}
     />
   );
 }

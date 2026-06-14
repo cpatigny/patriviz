@@ -16,6 +16,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatCompactMoneyCurrency } from '@/lib/formatters/money';
 import { countPrismaPortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import { countPrismaActivePortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
+import { countPrismaPortfolioTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
 import { countPrismaActivePortfolioValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
 
 import { DashboardActivitySection } from './_components/dashboard-activity-section';
@@ -68,16 +69,19 @@ export default async function DashboardPage() {
   const [
     portfolioAccountCount,
     portfolioPositionCount,
+    portfolioTransactionCount,
     valuationSnapshotCount,
   ] = await Promise.all([
     countPrismaPortfolioAccountsByProfileId(currentProfile.profile.id),
     countPrismaActivePortfolioPositionsByProfileId(currentProfile.profile.id),
+    countPrismaPortfolioTransactionsByProfileId(currentProfile.profile.id),
     countPrismaActivePortfolioValuationSnapshotsByProfileId(
       currentProfile.profile.id,
     ),
   ]);
   const setupStatus = {
     hasAccount: portfolioAccountCount > 0,
+    hasOperation: portfolioTransactionCount > 0,
     hasPosition: portfolioPositionCount > 0,
     hasValuation: valuationSnapshotCount > 0,
   };

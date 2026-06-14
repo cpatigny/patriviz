@@ -97,7 +97,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
 
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
   const valuationChart = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Évolution du plan', { exact: true }),
+    has: page.getByText('Évolution du compte', { exact: true }),
   });
   await expect(valuationChart).toContainText(
     `Dernier point : ${expectedValuationDate}`,
@@ -446,7 +446,7 @@ test('historical valuations stay complete when another position starts later', a
 
   await expect(page.getByText('Valorisation incomplète')).toHaveCount(0);
   const valuationChart = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Évolution du plan', { exact: true }),
+    has: page.getByText('Évolution du compte', { exact: true }),
   });
   await page.mouse.wheel(0, 1600);
   await expect(valuationChart).toBeVisible();
