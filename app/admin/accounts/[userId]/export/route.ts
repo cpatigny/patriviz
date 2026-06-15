@@ -56,7 +56,7 @@ export async function POST(
 
   if (!rateLimit.ok) {
     return NextResponse.json(
-      { message: 'Trop de tentatives. Reessayez plus tard.' },
+      { message: 'Trop de tentatives. Réessayez plus tard.' },
       {
         headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) },
         status: 429,
@@ -73,7 +73,7 @@ export async function POST(
     return NextResponse.json(
       {
         message:
-          'Confirmez votre identite depuis la page utilisateur avant cet export.',
+          'Confirmez votre identité depuis la page utilisateur avant cet export.',
       },
       { status: 403 },
     );

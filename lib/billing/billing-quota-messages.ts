@@ -6,20 +6,38 @@ export const BILLING_QUOTA_ERROR_MESSAGES = {
   portfolioImports:
     'L’import CSV est réservé aux abonnés Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou passer à Essentiel.',
   portfolioAccounts:
-    'Votre plan actuel ne permet pas d’ajouter plus de comptes suivis. Passez à un plan supérieur depuis la facturation.',
+    'Votre plan actuel ne permet pas d’ajouter plus de comptes suivis. Choisissez Essentiel ou Pro depuis la page Abonnement pour augmenter cette limite.',
   positions:
-    'Votre plan actuel ne permet pas d’ajouter plus de supports. Passez à un plan supérieur depuis la facturation.',
+    'Votre plan actuel ne permet pas d’ajouter plus de supports. Choisissez Essentiel ou Pro depuis la page Abonnement pour augmenter cette limite.',
   taxHistoryEntries:
-    'Votre plan actuel ne permet pas d’ajouter plus de données fiscales. Passez à un plan supérieur depuis la facturation.',
+    'Votre plan actuel ne permet pas d’ajouter plus de données fiscales. Choisissez Essentiel ou Pro depuis la page Abonnement pour augmenter cette limite.',
   taxImports:
     'L’import CSV fiscal est réservé aux abonnés Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou passer à Essentiel.',
   transactions:
-    'Votre plan actuel ne permet pas d’ajouter plus d’opérations. Passez à un plan supérieur depuis la facturation.',
+    'Votre plan actuel ne permet pas d’ajouter plus d’opérations. Choisissez Essentiel ou Pro depuis la page Abonnement pour augmenter cette limite.',
   valuations:
-    'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
+    'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Choisissez Essentiel ou Pro depuis la page Abonnement pour augmenter cette limite.',
 } as const;
 
 export type BillingQuotaErrorKey = keyof typeof BILLING_QUOTA_ERROR_MESSAGES;
+
+const LEGACY_BILLING_QUOTA_ERROR_MESSAGES = {
+  portfolioAccounts: [
+    'Votre plan actuel ne permet pas d’ajouter plus de comptes suivis. Passez à un plan supérieur depuis la facturation.',
+  ],
+  positions: [
+    'Votre plan actuel ne permet pas d’ajouter plus de supports. Passez à un plan supérieur depuis la facturation.',
+  ],
+  taxHistoryEntries: [
+    'Votre plan actuel ne permet pas d’ajouter plus de données fiscales. Passez à un plan supérieur depuis la facturation.',
+  ],
+  transactions: [
+    'Votre plan actuel ne permet pas d’ajouter plus d’opérations. Passez à un plan supérieur depuis la facturation.',
+  ],
+  valuations: [
+    'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
+  ],
+} satisfies Partial<Record<BillingQuotaErrorKey, readonly string[]>>;
 
 export const BILLING_SAFETY_CAP_ERROR_MESSAGES = {
   portfolioAccounts:
@@ -51,6 +69,14 @@ export function getBillingQuotaErrorKey(
     BILLING_QUOTA_ERROR_MESSAGES,
   )) {
     if (message === quotaMessage) {
+      return key as BillingQuotaErrorKey;
+    }
+  }
+
+  for (const [key, quotaMessages] of Object.entries(
+    LEGACY_BILLING_QUOTA_ERROR_MESSAGES,
+  )) {
+    if (quotaMessages.includes(message)) {
       return key as BillingQuotaErrorKey;
     }
   }

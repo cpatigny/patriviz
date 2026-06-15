@@ -95,8 +95,10 @@ export function AccountDeletionSection({
             Supprimer mon compte
           </h3>
           <p className="max-w-2xl text-sm leading-6 text-zinc-300">
-            Cette action est irréversible. Vos données patrimoniales et vos
-            informations personnelles seront supprimées.
+            Cette action est irréversible. Vos données patrimoniales seront
+            supprimées. Les informations nécessaires à la sécurité, à la
+            facturation ou aux obligations légales pourront être conservées ou
+            anonymisées selon le cas.
           </p>
         </div>
 
@@ -122,7 +124,7 @@ export function AccountDeletionSection({
         >
           <AlertDialogDangerHeader
             title="Supprimer définitivement votre compte ?"
-            description="Cette action supprimera vos comptes, supports, opérations, valorisations et paramètres fiscaux. Votre identité sera anonymisée."
+            description="Cette action supprimera vos comptes, supports, opérations, valorisations et paramètres fiscaux. Les informations nécessaires à la sécurité, à la facturation ou aux obligations légales pourront être conservées ou anonymisées selon le cas."
           />
 
           <form action={formAction} className="space-y-5 pt-3">

@@ -42,7 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (!rateLimit.ok) {
     return NextResponse.json(
-      { message: 'Trop de tentatives. Reessayez plus tard.' },
+      { message: 'Trop de tentatives. Réessayez plus tard.' },
       {
         headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) },
         status: 429,
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (!sensitiveAuthConsumed) {
     return NextResponse.json(
-      { message: 'Confirmez votre identite avant de telecharger vos donnees.' },
+      { message: 'Confirmez votre identité avant de télécharger vos données.' },
       { status: 403 },
     );
   }
@@ -149,7 +149,7 @@ function createSettingsExportErrorPageResponse(
   status: 403 | 404,
 ) {
   return createHtmlStatusPageResponse({
-    eyebrow: 'Export de donnees',
+    eyebrow: 'Export de données',
     headers: getPrivateDataExportCacheHeaders(),
     message,
     status,

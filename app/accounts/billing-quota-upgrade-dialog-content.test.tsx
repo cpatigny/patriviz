@@ -138,7 +138,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(screen.getByText(/CSV fiscal est inclus/i)).toBeVisible();
   });
 
-  it('uses fallback copy for high technical caps on Essential', () => {
+  it('uses support fallback copy for unexpected Essential limits', () => {
     renderUpgradeDialog(BILLING_PLANS.essential, 'positions');
 
     expect(
@@ -146,7 +146,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     ).toBeNull();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toBeVisible();
     expect(
-      screen.getByText(/plafond technique élevé de supports/i),
+      screen.getByText(/Cette limite ne devrait pas être atteinte/i),
     ).toBeVisible();
   });
 });

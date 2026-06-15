@@ -48,7 +48,7 @@ export function AdminUserExportButton({
 
     if (!response.ok) {
       setDownloadError(
-        'Export indisponible. Confirmez de nouveau votre identite.',
+        'Export indisponible. Confirmez de nouveau votre identité.',
       );
       return;
     }
@@ -56,7 +56,7 @@ export function AdminUserExportButton({
     const payload = (await response.json()) as { url?: unknown };
 
     if (typeof payload.url !== 'string') {
-      setDownloadError('Export indisponible. Relancez le telechargement.');
+      setDownloadError('Export indisponible. Relancez le téléchargement.');
       return;
     }
 
@@ -78,7 +78,7 @@ export function AdminUserExportButton({
 
       if (!response.ok) {
         setDownloadError(
-          'Export indisponible. Confirmez de nouveau votre identite.',
+          'Export indisponible. Confirmez de nouveau votre identité.',
         );
         return;
       }
@@ -86,7 +86,7 @@ export function AdminUserExportButton({
       const payload = (await response.json()) as { url?: unknown };
 
       if (typeof payload.url !== 'string') {
-        setDownloadError('Export indisponible. Relancez le telechargement.');
+        setDownloadError('Export indisponible. Relancez le téléchargement.');
         return;
       }
 

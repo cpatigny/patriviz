@@ -505,25 +505,16 @@ function AccountTaxHistoryForm({
     productType: getDefaultProductType(kindOptions[0]?.kind ?? ''),
     quantity: '',
   });
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
+  const [dismissedQuotaMessage, setDismissedQuotaMessage] = useState<
+    string | null
+  >(null);
   const [state, formAction, pending] = useActionState(
     async (
       previousState: PortfolioTaxHistoryFormState,
       formData: FormData,
     ): Promise<PortfolioTaxHistoryFormState> => {
-      const nextState = await createPortfolioTaxHistoryAction(
-        previousState,
-        formData,
-      );
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
-      return nextState;
+      setDismissedQuotaMessage(null);
+      return createPortfolioTaxHistoryAction(previousState, formData);
     },
     INITIAL_TAX_HISTORY_FORM_STATE,
   );
@@ -532,6 +523,9 @@ function AccountTaxHistoryForm({
   );
   const amountFieldName = getAmountFieldName(formFields.values.kind);
   const disabled = pending;
+  const quotaErrorMessage = getDisplayedQuotaErrorMessage(state);
+  const upgradeDialogOpen =
+    quotaErrorMessage !== null && dismissedQuotaMessage !== quotaErrorMessage;
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -598,7 +592,14 @@ function AccountTaxHistoryForm({
         </TaxHistorySubmitButton>
       </form>
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog
+        open={upgradeDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDismissedQuotaMessage(quotaErrorMessage);
+          }
+        }}
+      >
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
@@ -608,6 +609,16 @@ function AccountTaxHistoryForm({
       </Dialog>
     </>
   );
+}
+
+function getDisplayedQuotaErrorMessage(
+  state: PortfolioTaxHistoryFormState,
+): string | null {
+  if (state.status !== 'error') {
+    return null;
+  }
+
+  return isBillingQuotaErrorMessage(state.message) ? state.message : null;
 }
 
 function TaxHistoryKindField({
