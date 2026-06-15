@@ -74,10 +74,58 @@ const markdownOptions = {
  * @param props Markdown content to render.
  * @returns Styled legal document content.
  */
-export function LegalMarkdown({ content }: { content: string }) {
+export function LegalMarkdown({
+  content,
+  version,
+}: {
+  content: string;
+  version: string;
+}) {
   return (
-    <article className="min-w-0">{compiler(content, markdownOptions)}</article>
+    <article className="min-w-0">
+      <p className="text-sm font-medium text-muted-foreground">
+        Version du {formatLegalVersionDate(version)}
+      </p>
+      {compiler(content, markdownOptions)}
+    </article>
   );
+}
+
+function formatLegalVersionDate(version: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(version);
+
+  if (!match) {
+    return version;
+  }
+
+  const [, year, month, day] = match;
+
+  if (!year || !month || !day) {
+    return version;
+  }
+
+  const monthNames = [
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre',
+  ];
+  const monthIndex = Number.parseInt(month, 10) - 1;
+  const monthName = monthNames[monthIndex];
+
+  if (!monthName) {
+    return version;
+  }
+
+  return `${Number.parseInt(day, 10)} ${monthName} ${year}`;
 }
 
 function LegalLink({

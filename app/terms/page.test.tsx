@@ -2,7 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 
-import { CURRENT_TERMS_ARCHIVE_PATH } from '@/lib/legal/legal-documents';
+import {
+  CURRENT_TERMS_ARCHIVE_PATH,
+  CURRENT_TERMS_VERSION,
+} from '@/lib/legal/legal-documents';
 import TermsPage from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -29,6 +32,7 @@ describe('TermsPage', () => {
       '/',
     );
     expect(screen.getByText('Absence de conseil personnalisé')).toBeVisible();
+    expect(screen.getByText('Version du 9 juin 2026')).toBeVisible();
     expect(screen.getByText('Description du service')).toBeVisible();
     expect(
       screen.getByText(/ne constituent pas une recommandation personnalisée/u),
@@ -54,5 +58,6 @@ describe('TermsPage', () => {
     );
     expect(archive).not.toContain('draft V1');
     expect(archive).not.toContain('mise en production publique');
+    expect(CURRENT_TERMS_VERSION).toBe('2026-06-09');
   });
 });

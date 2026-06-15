@@ -2,7 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 
-import { CURRENT_PRIVACY_ARCHIVE_PATH } from '@/lib/legal/legal-documents';
+import {
+  CURRENT_PRIVACY_ARCHIVE_PATH,
+  CURRENT_PRIVACY_VERSION,
+} from '@/lib/legal/legal-documents';
 import PrivacyPolicyPage from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -30,6 +33,7 @@ describe('PrivacyPolicyPage', () => {
       screen.queryByRole('link', { name: 'Retour à l’accueil' }),
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
+    expect(screen.getByText('Version du 15 juin 2026')).toBeVisible();
     expect(
       screen.getByText(/Clément Patigny, entrepreneur individuel/u),
     ).toBeVisible();
@@ -60,6 +64,9 @@ describe('PrivacyPolicyPage', () => {
     expect(archive).not.toContain(
       'Le responsable du traitement est l’exploitant du service Patriviz.',
     );
+    expect(archive).toContain('le respect d’obligations légales');
+    expect(archive).toContain('clauses contractuelles types');
     expect(archive).not.toContain('à configurer en production');
+    expect(CURRENT_PRIVACY_VERSION).toBe('2026-06-15');
   });
 });
