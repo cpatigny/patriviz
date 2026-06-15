@@ -535,16 +535,9 @@ export async function deletePrismaPortfolioAccount(
   input: DeletePortfolioAccountInput,
 ): Promise<boolean> {
   return prisma.$transaction(async (transaction) => {
-    const account = await transaction.portfolioAccount.findFirst({
-      where: {
-        id: input.accountId,
-        profileId: input.profileId,
-        isArchived: true,
-      },
-      select: {
-        id: true,
-        kind: true,
-      },
+    const account = await lockArchivedPortfolioAccountForDeletion(transaction, {
+      accountId: input.accountId,
+      profileId: input.profileId,
     });
 
     if (!account) {
@@ -581,14 +574,34 @@ export async function deletePrismaPortfolioAccount(
       return false;
     }
 
-    await transaction.portfolioAccount.delete({
+    const result = await transaction.portfolioAccount.deleteMany({
       where: {
         id: account.id,
+        profileId: input.profileId,
+        isArchived: true,
       },
     });
 
-    return true;
+    return result.count > 0;
   });
+}
+
+async function lockArchivedPortfolioAccountForDeletion(
+  transaction: Prisma.TransactionClient,
+  input: Pick<DeletePortfolioAccountInput, 'accountId' | 'profileId'>,
+) {
+  const accounts = await transaction.$queryRaw<
+    Array<{ id: string; kind: PortfolioAccountSummary['kind'] }>
+  >`
+    SELECT "id", "kind"
+    FROM "PortfolioAccount"
+    WHERE "id" = ${input.accountId}
+      AND "profileId" = ${input.profileId}
+      AND "isArchived" = true
+    FOR UPDATE
+  `;
+
+  return accounts[0] ?? null;
 }
 
 async function lockActivePortfolioAccountForMutation(

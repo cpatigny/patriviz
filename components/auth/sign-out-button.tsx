@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
 
-import { signOut } from '@/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
-import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { ActionButton } from '../ui/action';
 import { Button } from '../ui/button';
+import { signOutAction } from './sign-out-actions';
 
 type SignOutButtonProps = {
   className?: string | undefined;
@@ -25,12 +24,7 @@ export function SignOutButton({
   label = APP_SHELL_COPY.signOut,
 }: SignOutButtonProps) {
   return (
-    <form
-      action={async () => {
-        'use server';
-        await signOut({ redirectTo: APP_ROUTES.home });
-      }}
-    >
+    <form action={signOutAction}>
       {kind === 'minimal' ? (
         <Button type="submit" variant="ghost" className={className}>
           {iconStart ?? <LogOut aria-hidden="true" className="h-4 w-4" />}

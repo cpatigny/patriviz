@@ -1627,15 +1627,18 @@ function addPositionTaxLotFifoCostBasis({
     return;
   }
 
-  const existingLots = costBasis.fifoLotsByPositionId.get(positionId) ?? [];
+  const existingLots = costBasis.fifoLotsByPositionId.get(positionId);
+  const fifoLot = {
+    remainingCostBasisCents: costBasisCents,
+    remainingQuantity: quantity,
+  };
 
-  costBasis.fifoLotsByPositionId.set(positionId, [
-    ...existingLots,
-    {
-      remainingCostBasisCents: costBasisCents,
-      remainingQuantity: quantity,
-    },
-  ]);
+  if (existingLots) {
+    existingLots.push(fifoLot);
+    return;
+  }
+
+  costBasis.fifoLotsByPositionId.set(positionId, [fifoLot]);
 }
 
 function consumePositionTaxLotFifoCostBasis({
