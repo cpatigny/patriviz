@@ -12,6 +12,7 @@ type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
   currentPlan?: BillingPlan;
+  taxHistoryLimitReached?: boolean;
 };
 
 /**
@@ -21,6 +22,7 @@ export async function AccountFiscalSection({
   account,
   accountDetailDataPromises,
   currentPlan = BILLING_PLANS.free,
+  taxHistoryLimitReached = false,
 }: AccountFiscalSectionProps) {
   if (!supportsAccountFiscalCard(account.kind)) {
     return null;
@@ -46,6 +48,7 @@ export async function AccountFiscalSection({
         currentPlan={currentPlan}
         positions={accountDetailData.positionShells}
         readOnly={account.isArchived}
+        taxHistoryLimitReached={taxHistoryLimitReached}
         taxLots={accountDetailData.taxLots}
       />
     </section>

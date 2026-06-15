@@ -59,10 +59,12 @@ type AccountDetailContentProps = {
   positions: PortfolioPositionHoldingSummary[];
   transactionKindOptions: AccountHistoryFilterOption[];
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
+  transactionLimitReached?: boolean;
   valuationCoverageByDate:
     | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
   valuationHistory?: AccountDetailValuationHistoryPage | undefined;
+  valuationLimitReached?: boolean;
   valuationPositionOptions: AccountHistoryFilterOption[];
   readOnly?: boolean;
   showOnboarding?: boolean | undefined;
@@ -111,9 +113,11 @@ export function AccountDetailContent({
   positions,
   transactionKindOptions,
   transactionHistory,
+  transactionLimitReached = false,
   valuationCoverageByDate,
   valuationHistory,
   valuationPositionOptions,
+  valuationLimitReached = false,
   readOnly = false,
   showOnboarding = true,
 }: AccountDetailContentProps) {
@@ -167,9 +171,11 @@ export function AccountDetailContent({
     removeLocalPosition,
     transactionHistory,
     transactionKindOptions,
+    transactionLimitReached,
     updateLocalPosition,
     valuationCoverageByDate,
     valuationHistory,
+    valuationLimitReached,
     valuationPositionOptions,
   });
 
@@ -192,6 +198,8 @@ export function AccountDetailContent({
           readOnly={readOnly}
           onPositionCreated={addLocalPosition}
           onTransactionCreated={handleTransactionCreated}
+          transactionLimitReached={transactionLimitReached}
+          valuationLimitReached={valuationLimitReached}
         />
       ) : null}
       <AccountDetailTabs
@@ -233,10 +241,12 @@ function getAccountDetailActivePanel({
   onTransactionCreated,
   transactionHistory,
   transactionKindOptions,
+  transactionLimitReached,
   updateLocalPosition,
   valuationCoverageByDate,
   valuationHistory,
   valuationPositionOptions,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -261,12 +271,14 @@ function getAccountDetailActivePanel({
   onTransactionCreated: (transaction: PortfolioTransactionSummary) => void;
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
   transactionKindOptions: AccountHistoryFilterOption[];
+  transactionLimitReached: boolean;
   updateLocalPosition: (position: PortfolioPositionSummary) => void;
   valuationCoverageByDate:
     | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
   valuationHistory?: AccountDetailValuationHistoryPage | undefined;
   valuationPositionOptions: AccountHistoryFilterOption[];
+  valuationLimitReached: boolean;
 }) {
   if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
     return (
@@ -281,6 +293,7 @@ function getAccountDetailActivePanel({
         readOnly={readOnly}
         serverHistory={transactionHistory}
         transactionKindOptions={transactionKindOptions}
+        transactionLimitReached={transactionLimitReached}
         transactions={transactionHistory?.transactions ?? []}
         onTransactionCreated={onTransactionCreated}
       />
@@ -305,6 +318,7 @@ function getAccountDetailActivePanel({
         valuationCoverageByDate={valuationCoverageByDate}
         valuationPositionOptions={valuationPositionOptions}
         valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
+        valuationLimitReached={valuationLimitReached}
       />
     );
   }
@@ -326,6 +340,7 @@ function getAccountDetailActivePanel({
       onPositionDeleted={removeLocalPosition}
       onPositionUpdated={updateLocalPosition}
       onTransactionCreated={onTransactionCreated}
+      transactionLimitReached={transactionLimitReached}
     />
   );
 }

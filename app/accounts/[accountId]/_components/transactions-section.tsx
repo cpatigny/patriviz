@@ -58,6 +58,7 @@ type TransactionsSectionProps = {
   serverHistory?: TransactionsServerHistory | undefined;
   hasAnyTransactions?: boolean | undefined;
   transactionKindOptions?: readonly AccountHistoryFilterOption[] | undefined;
+  transactionLimitReached?: boolean;
   transactions: PortfolioTransactionSummary[];
 };
 
@@ -124,6 +125,7 @@ function TransactionsSectionView({
   serverControls,
   hasAnyTransactions,
   transactionKindOptions,
+  transactionLimitReached = false,
   transactions,
 }: TransactionsSectionProps & {
   serverControls?: TransactionsUrlControls | undefined;
@@ -180,6 +182,7 @@ function TransactionsSectionView({
       currentPlan={currentPlan}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
+      transactionLimitReached={transactionLimitReached}
     />
   );
   const emptyStateCreationActions = readOnly ? null : (
@@ -192,6 +195,7 @@ function TransactionsSectionView({
       currentPlan={currentPlan}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
+      transactionLimitReached={transactionLimitReached}
     />
   );
   const visibleTransactionKindOptions =
@@ -398,6 +402,7 @@ function TransactionCreationActions({
   currentPlan,
   onTransactionCreated,
   positions,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -409,6 +414,7 @@ function TransactionCreationActions({
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
+  transactionLimitReached: boolean;
 }) {
   return (
     <div
@@ -430,6 +436,7 @@ function TransactionCreationActions({
         currentPlan={currentPlan}
         onTransactionCreated={onTransactionCreated}
         positions={positions}
+        transactionLimitReached={transactionLimitReached}
       />
       <AddPortfolioArbitrageDialog
         accountId={accountId}
@@ -442,6 +449,7 @@ function TransactionCreationActions({
           }
         }}
         positions={positions}
+        transactionLimitReached={transactionLimitReached}
       />
     </div>
   );

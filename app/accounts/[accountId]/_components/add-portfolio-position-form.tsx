@@ -45,6 +45,7 @@ import {
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 import {
   createPortfolioPositionAction,
@@ -170,28 +171,19 @@ export function AddPortfolioPositionForm({
   const [scpiWithdrawalPrice, setScpiWithdrawalPrice] = useState(
     initialValues.scpiWithdrawalPrice,
   );
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     useCallback(
       async (
         previousState: PortfolioPositionFormState,
         formData: FormData,
       ): Promise<PortfolioPositionFormState> => {
-        const nextState = await action(previousState, formData);
-
-        if (
-          nextState.status === 'error' &&
-          isBillingQuotaErrorMessage(nextState.message)
-        ) {
-          setUpgradeDialogOpen(true);
-        }
-
-        return nextState;
+        return action(previousState, formData);
       },
       [action],
     ),
     INITIAL_PORTFOLIO_POSITION_FORM_STATE,
   );
+  const quotaDialog = useBillingQuotaDialogState(state);
   const defaultAssetType = getDefaultPortfolioPositionAssetTypeForAccountKind(
     initialValues.accountKind,
   );
@@ -261,6 +253,7 @@ export function AddPortfolioPositionForm({
         pendingLabel={pendingLabel}
         onCancel={onCancel}
         positionId={initialValues.positionId}
+        resetUpgradeDialogDismissal={quotaDialog.resetDismissal}
         setAssetType={setAssetType}
         setBondCouponRate={setBondCouponRate}
         setBondIssuer={setBondIssuer}
@@ -282,7 +275,7 @@ export function AddPortfolioPositionForm({
         symbol={symbol}
       />
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog open={quotaDialog.open} onOpenChange={quotaDialog.onOpenChange}>
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
@@ -318,6 +311,7 @@ type PortfolioPositionFormViewProps = {
   pendingLabel: string;
   onCancel?: (() => void) | undefined;
   positionId?: string | undefined;
+  resetUpgradeDialogDismissal: () => void;
   setAssetType: React.Dispatch<React.SetStateAction<string>>;
   setBondCouponRate: React.Dispatch<React.SetStateAction<string>>;
   setBondIssuer: React.Dispatch<React.SetStateAction<string>>;
@@ -363,6 +357,7 @@ function PortfolioPositionFormView({
   pendingLabel,
   onCancel,
   positionId,
+  resetUpgradeDialogDismissal,
   setAssetType,
   setBondCouponRate,
   setBondIssuer,
@@ -391,7 +386,11 @@ function PortfolioPositionFormView({
     getPortfolioPositionMetadataFieldDefinitions(assetType);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      action={formAction}
+      className="space-y-4"
+      onSubmit={resetUpgradeDialogDismissal}
+    >
       <PositionFormHiddenInputs accountId={accountId} positionId={positionId} />
       <PositionFormErrorAlert alertId={alertId} state={state} />
 

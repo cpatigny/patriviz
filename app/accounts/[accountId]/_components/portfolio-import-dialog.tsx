@@ -172,6 +172,7 @@ function PortfolioImportWizardDialog({
     previewRef,
     rejectAction,
     rejectPending,
+    resetUpgradeDialogDismissal,
     resetImportDraft,
     selectedFileName,
     selectedKind,
@@ -214,6 +215,7 @@ function PortfolioImportWizardDialog({
                 previewRef={previewRef}
                 rejectAction={rejectAction}
                 rejectPending={rejectPending}
+                resetUpgradeDialogDismissal={resetUpgradeDialogDismissal}
                 onClose={() => setOpen(false)}
                 onImportAnother={() => {
                   if (currentBatch) {
@@ -251,6 +253,7 @@ function PortfolioImportWizardDialog({
                   onCsvTextChange={applyCsvText}
                   onFileChange={loadCsvFile}
                   onSelectedKindChange={updateSelectedKind}
+                  onSubmit={resetUpgradeDialogDismissal}
                 />
 
                 <ImportBatchReviewSlot
@@ -263,6 +266,7 @@ function PortfolioImportWizardDialog({
                   previewRef={previewRef}
                   rejectAction={rejectAction}
                   rejectPending={rejectPending}
+                  resetUpgradeDialogDismissal={resetUpgradeDialogDismissal}
                   onClose={() => setOpen(false)}
                   onImportAnother={() => {
                     if (currentBatch) {
@@ -378,6 +382,7 @@ function PortfolioImportStagingForm({
   onCsvTextChange,
   onFileChange,
   onSelectedKindChange,
+  onSubmit,
 }: {
   accountId: string;
   canStage: boolean;
@@ -398,9 +403,10 @@ function PortfolioImportStagingForm({
   onCsvTextChange: (value: string) => void;
   onFileChange: (file: File | null) => void | Promise<void>;
   onSelectedKindChange: (kind: PortfolioImportKind) => void;
+  onSubmit: () => void;
 }) {
   return (
-    <form action={stageAction} className="space-y-3">
+    <form action={stageAction} className="space-y-3" onSubmit={onSubmit}>
       <input type="hidden" name="accountId" value={accountId} />
       <input type="hidden" name="kind" value={selectedKind} />
       <input
@@ -650,6 +656,7 @@ function ImportBatchReviewSlot({
   previewRef,
   rejectAction,
   rejectPending,
+  resetUpgradeDialogDismissal,
   onClose,
   onImportAnother,
 }: {
@@ -662,6 +669,7 @@ function ImportBatchReviewSlot({
   previewRef: RefObject<HTMLElement | null>;
   rejectAction: (payload: FormData) => void;
   rejectPending: boolean;
+  resetUpgradeDialogDismissal: () => void;
   onClose: () => void;
   onImportAnother: () => void;
 }) {
@@ -697,7 +705,7 @@ function ImportBatchReviewSlot({
               Rejeter l’import
             </ActionButton>
           </form>
-          <form action={applyAction}>
+          <form action={applyAction} onSubmit={resetUpgradeDialogDismissal}>
             <input type="hidden" name="accountId" value={accountId} />
             <input type="hidden" name="batchId" value={batch.id} />
             <input type="hidden" name="kind" value={importKind} />

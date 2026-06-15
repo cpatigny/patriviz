@@ -128,6 +128,7 @@ type PositionsSectionProps = {
   positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly?: boolean;
+  transactionLimitReached?: boolean;
 };
 
 /**
@@ -149,6 +150,7 @@ export function PositionsSection({
   positionLimitReached = false,
   positions,
   readOnly = false,
+  transactionLimitReached = false,
 }: PositionsSectionProps) {
   const [positionStatus, setPositionStatus] =
     useState<PositionStatus>('active');
@@ -212,6 +214,7 @@ export function PositionsSection({
                 onPositionDeleted={onPositionDeleted}
                 onPositionUpdated={onPositionUpdated}
                 onTransactionCreated={onTransactionCreated}
+                transactionLimitReached={transactionLimitReached}
               />
             </div>
           </div>
@@ -235,6 +238,7 @@ export function PositionsSection({
             singleBalance={singleBalance}
             subjectCopy={subjectCopy}
             subjectColumnLabel={subjectCopy.positionColumnLabel}
+            transactionLimitReached={transactionLimitReached}
             onPositionUpdated={onPositionUpdated}
           />
         )}
@@ -259,6 +263,7 @@ function PositionList({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  transactionLimitReached,
   positionMetrics,
   positionLimitReached,
   positions,
@@ -291,6 +296,7 @@ function PositionList({
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  transactionLimitReached: boolean;
   positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
@@ -374,6 +380,7 @@ function PositionList({
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
+            transactionLimitReached={transactionLimitReached}
           />
         </section>
       ))}
@@ -428,6 +435,7 @@ function PositionGroupEntries({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  transactionLimitReached,
   positionMetrics,
   positions,
   readOnly,
@@ -452,6 +460,7 @@ function PositionGroupEntries({
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  transactionLimitReached: boolean;
   positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
@@ -489,6 +498,7 @@ function PositionGroupEntries({
         referencePositions={referencePositions}
         singleBalance={singleBalance}
         subjectCopy={subjectCopy}
+        transactionLimitReached={transactionLimitReached}
       />
 
       <PositionDesktopEntries
@@ -510,6 +520,7 @@ function PositionGroupEntries({
         singleBalance={singleBalance}
         subjectCopy={subjectCopy}
         subjectColumnLabel={subjectColumnLabel}
+        transactionLimitReached={transactionLimitReached}
       />
     </>
   );
@@ -531,6 +542,7 @@ function PositionMobileEntries({
   referencePositions,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -554,6 +566,7 @@ function PositionMobileEntries({
   referencePositions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactionLimitReached: boolean;
 }) {
   return (
     <div className="min-[70rem]:hidden">
@@ -576,6 +589,7 @@ function PositionMobileEntries({
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
+            transactionLimitReached={transactionLimitReached}
           />
         ))}
       </Accordion>
@@ -602,6 +616,7 @@ function PositionDesktopEntries({
   singleBalance,
   subjectCopy,
   subjectColumnLabel,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -628,6 +643,7 @@ function PositionDesktopEntries({
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
   subjectColumnLabel: string;
+  transactionLimitReached: boolean;
 }) {
   return (
     <div className="hidden min-[70rem]:block">
@@ -661,6 +677,7 @@ function PositionDesktopEntries({
               referencePositions={referencePositions}
               singleBalance={singleBalance}
               subjectCopy={subjectCopy}
+              transactionLimitReached={transactionLimitReached}
             />
           ))}
         </TableBody>
@@ -742,6 +759,7 @@ function PositionDesktopRow({
   referencePositions,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -764,6 +782,7 @@ function PositionDesktopRow({
   referencePositions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactionLimitReached: boolean;
 }) {
   const detailsRowId = `position-details-${position.id}`;
   const desktopColumnSpan = readOnly || singleBalance ? 4 : 5;
@@ -847,6 +866,7 @@ function PositionDesktopRow({
                     onTransactionCreated={onTransactionCreated}
                     position={position}
                     positions={referencePositions}
+                    transactionLimitReached={transactionLimitReached}
                   />
                 </div>
               )}
@@ -1383,6 +1403,7 @@ function PositionMobileAccordionItem({
   readOnly,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -1406,6 +1427,7 @@ function PositionMobileAccordionItem({
   readOnly: boolean;
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactionLimitReached: boolean;
 }) {
   return (
     <AccordionItem
@@ -1427,6 +1449,7 @@ function PositionMobileAccordionItem({
           readOnly={readOnly}
           singleBalance={singleBalance}
           subjectCopy={subjectCopy}
+          transactionLimitReached={transactionLimitReached}
         />
         <div className="border-t border-border/60 pt-3">
           <MobilePositionMetrics
@@ -1459,6 +1482,7 @@ function PositionMobileAccordionItem({
         positions={positions}
         readOnly={readOnly}
         singleBalance={singleBalance}
+        transactionLimitReached={transactionLimitReached}
       />
     </AccordionItem>
   );
@@ -1481,6 +1505,7 @@ type PositionMobileActionProps = {
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
+  transactionLimitReached: boolean;
 };
 
 function PositionMobileHeader({
@@ -1497,6 +1522,7 @@ function PositionMobileHeader({
   readOnly,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
 }: PositionMobileActionProps & {
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
@@ -1541,6 +1567,7 @@ function PositionMobileHeader({
                 positions={positions}
                 showManagementActions={false}
                 showTransactionShortcuts
+                transactionLimitReached={transactionLimitReached}
               />
             </div>
           )}
@@ -1563,6 +1590,7 @@ function PositionMobileDetails({
   positions,
   readOnly,
   singleBalance,
+  transactionLimitReached,
 }: PositionMobileActionProps) {
   return (
     <AccordionContent className="pt-4">
@@ -1612,6 +1640,7 @@ function PositionMobileDetails({
                 positions={positions}
                 showManagementActions
                 showTransactionShortcuts={false}
+                transactionLimitReached={transactionLimitReached}
               />
             }
           />

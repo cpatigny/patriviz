@@ -11,6 +11,8 @@ type AccountOnboardingSectionProps = {
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   positionLimitReached?: boolean;
+  transactionLimitReached?: boolean;
+  valuationLimitReached?: boolean;
 };
 
 /**
@@ -26,6 +28,8 @@ export async function AccountOnboardingSection({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   positionLimitReached = false,
+  transactionLimitReached = false,
+  valuationLimitReached = false,
 }: AccountOnboardingSectionProps) {
   const [positionShells, transactions, valuationSnapshots, valuationPresence] =
     await Promise.all([
@@ -51,6 +55,8 @@ export async function AccountOnboardingSection({
       positionLimitReached={positionLimitReached}
       positions={positions}
       readOnly={account.isArchived}
+      transactionLimitReached={transactionLimitReached}
+      valuationLimitReached={valuationLimitReached}
     />
   );
 }

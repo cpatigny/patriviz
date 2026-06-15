@@ -48,6 +48,8 @@ type AccountOnboardingCardProps = {
   positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  transactionLimitReached?: boolean;
+  valuationLimitReached?: boolean;
 };
 
 /**
@@ -70,6 +72,8 @@ export function AccountOnboardingCard({
   positionLimitReached = false,
   positions,
   readOnly,
+  transactionLimitReached = false,
+  valuationLimitReached = false,
 }: AccountOnboardingCardProps) {
   if (readOnly) {
     return null;
@@ -123,6 +127,8 @@ export function AccountOnboardingCard({
               positionLimitReached={positionLimitReached}
               positions={positions}
               singleBalance={singleBalance}
+              transactionLimitReached={transactionLimitReached}
+              valuationLimitReached={valuationLimitReached}
             />
           </div>
           <p className="text-sm leading-6 text-muted-foreground">
@@ -154,6 +160,8 @@ function AccountOnboardingActions({
   positionLimitReached,
   positions,
   singleBalance,
+  transactionLimitReached,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -176,6 +184,8 @@ function AccountOnboardingActions({
   positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
+  transactionLimitReached: boolean;
+  valuationLimitReached: boolean;
 }) {
   if (!hasPositions) {
     if (singleBalance) {
@@ -216,6 +226,7 @@ function AccountOnboardingActions({
             onTransactionCreated={onTransactionCreated}
             positions={positions}
             triggerLabel={nextStep.operationActionLabel}
+            transactionLimitReached={transactionLimitReached}
           />
         </>
       ) : null}
@@ -233,6 +244,7 @@ function AccountOnboardingActions({
             triggerVariant={
               firstPositionWithoutHolding ? 'secondary' : 'primary'
             }
+            valuationLimitReached={valuationLimitReached}
           />
         </>
       ) : null}

@@ -64,6 +64,7 @@ type ValuationHistoryGroupsProps = {
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
   readOnly: boolean;
+  valuationLimitReached?: boolean;
 };
 
 /**
@@ -93,6 +94,7 @@ function ValuationHistoryDesktopGroups({
   onValuationUpdated,
   onValuationsCreated,
   readOnly,
+  valuationLimitReached = false,
 }: ValuationHistoryGroupsProps) {
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const showsActionsColumn = !readOnly;
@@ -124,6 +126,7 @@ function ValuationHistoryDesktopGroups({
                 dateKey={group.dateKey}
                 missingPositions={group.missingPositions}
                 onValuationsCreated={onValuationsCreated}
+                valuationLimitReached={valuationLimitReached}
               />
             ) : null}
           </AccountHistoryGroupHeader>
@@ -222,6 +225,7 @@ function ValuationHistoryMobileGroups({
   onValuationUpdated,
   onValuationsCreated,
   readOnly,
+  valuationLimitReached = false,
 }: ValuationHistoryGroupsProps) {
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
@@ -253,6 +257,7 @@ function ValuationHistoryMobileGroups({
                 dateKey={group.dateKey}
                 missingPositions={group.missingPositions}
                 onValuationsCreated={onValuationsCreated}
+                valuationLimitReached={valuationLimitReached}
               />
             ) : null}
           </AccountHistoryGroupHeader>
@@ -345,6 +350,7 @@ function ValuationCoverageNotice({
   dateKey,
   missingPositions,
   onValuationsCreated,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -354,6 +360,7 @@ function ValuationCoverageNotice({
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
+  valuationLimitReached: boolean;
 }) {
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const missingSubject = formatSubjectCount(
@@ -376,6 +383,7 @@ function ValuationCoverageNotice({
           initialValuedAt={dateKey}
           onValuationsCreated={onValuationsCreated}
           positions={missingPositions}
+          valuationLimitReached={valuationLimitReached}
           title="Compléter la valorisation"
           triggerLabel="Compléter cette date"
           triggerVariant="warning"

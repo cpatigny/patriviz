@@ -30,6 +30,7 @@ type AccountFiscalCardDeferredProps = {
   currentPlan?: BillingPlan;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
+  taxHistoryLimitReached?: boolean;
 };
 
 /**
@@ -47,6 +48,7 @@ export function AccountFiscalCardDeferred({
   currentPlan = BILLING_PLANS.free,
   positions,
   readOnly,
+  taxHistoryLimitReached = false,
 }: AccountFiscalCardDeferredProps) {
   const [result, setResult] = useState<AccountFiscalDataActionResult | null>(
     null,
@@ -80,6 +82,7 @@ export function AccountFiscalCardDeferred({
       currentPlan={currentPlan}
       positions={positions}
       readOnly={readOnly}
+      taxHistoryLimitReached={taxHistoryLimitReached}
       taxLots={result.data.taxLots}
     />
   );

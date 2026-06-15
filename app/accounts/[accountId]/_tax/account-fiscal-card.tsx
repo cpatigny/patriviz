@@ -25,6 +25,7 @@ type AccountFiscalCardProps = {
   importBatches?: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
+  taxHistoryLimitReached?: boolean;
   taxLots: readonly PortfolioTaxLotSummary[];
 };
 
@@ -40,6 +41,7 @@ export function AccountFiscalCard({
   importBatches,
   positions,
   readOnly,
+  taxHistoryLimitReached = false,
   taxLots,
 }: AccountFiscalCardProps) {
   const supportsAssumptions = supportsPortfolioAccountTaxAssumptions(
@@ -77,6 +79,7 @@ export function AccountFiscalCard({
               importBatches={importBatches}
               positions={positions}
               readOnly={readOnly}
+              taxHistoryLimitReached={taxHistoryLimitReached}
               taxLots={taxLots}
             />
           ) : null}

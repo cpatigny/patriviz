@@ -18,6 +18,8 @@ type AccountDetailContentSectionProps = {
   initialTab: AccountDetailTabValue;
   positionLimitReached: boolean;
   profile: ProfileSummary;
+  transactionLimitReached: boolean;
+  valuationLimitReached: boolean;
 };
 
 /**
@@ -32,6 +34,8 @@ export async function AccountDetailContentSection({
   initialTab,
   positionLimitReached,
   profile,
+  transactionLimitReached,
+  valuationLimitReached,
 }: AccountDetailContentSectionProps) {
   const accountDetailData = await loadAccountDetailContentServerData({
     account,
@@ -57,11 +61,13 @@ export async function AccountDetailContentSection({
       positions={accountDetailData.positions}
       transactionKindOptions={accountDetailData.transactionKindOptions ?? []}
       transactionHistory={accountDetailData.transactionHistory}
+      transactionLimitReached={transactionLimitReached}
       valuationCoverageByDate={accountDetailData.valuationCoverageByDate}
       valuationHistory={accountDetailData.valuationHistory}
       valuationPositionOptions={
         accountDetailData.valuationPositionOptions ?? []
       }
+      valuationLimitReached={valuationLimitReached}
       readOnly={account.isArchived}
       showOnboarding={false}
     />

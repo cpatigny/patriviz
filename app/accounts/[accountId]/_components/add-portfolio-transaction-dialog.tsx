@@ -24,6 +24,7 @@ import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { createPortfolioTransactionAction } from '../_actions/transaction-actions';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 export type AddPortfolioTransactionDialogProps = {
   accountId: string;
@@ -42,6 +43,7 @@ export type AddPortfolioTransactionDialogProps = {
   open?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   triggerLabel?: string;
+  transactionLimitReached?: boolean;
 };
 
 /**
@@ -60,6 +62,7 @@ export function AddPortfolioTransactionDialog({
   open,
   positions,
   triggerLabel = 'Ajouter une opération',
+  transactionLimitReached = false,
 }: AddPortfolioTransactionDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
     useAccountDetailMutationDialog({
@@ -81,7 +84,7 @@ export function AddPortfolioTransactionDialog({
     <Dialog
       open={dialogOpen}
       onOpenChange={setDialogOpen}
-      disablePointerDismissal
+      disablePointerDismissal={!transactionLimitReached}
     >
       {!hideTrigger ? (
         <PrimaryDialogTrigger>
@@ -91,31 +94,40 @@ export function AddPortfolioTransactionDialog({
       ) : null}
 
       <DialogContent>
-        <DialogFormHeader
-          label="Ajout"
-          title="Ajouter une opération"
-          description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de support ou des frais déjà passés sur ce compte d’investissement."
-        />
-
-        <div className="mt-6">
-          <AddPortfolioTransactionForm
-            key={formKey}
-            action={createPortfolioTransactionAction}
-            accountOpenedAt={accountOpenedAt}
+        {transactionLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
-            initialValues={initialValues}
-            accountKind={accountKind}
-            positions={positions}
-            onCancel={() => setDialogOpen(false)}
-            onSuccess={(state) => {
-              if (state.transaction) {
-                onTransactionCreated?.(state.transaction);
-              }
-
-              closeAndRefresh();
-            }}
+            reason="transactions"
           />
-        </div>
+        ) : (
+          <>
+            <DialogFormHeader
+              label="Ajout"
+              title="Ajouter une opération"
+              description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de support ou des frais déjà passés sur ce compte d’investissement."
+            />
+
+            <div className="mt-6">
+              <AddPortfolioTransactionForm
+                key={formKey}
+                action={createPortfolioTransactionAction}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialValues={initialValues}
+                accountKind={accountKind}
+                positions={positions}
+                onCancel={() => setDialogOpen(false)}
+                onSuccess={(state) => {
+                  if (state.transaction) {
+                    onTransactionCreated?.(state.transaction);
+                  }
+
+                  closeAndRefresh();
+                }}
+              />
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
