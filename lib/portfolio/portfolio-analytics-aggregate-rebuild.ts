@@ -33,11 +33,14 @@ import {
   replaceFreshPrismaPortfolioProfileTimelineAggregate,
 } from './portfolio-analytics-timeline-aggregate-repository';
 import {
+  calculatePortfolioInvestmentValueTimelineFromAccountTimelines,
   createInvestmentValueTimelineAggregatePoints,
   createAccountWealthTimelineAggregatePoints,
   createProfileWealthTimelineAggregatePoints,
   deserializeAccountWealthTimelineAggregatePoints,
+  deserializeInvestmentValueTimelineAggregatePoints,
   type SerializedPortfolioAccountValuationTimelinePoint,
+  type SerializedPortfolioInvestmentValueTimelinePoint,
 } from './portfolio-analytics-timeline-aggregate-service';
 import type { PortfolioAccountAnalyticsAggregateCalculation } from './portfolio-analytics-aggregate-types';
 import {
@@ -57,6 +60,7 @@ import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from './tax/lots/port
 export const PORTFOLIO_ANALYTICS_REBUILD_REASONS = {
   ownerAdmin: 'owner-admin',
   mutation: 'mutation',
+  profileTaxSettings: 'profile-tax-settings',
 } as const;
 
 export type PortfolioAnalyticsRebuildReason =
@@ -106,6 +110,14 @@ export type PortfolioAnalyticsTouchedRecomputeResult = {
   accountsTouched: number;
   ok: boolean;
   profileStatus: 'FAILED' | 'FRESH';
+};
+
+export type PortfolioAnalyticsProfileTaxSettingsRecomputeResult = {
+  accountsFailed: number;
+  accountsRebuilt: number;
+  ok: boolean;
+  profileId: string;
+  profileStatus: 'FAILED' | 'FRESH' | 'NOT_FOUND';
 };
 
 /**
@@ -206,7 +218,10 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
     }
 
     const profileTimeline =
-      await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
+      await replaceFreshPortfolioProfileTimelineAggregates({
+        accountAggregates: coverage.aggregates,
+        profileId: input.profileId,
+      });
     const profileAggregate = calculatePortfolioProfileAnalyticsAggregate({
       accountAggregates: coverage.aggregates,
       annualPerformance: await calculateProfileMaterializedAnnualPerformance({
@@ -256,6 +271,36 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
       profileStatus: 'FAILED',
     };
   }
+}
+
+/**
+ * Recomputes all active account and profile aggregates after profile-level tax
+ * settings change because those settings are embedded in materialized tax
+ * summaries.
+ *
+ * @param input Profile scope whose tax settings were just updated.
+ * @returns Recompute outcome for server actions and tests.
+ */
+export async function recomputePortfolioAnalyticsForProfileTaxSettingsChange(input: {
+  profileId: string;
+}): Promise<PortfolioAnalyticsProfileTaxSettingsRecomputeResult> {
+  const result = await rebuildPortfolioProfileAnalyticsAggregate({
+    profileId: input.profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.profileTaxSettings,
+  });
+
+  return {
+    accountsFailed: result.accountsFailed,
+    accountsRebuilt: result.accountsRebuilt,
+    ok: result.ok,
+    profileId: input.profileId,
+    profileStatus:
+      result.status === 'NOT_FOUND'
+        ? 'NOT_FOUND'
+        : result.ok
+          ? 'FRESH'
+          : 'FAILED',
+  };
 }
 
 /**
@@ -459,7 +504,10 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
 
   try {
     const profileTimeline =
-      await replaceFreshPortfolioProfileTimelineAggregates(input.profileId);
+      await replaceFreshPortfolioProfileTimelineAggregates({
+        accountAggregates: freshAccountAggregates,
+        profileId: input.profileId,
+      });
     const profileAggregate = calculatePortfolioProfileAnalyticsAggregate({
       accountAggregates: freshAccountAggregates,
       annualPerformance: await calculateProfileMaterializedAnnualPerformance({
@@ -628,18 +676,26 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
   ]);
 }
 
-async function replaceFreshPortfolioProfileTimelineAggregates(
-  profileId: string,
-): Promise<{
+async function replaceFreshPortfolioProfileTimelineAggregates(input: {
+  accountAggregates: readonly PortfolioAccountAnalyticsAggregateCalculation[];
+  profileId: string;
+}): Promise<{
   wealthTimeline: ReturnType<typeof calculatePortfolioWealthValuationTimeline>;
 }> {
-  const [accounts, wealthRows] = await Promise.all([
-    listPrismaActivePortfolioAccountsByProfileId(profileId),
+  const [accounts, wealthRows, investmentRows] = await Promise.all([
+    listPrismaActivePortfolioAccountsByProfileId(input.profileId),
     listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioAccountValuationTimelinePoint>(
       {
         granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
         kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
-        profileId,
+        profileId: input.profileId,
+      },
+    ),
+    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioInvestmentValueTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+        profileId: input.profileId,
       },
     ),
   ]);
@@ -647,6 +703,12 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
     accounts.map((account) => [account.id, account]),
   );
   const wealthRowsByAccountId = groupTimelineRowsByAccountId(wealthRows);
+  assertProfileTimelineAggregateCoverage({
+    accountAggregates: input.accountAggregates,
+    accounts,
+    timelineName: 'wealth',
+    timelineRows: wealthRows,
+  });
   const profileWealthTimeline = calculatePortfolioWealthValuationTimeline(
     Array.from(wealthRowsByAccountId.entries()).flatMap(
       ([accountId, accountRows]) => {
@@ -669,13 +731,15 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
       },
     ),
   );
+  const investmentRowsByAccountId =
+    groupTimelineRowsByAccountId(investmentRows);
   const profileInvestmentValueTimeline =
-    calculatePortfolioInvestmentValueTimeline(
-      await loadProfileInvestmentValueTimelineInputs({
-        accounts,
-        profileId,
-      }),
-      { maxTimelinePoints: 80 },
+    calculatePortfolioInvestmentValueTimelineFromAccountTimelines(
+      Array.from(investmentRowsByAccountId.values()).map((accountRows) => ({
+        timeline: deserializeInvestmentValueTimelineAggregatePoints(
+          accountRows.map((row) => row.value),
+        ),
+      })),
     );
   const computedAt = new Date();
 
@@ -685,7 +749,7 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
       granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
       kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
       points: createProfileWealthTimelineAggregatePoints(profileWealthTimeline),
-      profileId,
+      profileId: input.profileId,
     }),
     replaceFreshPrismaPortfolioProfileTimelineAggregate({
       computedAt,
@@ -694,58 +758,13 @@ async function replaceFreshPortfolioProfileTimelineAggregates(
       points: createInvestmentValueTimelineAggregatePoints(
         profileInvestmentValueTimeline,
       ),
-      profileId,
+      profileId: input.profileId,
     }),
   ]);
 
   return {
     wealthTimeline: profileWealthTimeline,
   };
-}
-
-async function loadProfileInvestmentValueTimelineInputs({
-  accounts,
-  profileId,
-}: {
-  accounts: Awaited<
-    ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
-  >;
-  profileId: string;
-}) {
-  return Promise.all(
-    accounts.map(async (account) => {
-      const [positions, transactions, valuationSnapshots] = await Promise.all([
-        listPrismaPortfolioPositionsByAccountIdForProfile(
-          profileId,
-          account.id,
-        ),
-        listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
-          profileId,
-          account.id,
-        ),
-        listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-          profileId,
-          account.id,
-        ),
-      ]);
-      const activePositions = positions.filter(
-        (position) => !position.isArchived,
-      );
-      const activePositionIds = new Set(
-        activePositions.map((position) => position.id),
-      );
-
-      return {
-        accountKind: account.kind,
-        accountName: account.name,
-        positions: activePositions,
-        transactions,
-        valuationSnapshots: valuationSnapshots.filter((snapshot) =>
-          activePositionIds.has(snapshot.portfolioPositionId),
-        ),
-      };
-    }),
-  );
 }
 
 async function calculateProfileMaterializedAnnualPerformance(input: {
@@ -783,6 +802,40 @@ function groupTimelineRowsByAccountId<TValue>(
     groups.set(row.portfolioAccountId, accountRows);
     return groups;
   }, new Map<string, Array<{ value: TValue }>>());
+}
+
+function assertProfileTimelineAggregateCoverage(input: {
+  accountAggregates: readonly PortfolioAccountAnalyticsAggregateCalculation[];
+  accounts: Awaited<
+    ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
+  >;
+  timelineName: string;
+  timelineRows: ReadonlyArray<{ portfolioAccountId: string }>;
+}) {
+  const rowsByAccountId = new Set(
+    input.timelineRows.map((row) => row.portfolioAccountId),
+  );
+  const aggregatesByAccountId = new Map(
+    input.accountAggregates.map((aggregate) => [
+      aggregate.portfolioAccountId,
+      aggregate,
+    ]),
+  );
+  const missingAccountIds = input.accounts.flatMap((account) => {
+    const aggregate = aggregatesByAccountId.get(account.id);
+
+    if (!aggregate?.latestTotalValue || rowsByAccountId.has(account.id)) {
+      return [];
+    }
+
+    return [account.id];
+  });
+
+  if (missingAccountIds.length > 0) {
+    throw new Error(
+      `Missing fresh ${input.timelineName} timeline aggregates for active accounts.`,
+    );
+  }
 }
 
 async function markAccountAnalyticsAggregateFailedSafely(input: {

@@ -29,6 +29,11 @@ const deserializeAccountWealthTimelinePointsMock =
   jest.fn<(...args: unknown[]) => unknown[]>();
 const deserializeInvestmentTimelinePointsMock =
   jest.fn<(...args: unknown[]) => unknown[]>();
+const calculateInvestmentValueTimelineFromAccountTimelinesMock = jest.fn<
+  (...args: unknown[]) => unknown[]
+>(() => [
+  { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
+]);
 const findAccountMock = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const listAccountsMock = jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
 const listPositionsMock = jest.fn<(...args: unknown[]) => Promise<unknown[]>>();
@@ -75,6 +80,8 @@ jest.mock('./portfolio-analytics-timeline-aggregate-repository', () => ({
 }));
 
 jest.mock('./portfolio-analytics-timeline-aggregate-service', () => ({
+  calculatePortfolioInvestmentValueTimelineFromAccountTimelines:
+    calculateInvestmentValueTimelineFromAccountTimelinesMock,
   createAccountWealthTimelineAggregatePoints:
     createAccountWealthTimelinePointsMock,
   createInvestmentValueTimelineAggregatePoints:
@@ -167,6 +174,9 @@ describe('portfolio analytics aggregate rebuild', () => {
     ]);
     deserializeAccountWealthTimelinePointsMock.mockReturnValue([]);
     deserializeInvestmentTimelinePointsMock.mockReturnValue([]);
+    calculateInvestmentValueTimelineFromAccountTimelinesMock.mockReturnValue([
+      { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
+    ]);
     listAccountTimelineRowsByProfileMock.mockResolvedValue([]);
     calculateInvestmentValueTimelineMock.mockReturnValue([
       { investedValue: '100.00', totalValue: '120.00', valuedAt: new Date() },
@@ -317,13 +327,138 @@ describe('portfolio analytics aggregate rebuild', () => {
       [
         expect.objectContaining({
           accountKind: 'CTO',
-          accountName: 'account-1',
           positions: [],
           transactions: [],
           valuationSnapshots: [],
         }),
       ],
       { maxTimelinePoints: 80 },
+    );
+    expect(
+      calculateInvestmentValueTimelineFromAccountTimelinesMock,
+    ).toHaveBeenCalled();
+  });
+
+  it('does not reload every profile account history for profile investment timelines during touched recompute', async () => {
+    listAccountsMock.mockResolvedValue([
+      createAccount('account-1'),
+      createAccount('account-2'),
+    ]);
+    findAccountMock.mockResolvedValueOnce(createAccount('account-1'));
+    listAccountAggregateCoverageMock.mockResolvedValueOnce({
+      activeAccountIds: ['account-1', 'account-2'],
+      aggregates: [
+        createAccountAggregate('account-1'),
+        createAccountAggregate('account-2'),
+      ],
+    });
+    listAccountTimelineRowsByProfileMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          portfolioAccountId: 'account-1',
+          value: {
+            investedValue: '100.00',
+            totalValue: '120.00',
+            valuedAt: '2026-06-01T00:00:00.000Z',
+          },
+        },
+        {
+          portfolioAccountId: 'account-2',
+          value: {
+            investedValue: '200.00',
+            totalValue: '240.00',
+            valuedAt: '2026-06-01T00:00:00.000Z',
+          },
+        },
+      ]);
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1'],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      profileStatus: 'FRESH',
+    });
+
+    expect(listPositionsMock).toHaveBeenCalledTimes(1);
+    expect(listValuationsMock).toHaveBeenCalledTimes(1);
+    expect(
+      calculateInvestmentValueTimelineFromAccountTimelinesMock,
+    ).toHaveBeenCalledWith([
+      { timeline: expect.any(Array) },
+      { timeline: expect.any(Array) },
+    ]);
+  });
+
+  it('marks the profile failed instead of persisting a fresh profile when valued account timelines are missing', async () => {
+    listAccountAggregateCoverageMock.mockResolvedValueOnce({
+      activeAccountIds: ['account-1'],
+      aggregates: [
+        {
+          ...createAccountAggregate('account-1'),
+          latestTotalValue: '120.00',
+        },
+      ],
+    });
+    listAccountTimelineRowsByProfileMock.mockResolvedValueOnce([]);
+    const { recomputePortfolioAnalyticsForTouchedAccounts } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForTouchedAccounts({
+        accountIds: ['account-1'],
+        profileId: 'profile-1',
+        reason: 'mutation',
+      }),
+    ).resolves.toMatchObject({
+      ok: false,
+      profileStatus: 'FAILED',
+    });
+
+    expect(markProfileFailedMock).toHaveBeenCalledWith({
+      error: 'Portfolio analytics rebuild failed: Error',
+      profileId: 'profile-1',
+    });
+    expect(upsertProfileMock).not.toHaveBeenCalled();
+  });
+
+  it('rebuilds all active account aggregates after profile tax settings change', async () => {
+    listAccountsMock.mockResolvedValueOnce([
+      createAccount('account-1'),
+      createAccount('account-2'),
+    ]);
+    findAccountMock
+      .mockResolvedValueOnce(createAccount('account-1'))
+      .mockResolvedValueOnce(createAccount('account-2'));
+    calculateAccountMock
+      .mockReturnValueOnce(createAccountAggregate('account-1'))
+      .mockReturnValueOnce(createAccountAggregate('account-2'));
+    const { recomputePortfolioAnalyticsForProfileTaxSettingsChange } =
+      await import('./portfolio-analytics-aggregate-rebuild');
+
+    await expect(
+      recomputePortfolioAnalyticsForProfileTaxSettingsChange({
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      accountsFailed: 0,
+      accountsRebuilt: 2,
+      ok: true,
+      profileStatus: 'FRESH',
+    });
+
+    expect(findAccountMock).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(findAccountMock).toHaveBeenCalledWith('profile-1', 'account-2');
+    expect(upsertProfileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'profile-1',
+      }),
     );
   });
 
