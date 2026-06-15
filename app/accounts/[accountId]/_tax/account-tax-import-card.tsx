@@ -62,6 +62,7 @@ import {
   type TaxImportRowStatusCounts,
 } from './account-tax-import-display-helpers';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
+import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
   message: null,
@@ -208,25 +209,16 @@ function TaxImportForm({
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [csvText, setCsvText] = useState('');
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (
       previousState: PortfolioTaxImportFormState,
       formData: FormData,
     ): Promise<PortfolioTaxImportFormState> => {
-      const nextState = await config.action(previousState, formData);
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
-      return nextState;
+      return config.action(previousState, formData);
     },
     INITIAL_TAX_IMPORT_FORM_STATE,
   );
+  const quotaDialog = useBillingQuotaDialogState(state);
   const csvLimitError = getPortfolioTaxImportCsvLimitError(csvText);
   const csvDataRowCount = countPortfolioTaxImportCsvDataRows(csvText);
   const csvSizeKilobytes = Math.ceil(
@@ -262,7 +254,11 @@ function TaxImportForm({
 
   return (
     <>
-      <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+      <form
+        action={formAction}
+        className="grid gap-4 lg:grid-cols-2"
+        onSubmit={quotaDialog.resetDismissal}
+      >
         <TaxImportPurposePanel expectedData={config.expectedData} />
         <input type="hidden" name="accountId" value={accountId} />
         <TaxImportFileFields
@@ -291,7 +287,7 @@ function TaxImportForm({
         />
       </form>
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog open={quotaDialog.open} onOpenChange={quotaDialog.onOpenChange}>
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
@@ -723,34 +719,26 @@ function ApplyTaxImportBatchForm({
   batchId: string;
   currentPlan: BillingPlan;
 }) {
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (
       previousState: PortfolioTaxImportFormState,
       formData: FormData,
     ): Promise<PortfolioTaxImportFormState> => {
-      const nextState = await applyPortfolioTaxImportBatchAction(
-        previousState,
-        formData,
-      );
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
-      return nextState;
+      return applyPortfolioTaxImportBatchAction(previousState, formData);
     },
     INITIAL_TAX_IMPORT_FORM_STATE,
   );
+  const quotaDialog = useBillingQuotaDialogState(state);
 
   useActionStateFeedback(state);
 
   return (
     <>
-      <form action={formAction} className="space-y-2">
+      <form
+        action={formAction}
+        className="space-y-2"
+        onSubmit={quotaDialog.resetDismissal}
+      >
         <input type="hidden" name="accountId" value={accountId} />
         <input type="hidden" name="batchId" value={batchId} />
         <ActionButton
@@ -775,7 +763,7 @@ function ApplyTaxImportBatchForm({
         ) : null}
       </form>
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog open={quotaDialog.open} onOpenChange={quotaDialog.onOpenChange}>
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}

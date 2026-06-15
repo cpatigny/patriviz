@@ -11,7 +11,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import { canCreatePortfolioPositions } from '@/lib/billing/billing-entitlements';
+import {
+  canCreatePortfolioPositions,
+  canCreatePortfolioTransactions,
+  canCreateTaxHistoryEntries,
+  canCreateValuations,
+} from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -107,6 +112,21 @@ export default async function AccountDetailPage({
     billingUsage.usage.portfolioPositionCount,
     1,
   );
+  const transactionLimitReached = !canCreatePortfolioTransactions(
+    billingUsage.entitlements,
+    billingUsage.usage.portfolioTransactionCount,
+    1,
+  );
+  const taxHistoryLimitReached = !canCreateTaxHistoryEntries(
+    billingUsage.entitlements,
+    billingUsage.usage.taxHistoryEntryCount,
+    1,
+  );
+  const valuationLimitReached = !canCreateValuations(
+    billingUsage.entitlements,
+    billingUsage.usage.valuationCount,
+    1,
+  );
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
     : Promise.resolve(0);
@@ -177,6 +197,8 @@ export default async function AccountDetailPage({
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
             positionLimitReached={positionLimitReached}
+            transactionLimitReached={transactionLimitReached}
+            valuationLimitReached={valuationLimitReached}
           />
         </Suspense>
 
@@ -197,6 +219,8 @@ export default async function AccountDetailPage({
             initialTab={initialTab}
             positionLimitReached={positionLimitReached}
             profile={currentProfile.profile}
+            transactionLimitReached={transactionLimitReached}
+            valuationLimitReached={valuationLimitReached}
           />
         </Suspense>
 
@@ -213,6 +237,7 @@ export default async function AccountDetailPage({
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
             currentPlan={currentPlan}
+            taxHistoryLimitReached={taxHistoryLimitReached}
           />
         </Suspense>
       </AppPage>

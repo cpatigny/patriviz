@@ -39,6 +39,7 @@ import {
 } from './[accountId]/_components/portfolio-date-field';
 import type { PortfolioAccountFormState } from './actions';
 import { BillingQuotaUpgradeDialogContent } from './billing-quota-upgrade-dialog-content';
+import { useBillingQuotaDialogState } from './use-billing-quota-dialog-state';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
   accountId: null,
@@ -113,7 +114,6 @@ export function AddPortfolioAccountForm({
     normalizedInitialValues.institution,
   );
   const [openedAt, setOpenedAt] = useState(normalizedInitialValues.openedAt);
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [todayDateInputValue] = useState(() => getTodayDateInputValue());
   const resetFields = getPortfolioAccountResetFields(successMode, {
     setInstitution,
@@ -137,13 +137,6 @@ export function AddPortfolioAccountForm({
         onSuccess?.(nextState);
       }
 
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
       return nextState;
     },
     [action, onSuccess, resetFields],
@@ -152,6 +145,7 @@ export function AddPortfolioAccountForm({
     handleFormAction,
     INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE,
   );
+  const quotaDialog = useBillingQuotaDialogState(state);
 
   useActionStateFeedback(state);
 
@@ -204,8 +198,9 @@ export function AddPortfolioAccountForm({
       submitLabel={submitLabel}
       accountId={normalizedInitialValues.accountId}
       currentPlan={currentPlan}
-      upgradeDialogOpen={upgradeDialogOpen}
-      setUpgradeDialogOpen={setUpgradeDialogOpen}
+      upgradeDialogOpen={quotaDialog.open}
+      setUpgradeDialogOpen={quotaDialog.onOpenChange}
+      resetUpgradeDialogDismissal={quotaDialog.resetDismissal}
     />
   );
 }
@@ -236,6 +231,7 @@ type PortfolioAccountFormViewProps = {
   submitLabel: string;
   upgradeDialogOpen: boolean;
   setUpgradeDialogOpen: (open: boolean) => void;
+  resetUpgradeDialogDismissal: () => void;
 };
 
 function getPortfolioAccountResetFields(
@@ -315,10 +311,15 @@ function PortfolioAccountFormView({
   submitLabel,
   upgradeDialogOpen,
   setUpgradeDialogOpen,
+  resetUpgradeDialogDismissal,
 }: PortfolioAccountFormViewProps) {
   return (
     <>
-      <form action={formAction} className="space-y-4">
+      <form
+        action={formAction}
+        className="space-y-4"
+        onSubmit={resetUpgradeDialogDismissal}
+      >
         {accountId ? (
           <input type="hidden" name="accountId" value={accountId} />
         ) : null}

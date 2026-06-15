@@ -17,6 +17,7 @@ type AccountFiscalCardServerProps = {
   currentPlan: BillingPlan;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
+  taxHistoryLimitReached?: boolean;
   taxLots: readonly PortfolioTaxLotSummary[];
 };
 
@@ -32,6 +33,7 @@ export function AccountFiscalCardServer({
   currentPlan,
   positions,
   readOnly,
+  taxHistoryLimitReached = false,
   taxLots,
 }: AccountFiscalCardServerProps) {
   return (
@@ -40,6 +42,7 @@ export function AccountFiscalCardServer({
       currentPlan={currentPlan}
       positions={positions}
       readOnly={readOnly}
+      taxHistoryLimitReached={taxHistoryLimitReached}
       taxLots={taxLots}
     />
   );

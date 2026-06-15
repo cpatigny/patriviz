@@ -22,6 +22,7 @@ import { getTodayDateInputValue } from './portfolio-date-field';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
 import { createPortfolioValuationSnapshotAction } from '../_actions/valuation-actions';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 /**
  * Client-side dialog trigger and container for the valuation snapshot form.
@@ -42,6 +43,7 @@ export type AddPortfolioValuationDialogProps = {
   title?: string | undefined;
   triggerLabel?: string | undefined;
   triggerVariant?: 'primary' | 'secondary' | 'warning' | undefined;
+  valuationLimitReached?: boolean;
 };
 
 export function AddPortfolioValuationDialog({
@@ -56,6 +58,7 @@ export function AddPortfolioValuationDialog({
   title = 'Ajouter des valorisations',
   triggerLabel = 'Ajouter des valorisations',
   triggerVariant = 'primary',
+  valuationLimitReached = false,
 }: AddPortfolioValuationDialogProps) {
   const {
     closeAndRefresh,
@@ -71,7 +74,11 @@ export function AddPortfolioValuationDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      disablePointerDismissal={!valuationLimitReached}
+    >
       <AddPortfolioValuationDialogTrigger
         disabled={disabled}
         triggerVariant={triggerVariant}
@@ -80,36 +87,45 @@ export function AddPortfolioValuationDialog({
       </AddPortfolioValuationDialogTrigger>
 
       <DialogContent>
-        <DialogFormHeader
-          label="Valorisations"
-          title={title}
-          description={
-            description ??
-            "Enregistrez plusieurs valeurs de supports à une même date pour reconstituer l'évolution du compte dans le temps."
-          }
-        />
-
-        <div className="mt-6">
-          <AddPortfolioValuationForm
-            action={createPortfolioValuationSnapshotAction}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
+        {valuationLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
-            initialValues={{
-              accountId,
-              valuedAt: initialValuedAt ?? getTodayDateInputValue(),
-            }}
-            positions={positions}
-            onCancel={() => setOpen(false)}
-            onSuccess={(state) => {
-              if (state.snapshots) {
-                onValuationsCreated?.(state.snapshots);
-              }
-
-              closeAndRefresh();
-            }}
+            reason="valuations"
           />
-        </div>
+        ) : (
+          <>
+            <DialogFormHeader
+              label="Valorisations"
+              title={title}
+              description={
+                description ??
+                "Enregistrez plusieurs valeurs de supports à une même date pour reconstituer l'évolution du compte dans le temps."
+              }
+            />
+
+            <div className="mt-6">
+              <AddPortfolioValuationForm
+                action={createPortfolioValuationSnapshotAction}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialValues={{
+                  accountId,
+                  valuedAt: initialValuedAt ?? getTodayDateInputValue(),
+                }}
+                positions={positions}
+                onCancel={() => setOpen(false)}
+                onSuccess={(state) => {
+                  if (state.snapshots) {
+                    onValuationsCreated?.(state.snapshots);
+                  }
+
+                  closeAndRefresh();
+                }}
+              />
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

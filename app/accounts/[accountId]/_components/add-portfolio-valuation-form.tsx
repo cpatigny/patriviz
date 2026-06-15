@@ -29,6 +29,7 @@ import {
   PortfolioDateField,
 } from './portfolio-date-field';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
+import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 import { AccountDialogFormActions } from './account-detail-section-primitives';
 import { PortfolioValuationPositionFields } from './portfolio-valuation-position-fields';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
@@ -82,22 +83,12 @@ export function AddPortfolioValuationForm({
   const [valuesByPositionId, setValuesByPositionId] = useState<
     Record<string, string>
   >({});
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const handleFormAction = useCallback(
     async (
       previousState: PortfolioValuationFormState,
       formData: FormData,
     ): Promise<PortfolioValuationFormState> => {
-      const nextState = await action(previousState, formData);
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
-      return nextState;
+      return action(previousState, formData);
     },
     [action],
   );
@@ -105,6 +96,7 @@ export function AddPortfolioValuationForm({
     handleFormAction,
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
   );
+  const quotaDialog = useBillingQuotaDialogState(state);
   const dateBoundaryError = isDateInputBeforeMinimum(valuedAt, accountOpenedAt)
     ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
     : null;
@@ -136,6 +128,8 @@ export function AddPortfolioValuationForm({
         action={formAction}
         className="space-y-4"
         onSubmit={(event) => {
+          quotaDialog.resetDismissal();
+
           if (!dateBoundaryError) {
             return;
           }
@@ -192,7 +186,7 @@ export function AddPortfolioValuationForm({
         />
       </form>
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog open={quotaDialog.open} onOpenChange={quotaDialog.onOpenChange}>
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}

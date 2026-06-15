@@ -78,6 +78,7 @@ type ValuationHistorySectionProps = {
     | undefined;
   valuationPositionOptions?: readonly AccountHistoryFilterOption[] | undefined;
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
+  valuationLimitReached?: boolean;
 };
 
 const EMPTY_TRANSACTIONS: PortfolioTransactionSummary[] = [];
@@ -154,6 +155,7 @@ function ValuationHistorySectionView({
   valuationCoverageByDate,
   valuationPositionOptions,
   valuationSnapshots,
+  valuationLimitReached = false,
 }: ValuationHistorySectionProps & {
   serverControls?: ValuationUrlControls | undefined;
 }) {
@@ -239,6 +241,7 @@ function ValuationHistorySectionView({
     positions,
     readOnly,
     singleBalance,
+    valuationLimitReached,
   });
 
   return (
@@ -259,6 +262,7 @@ function ValuationHistorySectionView({
           onValuationsCreated={onValuationsCreated}
           readOnly={readOnly}
           subjectCopy={subjectCopy}
+          valuationLimitReached={valuationLimitReached}
           visibleValuationPositionOptions={visibleValuationPositionOptions}
         />
       ) : (
@@ -353,6 +357,7 @@ function ValuationHistoryContent({
   readOnly,
   subjectCopy,
   visibleValuationPositionOptions,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -375,6 +380,7 @@ function ValuationHistoryContent({
     | undefined;
   readOnly: boolean;
   subjectCopy: AccountDetailSubjectCopy;
+  valuationLimitReached: boolean;
   visibleValuationPositionOptions: readonly AccountHistoryFilterOption[];
 }) {
   return (
@@ -413,6 +419,7 @@ function ValuationHistoryContent({
               onValuationUpdated={onValuationUpdated}
               onValuationsCreated={onValuationsCreated}
               readOnly={readOnly}
+              valuationLimitReached={valuationLimitReached}
             />
             <AccountHistoryPaginationFooter
               currentPage={displayState.currentPage}
@@ -471,6 +478,7 @@ function getValuationCreationAction({
   positions,
   readOnly,
   singleBalance,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -488,6 +496,7 @@ function getValuationCreationAction({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
+  valuationLimitReached: boolean;
 }) {
   if (readOnly || singleBalance) {
     return null;
@@ -520,6 +529,7 @@ function getValuationCreationAction({
         currentPlan={currentPlan}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
+        valuationLimitReached={valuationLimitReached}
       />
     </div>
   );

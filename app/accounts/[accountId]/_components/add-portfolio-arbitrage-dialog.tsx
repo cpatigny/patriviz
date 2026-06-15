@@ -29,6 +29,7 @@ import type {
 
 import { AccountDialogFormActions } from './account-detail-section-primitives';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
+import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 import {
   getEmptySellHoldingWarning,
   getSellExceedsHoldingWarning,
@@ -53,6 +54,7 @@ export type AddPortfolioArbitrageDialogProps = {
     | ((transactions: readonly PortfolioTransactionSummary[]) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
+  transactionLimitReached?: boolean;
 };
 
 const INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE: PortfolioTransactionFormState = {
@@ -74,6 +76,7 @@ export function AddPortfolioArbitrageDialog({
   currentPlan = BILLING_PLANS.free,
   onTransactionsCreated,
   positions,
+  transactionLimitReached = false,
 }: AddPortfolioArbitrageDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
     useAccountDetailMutationDialog({});
@@ -86,7 +89,7 @@ export function AddPortfolioArbitrageDialog({
     <Dialog
       open={dialogOpen}
       onOpenChange={setDialogOpen}
-      disablePointerDismissal
+      disablePointerDismissal={!transactionLimitReached}
     >
       <SecondaryDialogTrigger>
         <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
@@ -94,29 +97,38 @@ export function AddPortfolioArbitrageDialog({
       </SecondaryDialogTrigger>
 
       <DialogContent>
-        <DialogFormHeader
-          label="Arbitrage"
-          title="Ajouter un arbitrage"
-          description="Déplacez un montant d’un support source vers un support cible. L’app enregistrera les deux lignes d’opération ensemble."
-        />
-
-        <div className="mt-6">
-          <AddPortfolioArbitrageForm
-            accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
+        {transactionLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
-            positions={positions}
-            onCancel={() => setDialogOpen(false)}
-            onSuccess={(state) => {
-              if (state.transactions) {
-                onTransactionsCreated?.(state.transactions);
-              }
-
-              closeAndRefresh();
-            }}
+            reason="transactions"
           />
-        </div>
+        ) : (
+          <>
+            <DialogFormHeader
+              label="Arbitrage"
+              title="Ajouter un arbitrage"
+              description="Déplacez un montant d’un support source vers un support cible. L’app enregistrera les deux lignes d’opération ensemble."
+            />
+
+            <div className="mt-6">
+              <AddPortfolioArbitrageForm
+                accountId={accountId}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                positions={positions}
+                onCancel={() => setDialogOpen(false)}
+                onSuccess={(state) => {
+                  if (state.transactions) {
+                    onTransactionsCreated?.(state.transactions);
+                  }
+
+                  closeAndRefresh();
+                }}
+              />
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -148,28 +160,16 @@ function AddPortfolioArbitrageForm({
   const [executedAt, setExecutedAt] = useState(() => getTodayDateInputValue());
   const [sourcePositionId, setSourcePositionId] = useState('');
   const [targetPositionId, setTargetPositionId] = useState('');
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (
       previousState: PortfolioTransactionFormState,
       formData: FormData,
     ): Promise<PortfolioTransactionFormState> => {
-      const nextState = await createPortfolioArbitrageAction(
-        previousState,
-        formData,
-      );
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
-      return nextState;
+      return createPortfolioArbitrageAction(previousState, formData);
     },
     INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE,
   );
+  const quotaDialog = useBillingQuotaDialogState(state);
   const alertId = 'portfolio-arbitrage-form-alert';
   const sourcePosition =
     positions.find((position) => position.id === sourcePositionId) ?? null;
@@ -226,6 +226,8 @@ function AddPortfolioArbitrageForm({
         action={formAction}
         className="space-y-4"
         onSubmit={(event) => {
+          quotaDialog.resetDismissal();
+
           if (!dateBoundaryError) {
             return;
           }
@@ -288,7 +290,7 @@ function AddPortfolioArbitrageForm({
         />
       </form>
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog open={quotaDialog.open} onOpenChange={quotaDialog.onOpenChange}>
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
