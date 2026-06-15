@@ -716,8 +716,16 @@ function groupTransactionsByPositionId(
       continue;
     }
 
+    const positionTransactions = transactionsByPositionId.get(
+      transaction.portfolioPositionId,
+    );
+
+    if (positionTransactions) {
+      positionTransactions.push(transaction);
+      continue;
+    }
+
     transactionsByPositionId.set(transaction.portfolioPositionId, [
-      ...(transactionsByPositionId.get(transaction.portfolioPositionId) ?? []),
       transaction,
     ]);
   }
@@ -734,10 +742,16 @@ function groupValuationSnapshotsByPositionId(
   >();
 
   for (const valuationSnapshot of valuationSnapshots) {
+    const positionSnapshots = valuationSnapshotsByPositionId.get(
+      valuationSnapshot.portfolioPositionId,
+    );
+
+    if (positionSnapshots) {
+      positionSnapshots.push(valuationSnapshot);
+      continue;
+    }
+
     valuationSnapshotsByPositionId.set(valuationSnapshot.portfolioPositionId, [
-      ...(valuationSnapshotsByPositionId.get(
-        valuationSnapshot.portfolioPositionId,
-      ) ?? []),
       valuationSnapshot,
     ]);
   }
