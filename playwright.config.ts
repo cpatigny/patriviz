@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:3001';
 const e2eAllowedHosts = '127.0.0.1:3001,localhost:3001';
+const e2eCronSecret = 'test-cron-secret-with-at-least-32-chars';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -17,6 +18,7 @@ export default defineConfig({
     env: {
       ...process.env,
       APP_ALLOWED_HOSTS: process.env.APP_ALLOWED_HOSTS ?? e2eAllowedHosts,
+      CRON_SECRET: process.env.CRON_SECRET ?? e2eCronSecret,
       NODE_ENV: 'production',
     },
     url: baseURL,

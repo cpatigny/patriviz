@@ -23,8 +23,10 @@ describe('SupportEmailCopyButton', () => {
     await waitFor(() => {
       expect(writeTextMock).toHaveBeenCalledWith('support@patriviz.com');
     });
-    expect(
-      screen.getByRole('button', { name: 'Adresse support copiée' }),
-    ).toBeVisible();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Adresse support copiée' }),
+      ).toBeVisible();
+    });
   });
 });
