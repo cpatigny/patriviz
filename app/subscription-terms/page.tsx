@@ -25,7 +25,10 @@ export default async function SubscriptionTermsPage() {
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-white">
         <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
-          <LegalMarkdown content={document.content} />
+          <LegalMarkdown
+            content={document.content}
+            version={document.version}
+          />
         </div>
       </main>
     </>
