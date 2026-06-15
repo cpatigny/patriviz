@@ -549,6 +549,61 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
 });
 
+test('saving marginal income tax rate from settings refreshes materialized tax aggregates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'per-settings-tmi-recompute@example.com',
+    name: 'PER Settings TMI Recompute',
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER settings TMI E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+    perContributionDeductibility:
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER settings TMI',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
+
+  await page.goto(APP_ROUTES.settings);
+  await page.getByLabel('Taux marginal d’imposition').click();
+  await page.getByRole('option', { name: /30 %/ }).click();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(page.getByText('Paramètres fiscaux mis à jour.')).toBeVisible({
+    timeout: 60_000,
+  });
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
+
+  await page.goto(APP_ROUTES.dashboard);
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
+});
+
 test('changing household tax settings updates mature assurance-vie after-tax estimates', async ({
   context,
   page,

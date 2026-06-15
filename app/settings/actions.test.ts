@@ -85,7 +85,11 @@ const cookiesMock = jest.fn(async () => ({
 }));
 const revalidatePathMock = jest.fn();
 const invalidateDashboardCachesForProfileMock =
-  jest.fn<() => Promise<number>>();
+  jest.fn<(...args: unknown[]) => Promise<number>>();
+const recomputePortfolioAnalyticsForProfileTaxSettingsChangeMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const listActivePortfolioAccountsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<Array<{ id: string }>>>();
 
 jest.mock('@/auth', () => ({
   signIn: signInMock,
@@ -129,6 +133,16 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 jest.mock('@/lib/auth/profile-repository', () => ({
   updatePrismaProfileDisplayName: updateProfileDisplayNameMock,
   updatePrismaProfileTaxSettings: updateProfileTaxSettingsMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  recomputePortfolioAnalyticsForProfileTaxSettingsChange:
+    recomputePortfolioAnalyticsForProfileTaxSettingsChangeMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
+  listPrismaActivePortfolioAccountsByProfileId:
+    listActivePortfolioAccountsByProfileIdMock,
 }));
 
 describe('updateProfileDisplayNameAction', () => {
@@ -205,6 +219,19 @@ describe('updateProfileTaxSettingsAction', () => {
     signInMock.mockReset();
     updateProfileTaxSettingsMock.mockReset();
     updateProfileDisplayNameMock.mockReset();
+    recomputePortfolioAnalyticsForProfileTaxSettingsChangeMock.mockResolvedValue(
+      {
+        accountsFailed: 0,
+        accountsRebuilt: 1,
+        ok: true,
+        profileId: 'profile-1',
+        profileStatus: 'FRESH',
+      },
+    );
+    listActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      { id: 'account-1' },
+      { id: 'account-2' },
+    ]);
     invalidateDashboardCachesForProfileMock.mockResolvedValue(0);
   });
 
@@ -236,6 +263,24 @@ describe('updateProfileTaxSettingsAction', () => {
       taxHouseholdStatus: 'COUPLE',
       taxMarginalIncomeRate: 'RATE_30',
     });
+    expect(
+      recomputePortfolioAnalyticsForProfileTaxSettingsChangeMock,
+    ).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+    });
+    expect(invalidateDashboardCachesForProfileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'profile-1',
+      }),
+    );
+    expect(listActivePortfolioAccountsByProfileIdMock).toHaveBeenCalledWith(
+      'profile-1',
+    );
+    expect(revalidatePathMock).toHaveBeenCalledWith('/settings');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-2');
   });
 
   it('rejects invalid household statuses before writing', async () => {

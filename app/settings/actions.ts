@@ -34,9 +34,11 @@ import {
   updatePrismaProfileDisplayName,
   updatePrismaProfileTaxSettings,
 } from '@/lib/auth/profile-repository';
+import { recomputePortfolioAnalyticsForProfileTaxSettingsChange } from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import { getServerEnv } from '@/lib/config/server-env';
 import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
-import { APP_ROUTES } from '@/lib/constants/routes';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
@@ -202,7 +204,21 @@ export async function updateProfileTaxSettingsAction(
     taxMarginalIncomeRate: parsedFormData.data.taxMarginalIncomeRate,
   });
 
+  await recomputePortfolioAnalyticsForProfileTaxSettingsChange({
+    profileId: currentProfile.profile.id,
+  });
+  const activeAccounts = await listPrismaActivePortfolioAccountsByProfileId(
+    currentProfile.profile.id,
+  );
+
   await invalidateDashboardCachesForProfile(currentProfile.profile);
+  revalidatePath(APP_ROUTES.settings);
+  revalidatePath(APP_ROUTES.dashboard);
+  revalidatePath(APP_ROUTES.accounts);
+
+  for (const account of activeAccounts) {
+    revalidatePath(getAccountRoute(account.id));
+  }
 
   return actionSuccessState({
     message: 'Paramètres fiscaux mis à jour.',
