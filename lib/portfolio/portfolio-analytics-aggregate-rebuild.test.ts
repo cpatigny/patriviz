@@ -353,7 +353,22 @@ describe('portfolio analytics aggregate rebuild', () => {
       ],
     });
     listAccountTimelineRowsByProfileMock
-      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          portfolioAccountId: 'account-1',
+          value: {
+            totalValue: '120.00',
+            valuedAt: '2026-06-01T00:00:00.000Z',
+          },
+        },
+        {
+          portfolioAccountId: 'account-2',
+          value: {
+            totalValue: '240.00',
+            valuedAt: '2026-06-01T00:00:00.000Z',
+          },
+        },
+      ])
       .mockResolvedValueOnce([
         {
           portfolioAccountId: 'account-1',
@@ -396,7 +411,7 @@ describe('portfolio analytics aggregate rebuild', () => {
     ]);
   });
 
-  it('marks the profile failed instead of persisting a fresh profile when valued account timelines are missing', async () => {
+  it('falls back to the missing account history instead of failing the profile when timelines are missing', async () => {
     listAccountAggregateCoverageMock.mockResolvedValueOnce({
       activeAccountIds: ['account-1'],
       aggregates: [
@@ -417,15 +432,18 @@ describe('portfolio analytics aggregate rebuild', () => {
         reason: 'mutation',
       }),
     ).resolves.toMatchObject({
-      ok: false,
-      profileStatus: 'FAILED',
+      ok: true,
+      profileStatus: 'FRESH',
     });
 
-    expect(markProfileFailedMock).toHaveBeenCalledWith({
-      error: 'Portfolio analytics rebuild failed: Error',
-      profileId: 'profile-1',
-    });
-    expect(upsertProfileMock).not.toHaveBeenCalled();
+    expect(listPositionsMock).toHaveBeenCalledTimes(2);
+    expect(listTransactionsMock).toHaveBeenCalledTimes(3);
+    expect(listValuationsMock).toHaveBeenCalledTimes(2);
+    expect(upsertProfileMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'profile-1',
+      }),
+    );
   });
 
   it('rebuilds all active account aggregates after profile tax settings change', async () => {

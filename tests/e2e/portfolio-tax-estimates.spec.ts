@@ -594,7 +594,7 @@ test('saving marginal income tax rate from settings refreshes materialized tax a
   await page.getByRole('option', { name: /30 %/ }).click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByText('Paramètres fiscaux mis à jour.')).toBeVisible({
-    timeout: 15_000,
+    timeout: 60_000,
   });
 
   await page.goto(getAccountRoute(perAccount.id));

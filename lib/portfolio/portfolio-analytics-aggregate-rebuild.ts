@@ -120,6 +120,10 @@ export type PortfolioAnalyticsProfileTaxSettingsRecomputeResult = {
   profileStatus: 'FAILED' | 'FRESH' | 'NOT_FOUND';
 };
 
+type ActivePortfolioAccount = Awaited<
+  ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
+>[number];
+
 /**
  * Recomputes analytics after a successful portfolio mutation without making
  * the business mutation depend on analytics success.
@@ -703,14 +707,28 @@ async function replaceFreshPortfolioProfileTimelineAggregates(input: {
     accounts.map((account) => [account.id, account]),
   );
   const wealthRowsByAccountId = groupTimelineRowsByAccountId(wealthRows);
-  assertProfileTimelineAggregateCoverage({
+  const missingWealthTimelineAccounts = listAccountsMissingTimelineRows({
     accountAggregates: input.accountAggregates,
     accounts,
-    timelineName: 'wealth',
     timelineRows: wealthRows,
   });
-  const profileWealthTimeline = calculatePortfolioWealthValuationTimeline(
-    Array.from(wealthRowsByAccountId.entries()).flatMap(
+  const investmentRowsByAccountId =
+    groupTimelineRowsByAccountId(investmentRows);
+  const missingInvestmentTimelineAccounts = listAccountsMissingTimelineRows({
+    accountAggregates: input.accountAggregates,
+    accounts,
+    timelineRows: investmentRows,
+  });
+  const fallbackTimelineInputsByAccountId =
+    await loadMissingAccountTimelineInputsByAccountId({
+      accounts: [
+        ...missingWealthTimelineAccounts,
+        ...missingInvestmentTimelineAccounts,
+      ],
+      profileId: input.profileId,
+    });
+  const profileWealthTimeline = calculatePortfolioWealthValuationTimeline([
+    ...Array.from(wealthRowsByAccountId.entries()).flatMap(
       ([accountId, accountRows]) => {
         const account = accountsById.get(accountId);
 
@@ -730,17 +748,22 @@ async function replaceFreshPortfolioProfileTimelineAggregates(input: {
         ];
       },
     ),
-  );
-  const investmentRowsByAccountId =
-    groupTimelineRowsByAccountId(investmentRows);
+    ...missingWealthTimelineAccounts.map(
+      (account) => fallbackTimelineInputsByAccountId.get(account.id)!.wealth,
+    ),
+  ]);
   const profileInvestmentValueTimeline =
-    calculatePortfolioInvestmentValueTimelineFromAccountTimelines(
-      Array.from(investmentRowsByAccountId.values()).map((accountRows) => ({
+    calculatePortfolioInvestmentValueTimelineFromAccountTimelines([
+      ...Array.from(investmentRowsByAccountId.values()).map((accountRows) => ({
         timeline: deserializeInvestmentValueTimelineAggregatePoints(
           accountRows.map((row) => row.value),
         ),
       })),
-    );
+      ...missingInvestmentTimelineAccounts.map(
+        (account) =>
+          fallbackTimelineInputsByAccountId.get(account.id)!.investment,
+      ),
+    ]);
   const computedAt = new Date();
 
   await Promise.all([
@@ -804,12 +827,11 @@ function groupTimelineRowsByAccountId<TValue>(
   }, new Map<string, Array<{ value: TValue }>>());
 }
 
-function assertProfileTimelineAggregateCoverage(input: {
+function listAccountsMissingTimelineRows(input: {
   accountAggregates: readonly PortfolioAccountAnalyticsAggregateCalculation[];
   accounts: Awaited<
     ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
   >;
-  timelineName: string;
   timelineRows: ReadonlyArray<{ portfolioAccountId: string }>;
 }) {
   const rowsByAccountId = new Set(
@@ -821,21 +843,89 @@ function assertProfileTimelineAggregateCoverage(input: {
       aggregate,
     ]),
   );
-  const missingAccountIds = input.accounts.flatMap((account) => {
+  return input.accounts.flatMap((account) => {
     const aggregate = aggregatesByAccountId.get(account.id);
 
     if (!aggregate?.latestTotalValue || rowsByAccountId.has(account.id)) {
       return [];
     }
 
-    return [account.id];
+    return [account];
   });
+}
 
-  if (missingAccountIds.length > 0) {
-    throw new Error(
-      `Missing fresh ${input.timelineName} timeline aggregates for active accounts.`,
-    );
-  }
+async function loadMissingAccountTimelineInputsByAccountId(input: {
+  accounts: readonly ActivePortfolioAccount[];
+  profileId: string;
+}) {
+  const uniqueAccounts = [
+    ...new Map(input.accounts.map((account) => [account.id, account])).values(),
+  ];
+  const inputs = await Promise.all(
+    uniqueAccounts.map((account) =>
+      loadAccountTimelineInputsFromHistory({
+        account,
+        profileId: input.profileId,
+      }),
+    ),
+  );
+
+  return new Map(inputs.map((entry) => [entry.accountId, entry]));
+}
+
+async function loadAccountTimelineInputsFromHistory(input: {
+  account: ActivePortfolioAccount;
+  profileId: string;
+}) {
+  const [positions, transactions, valuationSnapshots] = await Promise.all([
+    listPrismaPortfolioPositionsByAccountIdForProfile(
+      input.profileId,
+      input.account.id,
+    ),
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+      input.profileId,
+      input.account.id,
+    ),
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+      input.profileId,
+      input.account.id,
+    ),
+  ]);
+  const activePositions = positions.filter((position) => !position.isArchived);
+  const activePositionIds = new Set(
+    activePositions.map((position) => position.id),
+  );
+
+  return {
+    accountId: input.account.id,
+    investment: {
+      timeline: calculatePortfolioInvestmentValueTimeline(
+        [
+          {
+            accountKind: input.account.kind,
+            accountName: input.account.name,
+            positions: activePositions,
+            transactions,
+            valuationSnapshots: valuationSnapshots.filter((snapshot) =>
+              activePositionIds.has(snapshot.portfolioPositionId),
+            ),
+          },
+        ],
+        { maxTimelinePoints: 80 },
+      ),
+    },
+    wealth: {
+      accountId: input.account.id,
+      accountKind: input.account.kind,
+      accountName: input.account.name,
+      timeline: calculatePortfolioAccountValuationTimeline(
+        transactions,
+        valuationSnapshots,
+        activePositions,
+        input.account.kind,
+      ),
+    },
+  };
 }
 
 async function markAccountAnalyticsAggregateFailedSafely(input: {
