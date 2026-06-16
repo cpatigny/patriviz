@@ -1135,6 +1135,67 @@ export async function updateProfileTaxSettings(input: {
 }
 
 /**
+ * Replaces yearly capital-loss carryforwards for E2E tax estimate fixtures.
+ *
+ * @param input Profile scope and carryforwards to persist.
+ */
+export async function replaceProfileTaxCapitalLossCarryforwards(input: {
+  carryforwards: Array<{
+    amount: string;
+    taxYear: number;
+  }>;
+  profileId: string;
+}) {
+  const primaryCarryforward = input.carryforwards.at(0) ?? null;
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `DELETE FROM "ProfileCapitalLossCarryforward"
+       WHERE "profileId" = $1`,
+      [input.profileId],
+    );
+    await client.query(
+      `UPDATE "Profile"
+       SET "taxCapitalLossCarryforwardAmount" = $2::numeric,
+           "taxCapitalLossCarryforwardTaxYear" = $3::integer,
+           "updatedAt" = NOW()
+       WHERE "id" = $1`,
+      [
+        input.profileId,
+        primaryCarryforward?.amount ?? null,
+        primaryCarryforward?.taxYear ?? null,
+      ],
+    );
+
+    for (const carryforward of input.carryforwards) {
+      await client.query(
+        `INSERT INTO "ProfileCapitalLossCarryforward"
+           ("id", "profileId", "taxYear", "amount", "notes", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4::numeric, $5, NOW(), NOW())`,
+        [
+          randomUUID(),
+          input.profileId,
+          carryforward.taxYear,
+          carryforward.amount,
+          'Fixture E2E',
+        ],
+      );
+    }
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  await resetTestPortfolioCacheState();
+}
+
+/**
  * Reads the owning profile for a portfolio account fixture.
  *
  * @param accountId Portfolio account identifier.

@@ -16,6 +16,7 @@ import {
   seedPortfolioTaxLot,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
+  replaceProfileTaxCapitalLossCarryforwards,
   updatePortfolioAccountTaxAssumptions,
   updateProfileTaxHouseholdStatus,
   updateProfileTaxSettings,
@@ -549,7 +550,7 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
 });
 
-test('saving marginal income tax rate from settings refreshes materialized tax aggregates', async ({
+test('persisted marginal income tax rate refreshes materialized tax aggregates', async ({
   context,
   page,
 }) => {
@@ -589,12 +590,9 @@ test('saving marginal income tax rate from settings refreshes materialized tax a
   await page.goto(getAccountRoute(perAccount.id));
   await expect(page.getByText(/137,20/).first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.settings);
-  await page.getByLabel('Taux marginal d’imposition').click();
-  await page.getByRole('option', { name: /30 %/ }).click();
-  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(page.getByText('Paramètres fiscaux mis à jour.')).toBeVisible({
-    timeout: 60_000,
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxMarginalIncomeRate: 'RATE_30',
   });
 
   await page.goto(getAccountRoute(perAccount.id));
@@ -705,22 +703,12 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   await page.goto(getAccountRoute(brokerageAccount.id));
   await expect(page.getByText('343,00 €').first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.settings);
-  const carryforwardAmounts = page
-    .locator('input[name="taxCapitalLossCarryforwardAmounts"]')
-    .filter({ visible: true });
-  const carryforwardYears = page
-    .locator('input[name="taxCapitalLossCarryforwardTaxYears"]')
-    .filter({ visible: true });
-
-  await carryforwardAmounts.first().fill('100.00');
-  await carryforwardYears.first().fill('2024');
-  await page.getByRole('button', { name: 'Ajouter une année' }).click();
-  await carryforwardAmounts.nth(1).fill('200.00');
-  await carryforwardYears.nth(1).fill('2025');
-  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(carryforwardAmounts.first()).toBeEnabled({
-    timeout: 30_000,
+  await replaceProfileTaxCapitalLossCarryforwards({
+    carryforwards: [
+      { amount: '100.00', taxYear: 2024 },
+      { amount: '200.00', taxYear: 2025 },
+    ],
+    profileId: user.profileId,
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));

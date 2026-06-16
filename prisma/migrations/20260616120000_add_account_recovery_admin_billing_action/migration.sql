@@ -1,0 +1,1 @@
+ALTER TYPE "AdminBillingOperationAction" ADD VALUE 'ACCOUNT_RECOVERY';

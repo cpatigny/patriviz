@@ -19,6 +19,22 @@ export type GrantFreeSubscriptionFormData = z.infer<
   typeof grantFreeSubscriptionSchema
 >;
 
+const recoverAccountAccessSchema = z
+  .object({
+    confirmation: z.literal(ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT),
+    evidenceNote: z.string().trim().min(12).max(1_000),
+    sourceUserId: z.string().trim().min(1),
+    targetUserId: z.string().trim().min(1),
+  })
+  .strict()
+  .refine((value) => value.sourceUserId !== value.targetUserId, {
+    path: ['targetUserId'],
+  });
+
+export type RecoverAccountAccessFormData = z.infer<
+  typeof recoverAccountAccessSchema
+>;
+
 /**
  * Parses the admin free-subscription form payload.
  *
@@ -30,5 +46,20 @@ export function parseGrantFreeSubscriptionFormData(formData: FormData) {
     confirmation: formData.get('confirmation'),
     plan: formData.get('plan'),
     userId: formData.get('userId'),
+  });
+}
+
+/**
+ * Parses the admin account-recovery form payload.
+ *
+ * @param formData Raw browser form payload.
+ * @returns Parsed payload or a validation failure.
+ */
+export function parseRecoverAccountAccessFormData(formData: FormData) {
+  return recoverAccountAccessSchema.safeParse({
+    confirmation: formData.get('confirmation'),
+    evidenceNote: formData.get('evidenceNote'),
+    sourceUserId: formData.get('sourceUserId'),
+    targetUserId: formData.get('targetUserId'),
   });
 }

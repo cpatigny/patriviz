@@ -73,6 +73,16 @@ export function getAdminUserFreeSubscriptionSensitiveAction(userId: string) {
 }
 
 /**
+ * Builds the UI return marker for transferring account access after recovery.
+ *
+ * @param userId Persisted source user id whose access is being recovered.
+ * @returns Stable query value used only to reopen the matching dialog.
+ */
+export function getAdminUserAccountRecoverySensitiveAction(userId: string) {
+  return `admin-user-account-recovery:${userId}`;
+}
+
+/**
  * Accepts only short, local sensitive-action markers before reflecting them in
  * same-origin callback redirects.
  *
