@@ -234,6 +234,7 @@ enum AdminBillingOperationAction {
   BAN
   ADMIN_DELETE
   GRANT_FREE_FOREVER
+  ACCOUNT_RECOVERY
   REACTIVATE
 }
 

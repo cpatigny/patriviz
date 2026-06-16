@@ -28,6 +28,10 @@ const grantPermanentFreeSubscriptionToUserMock =
   jest.fn<
     (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
   >();
+const recoverPaidAccountAccessMock =
+  jest.fn<
+    (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
+  >();
 const findSensitiveAuthReadinessByUserIdMock =
   jest.fn<
     (input: {
@@ -129,6 +133,23 @@ jest.mock('@/lib/billing/admin-free-subscription', () => ({
     grantPermanentFreeSubscriptionToUserMock,
 }));
 
+jest.mock('@/lib/billing/account-recovery', () => ({
+  RECOVER_ACCOUNT_ACCESS_ERRORS: {
+    confirmationMismatch: 'CONFIRMATION_MISMATCH',
+    noRecoverableSubscription: 'NO_RECOVERABLE_SUBSCRIPTION',
+    notFound: 'NOT_FOUND',
+    sameUser: 'SAME_USER',
+    sourceNotFound: 'SOURCE_NOT_FOUND',
+    sourceProtected: 'SOURCE_PROTECTED',
+    stripeFailure: 'STRIPE_FAILURE',
+    targetNotFound: 'TARGET_NOT_FOUND',
+    targetProfileIdProvided: 'TARGET_PROFILE_ID_PROVIDED',
+    targetProtected: 'TARGET_PROTECTED',
+    targetNotEmpty: 'TARGET_NOT_EMPTY',
+  },
+  recoverPaidAccountAccess: recoverPaidAccountAccessMock,
+}));
+
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   consumeSensitiveAuthByUserId: consumeSensitiveAuthByUserIdMock,
   findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
@@ -155,6 +176,7 @@ describe('updateAdminUserRoleAction', () => {
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
     deleteAdminAccountMock.mockResolvedValue({ ok: true });
     grantPermanentFreeSubscriptionToUserMock.mockResolvedValue({ ok: true });
+    recoverPaidAccountAccessMock.mockResolvedValue({ ok: true });
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
       expiresAt: new Date(Date.now() + 300_000),
       verifiedAt: new Date(),
@@ -575,6 +597,160 @@ describe('grantFreeSubscriptionAction', () => {
       status: 'error',
     });
     expect(grantPermanentFreeSubscriptionToUserMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('recoverAccountAccessAction', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'owner@example.com',
+      role: USER_ROLES.owner,
+    });
+    requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
+    recoverPaidAccountAccessMock.mockResolvedValue({ ok: true });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
+    });
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
+  });
+
+  it('transfers paid access after owner and sensitive auth checks', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('evidenceNote', 'Facture Stripe in_123 vérifiée.');
+    formData.set('sourceUserId', 'source-user');
+    formData.set('targetUserId', 'target-user');
+    const { recoverAccountAccessAction } = await import('./actions');
+
+    await expect(
+      recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Accès payant transféré vers le nouveau compte.',
+      status: 'success',
+    });
+
+    expect(recoverPaidAccountAccessMock).toHaveBeenCalledWith({
+      adminUserId: 'current-user',
+      confirmation: 'CONFIRMER',
+      evidenceNote: 'Facture Stripe in_123 vérifiée.',
+      sourceUserId: 'source-user',
+      targetUserId: 'target-user',
+    });
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
+    expect(revalidatePathMock).toHaveBeenCalledWith(
+      '/admin/accounts/source-user',
+    );
+    expect(revalidatePathMock).toHaveBeenCalledWith(
+      '/admin/accounts/target-user',
+    );
+  });
+
+  it('rejects account recovery from non-owner admins', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'admin@example.com',
+      role: USER_ROLES.admin,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('evidenceNote', 'Facture Stripe in_123 vérifiée.');
+    formData.set('sourceUserId', 'source-user');
+    formData.set('targetUserId', 'target-user');
+    const { recoverAccountAccessAction } = await import('./actions');
+
+    await expect(
+      recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Seul le propriétaire peut transférer un accès payant.',
+      status: 'error',
+    });
+    expect(recoverPaidAccountAccessMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid account recovery payloads before writing', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('evidenceNote', 'trop court');
+    formData.set('sourceUserId', 'same-user');
+    formData.set('targetUserId', 'same-user');
+    const { recoverAccountAccessAction } = await import('./actions');
+
+    await expect(
+      recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'Renseignez l’ID du nouveau compte, une note de preuve d’au moins 12 caractères et la confirmation CONFIRMER.',
+      status: 'error',
+    });
+    expect(recoverPaidAccountAccessMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a clear error when the target account does not exist', async () => {
+    recoverPaidAccountAccessMock.mockResolvedValue({
+      code: 'TARGET_NOT_FOUND',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('evidenceNote', 'Facture Stripe in_123 vérifiée.');
+    formData.set('sourceUserId', 'source-user');
+    formData.set('targetUserId', 'missing-user');
+    const { recoverAccountAccessAction } = await import('./actions');
+
+    await expect(
+      recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'Le nouveau compte est introuvable. Vérifiez l’ID utilisateur saisi et assurez-vous que le client a déjà créé son nouveau compte.',
+      status: 'error',
+    });
+  });
+
+  it('returns a clear error when a profile id is submitted as the target', async () => {
+    recoverPaidAccountAccessMock.mockResolvedValue({
+      code: 'TARGET_PROFILE_ID_PROVIDED',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('evidenceNote', 'Facture Stripe in_123 vérifiée.');
+    formData.set('sourceUserId', 'source-user');
+    formData.set('targetUserId', 'profile-id');
+    const { recoverAccountAccessAction } = await import('./actions');
+
+    await expect(
+      recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'L’ID saisi est un ID profil, pas un ID utilisateur. Ouvrez la fiche admin du nouveau compte et copiez la valeur “ID utilisateur”.',
+      status: 'error',
+    });
+  });
+
+  it('keeps sensitive auth available when account recovery fails', async () => {
+    recoverPaidAccountAccessMock.mockResolvedValue({
+      code: 'TARGET_NOT_EMPTY',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('evidenceNote', 'Facture Stripe in_123 vérifiée.');
+    formData.set('sourceUserId', 'source-user');
+    formData.set('targetUserId', 'target-user');
+    const { recoverAccountAccessAction } = await import('./actions');
+
+    await expect(
+      recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Le nouveau compte doit être vierge et sans abonnement local.',
+      status: 'error',
+    });
+    expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
   });
 });
 

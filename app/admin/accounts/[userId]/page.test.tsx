@@ -125,6 +125,26 @@ jest.mock('../admin-free-subscription-form', () => ({
   ),
 }));
 
+jest.mock('../admin-account-recovery-form', () => ({
+  AdminAccountRecoveryForm: ({ sourceUserId }: { sourceUserId: string }) => (
+    <button type="button">Récupérer l’accès {sourceUserId}</button>
+  ),
+}));
+
+jest.mock('./admin-copy-identifier-button', () => ({
+  AdminCopyIdentifierButton: ({
+    label,
+    value,
+  }: {
+    label: string;
+    value: string;
+  }) => (
+    <button type="button">
+      Copier {label} {value}
+    </button>
+  ),
+}));
+
 jest.mock('../admin-user-export-button', () => ({
   AdminUserExportButton: ({ exportHref }: { exportHref: string }) => (
     <a href={exportHref}>Exporter les données</a>
@@ -182,11 +202,11 @@ describe('AdminAccountDetailPage', () => {
         cancelAtPeriodEnd: false,
         currentPeriodEnd: null,
         lastStripeSyncAt: new Date('2026-01-06T10:00:00.000Z'),
-        plan: 'FREE',
+        plan: 'PRO',
         priceId: null,
         stripeCustomerId: 'cus_123',
-        stripeSubscriptionId: null,
-        subscriptionStatus: 'NONE',
+        stripeSubscriptionId: 'sub_123',
+        subscriptionStatus: 'ACTIVE',
       },
       counts: {
         portfolioAccounts: 2,
@@ -246,6 +266,16 @@ describe('AdminAccountDetailPage', () => {
       screen.getByRole('heading', { name: 'owner@example.com' }),
     ).toBeVisible();
     expect(screen.getByText('Owner Profile')).toBeVisible();
+    expect(screen.getByText('ID utilisateur')).toBeVisible();
+    expect(screen.getAllByText('user-1').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Copier ID utilisateur user-1' }),
+    ).toBeVisible();
+    expect(screen.getByText('ID profil')).toBeVisible();
+    expect(screen.getAllByText('profile-1').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Copier ID profil profile-1' }),
+    ).toBeVisible();
     expect(screen.getByText('google (oauth)')).toBeVisible();
     expect(screen.getByText('Abonnement')).toBeVisible();
     expect(screen.getByText('Customer Stripe')).toBeVisible();
@@ -257,6 +287,9 @@ describe('AdminAccountDetailPage', () => {
     expect(screen.getByText('Signalement support confirmé.')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Offrir un abonnement user-1' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Récupérer l’accès user-1' }),
     ).toBeVisible();
     expect(screen.getByText('Comptes suivis')).toBeVisible();
     expect(screen.getByText('Historique fiscal')).toBeVisible();

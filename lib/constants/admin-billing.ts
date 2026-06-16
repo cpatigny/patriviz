@@ -12,6 +12,7 @@ export const ADMIN_BILLING_OPERATION_REASONS = {
 } as const;
 
 export const ADMIN_BILLING_OPERATION_ACTIONS = {
+  accountRecovery: 'ACCOUNT_RECOVERY',
   adminDelete: 'ADMIN_DELETE',
   ban: 'BAN',
   grantFreeForever: 'GRANT_FREE_FOREVER',
@@ -57,6 +58,7 @@ export const ADMIN_BILLING_OPERATION_REASON_LABELS = {
 } as const satisfies Record<AdminBillingOperationReason, string>;
 
 export const ADMIN_BILLING_OPERATION_ACTION_LABELS = {
+  [ADMIN_BILLING_OPERATION_ACTIONS.accountRecovery]: 'Récupération de compte',
   [ADMIN_BILLING_OPERATION_ACTIONS.adminDelete]: 'Suppression admin',
   [ADMIN_BILLING_OPERATION_ACTIONS.ban]: 'Suspension admin',
   [ADMIN_BILLING_OPERATION_ACTIONS.grantFreeForever]:

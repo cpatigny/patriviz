@@ -29,6 +29,10 @@ import {
   grantPermanentFreeSubscriptionToUser,
 } from '@/lib/billing/admin-free-subscription';
 import {
+  RECOVER_ACCOUNT_ACCESS_ERRORS,
+  recoverPaidAccountAccess,
+} from '@/lib/billing/account-recovery';
+import {
   consumeSensitiveAuthByUserId,
   findSensitiveAuthReadinessByUserId,
   SENSITIVE_AUTH_PURPOSES,
@@ -53,7 +57,10 @@ import {
   parseUpdateAdminUserRoleFormData,
   parseUpdateAdminUserStatusFormData,
 } from '@/lib/validation/admin-user-role';
-import { parseGrantFreeSubscriptionFormData } from '@/lib/validation/admin-billing';
+import {
+  parseGrantFreeSubscriptionFormData,
+  parseRecoverAccountAccessFormData,
+} from '@/lib/validation/admin-billing';
 
 export type UpdateAdminUserRoleState = {
   message: string | null;
@@ -64,6 +71,7 @@ export type UpdateAdminUserStatusState = UpdateAdminUserRoleState;
 export type ForceSignOutAdminUserState = UpdateAdminUserRoleState;
 export type DeleteAdminUserState = UpdateAdminUserRoleState;
 export type GrantFreeSubscriptionState = UpdateAdminUserRoleState;
+export type RecoverAccountAccessState = UpdateAdminUserRoleState;
 
 /**
  * Starts a fresh Google authentication flow before sensitive admin actions.
@@ -453,6 +461,90 @@ export async function grantFreeSubscriptionAction(
 }
 
 /**
+ * Transfers paid Patriviz access from a lost login account to a new account.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns User-facing outcome for the account-recovery action.
+ */
+export async function recoverAccountAccessAction(
+  _previousState: RecoverAccountAccessState,
+  formData: FormData,
+): Promise<RecoverAccountAccessState> {
+  const user = await requireAuthenticatedAdminAppUser();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'recoverAccountAccessAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('sourceUserId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
+  if (user.role !== USER_ROLES.owner) {
+    return {
+      message: 'Seul le propriétaire peut transférer un accès payant.',
+      status: 'error',
+    };
+  }
+
+  const parsedFormData = parseRecoverAccountAccessFormData(formData);
+
+  if (!parsedFormData.success) {
+    return {
+      message:
+        'Renseignez l’ID du nouveau compte, une note de preuve d’au moins 12 caractères et la confirmation CONFIRMER.',
+      status: 'error',
+    };
+  }
+
+  const sensitiveAuthResult = await checkRecentAdminSensitiveAuth(
+    currentProfile.userId,
+  );
+
+  if (!sensitiveAuthResult.ok) {
+    return sensitiveAuthResult.state;
+  }
+
+  const result = await recoverPaidAccountAccess({
+    adminUserId: currentProfile.userId,
+    confirmation: parsedFormData.data.confirmation,
+    evidenceNote: parsedFormData.data.evidenceNote,
+    sourceUserId: parsedFormData.data.sourceUserId,
+    targetUserId: parsedFormData.data.targetUserId,
+  });
+
+  if (!result.ok) {
+    return {
+      message: getRecoverAccountAccessErrorMessage(result.code),
+      status: 'error',
+    };
+  }
+
+  await consumeSensitiveAuthByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+    userId: currentProfile.userId,
+  });
+
+  revalidatePath(APP_ROUTES.adminAccounts);
+  revalidatePath(getAdminAccountRoute(parsedFormData.data.sourceUserId));
+  revalidatePath(getAdminAccountRoute(parsedFormData.data.targetUserId));
+
+  return {
+    message: 'Accès payant transféré vers le nouveau compte.',
+    status: 'success',
+  };
+}
+
+/**
  * Permanently deletes a regular user account from the admin user-detail page.
  *
  * @param _previousState Previous form state returned by the server action.
@@ -691,6 +783,63 @@ function getGrantFreeSubscriptionErrorMessage(
   }
 
   return 'Utilisateur introuvable ou déjà supprimé.';
+}
+
+function getRecoverAccountAccessErrorMessage(
+  code:
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.confirmationMismatch
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.noRecoverableSubscription
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.notFound
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.sameUser
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.sourceNotFound
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.sourceProtected
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.stripeFailure
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.targetNotFound
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.targetProfileIdProvided
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.targetProtected
+    | typeof RECOVER_ACCOUNT_ACCESS_ERRORS.targetNotEmpty,
+) {
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.confirmationMismatch) {
+    return 'La confirmation ne correspond pas à l’action attendue.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.sameUser) {
+    return 'Le compte source et le nouveau compte doivent être différents.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.sourceProtected) {
+    return 'Un compte administrateur ne peut pas être transféré par ce flux.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.sourceNotFound) {
+    return 'Le compte source est introuvable. Rechargez la fiche utilisateur avant de réessayer.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.targetNotFound) {
+    return 'Le nouveau compte est introuvable. Vérifiez l’ID utilisateur saisi et assurez-vous que le client a déjà créé son nouveau compte.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.targetProfileIdProvided) {
+    return 'L’ID saisi est un ID profil, pas un ID utilisateur. Ouvrez la fiche admin du nouveau compte et copiez la valeur “ID utilisateur”.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.targetProtected) {
+    return 'Le nouveau compte doit être un compte utilisateur standard actif, pas un compte admin, owner ou banni.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.noRecoverableSubscription) {
+    return 'Le compte source ne dispose pas d’un abonnement payant récupérable.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.targetNotEmpty) {
+    return 'Le nouveau compte doit être vierge et sans abonnement local.';
+  }
+
+  if (code === RECOVER_ACCOUNT_ACCESS_ERRORS.stripeFailure) {
+    return 'Stripe ou la base locale n’a pas pu finaliser le transfert. Vérifiez l’audit avant de réessayer.';
+  }
+
+  return 'Compte source ou nouveau compte introuvable.';
 }
 
 function getForceSignOutAdminUserErrorMessage(
