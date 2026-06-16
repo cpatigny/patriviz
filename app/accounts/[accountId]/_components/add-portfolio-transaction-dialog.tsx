@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
+  SecondaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
@@ -43,6 +44,7 @@ export type AddPortfolioTransactionDialogProps = {
   open?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   triggerLabel?: string;
+  triggerStyle?: 'primary' | 'secondary';
   transactionLimitReached?: boolean;
 };
 
@@ -62,6 +64,7 @@ export function AddPortfolioTransactionDialog({
   open,
   positions,
   triggerLabel = 'Ajouter une opération',
+  triggerStyle = 'primary',
   transactionLimitReached = false,
 }: AddPortfolioTransactionDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
@@ -86,12 +89,9 @@ export function AddPortfolioTransactionDialog({
       onOpenChange={setDialogOpen}
       disablePointerDismissal={!transactionLimitReached}
     >
-      {!hideTrigger ? (
-        <PrimaryDialogTrigger>
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>{triggerLabel}</span>
-        </PrimaryDialogTrigger>
-      ) : null}
+      {!hideTrigger
+        ? renderTransactionDialogTrigger({ triggerLabel, triggerStyle })
+        : null}
 
       <DialogContent>
         {transactionLimitReached ? (
@@ -160,4 +160,28 @@ function createInitialTransactionFormValues(
     transactionId: '',
     unitPrice: '',
   };
+}
+
+function renderTransactionDialogTrigger({
+  triggerLabel,
+  triggerStyle,
+}: {
+  triggerLabel: string;
+  triggerStyle: NonNullable<AddPortfolioTransactionDialogProps['triggerStyle']>;
+}) {
+  if (triggerStyle === 'secondary') {
+    return (
+      <SecondaryDialogTrigger>
+        <Plus aria-hidden="true" className="h-4 w-4" />
+        <span>{triggerLabel}</span>
+      </SecondaryDialogTrigger>
+    );
+  }
+
+  return (
+    <PrimaryDialogTrigger>
+      <Plus aria-hidden="true" className="h-4 w-4" />
+      <span>{triggerLabel}</span>
+    </PrimaryDialogTrigger>
+  );
 }

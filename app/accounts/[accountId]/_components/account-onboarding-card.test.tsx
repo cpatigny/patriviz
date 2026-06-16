@@ -1,7 +1,10 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
@@ -10,10 +13,24 @@ jest.mock('./add-portfolio-position-dialog', () => ({
 
 jest.mock('./add-portfolio-transaction-dialog', () => ({
   AddPortfolioTransactionDialog: ({
+    initialKind,
+    initialPositionId,
     triggerLabel,
+    triggerStyle,
   }: {
+    initialKind: string;
+    initialPositionId?: string;
     triggerLabel: string;
-  }) => <button>{triggerLabel}</button>,
+    triggerStyle?: string;
+  }) => (
+    <button
+      data-kind={initialKind}
+      data-position-id={initialPositionId ?? ''}
+      data-style={triggerStyle ?? 'primary'}
+    >
+      {triggerLabel}
+    </button>
+  ),
 }));
 
 jest.mock('./add-portfolio-valuation-dialog', () => ({
@@ -65,9 +82,36 @@ describe('AccountOnboardingCard', () => {
     );
 
     expect(screen.getByText('Ajouter la détention initiale')).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: 'Ajouter un achat' }),
-    ).toBeVisible();
+    const openingButton = screen.getByRole('button', {
+      name: 'Ajouter un solde initial',
+    });
+    const depositButton = screen.getByRole('button', {
+      name: 'Ajouter un versement',
+    });
+    const buyButton = screen.getByRole('button', {
+      name: 'Ajouter un achat historique',
+    });
+
+    expect(openingButton).toBeVisible();
+    expect(openingButton).toHaveAttribute(
+      'data-kind',
+      PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    );
+    expect(openingButton).toHaveAttribute('data-position-id', 'position-1');
+    expect(depositButton).toBeVisible();
+    expect(depositButton).toHaveAttribute(
+      'data-kind',
+      PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    );
+    expect(depositButton).toHaveAttribute('data-position-id', '');
+    expect(depositButton).toHaveAttribute('data-style', 'secondary');
+    expect(buyButton).toBeVisible();
+    expect(buyButton).toHaveAttribute(
+      'data-kind',
+      PORTFOLIO_TRANSACTION_KINDS.buy,
+    );
+    expect(buyButton).toHaveAttribute('data-position-id', 'position-1');
+    expect(buyButton).toHaveAttribute('data-style', 'secondary');
     expect(
       screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
@@ -75,7 +119,23 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Valoriser seulement' }),
     ).toBeVisible();
     expect(
-      screen.getByText(/Ajoutez votre achat initial, ou valorisez seulement/u),
+      screen.getByText(/Ajoutez un solde initial pour démarrer vite/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Démarrer avec une détention initiale',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Ajoutez les versements puis les achats correspondants/u,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Autres options' }),
     ).toBeVisible();
   });
 
@@ -92,10 +152,67 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Ajouter la détention initiale')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter un achat' }),
+      screen.getByText('Historique de détention à compléter'),
     ).toBeVisible();
+    expect(
+      screen.getByText(/Votre première valorisation est enregistrée/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un versement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.queryByRole('button', { name: 'Valoriser seulement' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('guides funded accounts toward the matching historical buy', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        hasFundingTransaction
+        hasAnyValuationSnapshots={false}
+        positions={[createPosition()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Versement enregistré, ajoutez la détention'),
+    ).toBeVisible();
+    expect(screen.getByText(/Un versement est enregistré/u)).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-style', 'primary');
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un autre versement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    expect(
+      screen.getByRole('heading', { name: 'Compléter l’historique' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Démarrer avec une détention initiale',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Reconstituer les mouvements' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un versement' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Valoriser seulement' }),
     ).not.toBeInTheDocument();

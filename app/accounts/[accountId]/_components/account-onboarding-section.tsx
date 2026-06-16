@@ -1,5 +1,6 @@
 import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
@@ -44,6 +45,10 @@ export async function AccountOnboardingSection({
     transactions,
     valuationSnapshots,
   ).filter((position) => !position.isArchived);
+  const hasFundingTransaction = transactions.some(
+    (transaction) =>
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  );
 
   return (
     <AccountOnboardingCard
@@ -52,6 +57,7 @@ export async function AccountOnboardingSection({
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
+      hasFundingTransaction={hasFundingTransaction}
       positionLimitReached={positionLimitReached}
       positions={positions}
       readOnly={account.isArchived}
