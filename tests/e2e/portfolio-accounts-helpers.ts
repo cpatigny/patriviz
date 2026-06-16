@@ -27,6 +27,7 @@ export {
   seedActiveBillingSubscription,
   seedCheckoutLegalAcceptance,
   seedUser,
+  replaceProfileTaxCapitalLossCarryforwards,
   updatePortfolioAccountTaxAssumptions,
   updateProfileTaxHouseholdStatus,
   updateProfileTaxSettings,
