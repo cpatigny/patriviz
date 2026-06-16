@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 jest.mock('./legal-acceptance-gate-actions', () => ({
   acceptGlobalLegalDocumentsAction: jest.fn(),
+  acceptSubscriptionLegalDocumentsAction: jest.fn(),
 }));
 
 describe('LegalAcceptanceGate', () => {
@@ -46,6 +47,37 @@ describe('LegalAcceptanceGate', () => {
       }),
     );
     expect(button).toBeEnabled();
+  });
+
+  it('resets explicit acceptance when switching from global to subscription terms', async () => {
+    const { LegalAcceptanceGate } = await import('./legal-acceptance-gate');
+
+    const { rerender } = render(
+      <LegalAcceptanceGate mode="initial" scope="global" />,
+    );
+    const button = screen.getByRole('button', {
+      name: /Confirmer et acc.der . Patriviz/u,
+    });
+
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: /J.ai lu et j.accepte/u,
+      }),
+    );
+    expect(button).toBeEnabled();
+
+    rerender(<LegalAcceptanceGate mode="initial" scope="subscription" />);
+
+    expect(
+      screen.getByRole('checkbox', {
+        name: /Conditions g.n.rales de vente/u,
+      }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole('button', {
+        name: /Confirmer et acc.der . Patriviz/u,
+      }),
+    ).toBeDisabled();
   });
 
   it('renders subscription terms copy and link for paid-account acceptance', async () => {

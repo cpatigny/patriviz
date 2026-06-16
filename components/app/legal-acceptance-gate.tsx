@@ -57,6 +57,16 @@ type LegalAcceptanceGateProps = {
  * @returns Protected app legal acceptance gate.
  */
 export function LegalAcceptanceGate({ mode, scope }: LegalAcceptanceGateProps) {
+  return (
+    <LegalAcceptanceGateForm
+      key={`${scope}:${mode}`}
+      mode={mode}
+      scope={scope}
+    />
+  );
+}
+
+function LegalAcceptanceGateForm({ mode, scope }: LegalAcceptanceGateProps) {
   const [hasAcceptedDocuments, setHasAcceptedDocuments] = useState(false);
   const gateConfig = getLegalAcceptanceGateConfig({ mode, scope });
   const [state, formAction, isPending] = useActionState(
