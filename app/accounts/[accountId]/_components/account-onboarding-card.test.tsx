@@ -139,6 +139,49 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
   });
 
+  it('uses valid balance movements for single-balance savings accounts', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        hasAnyValuationSnapshots={false}
+        positions={[
+          createPosition({
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+          }),
+        ]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Ajouter le solde initial')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un versement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un versement' }),
+    ).toHaveAttribute('data-position-id', 'position-1');
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un retrait' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.sell);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un intérêt' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.dividend);
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Ajoutez les versements, retraits et intérêts passés/u),
+    ).toBeVisible();
+  });
+
   it('keeps guiding valuation-only accounts toward their first operation', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
