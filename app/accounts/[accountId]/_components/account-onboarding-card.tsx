@@ -299,7 +299,7 @@ function AccountOnboardingActions({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-start">
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
         <section className="space-y-4 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/20 px-4 py-4">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
