@@ -6,9 +6,10 @@
  */
 
 import dynamic from 'next/dynamic';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -122,6 +123,8 @@ export function AccountDetailContent({
   showOnboarding = true,
 }: AccountDetailContentProps) {
   const hydrated = useHydrated();
+  const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
+    useState(false);
   const {
     activePositions,
     addLocalPosition,
@@ -135,6 +138,10 @@ export function AccountDetailContent({
   });
   const handleTransactionCreated = useCallback(
     (transaction: PortfolioTransactionSummary) => {
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+        setHasCreatedFundingTransaction(true);
+      }
+
       if (transaction.portfolioPositionId) {
         markLocalPositionHoldingHistory(transaction.portfolioPositionId);
       }
@@ -150,6 +157,10 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
+  const hasFundingTransaction = hasAccountFundingTransaction({
+    hasCreatedFundingTransaction,
+    transactionHistory,
+  });
   const activePanel = getAccountDetailActivePanel({
     accountId,
     accountKind,
@@ -192,6 +203,7 @@ export function AccountDetailContent({
           accountOpenedAt={accountOpenedAt}
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
+          hasFundingTransaction={hasFundingTransaction}
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           positionLimitReached={positionLimitReached}
           positions={activePositions}
@@ -209,6 +221,23 @@ export function AccountDetailContent({
         initialTab={initialTab}
       />
     </div>
+  );
+}
+
+function hasAccountFundingTransaction({
+  hasCreatedFundingTransaction,
+  transactionHistory,
+}: {
+  hasCreatedFundingTransaction: boolean;
+  transactionHistory: AccountDetailTransactionHistoryPage | undefined;
+}) {
+  if (hasCreatedFundingTransaction) {
+    return true;
+  }
+
+  return (transactionHistory?.transactions ?? []).some(
+    (transaction) =>
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
   );
 }
 
