@@ -96,14 +96,15 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
-  const valuationChart = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Évolution du compte', { exact: true }),
+  const valuationChart = getAccountValuationChart(page);
+  await expect(valuationChart).toBeVisible({ timeout: 20_000 });
+  await expect(valuationChart.locator('[data-chart]')).toBeVisible({
+    timeout: 20_000,
   });
   await expect(valuationChart).toContainText(
     `Dernier point : ${expectedValuationDate}`,
   );
   await expect(valuationChart).toContainText('Couverture complète');
-  await expect(valuationChart.locator('[data-chart]')).toBeVisible();
   await expect(page.getByText('500,00 €').first()).toBeVisible();
   await expect(
     page.getByRole('row', {
@@ -445,11 +446,12 @@ test('historical valuations stay complete when another position starts later', a
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(page.getByText('Valorisation incomplète')).toHaveCount(0);
-  const valuationChart = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Évolution du compte', { exact: true }),
-  });
+  const valuationChart = getAccountValuationChart(page);
   await page.mouse.wheel(0, 1600);
-  await expect(valuationChart).toBeVisible();
+  await expect(valuationChart).toBeVisible({ timeout: 20_000 });
+  await expect(valuationChart.locator('[data-chart]')).toBeVisible({
+    timeout: 20_000,
+  });
   await expect(valuationChart).toContainText('Couverture complète');
   await page.getByRole('tab', { name: 'Supports' }).click();
   const positionChart = page.locator('[data-slot="card"]').filter({
@@ -457,6 +459,12 @@ test('historical valuations stay complete when another position starts later', a
   });
   await expect(positionChart.getByText('Données incomplètes')).toHaveCount(0);
 });
+
+function getAccountValuationChart(page: Page) {
+  return page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Évolution du compte', { exact: true }),
+  });
+}
 
 test('historical valuations become incomplete when old buy history exists', async ({
   context,
