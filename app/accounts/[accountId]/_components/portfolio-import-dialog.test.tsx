@@ -68,6 +68,49 @@ describe('PortfolioImportDialog', () => {
     jest.clearAllMocks();
   });
 
+  it('explains coded values in portfolio import templates', async () => {
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+    const { unmount } = render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+        triggerLabel="Importer des supports"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des supports' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Colonnes attendues' }));
+
+    expect(
+      screen.getAllByText(
+        (content) =>
+          content.includes('STOCK (action)') &&
+          content.includes('OTHER (autre)'),
+      ).length,
+    ).toBeGreaterThan(0);
+
+    unmount();
+
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+        triggerLabel="Importer des opérations"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des opérations' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Colonnes attendues' }));
+
+    expect(
+      screen.getAllByText(/SOLDE_INITIAL \(position initiale\)/).length,
+    ).toBeGreaterThan(0);
+  });
+
   it('shows a paid-plan gate instead of the import form when CSV imports are not included', async () => {
     const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
     render(
@@ -179,7 +222,7 @@ describe('PortfolioImportDialog', () => {
       '2026-05-12;ETF World;FR0014003IY1;CW8;12345,67;EUR',
     ].join('\n');
 
-    fireEvent.change(within(dialog).getByLabelText('Fichier CSV'), {
+    fireEvent.change(within(dialog).getByLabelText(/Fichier CSV/), {
       target: {
         files: [
           new File([csvText], 'valorisations-import.csv', {
@@ -347,7 +390,7 @@ describe('PortfolioImportDialog', () => {
     });
     const oversizedCsv = 'x'.repeat(PORTFOLIO_IMPORT_MAX_CSV_BYTES + 1);
 
-    fireEvent.change(within(dialog).getByLabelText('Fichier CSV'), {
+    fireEvent.change(within(dialog).getByLabelText(/Fichier CSV/), {
       target: {
         files: [
           new File([oversizedCsv], 'too-large.csv', {
@@ -511,7 +554,7 @@ describe('PortfolioImportDialog', () => {
       '2026-05-13;ETF World;FR0014003IY1;CW8;15000,00;EUR',
     ].join('\n');
 
-    fireEvent.change(within(dialog).getByLabelText('Fichier CSV'), {
+    fireEvent.change(within(dialog).getByLabelText(/Fichier CSV/), {
       target: {
         files: [
           new File([secondCsvText], 'valorisations-second-import.csv', {

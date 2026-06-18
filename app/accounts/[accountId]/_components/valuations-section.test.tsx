@@ -46,6 +46,25 @@ jest.mock('./portfolio-valuation-row-actions', () => ({
 }));
 
 describe('ValuationHistorySection', () => {
+  it('uses full-width mobile actions when the valuation history is empty', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[]}
+      />,
+    );
+
+    const importButton = screen.getByRole('button', {
+      name: 'Importer des valorisations',
+    });
+
+    expect(importButton.parentElement).toHaveClass('w-full');
+    expect(importButton.parentElement).toHaveClass('flex-col');
+  });
+
   it('offers to complete a partial valuation date with only missing positions', () => {
     render(
       <ValuationHistorySection

@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clipboard,
   FileDown,
+  FileText,
   RotateCcw,
   Trash2,
   Upload,
@@ -583,49 +584,55 @@ function PortfolioImportCsvInputFields({
 
   return (
     <>
-      <div className="space-y-2">
+      <div className="rounded-2xl border border-dashed border-app-divider-accent-soft bg-app-accent-muted/20 px-4 py-4">
         <FormFieldLabel htmlFor="portfolio-import-csv-file">
-          Fichier CSV
+          Fichier CSV à déposer
         </FormFieldLabel>
         <FileInput
           id="portfolio-import-csv-file"
           accept=".csv,text/csv"
+          className="mt-2"
           fileName={fileName}
           onFileChange={onFileChange}
         />
-        <p className="text-xs leading-5 text-muted-foreground">
-          Le fichier remplit automatiquement le contenu CSV ci-dessous. Vous
-          pouvez le relire ou le corriger avant la prévisualisation.
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Le fichier remplit automatiquement la zone CSV. Vous pouvez ensuite
+          relire ou corriger le contenu avant la prévisualisation.
         </p>
         {fileError ? (
           <p className="text-xs leading-5 text-destructive">{fileError}</p>
         ) : null}
       </div>
 
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-import-csv-text" required>
-          Contenu CSV à prévisualiser
-        </FormFieldLabel>
-        <Textarea
-          ref={csvInputRef}
-          id="portfolio-import-csv-text"
-          name="csvText"
-          value={csvText}
-          placeholder={placeholder}
-          className="min-h-[12rem] font-mono text-xs leading-5"
-          maxLength={PORTFOLIO_IMPORT_MAX_CSV_BYTES}
-          onChange={(event) => onCsvTextChange(event.target.value)}
-          aria-invalid={
-            Boolean(csvLimitError) ||
-            (formStatus === 'error' && focusField === 'csvText')
-          }
-        />
-        <p className="text-xs leading-5 text-muted-foreground">
-          {PORTFOLIO_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
-          {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
-          {csvSizeKilobytes > 1 ? 's' : ''}.
-        </p>
-      </div>
+      <details className="group rounded-xl border border-border/70 bg-app-surface-raised/35 px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Coller ou corriger le CSV manuellement
+        </summary>
+        <div className="mt-3 space-y-2">
+          <FormFieldLabel htmlFor="portfolio-import-csv-text" required>
+            Contenu CSV à prévisualiser
+          </FormFieldLabel>
+          <Textarea
+            ref={csvInputRef}
+            id="portfolio-import-csv-text"
+            name="csvText"
+            value={csvText}
+            placeholder={placeholder}
+            className="min-h-[12rem] font-mono text-xs leading-5"
+            maxLength={PORTFOLIO_IMPORT_MAX_CSV_BYTES}
+            onChange={(event) => onCsvTextChange(event.target.value)}
+            aria-invalid={
+              Boolean(csvLimitError) ||
+              (formStatus === 'error' && focusField === 'csvText')
+            }
+          />
+          <p className="text-xs leading-5 text-muted-foreground">
+            {PORTFOLIO_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
+            {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
+            {csvSizeKilobytes > 1 ? 's' : ''}.
+          </p>
+        </div>
+      </details>
     </>
   );
 }
@@ -745,38 +752,54 @@ function TemplatePanel({
   template: string;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-muted/35 p-4">
+    <section className="rounded-2xl border border-border bg-app-surface-raised/45 p-4">
       <div className="space-y-3">
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-white">Template attendu</p>
-            <div className="flex flex-wrap gap-2">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+            <div className="min-w-0 space-y-2">
+              <div className="inline-flex size-9 items-center justify-center rounded-xl border border-app-divider-accent-soft bg-app-accent-muted text-app-accent-soft">
+                <FileText aria-hidden="true" className="size-4" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-foreground">
+                  Format du fichier
+                </h3>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Utilisez le modèle Patriviz pour conserver les colonnes dans
+                  le bon ordre, puis déposez le fichier rempli à l’étape
+                  suivante.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row lg:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="justify-center"
                 onClick={onCopyTemplate}
               >
                 <Clipboard data-icon="inline-start" className="size-3.5" />
-                Copier
+                Copier les en-têtes
               </Button>
               <Button
                 nativeButton={false}
                 render={<a href={downloadHref} download={fileName} />}
                 variant="outline"
                 size="sm"
+                className="justify-center"
               >
                 <FileDown data-icon="inline-start" className="size-3.5" />
-                Télécharger
+                Télécharger le modèle
               </Button>
             </div>
           </div>
-          <pre className="overflow-x-auto rounded-xl border border-border bg-background/60 p-3 text-xs leading-5 text-muted-foreground">
+          <pre className="overflow-x-auto rounded-xl border border-border/70 bg-background/60 p-3 text-xs leading-5 text-muted-foreground">
             {template}
           </pre>
           <Accordion className="rounded-xl border border-border bg-background/35">
             <AccordionItem value="columns" className="border-0 px-3">
-              <AccordionTrigger className="py-2.5 text-zinc-100 hover:no-underline">
+              <AccordionTrigger className="py-2.5 text-foreground hover:no-underline">
                 Colonnes attendues
               </AccordionTrigger>
               <AccordionContent className="pb-3">
@@ -818,9 +841,9 @@ function TemplatePanel({
                       className="rounded-xl border border-border/70 bg-card/50 px-3 py-2"
                     >
                       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-                        <p className="min-w-0 break-words font-mono text-xs leading-5 text-zinc-200">
+                        <span className="block min-w-0 break-words font-mono text-xs leading-5 text-zinc-200">
                           {column.column}
-                        </p>
+                        </span>
                         <span className="inline-flex min-h-5 items-center rounded-full border border-border bg-muted px-2 text-[0.6875rem] font-medium leading-none text-muted-foreground">
                           {column.required ? 'Requis' : 'Optionnel'}
                         </span>

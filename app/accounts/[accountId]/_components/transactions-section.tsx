@@ -193,6 +193,7 @@ function TransactionsSectionView({
       align="center"
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
+      mobileLayout="fullWidth"
       onTransactionCreated={onTransactionCreated}
       positions={positions}
       transactionLimitReached={transactionLimitReached}
@@ -400,6 +401,7 @@ function TransactionCreationActions({
   align = 'end',
   canUsePortfolioImports,
   currentPlan,
+  mobileLayout = 'inline',
   onTransactionCreated,
   positions,
   transactionLimitReached,
@@ -410,6 +412,7 @@ function TransactionCreationActions({
   align?: 'center' | 'end';
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
+  mobileLayout?: 'fullWidth' | 'inline';
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
@@ -418,8 +421,18 @@ function TransactionCreationActions({
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 ${
-        align === 'center' ? 'justify-center' : 'justify-end'
+      className={`flex gap-2 ${
+        mobileLayout === 'fullWidth'
+          ? 'w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center'
+          : 'flex-wrap items-center'
+      } ${
+        align === 'center'
+          ? mobileLayout === 'fullWidth'
+            ? 'sm:justify-center'
+            : 'justify-center'
+          : mobileLayout === 'fullWidth'
+            ? 'sm:justify-end'
+            : 'justify-end'
       }`}
     >
       <PortfolioImportDialog
