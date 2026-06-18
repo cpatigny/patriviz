@@ -57,6 +57,7 @@ describe('next security config', () => {
       'default-src': ["'self'"],
       'font-src': ["'self'", 'data:'],
       'form-action': ["'self'"],
+      'frame-src': ["'self'"],
       'frame-ancestors': ["'none'"],
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'object-src': ["'none'"],
@@ -67,6 +68,31 @@ describe('next security config', () => {
     expect(directives['script-src']).not.toContain("'unsafe-eval'");
     expect(directives['script-src']).not.toContain("'unsafe-inline'");
     expect(directives['style-src']).not.toContain("'nonce-nonce-value'");
+    expect(directives['frame-src']).not.toContain('https://vercel.live');
+  });
+
+  it('allows the Vercel live toolbar frame only on preview deployments', () => {
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          'nonce-value',
+          undefined,
+          'preview',
+        ),
+      )['frame-src'],
+    ).toEqual(["'self'", 'https://vercel.live']);
+
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          'nonce-value',
+          undefined,
+          'production',
+        ),
+      )['frame-src'],
+    ).toEqual(["'self'"]);
   });
 
   it('relaxes CSP only for local development tooling', () => {
