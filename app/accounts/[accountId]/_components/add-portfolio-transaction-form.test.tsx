@@ -186,7 +186,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Aucun support disponible')).toBeVisible();
     expect(
       screen.getByText(
-        'Créez d’abord un support dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.',
+        'Créez d’abord un support dans ce compte pour enregistrer une position initiale, un achat, une vente ou un revenu.',
       ),
     ).toBeVisible();
   });
@@ -267,7 +267,7 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.queryByText('Compte')).toBeNull();
     expect(screen.getByText('Solde')).toBeVisible();
-    expect(screen.getAllByText('Solde initial')).not.toHaveLength(0);
+    expect(screen.getAllByText('Position initiale')).not.toHaveLength(0);
     expect(screen.getByText('Versement')).toBeVisible();
     expect(screen.getByText('Retrait')).toBeVisible();
     expect(screen.getByText('Intérêt')).toBeVisible();
@@ -316,7 +316,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
     expect(
       screen.getByPlaceholderText(
-        'Solde initial du support avant le début du suivi...',
+        'Position initiale du support avant le début du suivi...',
       ),
     ).toBeVisible();
   });

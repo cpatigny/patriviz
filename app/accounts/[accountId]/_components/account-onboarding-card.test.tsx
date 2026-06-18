@@ -81,9 +81,9 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Ajouter la détention initiale')).toBeVisible();
+    expect(screen.getByText('Ajouter la position initiale')).toBeVisible();
     const openingButton = screen.getByRole('button', {
-      name: 'Ajouter un solde initial',
+      name: 'Ajouter une position initiale',
     });
     const depositButton = screen.getByRole('button', {
       name: 'Ajouter un versement',
@@ -119,11 +119,11 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Valoriser seulement' }),
     ).toBeVisible();
     expect(
-      screen.getByText(/Ajoutez un solde initial pour démarrer vite/u),
+      screen.getByText(/Ajoutez une position initiale pour démarrer vite/u),
     ).toBeVisible();
     expect(
       screen.getByRole('heading', {
-        name: 'Démarrer avec une détention initiale',
+        name: 'Démarrer avec une position initiale',
       }),
     ).toBeVisible();
     expect(
@@ -158,9 +158,9 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Ajouter le solde initial')).toBeVisible();
+    expect(screen.getByText('Ajouter la position initiale')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
+      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
       screen.getByRole('button', { name: 'Ajouter un versement' }),
@@ -202,7 +202,7 @@ describe('AccountOnboardingCard', () => {
       screen.getByText(/Votre première valorisation est enregistrée/u),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
+      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
       screen.getByRole('button', { name: 'Ajouter un versement' }),
@@ -247,7 +247,7 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
     expect(
       screen.queryByRole('heading', {
-        name: 'Démarrer avec une détention initiale',
+        name: 'Démarrer avec une position initiale',
       }),
     ).not.toBeInTheDocument();
     expect(

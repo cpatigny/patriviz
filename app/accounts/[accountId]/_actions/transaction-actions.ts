@@ -93,9 +93,9 @@ const CREATED_ARBITRAGE_MESSAGE = 'Arbitrage ajouté';
 const LEDGER_INTEGRITY_MESSAGE =
   'Cette modification rendrait une détention négative';
 const DUPLICATE_POSITION_OPENING_MESSAGE =
-  'Ce support possède déjà un solde initial';
+  'Ce support possède déjà une position initiale';
 const POSITION_OPENING_AFTER_HISTORY_MESSAGE =
-  'Le solde initial doit être daté avant les autres opérations de ce support';
+  'La position initiale doit être datée avant les autres opérations de ce support';
 const TRANSACTION_BEFORE_ACCOUNT_OPENED_MESSAGE =
   'La date de l’opération ne peut pas être antérieure à l’ouverture du compte';
 

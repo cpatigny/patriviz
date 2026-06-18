@@ -180,7 +180,7 @@ export const importKindCopy = {
       {
         column: 'quantity',
         description:
-          'Quantité achetée, vendue ou utilisée pour un solde initial.',
+          'Quantité achetée, vendue ou utilisée pour une position initiale.',
         required: false,
       },
       {

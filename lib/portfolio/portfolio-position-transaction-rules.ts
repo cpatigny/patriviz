@@ -111,7 +111,7 @@ function getSingleBalanceTransactionKindDisplayLabel(
 ) {
   switch (kind) {
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
-      return 'Solde initial';
+      return 'Position initiale';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
     case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
     case PORTFOLIO_TRANSACTION_KINDS.arbitrageIn:
@@ -133,7 +133,7 @@ function getEmployeeSavingsTransactionKindDisplayLabel(
 ): string {
   switch (kind) {
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
-      return 'Solde initial';
+      return 'Position initiale';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
       return 'Versement';
     case PORTFOLIO_TRANSACTION_KINDS.sell:

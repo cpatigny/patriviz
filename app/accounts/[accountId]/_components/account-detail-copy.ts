@@ -86,7 +86,7 @@ export function getTransactionsEmptyDescription(
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {
-    return 'Commencez par enregistrer le solde initial, puis les versements, retraits et intérêts déjà passés sur ce compte.';
+    return 'Commencez par enregistrer la position initiale, puis les versements, retraits et intérêts déjà passés sur ce compte.';
   }
 
   if (behavior.presentationFamily === 'support') {
@@ -115,7 +115,7 @@ export function getMissingTransactionSubjectDescription(
     return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
   }
 
-  return 'Créez d’abord un support dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.';
+  return 'Créez d’abord un support dans ce compte pour enregistrer une position initiale, un achat, une vente ou un revenu.';
 }
 
 /**
@@ -133,7 +133,7 @@ export function getAddPortfolioPositionDialogCopy(
     description:
       behavior.presentationFamily === 'support'
         ? 'Créez un support du plan pour pouvoir y rattacher ensuite vos versements, arbitrages, déblocages ou distributions.'
-        : "Créez un support pour pouvoir y rattacher ensuite vos opérations de solde initial, d'achat, de vente ou de revenu.",
+        : "Créez un support pour pouvoir y rattacher ensuite vos opérations de position initiale, d'achat, de vente ou de revenu.",
     title: 'Ajouter un support',
     triggerLabel: 'Ajouter un support',
   };

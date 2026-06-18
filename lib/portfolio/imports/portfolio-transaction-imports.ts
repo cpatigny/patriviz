@@ -695,13 +695,13 @@ function getTransactionImportApplyErrorMessage(code: string) {
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.duplicatePositionOpening) {
-    return 'Ce support possède déjà un solde initial.';
+    return 'Ce support possède déjà une position initiale.';
   }
 
   if (
     code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionOpeningAfterHistory
   ) {
-    return 'Le solde initial doit être daté avant les autres opérations de ce support.';
+    return 'La position initiale doit être datée avant les autres opérations de ce support.';
   }
 
   return 'Opération impossible à créer : vérifiez le type, les montants et le support.';
