@@ -52,7 +52,7 @@ export function AlertDialogContent({
         )}
         {...props}
       >
-        <div className="dialog-scrollbar min-h-0 flex-1 overflow-y-auto rounded-[1.25rem] px-[1.375rem] py-1 pr-1 sm:px-[1.625rem] sm:py-2">
+        <div className="dialog-scrollbar min-h-0 flex-1 overflow-y-auto rounded-[1.25rem] px-[1.375rem] py-1 sm:px-[1.625rem] sm:py-2">
           {children}
         </div>
       </BaseAlertDialog.Popup>
