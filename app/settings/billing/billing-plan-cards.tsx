@@ -20,6 +20,7 @@ type BillingPlanCardsProps = {
   currentPlan: BillingPlan;
   hasPaidAccess: boolean;
   hasStripeCustomer: boolean;
+  isCheckoutActivationPending?: boolean;
 };
 
 const BILLING_PLAN_CARD_DATA = [
@@ -73,6 +74,7 @@ export function BillingPlanCards({
   currentPlan,
   hasPaidAccess,
   hasStripeCustomer,
+  isCheckoutActivationPending = false,
 }: BillingPlanCardsProps) {
   const [isPortalPending, setIsPortalPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +121,7 @@ export function BillingPlanCards({
             features={features}
             hasPaidAccess={hasPaidAccess}
             hasStripeCustomer={hasStripeCustomer}
+            isCheckoutActivationPending={isCheckoutActivationPending}
             isPortalPending={isPortalPending}
             onOpenPortal={openPortal}
             plan={plan}
@@ -137,6 +140,7 @@ function BillingPlanCard({
   features,
   hasStripeCustomer,
   hasPaidAccess,
+  isCheckoutActivationPending,
   isPortalPending,
   onOpenPortal,
   plan,
@@ -146,6 +150,7 @@ function BillingPlanCard({
   features: readonly string[];
   hasStripeCustomer: boolean;
   hasPaidAccess: boolean;
+  isCheckoutActivationPending: boolean;
   isPortalPending: boolean;
   onOpenPortal: (plan?: PaidBillingPlan) => void;
   plan: BillingPlan;
@@ -202,6 +207,7 @@ function BillingPlanCard({
           hasStripeCustomer={hasStripeCustomer}
           hasPaidAccess={hasPaidAccess}
           isCurrent={isCurrent}
+          isCheckoutActivationPending={isCheckoutActivationPending}
           isPaidPlan={isPaidPlan}
           isPortalPending={isPortalPending}
           onOpenPortal={onOpenPortal}
@@ -216,6 +222,7 @@ function BillingPlanCardAction({
   hasStripeCustomer,
   hasPaidAccess,
   isCurrent,
+  isCheckoutActivationPending,
   isPaidPlan,
   isPortalPending,
   onOpenPortal,
@@ -224,6 +231,7 @@ function BillingPlanCardAction({
   hasStripeCustomer: boolean;
   hasPaidAccess: boolean;
   isCurrent: boolean;
+  isCheckoutActivationPending: boolean;
   isPaidPlan: boolean;
   isPortalPending: boolean;
   onOpenPortal: (plan?: PaidBillingPlan) => void;
@@ -271,6 +279,20 @@ function BillingPlanCardAction({
       >
         Passer à {BILLING_PLAN_LABELS[plan]}
       </ActionButton>
+    );
+  }
+
+  if (isCheckoutActivationPending) {
+    return (
+      <div className="space-y-2.5">
+        <p className="text-xs leading-5 text-muted-foreground">
+          Paiement reçu. Patriviz attend la confirmation Stripe avant tout
+          nouveau choix de plan.
+        </p>
+        <ActionButton className="w-full" disabled variant="surface">
+          Activation en attente
+        </ActionButton>
+      </div>
     );
   }
 

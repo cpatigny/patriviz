@@ -60,6 +60,9 @@ export default async function BillingSettingsPage({
   const { entitlements, subscription, usage } = await getProfileBillingUsage(
     currentProfile.profile.id,
   );
+  const checkoutReturnState = getCheckoutReturnState(params.checkout);
+  const isCheckoutActivationPending =
+    checkoutReturnState === 'success' && !entitlements.hasPaidAccess;
   const status = getBillingStatusCopy(subscription);
   const scheduledCancellation = getScheduledBillingCancellation(subscription);
 
@@ -96,7 +99,7 @@ export default async function BillingSettingsPage({
           </div>
         </header>
 
-        {getCheckoutReturnState(params.checkout) === 'success' ? (
+        {checkoutReturnState === 'success' ? (
           <BillingCheckoutReturnBanner
             accessPlan={entitlements.accessPlan}
             checkoutState="success"
@@ -108,7 +111,7 @@ export default async function BillingSettingsPage({
             valuationLimit={entitlements.valuationLimit}
           />
         ) : null}
-        {getCheckoutReturnState(params.checkout) === 'cancelled' ? (
+        {checkoutReturnState === 'cancelled' ? (
           <BillingCheckoutReturnBanner
             accessPlan={entitlements.accessPlan}
             checkoutState="cancelled"
@@ -222,6 +225,7 @@ export default async function BillingSettingsPage({
                 currentPlan={entitlements.accessPlan}
                 hasPaidAccess={entitlements.hasPaidAccess}
                 hasStripeCustomer={Boolean(subscription?.stripeCustomerId)}
+                isCheckoutActivationPending={isCheckoutActivationPending}
               />
             </div>
           </Card>

@@ -9,6 +9,7 @@ const enforceRateLimitMock = jest.fn();
 const getStripeClientMock = jest.fn();
 const findBillingSubscriptionByProfileIdMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
+const syncBillingSubscriptionFromStripeSubscriptionMock = jest.fn();
 const findCurrentLegalAcceptanceMock = jest.fn();
 const recordCurrentLegalAcceptanceMock = jest.fn();
 const createLegalAcceptanceRequestEvidenceMock = jest.fn();
@@ -28,6 +29,11 @@ jest.mock('@/lib/billing/stripe', () => ({
 jest.mock('@/lib/billing/billing-repository', () => ({
   findBillingSubscriptionByProfileId: findBillingSubscriptionByProfileIdMock,
   upsertBillingSubscription: upsertBillingSubscriptionMock,
+}));
+
+jest.mock('@/lib/billing/stripe-sync', () => ({
+  syncBillingSubscriptionFromStripeSubscription:
+    syncBillingSubscriptionFromStripeSubscriptionMock,
 }));
 
 jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
@@ -58,6 +64,10 @@ describe('billing checkout route', () => {
     customers: {
       create: jest.fn(),
     },
+    subscriptions: {
+      list: jest.fn(),
+      retrieve: jest.fn(),
+    },
   };
 
   beforeEach(() => {
@@ -66,11 +76,14 @@ describe('billing checkout route', () => {
     getStripeClientMock.mockReset();
     findBillingSubscriptionByProfileIdMock.mockReset();
     upsertBillingSubscriptionMock.mockReset();
+    syncBillingSubscriptionFromStripeSubscriptionMock.mockReset();
     findCurrentLegalAcceptanceMock.mockReset();
     recordCurrentLegalAcceptanceMock.mockReset();
     createLegalAcceptanceRequestEvidenceMock.mockReset();
     stripeMock.checkout.sessions.create.mockReset();
     stripeMock.customers.create.mockReset();
+    stripeMock.subscriptions.list.mockReset();
+    stripeMock.subscriptions.retrieve.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { id: 'profile-1' },
@@ -95,6 +108,7 @@ describe('billing checkout route', () => {
       userAgent: 'Unit Test Browser',
     });
     stripeMock.customers.create.mockResolvedValue({ id: 'cus_123' } as never);
+    stripeMock.subscriptions.list.mockResolvedValue({ data: [] } as never);
     stripeMock.checkout.sessions.create.mockResolvedValue({
       url: 'https://checkout.stripe.test/session',
     } as never);
@@ -184,6 +198,82 @@ describe('billing checkout route', () => {
 
     expect(response.status).toBe(200);
     expect(recordCurrentLegalAcceptanceMock).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalled();
+  });
+
+  it('rejects checkout when Stripe already has an open subscription for the customer', async () => {
+    const { POST } = await import('./route');
+
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date('2026-05-29T10:00:00.000Z'),
+    } as never);
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'FREE',
+      profileId: 'profile-1',
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: null,
+      subscriptionStatus: 'NONE',
+    } as never);
+    stripeMock.subscriptions.list.mockResolvedValue({
+      data: [
+        {
+          id: 'sub_123',
+          metadata: { profileId: 'profile-1' },
+          status: 'active',
+        },
+      ],
+    } as never);
+
+    const response = await POST(createRequest({ plan: 'ESSENTIAL' }));
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({
+      code: 'CHECKOUT_ACTIVATION_PENDING',
+      message:
+        'Un abonnement Stripe est déjà en cours d’activation pour ce compte. Actualisez la page Facturation dans quelques instants.',
+    });
+    expect(
+      syncBillingSubscriptionFromStripeSubscriptionMock,
+    ).toHaveBeenCalledWith(
+      {
+        id: 'sub_123',
+        metadata: { profileId: 'profile-1' },
+        status: 'active',
+      },
+      'profile-1',
+    );
+    expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('ignores an open Stripe subscription owned by another profile', async () => {
+    const { POST } = await import('./route');
+
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date('2026-05-29T10:00:00.000Z'),
+    } as never);
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'FREE',
+      profileId: 'profile-1',
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: null,
+      subscriptionStatus: 'NONE',
+    } as never);
+    stripeMock.subscriptions.list.mockResolvedValue({
+      data: [
+        {
+          id: 'sub_other',
+          metadata: { profileId: 'profile-2' },
+          status: 'active',
+        },
+      ],
+    } as never);
+
+    const response = await POST(createRequest({ plan: 'ESSENTIAL' }));
+
+    expect(response.status).toBe(200);
+    expect(
+      syncBillingSubscriptionFromStripeSubscriptionMock,
+    ).not.toHaveBeenCalled();
     expect(stripeMock.checkout.sessions.create).toHaveBeenCalled();
   });
 
