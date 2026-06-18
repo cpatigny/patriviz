@@ -118,7 +118,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou un solde initial pour suivre la quantité détenue et le montant investi.',
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -946,7 +946,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou un solde initial pour compléter le suivi.',
+        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.',
       ).length,
     ).toBeGreaterThan(0);
   });

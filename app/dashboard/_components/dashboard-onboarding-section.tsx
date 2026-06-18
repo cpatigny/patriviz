@@ -28,7 +28,7 @@ const ONBOARDING_STEPS = [
   },
   {
     description:
-      'Renseignez un achat, un versement ou un solde initial pour suivre ce qui est réellement détenu.',
+      'Renseignez un achat, un versement ou une position initiale pour suivre ce qui est réellement détenu.',
     title: 'Compléter les opérations',
   },
   {
@@ -187,7 +187,7 @@ export function DashboardSetupChecklistSection({
         <DashboardSetupChecklistItem
           complete={setupStatus.hasOperation}
           title="Opération de départ"
-          description="Ajoutez un achat, un versement ou un solde initial."
+          description="Ajoutez un achat, un versement ou une position initiale."
         />
         <DashboardSetupChecklistItem
           complete={setupStatus.hasValuation}

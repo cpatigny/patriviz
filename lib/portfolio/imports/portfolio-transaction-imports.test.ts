@@ -318,7 +318,7 @@ describe('portfolio transaction imports', () => {
       profileId: 'profile-1',
       text: [
         'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
-        '2025-12-31;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Solde initial;',
+        '2025-12-31;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Position initiale;',
       ].join('\n'),
     });
 
@@ -326,7 +326,7 @@ describe('portfolio transaction imports', () => {
       expect.objectContaining({
         rows: [
           expect.objectContaining({
-            errorMessage: 'Ce support possède déjà un solde initial.',
+            errorMessage: 'Ce support possède déjà une position initiale.',
             status: 'ERROR',
           }),
         ],
@@ -355,7 +355,7 @@ describe('portfolio transaction imports', () => {
       profileId: 'profile-1',
       text: [
         'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
-        '2026-01-01;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Solde initial;',
+        '2026-01-01;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Position initiale;',
       ].join('\n'),
     });
 
@@ -394,7 +394,7 @@ describe('portfolio transaction imports', () => {
       profileId: 'profile-1',
       text: [
         'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
-        '2026-01-02;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Solde initial;',
+        '2026-01-02;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Position initiale;',
       ].join('\n'),
     });
 
@@ -403,7 +403,7 @@ describe('portfolio transaction imports', () => {
         rows: [
           expect.objectContaining({
             errorMessage:
-              'Le solde initial doit être daté avant les autres opérations de ce support.',
+              'La position initiale doit être datée avant les autres opérations de ce support.',
             status: 'ERROR',
           }),
         ],

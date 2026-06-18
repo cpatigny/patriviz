@@ -911,14 +911,14 @@ function getIncomePlaceholder(
 
 function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
   if (accountKind === 'LIFE_INSURANCE') {
-    return 'Solde initial du support avant le début du suivi...';
+    return 'Position initiale du support avant le début du suivi...';
   }
 
   if (accountKind === 'CRYPTO') {
-    return 'Solde initial du support avant le début du suivi...';
+    return 'Position initiale du support avant le début du suivi...';
   }
 
-  return 'Solde initial de la ligne avant le début du suivi...';
+  return 'Position initiale de la ligne avant le début du suivi...';
 }
 
 function getBuyPlaceholder(accountKind: PortfolioAccountKind) {

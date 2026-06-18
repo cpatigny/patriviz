@@ -173,8 +173,8 @@ function formatImportTransactionType(value: string) {
     FRAIS: 'Frais',
     RETRAIT: 'Retrait',
     SELL: 'Vente',
-    SOLDE_INITIAL: 'Solde initial',
-    SOLDEINITIAL: 'Solde initial',
+    SOLDE_INITIAL: 'Position initiale',
+    SOLDEINITIAL: 'Position initiale',
     VENTE: 'Vente',
     VERSEMENT: 'Versement',
   };

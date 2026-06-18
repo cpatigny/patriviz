@@ -263,7 +263,7 @@ export const PORTFOLIO_TRANSACTION_KINDS = {
 export const PORTFOLIO_TRANSACTION_KIND_LABELS = {
   [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]: 'Versement',
   [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]: 'Retrait',
-  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]: 'Solde initial',
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]: 'Position initiale',
   [PORTFOLIO_TRANSACTION_KINDS.buy]: 'Achat',
   [PORTFOLIO_TRANSACTION_KINDS.sell]: 'Vente',
   [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]: 'Arbitrage entrant',

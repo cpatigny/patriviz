@@ -304,7 +304,7 @@ function AccountOnboardingActions({
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">
-                Démarrer avec une détention initiale
+                Démarrer avec une position initiale
               </h3>
               <Badge size="status" variant="accent">
                 Recommandé
@@ -573,7 +573,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
 
   if (presentationFamily === 'balance') {
     return {
-      actionLabel: 'Ajouter un solde initial',
+      actionLabel: 'Ajouter une position initiale',
       afterFundingActionLabel: 'Ajouter un versement',
       afterFundingDescription:
         'Un premier versement est enregistré. Ajoutez un autre mouvement si vous voulez compléter l’historique de ce solde.',
@@ -585,23 +585,23 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       afterValuationDescription:
         'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre les mouvements passés.',
       afterValuationDetail:
-        'Le solde initial évite de recréer tous les mouvements passés. Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
+        'La position initiale évite de recréer tous les mouvements passés. Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
       afterValuationTitle: 'Historique du solde à compléter',
       description:
-        'Ajoutez le solde initial pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre l’historique du livret.',
+        'Ajoutez la position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre l’historique du livret.',
       detail:
         'Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
       historicalOperationActions: createBalanceHistoricalOperationActions(),
       historicalSectionDescription:
         'Ajoutez les versements, retraits et intérêts passés pour reconstituer le solde.',
-      title: 'Ajouter le solde initial',
+      title: 'Ajouter la position initiale',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     };
   }
 
   if (presentationFamily === 'support') {
     return {
-      actionLabel: 'Ajouter un solde initial',
+      actionLabel: 'Ajouter une position initiale',
       afterFundingActionLabel: 'Ajouter un investissement',
       afterFundingDescription:
         'Un versement est enregistré. Ajoutez maintenant l’investissement correspondant pour compléter le montant suivi.',
@@ -613,22 +613,22 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       afterValuationDescription:
         'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre le montant investi et la performance.',
       afterValuationDetail:
-        'Le solde initial évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants.',
+        'La position initiale évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants.',
       afterValuationTitle: 'Historique du montant à compléter',
       description:
-        'Ajoutez un solde initial pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
+        'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
       detail:
         'Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants. Un investissement seul peut rendre les liquidités négatives.',
       historicalOperationActions: createHistoricalOperationActions(),
       historicalSectionDescription:
         'Ajoutez les versements puis les investissements correspondants pour garder les mouvements cohérents.',
-      title: 'Ajouter le montant initial',
+      title: 'Ajouter la position initiale',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     };
   }
 
   return {
-    actionLabel: 'Ajouter un solde initial',
+    actionLabel: 'Ajouter une position initiale',
     afterFundingActionLabel: 'Ajouter un achat historique',
     afterFundingDescription:
       'Un versement est enregistré. Ajoutez maintenant l’achat du support pour compléter la détention.',
@@ -640,16 +640,16 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     afterValuationDescription:
       'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre le montant investi et la performance.',
     afterValuationDetail:
-      'Le solde initial évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les achats correspondants.',
+      'La position initiale évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les achats correspondants.',
     afterValuationTitle: 'Historique de détention à compléter',
     description:
-      'Ajoutez un solde initial pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
+      'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
     detail:
       'Pour reconstituer l’historique, ajoutez les versements puis les achats correspondants. Un achat seul peut rendre les liquidités négatives.',
     historicalOperationActions: createHistoricalOperationActions(),
     historicalSectionDescription:
       'Ajoutez les versements puis les achats correspondants pour garder des liquidités cohérentes.',
-    title: 'Ajouter la détention initiale',
+    title: 'Ajouter la position initiale',
     transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
   };
 }

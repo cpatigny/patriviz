@@ -449,7 +449,7 @@ function StartValueHelp() {
     <ResponsiveHelp
       contentClassName="max-w-[18rem]"
       label="Valeur au début"
-      description="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer du solde initial saisi dans les opérations."
+      description="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer de la position initiale saisie dans les opérations."
     />
   );
 }
@@ -510,7 +510,7 @@ function AnnualPerformanceDrawerContent() {
           />
           <AnnualPerformanceHelpPanel
             title="Valeur au début"
-            body="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer du solde initial saisi dans les opérations."
+            body="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer de la position initiale saisie dans les opérations."
           />
           <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-4 py-4 text-sm leading-6">
             <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
