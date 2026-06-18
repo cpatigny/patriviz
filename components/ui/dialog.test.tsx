@@ -33,7 +33,7 @@ describe('dialog primitives', () => {
     expect(scrollContainer?.className).toContain('overflow-y-auto');
     expect(scrollContainer?.className).toContain('px-[1.375rem]');
     expect(scrollContainer?.className).toContain('py-1');
-    expect(scrollContainer?.className).toContain('pr-1');
+    expect(scrollContainer?.className).not.toContain('pr-1');
   });
 
   it('keeps alert dialog content scrollable on short viewports', () => {
@@ -55,7 +55,7 @@ describe('dialog primitives', () => {
     expect(scrollContainer?.className).toContain('overflow-y-auto');
     expect(scrollContainer?.className).toContain('px-[1.375rem]');
     expect(scrollContainer?.className).toContain('py-1');
-    expect(scrollContainer?.className).toContain('pr-1');
+    expect(scrollContainer?.className).not.toContain('pr-1');
   });
 
   it('dismisses shared form dialogs on outside click by default', () => {
