@@ -39,14 +39,17 @@ jest.mock('./billing-plan-cards', () => ({
     currentPlan,
     hasPaidAccess,
     hasStripeCustomer,
+    isCheckoutActivationPending,
   }: {
     currentPlan: string;
     hasPaidAccess: boolean;
     hasStripeCustomer: boolean;
+    isCheckoutActivationPending?: boolean;
   }) => (
     <div>
       Plans disponibles {currentPlan} {hasStripeCustomer ? 'customer' : 'new'}
       {hasPaidAccess ? ' paid' : ' free'}
+      {isCheckoutActivationPending ? ' pending' : ''}
     </div>
   ),
 }));
@@ -324,6 +327,9 @@ describe('billing settings page', () => {
     );
 
     expect(screen.getByText('Paiement confirmé')).toBeTruthy();
+    expect(
+      screen.getByText('Plans disponibles FREE new free pending'),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         'Votre abonnement est en cours d’activation. Le plan actif apparaîtra ici dès réception de la confirmation Stripe.',
