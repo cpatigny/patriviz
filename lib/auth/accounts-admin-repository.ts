@@ -19,6 +19,10 @@ import {
   type AdminBillingOperationRefundPolicy,
 } from '@/lib/constants/admin-billing';
 import {
+  findAdminLegalAcceptancesBySubject,
+  type AdminLegalAcceptanceProofSummary,
+} from '@/lib/legal/legal-acceptance-repository';
+import {
   ACCOUNT_DELETION_CONFIRMATION_TEXT,
   isAccountDeletionConfirmationValid,
 } from '@/lib/auth/account-deletion-policy';
@@ -122,6 +126,7 @@ export type AdminAccountDetail = AdminAccountEntry & {
   };
   latestPortfolioActivityAt: Date | null;
   latestSessionExpiresAt: Date | null;
+  legalAcceptances: AdminLegalAcceptanceProofSummary[];
   portfolioAccounts: AdminAccountPortfolioAccountSummary[];
   profileCreatedAt: Date;
 };
@@ -360,6 +365,7 @@ export async function findAdminAccountDetailById(
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
+    legalAcceptances,
     portfolioAccounts,
   ] = await Promise.all([
     getActiveAdminCount(),
@@ -370,6 +376,10 @@ export async function findAdminAccountDetailById(
     }),
     findLatestPortfolioActivityAt(user.profile.id),
     findLatestSessionExpiresAt(user.id),
+    findAdminLegalAcceptancesBySubject({
+      profileId: user.profile.id,
+      userId: user.id,
+    }),
     findAdminPortfolioAccountsByProfileId(user.profile.id),
   ]);
   const entry = mapAdminAccountEntry(user);
@@ -383,6 +393,7 @@ export async function findAdminAccountDetailById(
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
+    legalAcceptances,
     portfolioAccounts,
     profileCreatedAt: user.profile.createdAt,
   };

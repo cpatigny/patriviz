@@ -62,6 +62,20 @@ export function getAdminAccountExportRoute(userId: string) {
   return `${getAdminAccountRoute(userId)}/export`;
 }
 
+/**
+ * Builds the protected admin legal acceptance proof export route.
+ *
+ * @param userId Persisted authentication user identifier.
+ * @param acceptanceId Persisted legal acceptance identifier.
+ * @returns The canonical URL for that legal proof export endpoint.
+ */
+export function getAdminAccountLegalAcceptanceProofRoute(
+  userId: string,
+  acceptanceId: string,
+) {
+  return `${getAdminAccountRoute(userId)}/legal-acceptances/${acceptanceId}/proof`;
+}
+
 export const AUTH_QUERY_PARAMS = {
   error: 'error',
 } as const;
