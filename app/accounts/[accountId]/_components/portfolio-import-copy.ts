@@ -71,7 +71,7 @@ export const importKindCopy = {
       {
         column: 'asset_type',
         description:
-          'Type de support, par exemple ETF, STOCK, EURO_FUND ou CRYPTO.',
+          'Type de support. Valeurs acceptées : STOCK (action), ETF, FUND (fonds), OPCVM, SICAV, FCP, EURO_FUND (fonds euros), SCPI, BOND (obligation), CRYPTO, CASH (liquidités), OTHER (autre).',
         required: true,
       },
       {
@@ -158,7 +158,7 @@ export const importKindCopy = {
       {
         column: 'type',
         description:
-          'Type d’opération : VERSEMENT, RETRAIT, ACHAT, VENTE, DIVIDENDE, FRAIS ou SOLDE_INITIAL.',
+          'Type d’opération. Valeurs acceptées : VERSEMENT, RETRAIT, ACHAT, VENTE, DIVIDENDE, FRAIS, SOLDE_INITIAL (position initiale).',
         required: true,
       },
       {

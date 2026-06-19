@@ -69,6 +69,28 @@ describe('PositionsSection', () => {
     mockLoadPortfolioPositionAnalysisAction.mockReset();
   });
 
+  it('uses full-width mobile actions and hides indicator help when active positions are empty', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[]}
+      />,
+    );
+
+    const importButton = screen.getByRole('button', {
+      name: 'Importer des supports',
+    });
+
+    expect(importButton.parentElement).toHaveClass('w-full');
+    expect(importButton.parentElement).toHaveClass('flex-col');
+    expect(
+      screen.queryByRole('button', { name: 'Comprendre les indicateurs' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('suggests archiving active positions sold or cleared through history', () => {
     render(
       <PositionsSection

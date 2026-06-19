@@ -242,6 +242,7 @@ function ValuationHistorySectionView({
     readOnly,
     singleBalance,
     valuationLimitReached,
+    mobileLayout: showsValuationHistory ? 'inline' : 'fullWidth',
   });
 
   return (
@@ -479,6 +480,7 @@ function getValuationCreationAction({
   readOnly,
   singleBalance,
   valuationLimitReached,
+  mobileLayout = 'inline',
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -497,6 +499,7 @@ function getValuationCreationAction({
   readOnly: boolean;
   singleBalance: boolean;
   valuationLimitReached: boolean;
+  mobileLayout?: 'fullWidth' | 'inline';
 }) {
   if (readOnly || singleBalance) {
     return null;
@@ -515,7 +518,13 @@ function getValuationCreationAction({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div
+      className={`flex gap-2 ${
+        mobileLayout === 'fullWidth'
+          ? 'w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+          : 'flex-wrap items-center justify-end'
+      }`}
+    >
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}

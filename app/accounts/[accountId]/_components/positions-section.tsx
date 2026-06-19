@@ -176,7 +176,7 @@ export function PositionsSection({
         {positionStatus === 'active' ? (
           <div className="space-y-8">
             <div className="space-y-4">
-              {singleBalance ? null : (
+              {singleBalance || activePositions.length === 0 ? null : (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-lg font-semibold text-white">
                     {copy.activeSectionTitle}
@@ -318,6 +318,7 @@ function PositionList({
               accountKind={accountKind}
               canUsePortfolioImports={canUsePortfolioImports}
               currentPlan={currentPlan}
+              mobileLayout="fullWidth"
               onPositionCreated={onPositionCreated}
               positionLimitReached={positionLimitReached}
             />
@@ -393,6 +394,7 @@ function PositionImportAndCreateActions({
   accountKind,
   canUsePortfolioImports,
   currentPlan,
+  mobileLayout = 'inline',
   onPositionCreated,
   positionLimitReached,
 }: {
@@ -400,13 +402,21 @@ function PositionImportAndCreateActions({
   accountKind: PortfolioAccountKind;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
+  mobileLayout?: 'fullWidth' | 'inline';
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
   positionLimitReached: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div
+      className={cn(
+        'flex gap-2',
+        mobileLayout === 'fullWidth'
+          ? 'w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+          : 'flex-wrap items-center justify-end',
+      )}
+    >
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}

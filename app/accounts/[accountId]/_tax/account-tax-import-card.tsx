@@ -5,7 +5,7 @@
  */
 
 import { useActionState, useState } from 'react';
-import { FileUp, Play, XCircle } from 'lucide-react';
+import { FileText, FileUp, Play, XCircle } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -98,6 +98,7 @@ type TaxImportConfig = {
   expectedData: string;
   placeholder: string;
   title: string;
+  typeHelp: string;
 };
 
 /**
@@ -301,8 +302,8 @@ function TaxImportForm({
 
 function TaxImportPurposePanel({ expectedData }: { expectedData: string }) {
   return (
-    <div className="rounded-lg border border-border/70 bg-app-surface-raised/45 px-4 py-3 lg:col-span-2">
-      <p className="text-sm font-medium text-zinc-100">
+    <div className="rounded-xl border border-border/70 bg-app-surface-raised/45 px-4 py-3 lg:col-span-2">
+      <p className="text-sm font-medium text-foreground">
         À quoi sert cet import ?
       </p>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -330,41 +331,49 @@ function TaxImportFileFields({
   onFileNameChange: (value: string) => void;
 }) {
   return (
-    <>
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="tax-import-csv-file" optional>
-          Fichier CSV
-        </FormFieldLabel>
-        <FileInput
-          id="tax-import-csv-file"
-          accept=".csv,text/csv"
-          disabled={disabled}
-          fileName={fileName}
-          onFileChange={onFileChange}
-        />
-        <p className="text-xs leading-5 text-muted-foreground">
-          Le fichier remplit automatiquement le contenu CSV. Vous pouvez le
-          relire ou le corriger avant de préparer l’import.
-        </p>
-        {fileError ? (
-          <p className="text-xs leading-5 text-destructive">{fileError}</p>
-        ) : null}
+    <div className="rounded-2xl border border-dashed border-app-divider-accent-soft bg-app-accent-muted/20 px-4 py-4 lg:col-span-2">
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-app-divider-accent-soft bg-app-accent-muted text-app-accent-soft">
+          <FileText aria-hidden="true" className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          <div>
+            <FormFieldLabel htmlFor="tax-import-csv-file" optional>
+              Fichier CSV à déposer
+            </FormFieldLabel>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              Le fichier remplit automatiquement la zone CSV. Vous pouvez
+              ensuite relire ou corriger le contenu avant de préparer l’import.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(12rem,18rem)]">
+            <FileInput
+              id="tax-import-csv-file"
+              accept=".csv,text/csv"
+              disabled={disabled}
+              fileName={fileName}
+              onFileChange={onFileChange}
+            />
+            <div className="space-y-2">
+              <FormFieldLabel htmlFor="tax-import-file-name" optional>
+                Nom du fichier
+              </FormFieldLabel>
+              <Input
+                id="tax-import-file-name"
+                name="fileName"
+                value={fileName}
+                onChange={(event) => onFileNameChange(event.target.value)}
+                placeholder="Ex. export-fiscal.csv"
+                disabled={disabled}
+              />
+            </div>
+          </div>
+          {fileError ? (
+            <p className="text-xs leading-5 text-destructive">{fileError}</p>
+          ) : null}
+        </div>
       </div>
-
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="tax-import-file-name" optional>
-          Nom du fichier
-        </FormFieldLabel>
-        <Input
-          id="tax-import-file-name"
-          name="fileName"
-          value={fileName}
-          onChange={(event) => onFileNameChange(event.target.value)}
-          placeholder="Ex. export-fiscal.csv"
-          disabled={disabled}
-        />
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -384,36 +393,49 @@ function TaxImportCsvTextField({
   onCsvTextChange: (value: string) => void;
 }) {
   return (
-    <div className="space-y-2 lg:col-span-2">
-      <FormFieldLabel htmlFor="tax-import-csv" required>
-        {config.csvLabel}
-      </FormFieldLabel>
-      <Textarea
-        id="tax-import-csv"
-        name="csvText"
-        value={csvText}
-        onChange={(event) => onCsvTextChange(event.target.value)}
-        placeholder={config.placeholder}
-        disabled={disabled}
-        maxLength={PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES}
-        aria-describedby="tax-import-csv-limit"
-        className="min-h-36 font-mono text-xs"
-      />
-      <p
-        id="tax-import-csv-limit"
-        className="text-xs leading-5 text-muted-foreground"
+    <div className="space-y-3 lg:col-span-2">
+      <details
+        className="group rounded-xl border border-border/70 bg-app-surface-raised/35 px-3 py-2"
+        open
       >
-        {PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
-        {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
-        {csvSizeKilobytes > 1 ? 's' : ''}.
-      </p>
+        <summary className="cursor-pointer text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Coller ou corriger le CSV manuellement
+        </summary>
+        <div className="mt-3 space-y-2">
+          <FormFieldLabel htmlFor="tax-import-csv" required>
+            {config.csvLabel}
+          </FormFieldLabel>
+          <Textarea
+            id="tax-import-csv"
+            name="csvText"
+            value={csvText}
+            onChange={(event) => onCsvTextChange(event.target.value)}
+            placeholder={config.placeholder}
+            disabled={disabled}
+            maxLength={PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES}
+            aria-describedby="tax-import-csv-limit"
+            className="min-h-36 font-mono text-xs"
+          />
+          <p
+            id="tax-import-csv-limit"
+            className="text-xs leading-5 text-muted-foreground"
+          >
+            {PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
+            {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
+            {csvSizeKilobytes > 1 ? 's' : ''}.
+          </p>
+        </div>
+      </details>
       <details className="group rounded-lg border border-border/70 bg-app-surface-raised/35 px-3 py-2">
-        <summary className="cursor-pointer text-sm font-medium text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <summary className="cursor-pointer text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
           Format attendu et exemple
         </summary>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
           Séparateur virgule ou point-virgule accepté. Les dates peuvent être au
           format ISO ou français.
+        </p>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+          {config.typeHelp}
         </p>
         <pre className="mt-3 overflow-x-auto rounded-md bg-background/80 p-3 font-mono text-xs leading-5 text-zinc-200">
           {config.exampleCsv}
@@ -496,6 +518,8 @@ export function getTaxImportConfig(
         'prix d’acquisition, cessions, frais et données nécessaires au calcul fiscal crypto',
       placeholder: 'Date;Type;Montant;Frais',
       title: 'Importer un historique fiscal crypto',
+      typeHelp:
+        'Colonne type : achat (acquisition crypto), cession ou vente (cession imposable), conversion (échange crypto-crypto).',
     };
   }
 
@@ -511,6 +535,8 @@ export function getTaxImportConfig(
         'acquisitions, transferts entrants, cessions, PRU, quantités et frais',
       placeholder: 'Date;Type;Montant;Prix de revient;Frais',
       title: 'Importer un historique fiscal CTO',
+      typeHelp:
+        'Colonne type : achat (acquisition), cession ou vente (cession de titres), transfert entrant ou apport de titres (titres reçus avec prix de revient).',
     };
   }
 
@@ -526,6 +552,8 @@ export function getTaxImportConfig(
         'primes, produits taxables, support concerné et prélèvements sociaux déjà payés si disponibles',
       placeholder: 'Date;Type;Montant;Support;Note',
       title: 'Importer un historique fiscal assurance-vie',
+      typeHelp:
+        'Colonne type : prime avant 2017, prime depuis 2017, produit taxable ou gain, prélèvement social / CSG.',
     };
   }
 
@@ -544,6 +572,8 @@ export function getTaxImportConfig(
         'versements, produits, supports et dates de disponibilité des sommes bloquées',
       placeholder: 'Date;Type;Montant;Date de disponibilité;Support;Note',
       title: 'Importer un historique fiscal épargne salariale',
+      typeHelp:
+        'Colonne type : versement, abondement, participation, intéressement, prime, produit, gain, plus-value, intérêt ou revenu.',
     };
   }
 

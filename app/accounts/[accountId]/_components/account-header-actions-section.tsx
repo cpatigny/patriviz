@@ -48,7 +48,7 @@ export async function AccountHeaderActionsSection({
   if (account.isArchived) {
     return (
       <div className="flex flex-col items-start gap-3 sm:items-end">
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        <div className="flex flex-row flex-wrap items-center justify-start gap-3 sm:justify-end">
           <RestorePortfolioAccountButton accountId={account.id} />
           <DeletePortfolioAccountButton
             accountId={account.id}
@@ -66,7 +66,7 @@ export async function AccountHeaderActionsSection({
   }
 
   return (
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+    <div className="flex flex-row flex-wrap items-center justify-start gap-3 sm:justify-end">
       <PortfolioImportDialog
         accountId={account.id}
         canUsePortfolioImports={canUsePortfolioImports}
