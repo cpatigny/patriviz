@@ -6,9 +6,10 @@
  */
 
 import dynamic from 'next/dynamic';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -59,10 +60,12 @@ type AccountDetailContentProps = {
   positions: PortfolioPositionHoldingSummary[];
   transactionKindOptions: AccountHistoryFilterOption[];
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
+  transactionLimitReached?: boolean;
   valuationCoverageByDate:
     | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
   valuationHistory?: AccountDetailValuationHistoryPage | undefined;
+  valuationLimitReached?: boolean;
   valuationPositionOptions: AccountHistoryFilterOption[];
   readOnly?: boolean;
   showOnboarding?: boolean | undefined;
@@ -111,23 +114,40 @@ export function AccountDetailContent({
   positions,
   transactionKindOptions,
   transactionHistory,
+  transactionLimitReached = false,
   valuationCoverageByDate,
   valuationHistory,
   valuationPositionOptions,
+  valuationLimitReached = false,
   readOnly = false,
   showOnboarding = true,
 }: AccountDetailContentProps) {
   const hydrated = useHydrated();
+  const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
+    useState(false);
   const {
     activePositions,
     addLocalPosition,
     localPositions,
+    markLocalPositionHoldingHistory,
     removeLocalPosition,
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
     accountKind,
     serverPositions: positions,
   });
+  const handleTransactionCreated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+        setHasCreatedFundingTransaction(true);
+      }
+
+      if (transaction.portfolioPositionId) {
+        markLocalPositionHoldingHistory(transaction.portfolioPositionId);
+      }
+    },
+    [markLocalPositionHoldingHistory],
+  );
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [
       valuation.portfolioPositionId,
@@ -137,6 +157,10 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
+  const hasFundingTransaction = hasAccountFundingTransaction({
+    hasCreatedFundingTransaction,
+    transactionHistory,
+  });
   const activePanel = getAccountDetailActivePanel({
     accountId,
     accountKind,
@@ -151,15 +175,18 @@ export function AccountDetailContent({
     initialTab,
     latestPositionValuationsById,
     localPositions,
+    onTransactionCreated: handleTransactionCreated,
     positionLimitReached,
     positionMetricsById,
     readOnly,
     removeLocalPosition,
     transactionHistory,
     transactionKindOptions,
+    transactionLimitReached,
     updateLocalPosition,
     valuationCoverageByDate,
     valuationHistory,
+    valuationLimitReached,
     valuationPositionOptions,
   });
 
@@ -176,11 +203,15 @@ export function AccountDetailContent({
           accountOpenedAt={accountOpenedAt}
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
+          hasFundingTransaction={hasFundingTransaction}
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           positionLimitReached={positionLimitReached}
           positions={activePositions}
           readOnly={readOnly}
           onPositionCreated={addLocalPosition}
+          onTransactionCreated={handleTransactionCreated}
+          transactionLimitReached={transactionLimitReached}
+          valuationLimitReached={valuationLimitReached}
         />
       ) : null}
       <AccountDetailTabs
@@ -190,6 +221,23 @@ export function AccountDetailContent({
         initialTab={initialTab}
       />
     </div>
+  );
+}
+
+function hasAccountFundingTransaction({
+  hasCreatedFundingTransaction,
+  transactionHistory,
+}: {
+  hasCreatedFundingTransaction: boolean;
+  transactionHistory: AccountDetailTransactionHistoryPage | undefined;
+}) {
+  if (hasCreatedFundingTransaction) {
+    return true;
+  }
+
+  return (transactionHistory?.transactions ?? []).some(
+    (transaction) =>
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
   );
 }
 
@@ -219,12 +267,15 @@ function getAccountDetailActivePanel({
   positionMetricsById,
   readOnly,
   removeLocalPosition,
+  onTransactionCreated,
   transactionHistory,
   transactionKindOptions,
+  transactionLimitReached,
   updateLocalPosition,
   valuationCoverageByDate,
   valuationHistory,
   valuationPositionOptions,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -246,14 +297,17 @@ function getAccountDetailActivePanel({
   positionMetricsById: Map<string, PortfolioPositionMetricsSummary>;
   readOnly: boolean;
   removeLocalPosition: (positionId: string) => void;
+  onTransactionCreated: (transaction: PortfolioTransactionSummary) => void;
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
   transactionKindOptions: AccountHistoryFilterOption[];
+  transactionLimitReached: boolean;
   updateLocalPosition: (position: PortfolioPositionSummary) => void;
   valuationCoverageByDate:
     | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
   valuationHistory?: AccountDetailValuationHistoryPage | undefined;
   valuationPositionOptions: AccountHistoryFilterOption[];
+  valuationLimitReached: boolean;
 }) {
   if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
     return (
@@ -268,7 +322,9 @@ function getAccountDetailActivePanel({
         readOnly={readOnly}
         serverHistory={transactionHistory}
         transactionKindOptions={transactionKindOptions}
+        transactionLimitReached={transactionLimitReached}
         transactions={transactionHistory?.transactions ?? []}
+        onTransactionCreated={onTransactionCreated}
       />
     );
   }
@@ -291,6 +347,7 @@ function getAccountDetailActivePanel({
         valuationCoverageByDate={valuationCoverageByDate}
         valuationPositionOptions={valuationPositionOptions}
         valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
+        valuationLimitReached={valuationLimitReached}
       />
     );
   }
@@ -311,6 +368,8 @@ function getAccountDetailActivePanel({
       onPositionCreated={addLocalPosition}
       onPositionDeleted={removeLocalPosition}
       onPositionUpdated={updateLocalPosition}
+      onTransactionCreated={onTransactionCreated}
+      transactionLimitReached={transactionLimitReached}
     />
   );
 }

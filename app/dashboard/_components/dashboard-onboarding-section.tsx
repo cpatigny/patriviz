@@ -28,13 +28,13 @@ const ONBOARDING_STEPS = [
   },
   {
     description:
-      'Renseignez une première valeur pour voir ce compte dans votre tableau de bord.',
-    title: 'Valoriser le compte',
+      'Renseignez un achat, un versement ou une position initiale pour suivre ce qui est réellement détenu.',
+    title: 'Compléter les opérations',
   },
   {
     description:
-      'Complétez les hypothèses fiscales pour fiabiliser les estimations nettes.',
-    title: 'Affiner la fiscalité',
+      'Renseignez une première valeur pour voir ce compte dans votre tableau de bord.',
+    title: 'Valoriser le compte',
   },
 ] as const;
 
@@ -55,6 +55,7 @@ const STARTER_PATHS = [
 
 export type DashboardSetupStatus = {
   hasAccount: boolean;
+  hasOperation: boolean;
   hasPosition: boolean;
   hasValuation: boolean;
 };
@@ -139,6 +140,7 @@ export function DashboardSetupChecklistSection({
 }) {
   if (
     setupStatus.hasAccount &&
+    setupStatus.hasOperation &&
     setupStatus.hasPosition &&
     setupStatus.hasValuation
   ) {
@@ -153,11 +155,11 @@ export function DashboardSetupChecklistSection({
           <CardTitle size="lg">Terminer les premières étapes</CardTitle>
           <CardDescription>
             Le tableau de bord devient utile dès qu’un compte possède au moins
-            une ligne suivie et une première valeur.
+            une ligne suivie, une opération de départ et une première valeur.
           </CardDescription>
           <CardDescription>
-            Une seule valorisation actuelle suffit pour commencer ; l’historique
-            peut être complété plus tard.
+            Si vous voulez seulement suivre la valeur actuelle au départ, vous
+            pourrez compléter les achats ou versements ensuite.
           </CardDescription>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">
@@ -171,7 +173,7 @@ export function DashboardSetupChecklistSection({
         </div>
       </div>
 
-      <ol className="mt-5 grid gap-3 md:grid-cols-3">
+      <ol className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <DashboardSetupChecklistItem
           complete={setupStatus.hasAccount}
           title="Compte créé"
@@ -183,11 +185,28 @@ export function DashboardSetupChecklistSection({
           description="Un support ou un solde est renseigné."
         />
         <DashboardSetupChecklistItem
+          complete={setupStatus.hasOperation}
+          title="Opération de départ"
+          description="Ajoutez un achat, un versement ou une position initiale."
+        />
+        <DashboardSetupChecklistItem
           complete={setupStatus.hasValuation}
           title="Valorisation ajoutée"
           description="Une première valeur alimente le tableau de bord."
         />
       </ol>
+
+      {setupStatus.hasValuation ? (
+        <div className="mt-4 rounded-xl border border-border/70 bg-muted/20 px-4 py-3">
+          <p className="text-sm font-medium text-white">
+            Ensuite, affinez la fiscalité
+          </p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            Quand le suivi de départ est en place, complétez les paramètres
+            fiscaux pour améliorer les estimations nettes.
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }

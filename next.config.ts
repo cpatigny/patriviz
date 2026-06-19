@@ -12,12 +12,15 @@ const REQUIRED_CSP_DIRECTIVES = {
   'default-src': ["'self'"],
   'font-src': ["'self'", 'data:'],
   'form-action': ["'self'"],
+  'frame-src': ["'self'"],
   'frame-ancestors': ["'none'"],
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
   'object-src': ["'none'"],
   'script-src': ["'self'"],
   'style-src': ["'self'"],
 } as const;
+
+const VERCEL_LIVE_ORIGIN = 'https://vercel.live';
 
 const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
   key: 'X-Robots-Tag',
@@ -31,12 +34,16 @@ const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
  * measurements rely on style attributes that cannot be nonce-covered.
  *
  * @param nodeEnv Current Node environment.
+ * @param nonce Request nonce used by Next.js to authorize inline scripts.
+ * @param sentryDsn Browser Sentry DSN used to derive the ingest origin.
+ * @param vercelEnv Current Vercel deployment environment.
  * @returns A normalized Content-Security-Policy header value.
  */
 export function createContentSecurityPolicy(
   nodeEnv = process.env.NODE_ENV,
   nonce?: string,
   sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
+  vercelEnv = process.env.VERCEL_ENV,
 ): string {
   const directives: Record<string, string[]> = Object.fromEntries(
     Object.entries(REQUIRED_CSP_DIRECTIVES).map(([key, values]) => [
@@ -67,11 +74,24 @@ export function createContentSecurityPolicy(
     directives['connect-src']?.push(sentryOrigin);
   }
 
+  applyPreviewFrameSources(directives, vercelEnv);
+
   return Object.entries(directives)
     .map(([directive, values]) =>
       values.length > 0 ? `${directive} ${values.join(' ')}` : directive,
     )
     .join('; ');
+}
+
+function applyPreviewFrameSources(
+  directives: Record<string, string[]>,
+  vercelEnv?: string,
+) {
+  if (vercelEnv !== 'preview') {
+    return;
+  }
+
+  directives['frame-src']?.push(VERCEL_LIVE_ORIGIN);
 }
 
 function getSentryIngestOrigin(dsn?: string) {

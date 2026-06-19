@@ -13,6 +13,7 @@ import {
   AlertDialogDangerHeader,
   AlertDialogFooter,
 } from '@/components/ui/alert-dialog';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
@@ -29,6 +30,7 @@ const INITIAL_ARCHIVE_PORTFOLIO_ACCOUNT_STATE: ArchivePortfolioAccountState = {
 
 export type ArchivePortfolioAccountButtonProps = {
   accountId: string;
+  presentation?: 'button' | 'menuItem';
 };
 
 /**
@@ -36,6 +38,7 @@ export type ArchivePortfolioAccountButtonProps = {
  */
 export function ArchivePortfolioAccountButton({
   accountId,
+  presentation = 'button',
 }: ArchivePortfolioAccountButtonProps) {
   const { push, refresh } = useRouter();
   const [requestedOpen, setRequestedOpen] = useState(false);
@@ -55,15 +58,25 @@ export function ArchivePortfolioAccountButton({
 
   return (
     <AlertDialog open={requestedOpen} onOpenChange={setRequestedOpen}>
-      <ActionButton
-        type="button"
-        variant="destructive"
-        size="compact"
-        onClick={() => setRequestedOpen(true)}
-        iconStart={<Archive aria-hidden="true" className="h-4 w-4" />}
-      >
-        Archiver
-      </ActionButton>
+      {presentation === 'menuItem' ? (
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={() => setRequestedOpen(true)}
+        >
+          <Archive aria-hidden="true" className="h-4 w-4" />
+          <span>Archiver</span>
+        </DropdownMenuItem>
+      ) : (
+        <ActionButton
+          type="button"
+          variant="destructive"
+          size="compact"
+          onClick={() => setRequestedOpen(true)}
+          iconStart={<Archive aria-hidden="true" className="h-4 w-4" />}
+        >
+          Archiver
+        </ActionButton>
+      )}
 
       <AlertDialogContent>
         <AlertDialogDangerHeader

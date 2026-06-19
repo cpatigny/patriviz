@@ -190,6 +190,27 @@ describe('proxy', () => {
     expect(mockEnforceRateLimit).not.toHaveBeenCalled();
   });
 
+  it('applies the global request budget without segmenting it by route', async () => {
+    await runProxy({
+      auth: { user: { email: 'owner@example.com' } },
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+      nextUrl: new URL('https://patriviz.test/dashboard'),
+    });
+
+    expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        route: '/dashboard',
+      }),
+    );
+    expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actor: '203.0.113.10',
+        actorType: 'ip',
+        policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+      }),
+    );
+  });
+
   it('applies separate auth read, sign-in and callback policies', async () => {
     for (const pathname of [
       '/api/auth/session',

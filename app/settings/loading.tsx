@@ -33,6 +33,7 @@ export default function SettingsLoading() {
       <section className="flex flex-col gap-4">
         <SettingsIdentityCardLoading />
         <SettingsDisplayNameCardLoading />
+        <SettingsApplicationCardLoading />
         <SettingsFormCardLoading />
         <SettingsDataCardLoading />
         <SettingsSensitiveCardLoading />
@@ -124,6 +125,32 @@ function SettingsDisplayNameCardLoading() {
           <Skeleton className="h-4 w-96 max-w-full rounded-full" />
         </div>
         <Skeleton className="h-10 w-44 rounded-xl" />
+      </div>
+    </Card>
+  );
+}
+
+function SettingsApplicationCardLoading() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-7 w-80 max-w-full rounded-full" />
+          <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+          <Skeleton className="h-4 w-72 max-w-full rounded-full" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+          <div className="flex min-w-0 gap-3">
+            <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+            <div className="min-w-0 space-y-2">
+              <Skeleton className="h-4 w-56 max-w-full rounded-full" />
+              <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+              <Skeleton className="h-4 w-64 max-w-full rounded-full" />
+            </div>
+          </div>
+          <Skeleton className="h-10 w-40 rounded-xl" />
+        </div>
       </div>
     </Card>
   );

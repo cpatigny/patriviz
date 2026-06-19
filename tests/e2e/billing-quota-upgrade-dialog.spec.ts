@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import {
   APP_ROUTES,
@@ -14,11 +14,10 @@ import {
   seedPortfolioPosition,
   seedPortfolioTaxLot,
   seedPortfolioTransaction,
+  seedPortfolioValuationSnapshot,
   signInWithSeededSession,
 } from './portfolio-accounts-helpers';
 import { PORTFOLIO_TAX_LOT_KINDS } from '../../lib/constants/portfolio';
-
-const SERVER_ACTION_DIALOG_TIMEOUT_MS = 15_000;
 
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
@@ -150,6 +149,7 @@ test('free users see an upgrade dialog when their support limit is reached', asy
   await expect(
     dialog.getByRole('link', { name: 'Choisir Pro' }),
   ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+  await expectQuotaDialogClosesOnOutsideClick(page, dialog);
 });
 
 test('free users see an upgrade dialog when their operation limit is reached', async ({
@@ -173,15 +173,51 @@ test('free users see an upgrade dialog when their operation limit is reached', a
     .getByRole('button', { name: 'Ajouter une opération' })
     .first()
     .click();
-  await page.getByRole('combobox', { name: 'Type d’opération' }).click();
-  await page.getByRole('option', { name: 'Versement' }).click();
-  await page.getByLabel('Montant').fill('500');
-  await page.getByLabel('Libellé').fill('Versement quota');
-  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
+  const dialog = page.getByRole('dialog', {
+    name: 'Limite d’opérations atteinte',
+  });
+  await expect(dialog).toBeVisible();
   await expect(
-    page.getByRole('dialog', { name: 'Limite d’opérations atteinte' }),
-  ).toBeVisible();
+    dialog.getByRole('combobox', { name: 'Type d’opération' }),
+  ).toHaveCount(0);
+  await expectQuotaDialogClosesOnOutsideClick(page, dialog);
+});
+
+test('free users see an upgrade dialog when their valuation limit is reached', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'free-valuation-quota@example.com',
+    name: 'Free Valuation Quota',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA valorisations gratuites',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'ETF quota valorisations',
+    symbol: 'EQV',
+  });
+  await seedValuationsAtLimit(position.id, 10);
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+  await page
+    .getByRole('button', { name: 'Ajouter des valorisations' })
+    .first()
+    .click();
+
+  const dialog = page.getByRole('dialog', {
+    name: 'Limite de valorisations atteinte',
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel(/Valeur totale/)).toHaveCount(0);
+  await expectQuotaDialogClosesOnOutsideClick(page, dialog);
 });
 
 test('free users see an upgrade dialog when their manual fiscal history limit is reached', async ({
@@ -203,12 +239,13 @@ test('free users see an upgrade dialog when their manual fiscal history limit is
   await page
     .getByRole('button', { name: /Compléter l’historique fiscal/ })
     .click();
-  await page.getByLabel(/Prix de revient/).fill('100');
-  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
-  await expect(
-    page.getByRole('dialog', { name: 'Limite de données fiscales atteinte' }),
-  ).toBeVisible({ timeout: SERVER_ACTION_DIALOG_TIMEOUT_MS });
+  const dialog = page.getByRole('dialog', {
+    name: 'Limite de données fiscales atteinte',
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel(/Prix de revient/)).toHaveCount(0);
+  await expectQuotaDialogClosesOnOutsideClick(page, dialog);
 });
 
 test('free users attempting a fiscal CSV import see the upgrade dialog', async ({
@@ -297,6 +334,14 @@ async function seedPortfolioAccountsAtLimit(profileId: string, count: number) {
   }
 }
 
+async function expectQuotaDialogClosesOnOutsideClick(
+  page: Page,
+  dialog: Locator,
+) {
+  await page.mouse.click(10, 10);
+  await expect(dialog).toBeHidden();
+}
+
 async function seedSupportsAtLimit(accountId: string, count: number) {
   for (let index = 1; index <= count; index += 1) {
     await seedPortfolioPosition({
@@ -317,6 +362,18 @@ async function seedTransactionsAtLimit(accountId: string, count: number) {
         `2026-01-${String((index % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
       ),
       kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    });
+  }
+}
+
+async function seedValuationsAtLimit(positionId: string, count: number) {
+  for (let index = 1; index <= count; index += 1) {
+    await seedPortfolioValuationSnapshot({
+      positionId,
+      valuedAt: new Date(
+        `2026-03-${String((index % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
+      ),
+      value: '100.00',
     });
   }
 }

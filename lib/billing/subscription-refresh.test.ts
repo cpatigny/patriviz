@@ -34,6 +34,7 @@ describe('subscription refresh', () => {
       retrieve: jest.fn(),
     },
     subscriptions: {
+      list: jest.fn(),
       retrieve: jest.fn(),
     },
   };
@@ -43,12 +44,18 @@ describe('subscription refresh', () => {
     getStripeClientMock.mockReset();
     syncBillingSubscriptionFromStripeSubscriptionMock.mockReset();
     stripeMock.subscriptionSchedules.retrieve.mockReset();
+    stripeMock.subscriptions.list.mockReset();
     stripeMock.subscriptions.retrieve.mockReset();
     getStripeClientMock.mockReturnValue(stripeMock);
+    stripeMock.subscriptions.list.mockResolvedValue({ data: [] } as never);
   });
 
   it('fetches Stripe and syncs the local billing row when a subscription id exists', async () => {
-    const stripeSubscription = { id: 'sub_123', schedule: null };
+    const stripeSubscription = {
+      id: 'sub_123',
+      metadata: { profileId: 'profile-1' },
+      schedule: null,
+    };
     findBillingSubscriptionByProfileIdMock.mockResolvedValue({
       plan: 'PRO',
       stripeSubscriptionId: 'sub_123',
@@ -85,6 +92,73 @@ describe('subscription refresh', () => {
     });
 
     expect(stripeMock.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it('finds and syncs an open Stripe subscription when only the customer id is known locally', async () => {
+    const stripeSubscription = {
+      id: 'sub_123',
+      metadata: { profileId: 'profile-1' },
+      schedule: null,
+      status: 'active',
+    };
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'FREE',
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: null,
+    } as never);
+    stripeMock.subscriptions.list.mockResolvedValue({
+      data: [stripeSubscription],
+    } as never);
+    const { refreshBillingSubscriptionFromStripeForProfile } =
+      await import('./subscription-refresh');
+
+    await expect(
+      refreshBillingSubscriptionFromStripeForProfile('profile-1'),
+    ).resolves.toEqual({
+      refreshed: true,
+      scheduledPlanChange: null,
+    });
+
+    expect(stripeMock.subscriptions.list).toHaveBeenCalledWith({
+      customer: 'cus_123',
+      limit: 10,
+      status: 'all',
+    });
+    expect(stripeMock.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(
+      syncBillingSubscriptionFromStripeSubscriptionMock,
+    ).toHaveBeenCalledWith(stripeSubscription, 'profile-1');
+  });
+
+  it('does not sync a customer subscription owned by another profile', async () => {
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'FREE',
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: null,
+    } as never);
+    stripeMock.subscriptions.list.mockResolvedValue({
+      data: [
+        {
+          id: 'sub_other',
+          metadata: { profileId: 'profile-2' },
+          schedule: null,
+          status: 'active',
+        },
+      ],
+    } as never);
+    const { refreshBillingSubscriptionFromStripeForProfile } =
+      await import('./subscription-refresh');
+
+    await expect(
+      refreshBillingSubscriptionFromStripeForProfile('profile-1'),
+    ).resolves.toEqual({
+      refreshed: false,
+      scheduledPlanChange: null,
+    });
+
+    expect(
+      syncBillingSubscriptionFromStripeSubscriptionMock,
+    ).not.toHaveBeenCalled();
   });
 
   it('returns a scheduled downgrade exposed by Stripe subscription schedules', async () => {

@@ -61,13 +61,19 @@ const publisherDetails = [
   ['SIREN', '105 441 208'],
   ['SIRET', '105 441 208 00011'],
   [
-    'Activité',
-    'Programmation informatique, développement et édition d’applications web',
+    'Immatriculation',
+    'Immatriculé au Registre national des entreprises (RNE) depuis le 26/05/2026',
   ],
-  ['Code APE', '6201Z'],
+  [
+    'Activité',
+    'Programmation informatique, développement, édition et exploitation d’applications web, création de sites internet et prestations de développement web',
+  ],
+  ['Nature de l’activité principale', 'Libérale non réglementée'],
+  ['Code APE', '6201Z — Programmation informatique'],
   ['Début d’activité', '25 mai 2026'],
   ['Adresse', '173 rue de Courcelles, 75017 Paris, France'],
   ['Domiciliataire', 'Hellodom'],
+  ['TVA', 'TVA non applicable, art. 293 B du CGI'],
   ['Email', 'support@patriviz.com'],
   ['Téléphone', '07 81 41 59 39'],
 ] as const;

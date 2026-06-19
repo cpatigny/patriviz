@@ -1,17 +1,22 @@
-﻿import { ArrowLeft, Building2, CalendarDays } from 'lucide-react';
+import { Building2, CalendarDays } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { BackLink } from '@/components/ui/action';
 import { Card } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import { canCreatePortfolioPositions } from '@/lib/billing/billing-entitlements';
+import {
+  canCreatePortfolioPositions,
+  canCreatePortfolioTransactions,
+  canCreateTaxHistoryEntries,
+  canCreateValuations,
+} from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -107,6 +112,21 @@ export default async function AccountDetailPage({
     billingUsage.usage.portfolioPositionCount,
     1,
   );
+  const transactionLimitReached = !canCreatePortfolioTransactions(
+    billingUsage.entitlements,
+    billingUsage.usage.portfolioTransactionCount,
+    1,
+  );
+  const taxHistoryLimitReached = !canCreateTaxHistoryEntries(
+    billingUsage.entitlements,
+    billingUsage.usage.taxHistoryEntryCount,
+    1,
+  );
+  const valuationLimitReached = !canCreateValuations(
+    billingUsage.entitlements,
+    billingUsage.usage.valuationCount,
+    1,
+  );
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
     : Promise.resolve(0);
@@ -117,26 +137,30 @@ export default async function AccountDetailPage({
         <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-3">
-              <ActionLink
-                href={APP_ROUTES.accounts}
-                variant="subtle"
-                size="compact"
-                iconStart={
-                  <ArrowLeft
-                    aria-hidden="true"
-                    className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                  />
-                }
-              >
-                Retour aux comptes
-              </ActionLink>
+              <BackLink href={APP_ROUTES.accounts}>Retour aux comptes</BackLink>
               <div className="space-y-2">
-                <CardLabel size="md">
-                  {PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind]}
-                </CardLabel>
-                <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                  {account.name}
-                </h1>
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-2">
+                    <CardLabel size="md">
+                      {PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind]}
+                    </CardLabel>
+                    <h1 className="break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                      {account.name}
+                    </h1>
+                  </div>
+                  <Suspense fallback={null}>
+                    <AccountHeaderActionsSection
+                      account={account}
+                      accountDeletionBlockingDataCountPromise={
+                        accountDeletionBlockingDataCountPromise
+                      }
+                      accountDetailDataPromises={accountDetailDataPromises}
+                      canUsePortfolioImports={canUsePortfolioImports}
+                      currentPlan={currentPlan}
+                      presentation="mobileMenu"
+                    />
+                  </Suspense>
+                </div>
                 <AccountHeaderMetadata
                   institution={account.institution}
                   openedAt={account.openedAt}
@@ -146,6 +170,18 @@ export default async function AccountDetailPage({
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               {getAccountDetailDescription(account.kind)}
             </p>
+            <Suspense fallback={null}>
+              <AccountHeaderActionsSection
+                account={account}
+                accountDeletionBlockingDataCountPromise={
+                  accountDeletionBlockingDataCountPromise
+                }
+                accountDetailDataPromises={accountDetailDataPromises}
+                canUsePortfolioImports={canUsePortfolioImports}
+                currentPlan={currentPlan}
+                presentation="mobilePrimaryAction"
+              />
+            </Suspense>
           </div>
 
           <Suspense fallback={<AccountHeaderActionsSkeleton />}>
@@ -177,6 +213,8 @@ export default async function AccountDetailPage({
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
             positionLimitReached={positionLimitReached}
+            transactionLimitReached={transactionLimitReached}
+            valuationLimitReached={valuationLimitReached}
           />
         </Suspense>
 
@@ -197,6 +235,8 @@ export default async function AccountDetailPage({
             initialTab={initialTab}
             positionLimitReached={positionLimitReached}
             profile={currentProfile.profile}
+            transactionLimitReached={transactionLimitReached}
+            valuationLimitReached={valuationLimitReached}
           />
         </Suspense>
 
@@ -213,6 +253,7 @@ export default async function AccountDetailPage({
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
             currentPlan={currentPlan}
+            taxHistoryLimitReached={taxHistoryLimitReached}
           />
         </Suspense>
       </AppPage>

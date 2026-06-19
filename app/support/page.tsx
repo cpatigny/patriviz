@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CheckCircle2, Mail, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, KeyRound, Mail, ShieldAlert } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { ActionLink } from '@/components/ui/action';
@@ -32,6 +32,12 @@ const SUPPORT_REQUEST_GUIDELINES = [
   'Indiquez la page concernée, l’action tentée et le résultat observé.',
   'Précisez votre navigateur, votre appareil et le moment approximatif du problème.',
   'Pour un import CSV, décrivez le type d’import et le message affiché plutôt que d’envoyer le fichier complet.',
+] as const;
+
+const ACCOUNT_RECOVERY_GUIDELINES = [
+  'Contactez le support depuis l’adresse e-mail du nouveau compte Patriviz qui recevra le transfert.',
+  'Créez ce nouveau compte avant de nous écrire, puis n’y ajoutez aucune donnée.',
+  'Le support vous demandera des éléments permettant de vérifier l’ancien abonnement payant, par exemple l’e-mail de facturation Stripe, une facture récente ou des informations de paiement partielles.',
 ] as const;
 
 export const metadata: Metadata = {
@@ -108,6 +114,36 @@ export default async function SupportPage() {
                   </li>
                 ))}
               </ul>
+            </Card>
+
+            <Card className="px-6 py-6">
+              <div className="flex items-start gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-zinc-200">
+                  <KeyRound aria-hidden="true" className="h-4.5 w-4.5" />
+                </span>
+                <div>
+                  <CardLabel>Perte d’accès</CardLabel>
+                  <CardTitle className="mt-3" size="lg">
+                    Nouveau compte requis pour le transfert
+                  </CardTitle>
+                  <CardDescription className="mt-3" size="lg">
+                    Si vous avez perdu l’accès au compte Google utilisé avec
+                    Patriviz, créez un nouveau compte avec l’adresse e-mail
+                    depuis laquelle vous contactez le support.
+                  </CardDescription>
+                  <ul className="mt-4 grid gap-3 text-sm leading-6 text-muted-foreground">
+                    {ACCOUNT_RECOVERY_GUIDELINES.map((guideline) => (
+                      <li key={guideline} className="flex items-start gap-3">
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                        />
+                        <span>{guideline}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </Card>
 
             <div className="grid gap-4 md:grid-cols-3">

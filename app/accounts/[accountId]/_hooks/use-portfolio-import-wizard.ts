@@ -13,12 +13,9 @@ import {
   useState,
 } from 'react';
 
-import {
-  getBillingQuotaErrorKey,
-  isBillingQuotaErrorMessage,
-  type BillingQuotaErrorKey,
-} from '@/lib/billing/billing-quota-messages';
+import { getBillingQuotaErrorKey } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
   getPortfolioImportCsvLimitError,
@@ -34,6 +31,7 @@ import {
   type PortfolioImportBatchPreview,
 } from '../_actions/portfolio-import-actions';
 import { importKindCopy } from '../_components/portfolio-import-copy';
+import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 const INITIAL_IMPORT_STATE: PortfolioImportActionState = {
   batch: null,
@@ -180,6 +178,7 @@ export function usePortfolioImportWizard({
     upgradeDialogOpen: importActions.upgradeDialogOpen,
     upgradeReasonKey: importActions.upgradeReasonKey,
     setUpgradeDialogOpen: importActions.setUpgradeDialogOpen,
+    resetUpgradeDialogDismissal: importActions.resetUpgradeDialogDismissal,
   };
 }
 
@@ -273,9 +272,6 @@ function usePortfolioImportServerActions({
   const [dismissedBatchId, setDismissedBatchId] = useState<string | null>(null);
   const [lastActionSource, setLastActionSource] =
     useState<PortfolioImportActionSource>('stage');
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
-  const [upgradeReasonKey, setUpgradeReasonKey] =
-    useState<BillingQuotaErrorKey>('portfolioImports');
 
   const stageAndMarkAction = useCallback(
     async (
@@ -289,16 +285,6 @@ function usePortfolioImportServerActions({
         previousState,
         formData,
       );
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeReasonKey(
-          getBillingQuotaErrorKey(nextState.message) ?? 'portfolioImports',
-        );
-        setUpgradeDialogOpen(true);
-      }
 
       return nextState;
     },
@@ -322,16 +308,6 @@ function usePortfolioImportServerActions({
         formData,
       );
 
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeReasonKey(
-          getBillingQuotaErrorKey(nextState.message) ?? 'portfolioImports',
-        );
-        setUpgradeDialogOpen(true);
-      }
-
       return nextState;
     },
     [],
@@ -340,6 +316,7 @@ function usePortfolioImportServerActions({
     applyAndMarkAction,
     INITIAL_IMPORT_STATE,
   );
+  useActionStateFeedback(applyState);
 
   const rejectAndResetAction = useCallback(
     async (
@@ -365,6 +342,11 @@ function usePortfolioImportServerActions({
     rejectAndResetAction,
     INITIAL_IMPORT_STATE,
   );
+  const quotaDialogState =
+    lastActionSource === 'apply' ? applyState : stageState;
+  const quotaDialog = useBillingQuotaDialogState(quotaDialogState);
+  const upgradeReasonKey =
+    getBillingQuotaErrorKey(quotaDialogState.message) ?? 'portfolioImports';
 
   return {
     applyAction,
@@ -377,11 +359,12 @@ function usePortfolioImportServerActions({
     rejectState,
     setDismissedBatchId,
     setLastActionSource,
-    setUpgradeDialogOpen,
+    setUpgradeDialogOpen: quotaDialog.onOpenChange,
+    resetUpgradeDialogDismissal: quotaDialog.resetDismissal,
     stageAction,
     stagePending,
     stageState,
-    upgradeDialogOpen,
+    upgradeDialogOpen: quotaDialog.open,
     upgradeReasonKey,
   };
 }

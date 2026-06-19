@@ -1,19 +1,13 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import {
-  ArrowLeft,
-  Database,
-  KeyRound,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react';
+import { Database, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { BackLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -40,6 +34,7 @@ import {
 } from '@/lib/constants/routes';
 import {
   getAdminUserDeletionSensitiveAction,
+  getAdminUserAccountRecoverySensitiveAction,
   getAdminUserExportSensitiveAction,
   getAdminUserForceSignOutSensitiveAction,
   getAdminUserFreeSubscriptionSensitiveAction,
@@ -56,11 +51,13 @@ import {
 } from '@/lib/constants/admin-billing';
 
 import { AdminFreeSubscriptionForm } from '../admin-free-subscription-form';
+import { AdminAccountRecoveryForm } from '../admin-account-recovery-form';
 import { AdminUserDeleteForm } from '../admin-user-delete-form';
 import { AdminUserExportButton } from '../admin-user-export-button';
 import { AdminUserForceSignOutForm } from '../admin-user-force-sign-out-form';
 import { AdminUserRoleForm } from '../admin-user-role-form';
 import { AdminUserStatusForm } from '../admin-user-status-form';
+import { AdminCopyIdentifierButton } from './admin-copy-identifier-button';
 
 type AdminAccountDetailPageProps = {
   params: Promise<{
@@ -112,20 +109,9 @@ export default async function AdminAccountDetailPage({
   return (
     <AppShell user={adminUser}>
       <AppPage>
-        <ActionLink
-          href={APP_ROUTES.adminAccounts}
-          variant="subtle"
-          size="compact"
-          className="self-start"
-          iconStart={
-            <ArrowLeft
-              aria-hidden="true"
-              className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-            />
-          }
-        >
+        <BackLink href={APP_ROUTES.adminAccounts} className="self-start">
           Retour aux utilisateurs
-        </ActionLink>
+        </BackLink>
 
         <AdminPageHeader
           eyebrow="Administration"
@@ -196,10 +182,21 @@ function AdminAccountIdentitySection({
         <DetailItem label="Nom" value={account.name ?? 'Non renseigné'} />
         <DetailItem label="Rôle" value={USER_ROLE_LABELS[account.role]} />
         <DetailItem
+          label="ID utilisateur"
+          value={
+            <CopyableIdentifier label="ID utilisateur" value={account.id} />
+          }
+        />
+        <DetailItem
           label="Profil"
           value={account.profile.displayName ?? 'Profil sans nom'}
         />
-        <DetailItem label="ID profil" value={account.profile.id} />
+        <DetailItem
+          label="ID profil"
+          value={
+            <CopyableIdentifier label="ID profil" value={account.profile.id} />
+          }
+        />
         <DetailItem
           label="Profil créé le"
           value={formatDateTime(account.profileCreatedAt)}
@@ -447,7 +444,10 @@ function AdminAccountBillingSection({
 }) {
   const freeSubscriptionSensitiveAction =
     getAdminUserFreeSubscriptionSensitiveAction(account.id);
+  const accountRecoverySensitiveAction =
+    getAdminUserAccountRecoverySensitiveAction(account.id);
   const action = getAdminAccountBillingAction({
+    accountRecoverySensitiveAction,
     account,
     currentUserRole,
     freeSubscriptionSensitiveAction,
@@ -474,6 +474,7 @@ function AdminAccountBillingSection({
 }
 
 function getAdminAccountBillingAction({
+  accountRecoverySensitiveAction,
   account,
   currentUserRole,
   freeSubscriptionSensitiveAction,
@@ -481,6 +482,7 @@ function getAdminAccountBillingAction({
   sensitiveAuthExpiresAt,
   sensitiveAuthReady,
 }: {
+  accountRecoverySensitiveAction: string;
   account: AdminAccountDetail;
   currentUserRole: AdminAccountDetail['role'];
   freeSubscriptionSensitiveAction: string;
@@ -493,18 +495,33 @@ function getAdminAccountBillingAction({
   }
 
   return (
-    <AdminFreeSubscriptionForm
-      currentPlan={account.billingSubscription?.plan ?? 'FREE'}
-      sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
-      sensitiveActionReturnValue={freeSubscriptionSensitiveAction}
-      sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
-      sensitiveAuthReady={sensitiveAuthReady}
-      shouldAutoOpen={
-        requestedSensitiveAction === freeSubscriptionSensitiveAction
-      }
-      userEmail={account.email}
-      userId={account.id}
-    />
+    <div className="flex flex-wrap items-center gap-2">
+      <AdminFreeSubscriptionForm
+        currentPlan={account.billingSubscription?.plan ?? 'FREE'}
+        sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
+        sensitiveActionReturnValue={freeSubscriptionSensitiveAction}
+        sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+        sensitiveAuthReady={sensitiveAuthReady}
+        shouldAutoOpen={
+          requestedSensitiveAction === freeSubscriptionSensitiveAction
+        }
+        userEmail={account.email}
+        userId={account.id}
+      />
+      {account.billingSubscription?.stripeSubscriptionId ? (
+        <AdminAccountRecoveryForm
+          sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
+          sensitiveActionReturnValue={accountRecoverySensitiveAction}
+          sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+          sensitiveAuthReady={sensitiveAuthReady}
+          shouldAutoOpen={
+            requestedSensitiveAction === accountRecoverySensitiveAction
+          }
+          sourceUserEmail={account.email}
+          sourceUserId={account.id}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -818,7 +835,7 @@ function DetailGrid({ children }: { children: ReactNode }) {
   );
 }
 
-function DetailItem({ label, value }: { label: string; value: string }) {
+function DetailItem({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="grid gap-1 border-b border-border px-5 py-3.5 last:border-b-0 sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)] sm:items-center sm:gap-6">
       <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -828,6 +845,21 @@ function DetailItem({ label, value }: { label: string; value: string }) {
         {value}
       </dd>
     </div>
+  );
+}
+
+function CopyableIdentifier({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <span className="break-all">{value}</span>
+      <AdminCopyIdentifierButton label={label} value={value} />
+    </span>
   );
 }
 

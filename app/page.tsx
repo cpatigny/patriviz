@@ -135,11 +135,11 @@ const pricingPlans = [
     description: 'Pour tester le suivi manuel avec un premier compte suivi.',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte suivi`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].positionLimit} supports`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].transactionLimit} opérations`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].taxHistoryEntryLimit} données fiscales manuelles`,
-      'Saisie manuelle uniquement',
+      'Imports CSV non inclus',
     ],
     highlighted: false,
     name: 'Gratuit',
@@ -149,12 +149,12 @@ const pricingPlans = [
   {
     ctaLabel: 'Choisir Essentiel',
     description:
-      'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
+      'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
@@ -165,12 +165,12 @@ const pricingPlans = [
   },
   {
     ctaLabel: 'Choisir Pro',
-    description: 'Pour les patrimoines plus étendus ou les historiques denses.',
+    description: 'Pour les patrimoines étendus et les historiques denses.',
     features: [
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],

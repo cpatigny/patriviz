@@ -25,6 +25,24 @@ jest.mock('./portfolio-transaction-row-actions', () => ({
 }));
 
 describe('TransactionsSection', () => {
+  it('uses full-width mobile actions when the operation history is empty', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[]}
+      />,
+    );
+
+    const importButton = screen.getByRole('button', {
+      name: /Importer des op.rations/i,
+    });
+
+    expect(importButton.parentElement).toHaveClass('w-full');
+    expect(importButton.parentElement).toHaveClass('flex-col');
+  });
+
   it('shows asset-family labels for quantity and unit price metadata', () => {
     render(
       <TransactionsSection

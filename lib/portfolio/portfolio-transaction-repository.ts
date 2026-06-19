@@ -358,6 +358,26 @@ export async function getPrismaPortfolioTransactionHistoryPresenceByAccountIdFor
 }
 
 /**
+ * Counts transactions attached to active accounts owned by one profile without
+ * loading ledger rows.
+ *
+ * @param profileId Identifier of the profile whose active account transactions
+ * should be counted.
+ * @returns Number of transaction rows attached to active profile accounts.
+ */
+export async function countPrismaPortfolioTransactionsByProfileId(
+  profileId: string,
+) {
+  return prisma.portfolioTransaction.count({
+    where: {
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+  });
+}
+
+/**
  * Lists transactions for all active accounts owned by one profile, retaining
  * the parent account id so callers can group rows without per-account queries.
  *

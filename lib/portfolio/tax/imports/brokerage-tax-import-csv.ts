@@ -58,7 +58,11 @@ function normalizeBrokerageTaxImportRecord(
 
   if (!acquiredAt || !amount || !kind) {
     return {
-      errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
+      errorMessage: getInvalidBrokerageRequiredFieldsMessage({
+        acquiredAt,
+        amount,
+        kind,
+      }),
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -70,7 +74,8 @@ function normalizeBrokerageTaxImportRecord(
   );
   if (explicitCostBasisAmount === 'INVALID') {
     return {
-      errorMessage: 'Ligne CTO invalide : prix de revient non reconnu ou nul.',
+      errorMessage:
+        'Ligne CTO invalide : le prix de revient (prix de revient/cost basis) doit être vide ou strictement positif.',
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -91,7 +96,7 @@ function normalizeBrokerageTaxImportRecord(
   if (quantity === 'INVALID' || unitPrice === 'INVALID') {
     return {
       errorMessage:
-        'Ligne CTO invalide : quantité ou prix unitaire non reconnu.',
+        'Ligne CTO invalide : quantité (quantité/quantity) et prix unitaire (prix unitaire/unit price) doivent être vides ou strictement positifs.',
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -116,6 +121,26 @@ function normalizeBrokerageTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function getInvalidBrokerageRequiredFieldsMessage(input: {
+  acquiredAt: string | null;
+  amount: string | null;
+  kind: ReturnType<typeof normalizeBrokerageTaxLotKind>;
+}) {
+  if (!input.acquiredAt) {
+    return 'Ligne CTO invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.';
+  }
+
+  if (!input.kind) {
+    return 'Ligne CTO invalide : vérifiez le type (type), par exemple Achat, Vente ou Transfert entrant.';
+  }
+
+  if (!input.amount) {
+    return 'Ligne CTO invalide : le montant (montant/amount) doit être strictement positif.';
+  }
+
+  return 'Ligne CTO invalide : vérifiez date (date), type (type) et montant (montant/amount).';
 }
 
 function normalizeBrokerageTaxLotKind(value: string) {

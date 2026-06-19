@@ -42,6 +42,7 @@ export type AddPortfolioPositionDialogProps = {
     | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
     | undefined;
   positionLimitReached?: boolean;
+  triggerClassName?: string | undefined;
 };
 
 /**
@@ -53,6 +54,7 @@ export function AddPortfolioPositionDialog({
   currentPlan = BILLING_PLANS.free,
   onPositionCreated,
   positionLimitReached = false,
+  triggerClassName,
 }: AddPortfolioPositionDialogProps) {
   const { refresh } = useRouter();
   const [formKey, setFormKey] = useState(0);
@@ -70,7 +72,7 @@ export function AddPortfolioPositionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <PrimaryDialogTrigger>
+      <PrimaryDialogTrigger className={triggerClassName}>
         <Plus aria-hidden="true" className="h-4 w-4" />
         <span>{copy.triggerLabel}</span>
       </PrimaryDialogTrigger>

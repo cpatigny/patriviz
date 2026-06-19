@@ -92,7 +92,7 @@ export const SEO_PAGES = {
       {
         answer:
           'Oui. Patriviz garde une logique manuelle: vous ajoutez les informations utiles et vous pouvez importer des fichiers CSV pour accélérer certaines mises à jour.',
-        question: 'Peut-on garder le contrôle manuel des données ?',
+        question: 'Peut-on rester maître des données ajoutées ?',
       },
     ],
     hero: {
@@ -293,7 +293,7 @@ export const SEO_PAGES = {
         title: 'Des chiffres clés pour comprendre l’évolution',
       },
       {
-        body: 'Patriviz aide aussi à relire certains éléments fiscaux estimés, utiles pour mieux comprendre la valeur nette potentielle de vos comptes.',
+        body: 'Patriviz aide aussi à relire certains éléments fiscaux estimés, utiles pour obtenir une lecture indicative après fiscalité à partir des données renseignées.',
         label: 'Analyse',
         title: 'Une lecture patrimoniale plus complète',
       },

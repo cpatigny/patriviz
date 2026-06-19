@@ -47,6 +47,7 @@ import type {
 import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
+import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 import { formatDate } from '../_components/account-detail-formatters';
 import {
@@ -196,6 +197,7 @@ type AccountTaxHistoryCardProps = {
   importBatches?: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
+  taxHistoryLimitReached?: boolean;
   taxLots: readonly PortfolioTaxLotSummary[];
 };
 
@@ -214,6 +216,7 @@ export function AccountTaxHistoryCard({
   importBatches,
   positions,
   readOnly,
+  taxHistoryLimitReached = false,
   taxLots,
 }: AccountTaxHistoryCardProps) {
   const kindOptions = getTaxHistoryKindOptions(account.kind);
@@ -251,7 +254,9 @@ export function AccountTaxHistoryCard({
           </AccordionContent>
         </AccordionItem>
 
-        {readOnly ? null : (
+        {readOnly ? null : taxHistoryLimitReached ? (
+          <TaxHistoryQuotaDialogTrigger currentPlan={currentPlan} />
+        ) : (
           <AccordionItem
             className="rounded-xl border border-border/70 bg-muted/20 px-4"
             value="form"
@@ -301,6 +306,34 @@ export function AccountTaxHistoryCard({
     <Card id="tax-history" className="scroll-mt-24 px-6 py-6">
       {content}
     </Card>
+  );
+}
+
+function TaxHistoryQuotaDialogTrigger({
+  currentPlan,
+}: {
+  currentPlan: BillingPlan;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger className="flex w-full items-center justify-between rounded-xl border border-border/70 bg-muted/20 px-4 py-3 text-left transition-colors hover:bg-muted/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="flex flex-col gap-1">
+          <span className="font-medium text-white">
+            Compléter l’historique fiscal
+          </span>
+          <span className="text-xs font-normal text-muted-foreground">
+            Saisie manuelle incluse sur tous les plans, limitée à 100 lignes sur
+            le plan Gratuit.
+          </span>
+        </span>
+      </DialogTrigger>
+      <DialogContent>
+        <BillingQuotaUpgradeDialogContent
+          currentPlan={currentPlan}
+          reason="taxHistoryEntries"
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -505,25 +538,12 @@ function AccountTaxHistoryForm({
     productType: getDefaultProductType(kindOptions[0]?.kind ?? ''),
     quantity: '',
   });
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     async (
       previousState: PortfolioTaxHistoryFormState,
       formData: FormData,
     ): Promise<PortfolioTaxHistoryFormState> => {
-      const nextState = await createPortfolioTaxHistoryAction(
-        previousState,
-        formData,
-      );
-
-      if (
-        nextState.status === 'error' &&
-        isBillingQuotaErrorMessage(nextState.message)
-      ) {
-        setUpgradeDialogOpen(true);
-      }
-
-      return nextState;
+      return createPortfolioTaxHistoryAction(previousState, formData);
     },
     INITIAL_TAX_HISTORY_FORM_STATE,
   );
@@ -532,6 +552,7 @@ function AccountTaxHistoryForm({
   );
   const amountFieldName = getAmountFieldName(formFields.values.kind);
   const disabled = pending;
+  const quotaDialog = useBillingQuotaDialogState(state);
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -543,7 +564,11 @@ function AccountTaxHistoryForm({
 
   return (
     <>
-      <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+      <form
+        action={formAction}
+        className="grid gap-4 lg:grid-cols-2"
+        onSubmit={quotaDialog.resetDismissal}
+      >
         <TaxHistoryHiddenFields
           accountId={accountId}
           amountFieldName={amountFieldName}
@@ -598,7 +623,7 @@ function AccountTaxHistoryForm({
         </TaxHistorySubmitButton>
       </form>
 
-      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+      <Dialog open={quotaDialog.open} onOpenChange={quotaDialog.onOpenChange}>
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}

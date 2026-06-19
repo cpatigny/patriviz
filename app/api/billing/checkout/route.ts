@@ -16,6 +16,12 @@ import {
   upsertBillingSubscription,
 } from '@/lib/billing/billing-repository';
 import { getStripeClient } from '@/lib/billing/stripe';
+import {
+  findLatestOpenStripeSubscriptionForCustomer,
+  isOpenStripeSubscription,
+  isStripeSubscriptionOwnedByProfile,
+} from '@/lib/billing/stripe-subscription-lookup';
+import { syncBillingSubscriptionFromStripeSubscription } from '@/lib/billing/stripe-sync';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
@@ -112,6 +118,29 @@ export async function POST(request: Request): Promise<NextResponse> {
       stripe,
       subscription,
     });
+    const existingStripeSubscription =
+      await findExistingStripeSubscriptionForCheckout({
+        customerId,
+        profileId: currentProfile.profile.id,
+        stripe,
+        subscription,
+      });
+
+    if (existingStripeSubscription) {
+      await syncBillingSubscriptionFromStripeSubscription(
+        existingStripeSubscription,
+        currentProfile.profile.id,
+      );
+
+      return NextResponse.json(
+        {
+          code: 'CHECKOUT_ACTIVATION_PENDING',
+          message:
+            'Un abonnement Stripe est déjà en cours d’activation pour ce compte. Actualisez la page Facturation dans quelques instants.',
+        },
+        { status: 409 },
+      );
+    }
 
     const session = await stripe.checkout.sessions.create({
       allow_promotion_codes: true,
@@ -168,6 +197,30 @@ async function parseCheckoutRequestBody(request: Request) {
   );
 
   return body.success && isPaidBillingPlan(body.data.plan) ? body.data : null;
+}
+
+async function findExistingStripeSubscriptionForCheckout(input: {
+  customerId: string;
+  profileId: string;
+  stripe: ReturnType<typeof getStripeClient>;
+  subscription: Awaited<ReturnType<typeof findBillingSubscriptionByProfileId>>;
+}) {
+  if (input.subscription?.stripeSubscriptionId) {
+    const stripeSubscription = await input.stripe.subscriptions.retrieve(
+      input.subscription.stripeSubscriptionId,
+    );
+
+    return isOpenStripeSubscription(stripeSubscription) &&
+      isStripeSubscriptionOwnedByProfile(stripeSubscription, input.profileId)
+      ? stripeSubscription
+      : null;
+  }
+
+  return findLatestOpenStripeSubscriptionForCustomer(
+    input.stripe,
+    input.customerId,
+    input.profileId,
+  );
 }
 
 async function getOrCreateStripeCustomer(input: {

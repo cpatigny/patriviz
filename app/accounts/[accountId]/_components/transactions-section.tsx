@@ -58,6 +58,7 @@ type TransactionsSectionProps = {
   serverHistory?: TransactionsServerHistory | undefined;
   hasAnyTransactions?: boolean | undefined;
   transactionKindOptions?: readonly AccountHistoryFilterOption[] | undefined;
+  transactionLimitReached?: boolean;
   transactions: PortfolioTransactionSummary[];
 };
 
@@ -124,6 +125,7 @@ function TransactionsSectionView({
   serverControls,
   hasAnyTransactions,
   transactionKindOptions,
+  transactionLimitReached = false,
   transactions,
 }: TransactionsSectionProps & {
   serverControls?: TransactionsUrlControls | undefined;
@@ -180,6 +182,7 @@ function TransactionsSectionView({
       currentPlan={currentPlan}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
+      transactionLimitReached={transactionLimitReached}
     />
   );
   const emptyStateCreationActions = readOnly ? null : (
@@ -190,8 +193,10 @@ function TransactionsSectionView({
       align="center"
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
+      mobileLayout="fullWidth"
       onTransactionCreated={onTransactionCreated}
       positions={positions}
+      transactionLimitReached={transactionLimitReached}
     />
   );
   const visibleTransactionKindOptions =
@@ -396,8 +401,10 @@ function TransactionCreationActions({
   align = 'end',
   canUsePortfolioImports,
   currentPlan,
+  mobileLayout = 'inline',
   onTransactionCreated,
   positions,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -405,15 +412,27 @@ function TransactionCreationActions({
   align?: 'center' | 'end';
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
+  mobileLayout?: 'fullWidth' | 'inline';
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
+  transactionLimitReached: boolean;
 }) {
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 ${
-        align === 'center' ? 'justify-center' : 'justify-end'
+      className={`gap-2 ${
+        mobileLayout === 'fullWidth'
+          ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center'
+      } ${
+        align === 'center'
+          ? mobileLayout === 'fullWidth'
+            ? 'sm:justify-center'
+            : 'sm:justify-center'
+          : mobileLayout === 'fullWidth'
+            ? 'sm:justify-end'
+            : 'sm:justify-end'
       }`}
     >
       <PortfolioImportDialog
@@ -421,6 +440,7 @@ function TransactionCreationActions({
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+        triggerClassName="w-full sm:w-auto"
         triggerLabel="Importer des opérations"
       />
       <AddPortfolioTransactionDialog
@@ -430,6 +450,8 @@ function TransactionCreationActions({
         currentPlan={currentPlan}
         onTransactionCreated={onTransactionCreated}
         positions={positions}
+        triggerClassName="w-full sm:w-auto"
+        transactionLimitReached={transactionLimitReached}
       />
       <AddPortfolioArbitrageDialog
         accountId={accountId}
@@ -442,6 +464,8 @@ function TransactionCreationActions({
           }
         }}
         positions={positions}
+        transactionLimitReached={transactionLimitReached}
+        triggerClassName="col-span-2 w-full sm:col-span-1 sm:w-auto"
       />
     </div>
   );

@@ -113,7 +113,17 @@ describe('BillingQuotaUpgradeDialogContent', () => {
         name: 'Limite de données fiscales atteinte',
       }),
     ).toBeVisible();
-    expect(screen.getByText(/données fiscales manuelles/i)).toBeVisible();
+    expect(
+      screen.getByText(
+        /limite de données fiscales manuelles de votre plan gratuit/i,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/1\s?000 données fiscales manuelles/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/5\s?000 données fiscales manuelles/u),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
     ).toBeVisible();
@@ -128,7 +138,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(screen.getByText(/CSV fiscal est inclus/i)).toBeVisible();
   });
 
-  it('uses fallback copy for high technical caps on Essential', () => {
+  it('uses support fallback copy for unexpected Essential limits', () => {
     renderUpgradeDialog(BILLING_PLANS.essential, 'positions');
 
     expect(
@@ -136,7 +146,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     ).toBeNull();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toBeVisible();
     expect(
-      screen.getByText(/plafond technique élevé de supports/i),
+      screen.getByText(/Cette limite ne devrait pas être atteinte/i),
     ).toBeVisible();
   });
 });

@@ -52,8 +52,11 @@ function normalizeEmployeeSavingsTaxImportRecord(
 
   if (!acquiredAt || !amount || !kind) {
     return {
-      errorMessage:
-        'Ligne épargne salariale invalide : date, type ou montant non reconnu.',
+      errorMessage: getInvalidEmployeeSavingsRequiredFieldsMessage({
+        acquiredAt,
+        amount,
+        kind,
+      }),
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -73,7 +76,7 @@ function normalizeEmployeeSavingsTaxImportRecord(
   if (kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment && !availableAt) {
     return {
       errorMessage:
-        'Ligne épargne salariale invalide : date de disponibilité requise pour un versement.',
+        'Ligne épargne salariale invalide : date de disponibilité (date de disponibilité/available at) requise pour un versement.',
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -100,6 +103,26 @@ function normalizeEmployeeSavingsTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function getInvalidEmployeeSavingsRequiredFieldsMessage(input: {
+  acquiredAt: string | null;
+  amount: string | null;
+  kind: ReturnType<typeof normalizeEmployeeSavingsTaxLotKind>;
+}) {
+  if (!input.acquiredAt) {
+    return 'Ligne épargne salariale invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.';
+  }
+
+  if (!input.kind) {
+    return 'Ligne épargne salariale invalide : vérifiez le type (type), par exemple Versement, Participation, Intéressement ou Produit.';
+  }
+
+  if (!input.amount) {
+    return 'Ligne épargne salariale invalide : le montant (montant/amount) doit être strictement positif.';
+  }
+
+  return 'Ligne épargne salariale invalide : vérifiez date (date), type (type) et montant (montant/amount).';
 }
 
 function normalizeEmployeeSavingsTaxLotKind(value: string) {

@@ -2,7 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 
-import { CURRENT_SUBSCRIPTION_TERMS_ARCHIVE_PATH } from '@/lib/legal/legal-documents';
+import {
+  CURRENT_SUBSCRIPTION_TERMS_ARCHIVE_PATH,
+  CURRENT_SUBSCRIPTION_TERMS_VERSION,
+} from '@/lib/legal/legal-documents';
 import SubscriptionTermsPage from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -36,12 +39,17 @@ describe('SubscriptionTermsPage', () => {
       screen.getByText(/plafonds techniques de protection du service/u),
     ).toBeVisible();
     expect(screen.getByText('Droit de rétractation')).toBeVisible();
+    expect(screen.getByText('Version du 15 juin 2026')).toBeVisible();
     expect(screen.getByText('Médiation et litiges')).toBeVisible();
+    expect(screen.getByText('CM2C')).toBeVisible();
     expect(archive).toContain(
       'Les présentes Conditions générales de vente décrivent les conditions commerciales applicables aux offres payantes de Patriviz.',
     );
     expect(archive).toContain('| Pro       | 100');
+    expect(archive).toContain('délai légal de 14 jours calendaires');
+    expect(archive).toContain('https://www.cm2c.net/declarer-un-litige.php');
     expect(archive).not.toContain('draft V1');
     expect(archive).not.toContain('mise en production payante');
+    expect(CURRENT_SUBSCRIPTION_TERMS_VERSION).toBe('2026-06-15');
   });
 });

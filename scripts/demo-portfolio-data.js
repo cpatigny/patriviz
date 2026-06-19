@@ -480,7 +480,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       },
       {
         amount: '3400',
-        description: 'Solde initial FCP small caps',
+        description: 'Position initiale FCP small caps',
         executedAt: '2025-12-22',
         kind: 'BUY',
         positionKey: 'small-caps-fcp',
@@ -514,7 +514,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       },
       {
         amount: '5100',
-        description: 'Solde initial SICAV durable',
+        description: 'Position initiale SICAV durable',
         executedAt: '2025-12-20',
         kind: 'POSITION_OPENING',
         positionKey: 'life-esg-sicav',
@@ -568,7 +568,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       },
       {
         amount: '7200',
-        description: 'Solde initial fonds euros historique',
+        description: 'Position initiale fonds euros historique',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'life-historical-euro-fund',
@@ -786,7 +786,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '6100',
-        description: 'Solde initial PER fonds euros',
+        description: 'Position initiale PER fonds euros',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'per-euro-fund',
@@ -828,7 +828,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '4300',
-        description: 'Solde initial PER mixte',
+        description: 'Position initiale PER mixte',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'per-mixed-balanced',
@@ -938,7 +938,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '4700',
-        description: 'Solde initial PERCO équilibré',
+        description: 'Position initiale PERCO équilibré',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'perco-balanced',
@@ -995,7 +995,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '9000',
-        description: 'Solde initial Livret A',
+        description: 'Position initiale Livret A',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'livret-a-balance',
@@ -1021,7 +1021,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '4200',
-        description: 'Solde initial LDDS',
+        description: 'Position initiale LDDS',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'ldds-balance',
@@ -1047,7 +1047,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '6200',
-        description: 'Solde initial LEP',
+        description: 'Position initiale LEP',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'lep-balance',
@@ -1073,7 +1073,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '15200',
-        description: 'Solde initial PEL',
+        description: 'Position initiale PEL',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'pel-balance',
@@ -1099,7 +1099,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '2600',
-        description: 'Solde initial CEL',
+        description: 'Position initiale CEL',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'cel-balance',
@@ -1125,7 +1125,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '10000',
-        description: 'Solde initial compte à terme',
+        description: 'Position initiale compte à terme',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'term-deposit-balance',
@@ -1151,7 +1151,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '1800',
-        description: 'Solde initial épargne bancaire',
+        description: 'Position initiale épargne bancaire',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'other-savings-balance',

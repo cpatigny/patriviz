@@ -15,6 +15,8 @@ describe('DashboardOnboardingSection', () => {
     expect(screen.getByText('Saisie manuelle')).toBeVisible();
     expect(screen.getByText('Import CSV')).toBeVisible();
     expect(screen.getByText(/modèles CSV Patriviz/u)).toBeVisible();
+    expect(screen.getByText('Compléter les opérations')).toBeVisible();
+    expect(screen.queryByText('Affiner la fiscalité')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Ajouter un compte' }),
     ).toBeVisible();
@@ -22,7 +24,7 @@ describe('DashboardOnboardingSection', () => {
 });
 
 describe('DashboardSetupChecklistSection', () => {
-  it('clarifies that one current valuation is enough to start', async () => {
+  it('clarifies that users can start with valuation and complete operations later', async () => {
     const { DashboardSetupChecklistSection } =
       await import('./dashboard-onboarding-section');
 
@@ -30,6 +32,7 @@ describe('DashboardSetupChecklistSection', () => {
       <DashboardSetupChecklistSection
         setupStatus={{
           hasAccount: true,
+          hasOperation: false,
           hasPosition: true,
           hasValuation: false,
         }}
@@ -37,7 +40,27 @@ describe('DashboardSetupChecklistSection', () => {
     );
 
     expect(
-      screen.getByText(/Une seule valorisation actuelle suffit/u),
+      screen.getByText(/compléter les achats ou versements ensuite/u),
     ).toBeVisible();
+    expect(screen.getByText('Opération de départ')).toBeVisible();
+  });
+
+  it('shows fiscal setup as a secondary reminder only after a first valuation', async () => {
+    const { DashboardSetupChecklistSection } =
+      await import('./dashboard-onboarding-section');
+
+    render(
+      <DashboardSetupChecklistSection
+        setupStatus={{
+          hasAccount: true,
+          hasOperation: false,
+          hasPosition: true,
+          hasValuation: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Ensuite, affinez la fiscalité')).toBeVisible();
+    expect(screen.getByText(/améliorer les estimations nettes/u)).toBeVisible();
   });
 });

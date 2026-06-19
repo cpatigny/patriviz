@@ -49,6 +49,7 @@ type PortfolioPositionRowActionsProps = {
   positions: PortfolioPositionHoldingSummary[];
   showManagementActions?: boolean;
   showTransactionShortcuts?: boolean;
+  transactionLimitReached?: boolean;
 };
 
 /**
@@ -66,6 +67,7 @@ export function PortfolioPositionRowActions({
   positions,
   showManagementActions = true,
   showTransactionShortcuts = true,
+  transactionLimitReached = false,
 }: PortfolioPositionRowActionsProps) {
   const {
     archiveOpen,
@@ -141,6 +143,7 @@ export function PortfolioPositionRowActions({
           position={position}
           positions={positions}
           transactionShortcutKind={transactionShortcutKind}
+          transactionLimitReached={transactionLimitReached}
         />
       ) : null}
     </>

@@ -15,6 +15,7 @@ import {
 } from './billing-plans';
 import { findBillingSubscriptionByProfileId } from './billing-repository';
 import { getStripeClient } from './stripe';
+import { findLatestOpenStripeSubscriptionForCustomer } from './stripe-subscription-lookup';
 import { syncBillingSubscriptionFromStripeSubscription } from './stripe-sync';
 
 export type ScheduledBillingPlanChange = {
@@ -29,8 +30,9 @@ export type BillingSubscriptionRefreshResult = {
 };
 
 /**
- * Refreshes a profile subscription from Stripe when a Stripe subscription id
- * is known locally.
+ * Refreshes a profile subscription from Stripe when a subscription id is known
+ * locally, or when a Stripe customer has an open subscription that has not been
+ * persisted yet.
  *
  * This is intentionally best-effort for UI freshness: webhooks remain the
  * canonical async synchronization path, while billing settings can still show
@@ -44,15 +46,26 @@ export async function refreshBillingSubscriptionFromStripeForProfile(
 ): Promise<BillingSubscriptionRefreshResult> {
   const subscription = await findBillingSubscriptionByProfileId(profileId);
 
-  if (!subscription?.stripeSubscriptionId) {
+  if (!subscription?.stripeSubscriptionId && !subscription?.stripeCustomerId) {
     return { refreshed: false, scheduledPlanChange: null };
   }
 
   try {
     const stripe = getStripeClient();
-    const stripeSubscription = await stripe.subscriptions.retrieve(
-      subscription.stripeSubscriptionId,
-    );
+    const stripeCustomerId = subscription.stripeCustomerId;
+    const stripeSubscription = subscription.stripeSubscriptionId
+      ? await stripe.subscriptions.retrieve(subscription.stripeSubscriptionId)
+      : stripeCustomerId
+        ? await findLatestOpenStripeSubscriptionForCustomer(
+            stripe,
+            stripeCustomerId,
+            profileId,
+          )
+        : null;
+
+    if (!stripeSubscription) {
+      return { refreshed: false, scheduledPlanChange: null };
+    }
 
     await syncBillingSubscriptionFromStripeSubscription(
       stripeSubscription,

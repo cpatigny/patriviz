@@ -59,7 +59,9 @@ export function AccountTabEmptyState({
           {description}
         </CardDescription>
         {action ? (
-          <div className="mt-6 flex justify-center">{action}</div>
+          <div className="mt-6 flex w-full justify-center [&_[data-base-ui-click-trigger]]:w-full sm:[&_[data-base-ui-click-trigger]]:w-auto">
+            {action}
+          </div>
         ) : null}
       </div>
     </Card>

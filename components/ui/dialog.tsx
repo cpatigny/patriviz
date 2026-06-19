@@ -76,8 +76,11 @@ export const DialogClose = BaseDialog.Close;
 export function DialogContent({
   children,
   className,
+  scrollContainerRef,
   ...props
-}: React.ComponentProps<typeof BaseDialog.Popup>) {
+}: React.ComponentProps<typeof BaseDialog.Popup> & {
+  scrollContainerRef?: React.Ref<HTMLDivElement> | undefined;
+}) {
   const keepMounted = React.useContext(DialogHasOpenedContext);
 
   return (
@@ -94,7 +97,10 @@ export function DialogContent({
         )}
         {...props}
       >
-        <div className="dialog-scrollbar min-h-0 flex-1 overflow-y-auto rounded-[1.25rem] px-[1.375rem] py-1 pr-1 sm:px-[1.625rem] sm:py-2">
+        <div
+          ref={scrollContainerRef}
+          className="dialog-scrollbar min-h-0 flex-1 overflow-y-auto rounded-[1.25rem] px-[1.375rem] py-1 sm:px-[1.625rem] sm:py-2"
+        >
           {children}
         </div>
         <DialogClose className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center text-zinc-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20">

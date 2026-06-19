@@ -93,7 +93,7 @@ describe('HomePage', () => {
     expect(screen.getByText('10 supports')).toBeVisible();
     expect(screen.getByText('50 opérations')).toBeVisible();
     expect(screen.getByText('100 données fiscales manuelles')).toBeVisible();
-    expect(screen.getByText('500 valorisations')).toBeVisible();
+    expect(screen.getByText(/10\s?000 valorisations/u)).toBeVisible();
     expect(
       screen.getAllByText('Imports CSV portefeuille et fiscaux inclus').length,
     ).toBeGreaterThan(0);

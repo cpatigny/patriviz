@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
+  SecondaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
@@ -24,6 +25,7 @@ import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { createPortfolioTransactionAction } from '../_actions/transaction-actions';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 export type AddPortfolioTransactionDialogProps = {
   accountId: string;
@@ -41,6 +43,10 @@ export type AddPortfolioTransactionDialogProps = {
     | undefined;
   open?: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  triggerClassName?: string | undefined;
+  triggerLabel?: string;
+  triggerStyle?: 'primary' | 'secondary';
+  transactionLimitReached?: boolean;
 };
 
 /**
@@ -58,6 +64,10 @@ export function AddPortfolioTransactionDialog({
   onTransactionCreated,
   open,
   positions,
+  triggerClassName,
+  triggerLabel = 'Ajouter une opération',
+  triggerStyle = 'primary',
+  transactionLimitReached = false,
 }: AddPortfolioTransactionDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
     useAccountDetailMutationDialog({
@@ -79,41 +89,51 @@ export function AddPortfolioTransactionDialog({
     <Dialog
       open={dialogOpen}
       onOpenChange={setDialogOpen}
-      disablePointerDismissal
+      disablePointerDismissal={!transactionLimitReached}
     >
-      {!hideTrigger ? (
-        <PrimaryDialogTrigger>
-          <Plus aria-hidden="true" className="h-4 w-4" />
-          <span>Ajouter une opération</span>
-        </PrimaryDialogTrigger>
-      ) : null}
+      {!hideTrigger
+        ? renderTransactionDialogTrigger({
+            triggerClassName,
+            triggerLabel,
+            triggerStyle,
+          })
+        : null}
 
       <DialogContent>
-        <DialogFormHeader
-          label="Ajout"
-          title="Ajouter une opération"
-          description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de support ou des frais déjà passés sur ce compte d’investissement."
-        />
-
-        <div className="mt-6">
-          <AddPortfolioTransactionForm
-            key={formKey}
-            action={createPortfolioTransactionAction}
-            accountOpenedAt={accountOpenedAt}
+        {transactionLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
-            initialValues={initialValues}
-            accountKind={accountKind}
-            positions={positions}
-            onCancel={() => setDialogOpen(false)}
-            onSuccess={(state) => {
-              if (state.transaction) {
-                onTransactionCreated?.(state.transaction);
-              }
-
-              closeAndRefresh();
-            }}
+            reason="transactions"
           />
-        </div>
+        ) : (
+          <>
+            <DialogFormHeader
+              label="Ajout"
+              title="Ajouter une opération"
+              description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de support ou des frais déjà passés sur ce compte d’investissement."
+            />
+
+            <div className="mt-6">
+              <AddPortfolioTransactionForm
+                key={formKey}
+                action={createPortfolioTransactionAction}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialValues={initialValues}
+                accountKind={accountKind}
+                positions={positions}
+                onCancel={() => setDialogOpen(false)}
+                onSuccess={(state) => {
+                  if (state.transaction) {
+                    onTransactionCreated?.(state.transaction);
+                  }
+
+                  closeAndRefresh();
+                }}
+              />
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -146,4 +166,30 @@ function createInitialTransactionFormValues(
     transactionId: '',
     unitPrice: '',
   };
+}
+
+function renderTransactionDialogTrigger({
+  triggerClassName,
+  triggerLabel,
+  triggerStyle,
+}: {
+  triggerClassName: string | undefined;
+  triggerLabel: string;
+  triggerStyle: NonNullable<AddPortfolioTransactionDialogProps['triggerStyle']>;
+}) {
+  if (triggerStyle === 'secondary') {
+    return (
+      <SecondaryDialogTrigger className={triggerClassName}>
+        <Plus aria-hidden="true" className="h-4 w-4" />
+        <span>{triggerLabel}</span>
+      </SecondaryDialogTrigger>
+    );
+  }
+
+  return (
+    <PrimaryDialogTrigger className={triggerClassName}>
+      <Plus aria-hidden="true" className="h-4 w-4" />
+      <span>{triggerLabel}</span>
+    </PrimaryDialogTrigger>
+  );
 }

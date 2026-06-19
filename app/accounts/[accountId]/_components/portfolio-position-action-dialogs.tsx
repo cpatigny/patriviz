@@ -42,6 +42,7 @@ type PortfolioPositionActionDialogsProps = {
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionHoldingSummary[];
   transactionShortcutKind: PortfolioTransactionKind | null;
+  transactionLimitReached?: boolean;
 };
 
 /**
@@ -67,6 +68,7 @@ export function PortfolioPositionActionDialogs({
   position,
   positions,
   transactionShortcutKind,
+  transactionLimitReached = false,
 }: PortfolioPositionActionDialogsProps) {
   return (
     <>
@@ -85,6 +87,7 @@ export function PortfolioPositionActionDialogs({
         onTransactionCreated={onTransactionCreated}
         open={transactionShortcutKind !== null}
         positions={positions}
+        transactionLimitReached={transactionLimitReached}
       />
 
       <EditPortfolioPositionDialog

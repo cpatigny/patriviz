@@ -4,22 +4,30 @@
  * @fileoverview Account-detail onboarding card for newly created accounts.
  */
 
-import { BarChart3, LineChart } from 'lucide-react';
-
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { Badge } from '@/components/ui/badge';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
-import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
+  PortfolioTransactionKind,
+  PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 
@@ -29,9 +37,13 @@ type AccountOnboardingCardProps = {
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
+  hasFundingTransaction?: boolean;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
@@ -39,10 +51,13 @@ type AccountOnboardingCardProps = {
   positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  transactionLimitReached?: boolean;
+  valuationLimitReached?: boolean;
 };
 
 /**
- * Guides the next action after account creation until the account has a value.
+ * Guides the next action after account creation until the account has enough
+ * data to avoid an incomplete first dashboard experience.
  *
  * @param props Account state and mutation callbacks.
  * @returns Contextual onboarding card, or null once setup is complete.
@@ -53,123 +68,639 @@ export function AccountOnboardingCard({
   accountOpenedAt,
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
+  hasFundingTransaction = false,
   hasAnyValuationSnapshots,
   onPositionCreated,
+  onTransactionCreated,
   onValuationsCreated,
   positionLimitReached = false,
   positions,
   readOnly,
+  transactionLimitReached = false,
+  valuationLimitReached = false,
 }: AccountOnboardingCardProps) {
-  if (readOnly || hasAnyValuationSnapshots) {
+  if (readOnly) {
     return null;
   }
 
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const hasPositions = positions.length > 0;
+  const firstPositionWithoutHolding =
+    positions.find((position) => position.hasHoldingHistory !== true) ?? null;
+  const hasPositionsWithoutHolding = Boolean(firstPositionWithoutHolding);
+
+  if (hasAnyValuationSnapshots && !hasPositionsWithoutHolding) {
+    return null;
+  }
+
   const nextStep = getAccountOnboardingNextStep({
+    accountKind,
+    hasFundingTransaction,
+    hasAnyValuationSnapshots,
     hasPositions,
+    hasPositionsWithoutHolding,
     singleBalance,
     subjectLabel: subjectCopy.singular,
   });
-  const NextStepIcon = nextStep.Icon;
 
   return (
     <Card className="border-app-accent/35 px-6 py-6">
-      <div className="max-w-2xl space-y-4">
+      <div className="max-w-4xl space-y-4">
         <div className="space-y-3">
           <CardLabel>Démarrage</CardLabel>
           <div className="space-y-2">
             <CardTitle size="lg">{nextStep.title}</CardTitle>
             <CardDescription>{nextStep.description}</CardDescription>
           </div>
-          <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/25 px-4 py-3">
-            <NextStepIcon
-              aria-hidden="true"
-              className="mt-0.5 h-4.5 w-4.5 shrink-0 text-accent"
-            />
-            <p className="text-sm leading-6 text-muted-foreground">
-              {nextStep.detail}
-            </p>
-          </div>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {hasPositions ? (
-            <>
-              <AddPortfolioValuationDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currentPlan={currentPlan}
-                onValuationsCreated={onValuationsCreated}
-                positions={positions}
-                title={nextStep.actionTitle}
-                triggerLabel={nextStep.actionLabel}
-              />
-              <PortfolioImportDialog
-                accountId={accountId}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
-                kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
-                triggerLabel="Importer des valorisations"
-              />
-            </>
-          ) : singleBalance ? null : (
-            <>
-              <AddPortfolioPositionDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                currentPlan={currentPlan}
-                onPositionCreated={onPositionCreated}
-                positionLimitReached={positionLimitReached}
-              />
-              <PortfolioImportDialog
-                accountId={accountId}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
-                kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
-                triggerLabel="Importer des supports"
-              />
-            </>
-          )}
-        </div>
+        <AccountOnboardingActions
+          accountId={accountId}
+          accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
+          canUsePortfolioImports={canUsePortfolioImports}
+          currentPlan={currentPlan}
+          firstPositionWithoutHolding={firstPositionWithoutHolding}
+          hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+          hasPositions={hasPositions}
+          nextStep={nextStep}
+          onPositionCreated={onPositionCreated}
+          onTransactionCreated={onTransactionCreated}
+          onValuationsCreated={onValuationsCreated}
+          positionLimitReached={positionLimitReached}
+          positions={positions}
+          singleBalance={singleBalance}
+          transactionLimitReached={transactionLimitReached}
+          valuationLimitReached={valuationLimitReached}
+        />
       </div>
     </Card>
   );
 }
 
-function getAccountOnboardingNextStep({
+type AccountOnboardingNextStep = ReturnType<
+  typeof getAccountOnboardingNextStep
+>;
+
+function AccountOnboardingActions({
+  accountId,
+  accountKind,
+  accountOpenedAt,
+  canUsePortfolioImports,
+  currentPlan,
+  firstPositionWithoutHolding,
+  hasAnyValuationSnapshots,
   hasPositions,
+  nextStep,
+  onPositionCreated,
+  onTransactionCreated,
+  onValuationsCreated,
+  positionLimitReached,
+  positions,
+  singleBalance,
+  transactionLimitReached,
+  valuationLimitReached,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
+  canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
+  firstPositionWithoutHolding: PortfolioPositionHoldingSummary | null;
+  hasAnyValuationSnapshots: boolean;
+  hasPositions: boolean;
+  nextStep: AccountOnboardingNextStep;
+  onPositionCreated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  positionLimitReached: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
+  transactionLimitReached: boolean;
+  valuationLimitReached: boolean;
+}) {
+  if (!hasPositions) {
+    if (singleBalance) {
+      return null;
+    }
+
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <AddPortfolioPositionDialog
+            accountId={accountId}
+            accountKind={accountKind}
+            currentPlan={currentPlan}
+            onPositionCreated={onPositionCreated}
+            positionLimitReached={positionLimitReached}
+          />
+          <PortfolioImportDialog
+            accountId={accountId}
+            canUsePortfolioImports={canUsePortfolioImports}
+            currentPlan={currentPlan}
+            kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+            triggerLabel="Importer des supports"
+          />
+        </div>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {nextStep.detail}
+        </p>
+      </div>
+    );
+  }
+
+  if (!firstPositionWithoutHolding) {
+    return (
+      <div className="space-y-2">
+        {!hasAnyValuationSnapshots ? (
+          <AddPortfolioValuationDialog
+            accountId={accountId}
+            accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
+            currentPlan={currentPlan}
+            onValuationsCreated={onValuationsCreated}
+            positions={positions}
+            title="Ajouter une première valorisation"
+            triggerLabel={nextStep.valuationActionLabel}
+            triggerVariant="primary"
+            valuationLimitReached={valuationLimitReached}
+          />
+        ) : null}
+        <p className="text-sm leading-6 text-muted-foreground">
+          {nextStep.detail}
+        </p>
+      </div>
+    );
+  }
+
+  if (nextStep.layout === 'historical-continuation') {
+    return (
+      <div className="space-y-5">
+        <section className="max-w-2xl space-y-4 rounded-xl border border-border bg-secondary/40 px-4 py-4">
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-semibold text-foreground">
+              Compléter l’historique
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {nextStep.detail}
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <AddPortfolioTransactionDialog
+              accountId={accountId}
+              accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
+              currentPlan={currentPlan}
+              initialKind={nextStep.transactionKind}
+              initialPositionId={firstPositionWithoutHolding.id}
+              onTransactionCreated={onTransactionCreated}
+              positions={positions}
+              triggerLabel={nextStep.operationActionLabel}
+              transactionLimitReached={transactionLimitReached}
+            />
+            {nextStep.historicalOperationActions.map((action) => (
+              <AddPortfolioTransactionDialog
+                key={action.transactionKind}
+                accountId={accountId}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialKind={action.transactionKind}
+                initialPositionId={
+                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                }
+                onTransactionCreated={onTransactionCreated}
+                positions={positions}
+                triggerLabel={action.label}
+                triggerStyle="secondary"
+                transactionLimitReached={transactionLimitReached}
+              />
+            ))}
+          </div>
+        </section>
+
+        <PortfolioImportDialog
+          accountId={accountId}
+          canUsePortfolioImports={canUsePortfolioImports}
+          currentPlan={currentPlan}
+          triggerClassName="border border-border bg-transparent"
+          triggerLabel="Importer un CSV"
+          triggerVariant="surfaceGhost"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+        <section className="space-y-4 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/20 px-4 py-4">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                Démarrer avec une position initiale
+              </h3>
+              <Badge size="status" variant="accent">
+                Recommandé
+              </Badge>
+            </div>
+            <p className="text-sm leading-6 text-muted-foreground">
+              À choisir si vous voulez renseigner ce que vous détenez déjà sans
+              ressaisir tous les mouvements passés.
+            </p>
+          </div>
+          <AddPortfolioTransactionDialog
+            accountId={accountId}
+            accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
+            currentPlan={currentPlan}
+            initialKind={nextStep.transactionKind}
+            initialPositionId={firstPositionWithoutHolding.id}
+            onTransactionCreated={onTransactionCreated}
+            positions={positions}
+            triggerLabel={nextStep.operationActionLabel}
+            transactionLimitReached={transactionLimitReached}
+          />
+        </section>
+
+        <section className="space-y-4 rounded-xl border border-border bg-secondary/40 px-4 py-4">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                Reconstituer les mouvements
+              </h3>
+              <Badge size="status" variant="surface">
+                Détaillé
+              </Badge>
+            </div>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {nextStep.historicalSectionDescription}
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {nextStep.historicalOperationActions.map((action) => (
+              <AddPortfolioTransactionDialog
+                key={action.transactionKind}
+                accountId={accountId}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialKind={action.transactionKind}
+                initialPositionId={
+                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                }
+                onTransactionCreated={onTransactionCreated}
+                positions={positions}
+                triggerLabel={action.label}
+                triggerStyle="secondary"
+                transactionLimitReached={transactionLimitReached}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {renderAccountOnboardingSecondaryActions({
+        accountId,
+        accountKind,
+        accountOpenedAt,
+        canUsePortfolioImports,
+        currentPlan,
+        hasAnyValuationSnapshots,
+        onValuationsCreated,
+        positions,
+        valuationLimitReached,
+      })}
+    </div>
+  );
+}
+
+function renderAccountOnboardingSecondaryActions({
+  accountId,
+  accountKind,
+  accountOpenedAt,
+  canUsePortfolioImports,
+  currentPlan,
+  hasAnyValuationSnapshots,
+  onValuationsCreated,
+  positions,
+  valuationLimitReached,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
+  canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
+  hasAnyValuationSnapshots: boolean;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  valuationLimitReached: boolean;
+}) {
+  if (hasAnyValuationSnapshots) {
+    return (
+      <div className="pt-1">
+        <PortfolioImportDialog
+          accountId={accountId}
+          canUsePortfolioImports={canUsePortfolioImports}
+          currentPlan={currentPlan}
+          triggerClassName="border border-border bg-transparent"
+          triggerLabel="Importer un CSV"
+          triggerVariant="surfaceGhost"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <section className="space-y-3 pt-1">
+      <div className="max-w-2xl">
+        <h3 className="text-sm font-medium text-foreground">Autres options</h3>
+        <p className="text-sm leading-6 text-muted-foreground">
+          Valorisation seule ou import CSV.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <AddPortfolioValuationDialog
+          accountId={accountId}
+          accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
+          currentPlan={currentPlan}
+          onValuationsCreated={onValuationsCreated}
+          positions={positions}
+          title="Ajouter une première valorisation"
+          triggerLabel="Valoriser seulement"
+          triggerVariant="secondary"
+          valuationLimitReached={valuationLimitReached}
+        />
+        <PortfolioImportDialog
+          accountId={accountId}
+          canUsePortfolioImports={canUsePortfolioImports}
+          currentPlan={currentPlan}
+          triggerClassName="border border-border bg-transparent"
+          triggerLabel="Importer un CSV"
+          triggerVariant="surfaceGhost"
+        />
+      </div>
+    </section>
+  );
+}
+
+function getAccountOnboardingNextStep({
+  accountKind,
+  hasFundingTransaction,
+  hasAnyValuationSnapshots,
+  hasPositions,
+  hasPositionsWithoutHolding,
   singleBalance,
   subjectLabel,
 }: {
+  accountKind: PortfolioAccountKind;
+  hasFundingTransaction: boolean;
+  hasAnyValuationSnapshots: boolean;
   hasPositions: boolean;
+  hasPositionsWithoutHolding: boolean;
   singleBalance: boolean;
   subjectLabel: string;
 }) {
   if (!hasPositions) {
     return {
-      actionLabel: singleBalance ? 'Ajouter un solde' : 'Ajouter un support',
-      actionTitle: singleBalance ? 'Ajouter un solde' : 'Ajouter un support',
       description: singleBalance
         ? 'Ajoutez le solde actuel pour commencer le suivi de ce compte.'
         : `Ajoutez le premier ${subjectLabel} suivi dans ce compte.`,
       detail: singleBalance
         ? 'Le solde sert de base aux graphiques et aux montants affichés sur le tableau de bord.'
         : 'Un support peut être un titre, une poche crypto ou une ligne de liquidités selon le type de compte.',
-      Icon: BarChart3,
+      historicalOperationActions: [],
+      historicalSectionDescription:
+        'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
+      layout: 'first-position' as const,
+      operationActionLabel: singleBalance
+        ? 'Ajouter un solde'
+        : 'Ajouter un support',
       title: singleBalance ? 'Ajouter le solde' : 'Ajouter la première ligne',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      valuationActionLabel: 'Valoriser seulement',
     };
   }
 
+  if (hasPositionsWithoutHolding) {
+    const operationCopy = getFirstOperationCopy(accountKind);
+
+    return getHoldingHistoryOnboardingNextStep({
+      hasAnyValuationSnapshots,
+      hasFundingTransaction,
+      operationCopy,
+    });
+  }
+
   return {
-    actionLabel: 'Ajouter une valorisation',
-    actionTitle: 'Ajouter une première valorisation',
     description:
       'Ajoutez une première valeur pour faire apparaître ce compte dans le tableau de bord.',
     detail:
       'Cette valeur devient le point de départ du suivi. Vous pourrez ensuite compléter l’historique quand vous le souhaitez.',
-    Icon: LineChart,
+    historicalOperationActions: [],
+    historicalSectionDescription:
+      'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
+    layout: 'valuation' as const,
+    operationActionLabel: 'Ajouter une opération',
     title: 'Valoriser le compte',
+    transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    valuationActionLabel: 'Ajouter une valorisation',
   };
 }
+
+function getHoldingHistoryOnboardingNextStep({
+  hasAnyValuationSnapshots,
+  hasFundingTransaction,
+  operationCopy,
+}: {
+  hasAnyValuationSnapshots: boolean;
+  hasFundingTransaction: boolean;
+  operationCopy: ReturnType<typeof getFirstOperationCopy>;
+}) {
+  if (hasFundingTransaction && !hasAnyValuationSnapshots) {
+    return {
+      description: operationCopy.afterFundingDescription,
+      detail: operationCopy.afterFundingDetail,
+      operationActionLabel: operationCopy.afterFundingActionLabel,
+      historicalOperationActions: operationCopy.afterFundingOperationActions,
+      historicalSectionDescription: operationCopy.historicalSectionDescription,
+      layout: 'historical-continuation' as const,
+      title: operationCopy.afterFundingTitle,
+      transactionKind: operationCopy.afterFundingTransactionKind,
+      valuationActionLabel: 'Valoriser seulement',
+    };
+  }
+
+  if (hasAnyValuationSnapshots) {
+    return {
+      description: operationCopy.afterValuationDescription,
+      detail: operationCopy.afterValuationDetail,
+      operationActionLabel: operationCopy.actionLabel,
+      historicalOperationActions: operationCopy.historicalOperationActions,
+      historicalSectionDescription: operationCopy.historicalSectionDescription,
+      layout: 'initial-options' as const,
+      title: operationCopy.afterValuationTitle,
+      transactionKind: operationCopy.transactionKind,
+      valuationActionLabel: 'Valoriser seulement',
+    };
+  }
+
+  return {
+    description: operationCopy.description,
+    detail: operationCopy.detail,
+    operationActionLabel: operationCopy.actionLabel,
+    historicalOperationActions: operationCopy.historicalOperationActions,
+    historicalSectionDescription: operationCopy.historicalSectionDescription,
+    layout: 'initial-options' as const,
+    title: operationCopy.title,
+    transactionKind: operationCopy.transactionKind,
+    valuationActionLabel: 'Valoriser seulement',
+  };
+}
+
+function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return {
+      actionLabel: 'Ajouter une position initiale',
+      afterFundingActionLabel: 'Ajouter un versement',
+      afterFundingDescription:
+        'Un premier versement est enregistré. Ajoutez un autre mouvement si vous voulez compléter l’historique de ce solde.',
+      afterFundingDetail:
+        'Ajoutez les autres versements, retraits ou intérêts passés si vous voulez reconstituer le solde exact.',
+      afterFundingOperationActions: createBalanceHistoricalOperationActions(),
+      afterFundingTitle: 'Versement enregistré',
+      afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      afterValuationDescription:
+        'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre les mouvements passés.',
+      afterValuationDetail:
+        'La position initiale évite de recréer tous les mouvements passés. Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
+      afterValuationTitle: 'Historique du solde à compléter',
+      description:
+        'Ajoutez la position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre l’historique du livret.',
+      detail:
+        'Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
+      historicalOperationActions: createBalanceHistoricalOperationActions(),
+      historicalSectionDescription:
+        'Ajoutez les versements, retraits et intérêts passés pour reconstituer le solde.',
+      title: 'Ajouter la position initiale',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    };
+  }
+
+  if (presentationFamily === 'support') {
+    return {
+      actionLabel: 'Ajouter une position initiale',
+      afterFundingActionLabel: 'Ajouter un investissement',
+      afterFundingDescription:
+        'Un versement est enregistré. Ajoutez maintenant l’investissement correspondant pour compléter le montant suivi.',
+      afterFundingDetail:
+        'Ajoutez un autre versement seulement si plusieurs apports ont financé ce montant.',
+      afterFundingOperationActions: createAfterFundingOperationActions(),
+      afterFundingTitle: 'Versement enregistré, ajoutez le montant',
+      afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      afterValuationDescription:
+        'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre le montant investi et la performance.',
+      afterValuationDetail:
+        'La position initiale évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants.',
+      afterValuationTitle: 'Historique du montant à compléter',
+      description:
+        'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
+      detail:
+        'Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants. Un investissement seul peut rendre les liquidités négatives.',
+      historicalOperationActions: createHistoricalOperationActions(),
+      historicalSectionDescription:
+        'Ajoutez les versements puis les investissements correspondants pour garder les mouvements cohérents.',
+      title: 'Ajouter la position initiale',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    };
+  }
+
+  return {
+    actionLabel: 'Ajouter une position initiale',
+    afterFundingActionLabel: 'Ajouter un achat historique',
+    afterFundingDescription:
+      'Un versement est enregistré. Ajoutez maintenant l’achat du support pour compléter la détention.',
+    afterFundingDetail:
+      'Ajoutez un autre versement seulement si plusieurs apports ont financé cet achat.',
+    afterFundingOperationActions: createAfterFundingOperationActions(),
+    afterFundingTitle: 'Versement enregistré, ajoutez la détention',
+    afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    afterValuationDescription:
+      'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre le montant investi et la performance.',
+    afterValuationDetail:
+      'La position initiale évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les achats correspondants.',
+    afterValuationTitle: 'Historique de détention à compléter',
+    description:
+      'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
+    detail:
+      'Pour reconstituer l’historique, ajoutez les versements puis les achats correspondants. Un achat seul peut rendre les liquidités négatives.',
+    historicalOperationActions: createHistoricalOperationActions(),
+    historicalSectionDescription:
+      'Ajoutez les versements puis les achats correspondants pour garder des liquidités cohérentes.',
+    title: 'Ajouter la position initiale',
+    transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+  };
+}
+
+function createHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
+  return [
+    {
+      label: 'Ajouter un versement',
+      prefillPosition: false,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    },
+    {
+      label: 'Ajouter un achat historique',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    },
+  ];
+}
+
+function createBalanceHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
+  return [
+    {
+      label: 'Ajouter un versement',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    },
+    {
+      label: 'Ajouter un retrait',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.sell,
+    },
+    {
+      label: 'Ajouter un intérêt',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+    },
+  ];
+}
+
+function createAfterFundingOperationActions(): AccountOnboardingHistoricalAction[] {
+  return [
+    {
+      label: 'Ajouter un autre versement',
+      prefillPosition: false,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    },
+  ];
+}
+
+type AccountOnboardingHistoricalAction = {
+  label: string;
+  prefillPosition: boolean;
+  transactionKind: PortfolioTransactionKind;
+};

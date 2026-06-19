@@ -43,4 +43,31 @@ describe('RootLayout', () => {
       expect.objectContaining({ nonce: 'nonce-value' }),
     );
   });
+
+  it('declares installable web app metadata with theme-aware viewport colors', async () => {
+    const { metadata, viewport } = await import('./layout');
+
+    expect(metadata.appleWebApp).toEqual(
+      expect.objectContaining({
+        capable: true,
+        statusBarStyle: 'default',
+        title: 'Patriviz',
+      }),
+    );
+    expect(metadata.icons).toEqual(
+      expect.objectContaining({
+        apple: [
+          {
+            url: '/pwa/patriviz-icon-180.png',
+            sizes: '180x180',
+            type: 'image/png',
+          },
+        ],
+      }),
+    );
+    expect(viewport.themeColor).toEqual([
+      { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
+      { media: '(prefers-color-scheme: dark)', color: '#070707' },
+    ]);
+  });
 });

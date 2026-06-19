@@ -1,12 +1,14 @@
 'use client';
 
 import { Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
+  SecondaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import type {
@@ -20,6 +22,7 @@ import { getTodayDateInputValue } from './portfolio-date-field';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
 import { createPortfolioValuationSnapshotAction } from '../_actions/valuation-actions';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 /**
  * Client-side dialog trigger and container for the valuation snapshot form.
@@ -38,8 +41,10 @@ export type AddPortfolioValuationDialogProps = {
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   title?: string | undefined;
+  triggerClassName?: string | undefined;
   triggerLabel?: string | undefined;
-  triggerVariant?: 'primary' | 'warning' | undefined;
+  triggerVariant?: 'primary' | 'secondary' | 'warning' | undefined;
+  valuationLimitReached?: boolean;
 };
 
 export function AddPortfolioValuationDialog({
@@ -52,8 +57,10 @@ export function AddPortfolioValuationDialog({
   onValuationsCreated,
   positions,
   title = 'Ajouter des valorisations',
+  triggerClassName,
   triggerLabel = 'Ajouter des valorisations',
   triggerVariant = 'primary',
+  valuationLimitReached = false,
 }: AddPortfolioValuationDialogProps) {
   const {
     closeAndRefresh,
@@ -69,63 +76,126 @@ export function AddPortfolioValuationDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
-      {triggerVariant === 'warning' ? (
-        <DialogTrigger
-          className={cn(
-            buttonVariants({ variant: 'ghost', size: 'sm' }),
-            'rounded-lg border border-app-warning-border bg-app-warning-surface px-3.5 py-[0.4375rem] text-app-warning-text hover:bg-app-warning-surface-hover hover:text-app-warning-text-hover focus-visible:ring-app-warning-text/25',
-            disabled && 'pointer-events-none opacity-50',
-          )}
-          aria-disabled={disabled}
-        >
-          {triggerContent}
-        </DialogTrigger>
-      ) : (
-        <PrimaryDialogTrigger
-          className={
-            disabled
-              ? 'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950'
-              : undefined
-          }
-          aria-disabled={disabled}
-        >
-          {triggerContent}
-        </PrimaryDialogTrigger>
-      )}
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      disablePointerDismissal={!valuationLimitReached}
+    >
+      <AddPortfolioValuationDialogTrigger
+        disabled={disabled}
+        triggerClassName={triggerClassName}
+        triggerVariant={triggerVariant}
+      >
+        {triggerContent}
+      </AddPortfolioValuationDialogTrigger>
 
       <DialogContent>
-        <DialogFormHeader
-          label="Valorisations"
-          title={title}
-          description={
-            description ??
-            "Enregistrez plusieurs valeurs de supports à une même date pour reconstituer l'évolution du compte dans le temps."
-          }
-        />
-
-        <div className="mt-6">
-          <AddPortfolioValuationForm
-            action={createPortfolioValuationSnapshotAction}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
+        {valuationLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
-            initialValues={{
-              accountId,
-              valuedAt: initialValuedAt ?? getTodayDateInputValue(),
-            }}
-            positions={positions}
-            onCancel={() => setOpen(false)}
-            onSuccess={(state) => {
-              if (state.snapshots) {
-                onValuationsCreated?.(state.snapshots);
-              }
-
-              closeAndRefresh();
-            }}
+            reason="valuations"
           />
-        </div>
+        ) : (
+          <>
+            <DialogFormHeader
+              label="Valorisations"
+              title={title}
+              description={
+                description ??
+                "Enregistrez plusieurs valeurs de supports à une même date pour reconstituer l'évolution du compte dans le temps."
+              }
+            />
+
+            <div className="mt-6">
+              <AddPortfolioValuationForm
+                action={createPortfolioValuationSnapshotAction}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialValues={{
+                  accountId,
+                  valuedAt: initialValuedAt ?? getTodayDateInputValue(),
+                }}
+                positions={positions}
+                onCancel={() => setOpen(false)}
+                onSuccess={(state) => {
+                  if (state.snapshots) {
+                    onValuationsCreated?.(state.snapshots);
+                  }
+
+                  closeAndRefresh();
+                }}
+              />
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AddPortfolioValuationDialogTrigger({
+  children,
+  disabled,
+  triggerClassName,
+  triggerVariant,
+}: {
+  children: ReactNode;
+  disabled: boolean;
+  triggerClassName: string | undefined;
+  triggerVariant: NonNullable<
+    AddPortfolioValuationDialogProps['triggerVariant']
+  >;
+}) {
+  if (triggerVariant === 'primary') {
+    return (
+      <PrimaryDialogTrigger
+        className={
+          disabled
+            ? cn(
+                'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950',
+                triggerClassName,
+              )
+            : triggerClassName
+        }
+        aria-disabled={disabled}
+      >
+        {children}
+      </PrimaryDialogTrigger>
+    );
+  }
+
+  if (triggerVariant === 'secondary') {
+    return (
+      <SecondaryDialogTrigger
+        className={cn(
+          disabled ? 'pointer-events-none opacity-50' : undefined,
+          triggerClassName,
+        )}
+        aria-disabled={disabled}
+      >
+        {children}
+      </SecondaryDialogTrigger>
+    );
+  }
+
+  return (
+    <DialogTrigger
+      className={cn(
+        getWarningValuationTriggerClassName(),
+        disabled && 'pointer-events-none opacity-50',
+        triggerClassName,
+      )}
+      aria-disabled={disabled}
+    >
+      {children}
+    </DialogTrigger>
+  );
+}
+
+function getWarningValuationTriggerClassName() {
+  return cn(
+    buttonVariants({ variant: 'ghost', size: 'sm' }),
+    'rounded-lg border border-app-warning-border bg-app-warning-surface px-3.5 py-[0.4375rem] text-app-warning-text hover:bg-app-warning-surface-hover hover:text-app-warning-text-hover focus-visible:ring-app-warning-text/25',
   );
 }

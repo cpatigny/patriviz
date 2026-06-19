@@ -31,7 +31,7 @@ export function DrawerHelpTrigger({
     <DrawerTrigger
       className={cn(
         buttonVariants({ variant: 'outline', size: 'default' }),
-        'w-full justify-start border-transparent bg-app-accent-muted/80 px-3.5 py-2 font-semibold text-app-accent-soft shadow-[0_0_0_1px_hsl(var(--app-accent)/0.25)] hover:border-transparent hover:bg-[rgb(53_215_164_/_0.18)] hover:text-white aria-expanded:border-transparent aria-expanded:bg-[rgb(53_215_164_/_0.18)] aria-expanded:text-white aria-expanded:shadow-[0_0_0_1px_hsl(var(--app-accent)/0.38)] sm:w-auto',
+        'w-auto justify-start border-transparent bg-app-accent-muted/80 px-3.5 py-2 font-semibold text-app-accent-soft shadow-[0_0_0_1px_hsl(var(--app-accent)/0.25)] hover:border-transparent hover:bg-[rgb(53_215_164_/_0.18)] hover:text-white aria-expanded:border-transparent aria-expanded:bg-[rgb(53_215_164_/_0.18)] aria-expanded:text-white aria-expanded:shadow-[0_0_0_1px_hsl(var(--app-accent)/0.38)]',
         className,
       )}
       {...props}

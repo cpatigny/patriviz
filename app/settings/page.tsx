@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
-
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { BackLink } from '@/components/ui/action';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -20,6 +18,7 @@ import {
 
 import {
   SettingsAdminSection,
+  SettingsApplicationSection,
   SettingsBillingSection,
   SettingsDataExportSection,
   SettingsDisplayNameSection,
@@ -76,19 +75,9 @@ export default async function SettingsPage({
       <AppPage className="max-w-4xl">
         <header className="border-b border-border pb-6">
           <div className="max-w-3xl space-y-4">
-            <ActionLink
-              href={APP_ROUTES.dashboard}
-              variant="subtle"
-              size="compact"
-              iconStart={
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                />
-              }
-            >
+            <BackLink href={APP_ROUTES.dashboard}>
               Retour au tableau de bord
-            </ActionLink>
+            </BackLink>
             <div className="space-y-2">
               <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
                 Paramètres
@@ -117,6 +106,8 @@ export default async function SettingsPage({
           />
 
           <SettingsBillingSection />
+
+          <SettingsApplicationSection />
 
           <SettingsTaxSection profile={currentProfile.profile} />
 

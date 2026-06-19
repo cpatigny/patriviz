@@ -1,11 +1,36 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
   AddPortfolioPositionDialog: () => <button>Ajouter un support</button>,
+}));
+
+jest.mock('./add-portfolio-transaction-dialog', () => ({
+  AddPortfolioTransactionDialog: ({
+    initialKind,
+    initialPositionId,
+    triggerLabel,
+    triggerStyle,
+  }: {
+    initialKind: string;
+    initialPositionId?: string;
+    triggerLabel: string;
+    triggerStyle?: string;
+  }) => (
+    <button
+      data-kind={initialKind}
+      data-position-id={initialPositionId ?? ''}
+      data-style={triggerStyle ?? 'primary'}
+    >
+      {triggerLabel}
+    </button>
+  ),
 }));
 
 jest.mock('./add-portfolio-valuation-dialog', () => ({
@@ -43,7 +68,7 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
   });
 
-  it('guides accounts with positions toward their first valuation', async () => {
+  it('guides accounts with positions toward their first operation and allows valuation-only setup', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
     render(
@@ -56,24 +81,111 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Valoriser le compte')).toBeVisible();
+    expect(screen.getByText('Ajouter la position initiale')).toBeVisible();
+    const openingButton = screen.getByRole('button', {
+      name: 'Ajouter une position initiale',
+    });
+    const depositButton = screen.getByRole('button', {
+      name: 'Ajouter un versement',
+    });
+    const buyButton = screen.getByRole('button', {
+      name: 'Ajouter un achat historique',
+    });
+
+    expect(openingButton).toBeVisible();
+    expect(openingButton).toHaveAttribute(
+      'data-kind',
+      PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    );
+    expect(openingButton).toHaveAttribute('data-position-id', 'position-1');
+    expect(depositButton).toBeVisible();
+    expect(depositButton).toHaveAttribute(
+      'data-kind',
+      PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    );
+    expect(depositButton).toHaveAttribute('data-position-id', '');
+    expect(depositButton).toHaveAttribute('data-style', 'secondary');
+    expect(buyButton).toBeVisible();
+    expect(buyButton).toHaveAttribute(
+      'data-kind',
+      PORTFOLIO_TRANSACTION_KINDS.buy,
+    );
+    expect(buyButton).toHaveAttribute('data-position-id', 'position-1');
+    expect(buyButton).toHaveAttribute('data-style', 'secondary');
     expect(
-      screen.getByRole('button', { name: 'Ajouter une valorisation' }),
+      screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Importer des valorisations' }),
+      screen.getByRole('button', { name: 'Valoriser seulement' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Ajoutez une position initiale pour démarrer vite/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Démarrer avec une position initiale',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
     ).toBeVisible();
     expect(
       screen.getByText(
-        /Cette valeur devient le point de départ du suivi\. Vous pourrez ensuite compléter l’historique quand vous le souhaitez\./u,
+        /Ajoutez les versements puis les achats correspondants/u,
       ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Autres options' }),
     ).toBeVisible();
   });
 
-  it('hides once the account has valuation history', async () => {
+  it('uses valid balance movements for single-balance savings accounts', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
-    const { container } = render(
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        hasAnyValuationSnapshots={false}
+        positions={[
+          createPosition({
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+          }),
+        ]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Ajouter la position initiale')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un versement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un versement' }),
+    ).toHaveAttribute('data-position-id', 'position-1');
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un retrait' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.sell);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un intérêt' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.dividend);
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Ajoutez les versements, retraits et intérêts passés/u),
+    ).toBeVisible();
+  });
+
+  it('keeps guiding valuation-only accounts toward their first operation', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
       <AccountOnboardingCard
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
@@ -83,11 +195,92 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
+    expect(
+      screen.getByText('Historique de détention à compléter'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Votre première valorisation est enregistrée/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un versement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.queryByRole('button', { name: 'Valoriser seulement' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('guides funded accounts toward the matching historical buy', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        hasFundingTransaction
+        hasAnyValuationSnapshots={false}
+        positions={[createPosition()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Versement enregistré, ajoutez la détention'),
+    ).toBeVisible();
+    expect(screen.getByText(/Un versement est enregistré/u)).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-style', 'primary');
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un autre versement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    expect(
+      screen.getByRole('heading', { name: 'Compléter l’historique' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Démarrer avec une position initiale',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Reconstituer les mouvements' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un versement' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Valoriser seulement' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides once the account has valuation and holding history', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    const { container } = render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        hasAnyValuationSnapshots
+        positions={[createPosition({ hasHoldingHistory: true })]}
+        readOnly={false}
+      />,
+    );
+
     expect(container).toBeEmptyDOMElement();
   });
 });
 
-function createPosition(): PortfolioPositionHoldingSummary {
+function createPosition(
+  overrides: Partial<PortfolioPositionHoldingSummary> = {},
+): PortfolioPositionHoldingSummary {
   return {
     assetType: 'ETF',
     bondCouponRate: null,
@@ -99,6 +292,7 @@ function createPosition(): PortfolioPositionHoldingSummary {
     cryptoNetwork: null,
     fundProvider: null,
     fundShareClass: null,
+    hasHoldingHistory: false,
     hasLinkedHistory: false,
     holdingMetric: 'QUANTITY',
     holdingValue: '0.00000000',
@@ -110,5 +304,6 @@ function createPosition(): PortfolioPositionHoldingSummary {
     scpiWithdrawalPrice: null,
     symbol: null,
     updatedAt: new Date('2026-05-01T00:00:00.000Z'),
+    ...overrides,
   };
 }

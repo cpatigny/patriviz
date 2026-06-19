@@ -204,7 +204,6 @@ async function enforceProxyRateLimits(request: NextRequest) {
     actor,
     actorType: 'ip',
     policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
-    route: pathname,
   });
 
   if (!globalResult.ok) {

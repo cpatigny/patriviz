@@ -39,14 +39,17 @@ jest.mock('./billing-plan-cards', () => ({
     currentPlan,
     hasPaidAccess,
     hasStripeCustomer,
+    isCheckoutActivationPending,
   }: {
     currentPlan: string;
     hasPaidAccess: boolean;
     hasStripeCustomer: boolean;
+    isCheckoutActivationPending?: boolean;
   }) => (
     <div>
       Plans disponibles {currentPlan} {hasStripeCustomer ? 'customer' : 'new'}
       {hasPaidAccess ? ' paid' : ' free'}
+      {isCheckoutActivationPending ? ' pending' : ''}
     </div>
   ),
 }));
@@ -141,7 +144,7 @@ describe('billing settings page', () => {
     render(await BillingSettingsPage());
 
     expect(screen.getByText('12 / 100')).toBeTruthy();
-    expect(screen.getByText(/850 \/ 50\s?000/u)).toBeTruthy();
+    expect(screen.getByText(/850 \/ 100\s?000/u)).toBeTruthy();
     expect(screen.getByText(/120 \/ 5\s?000/u)).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Gérer mon abonnement' }),
@@ -308,7 +311,7 @@ describe('billing settings page', () => {
 
     expect(screen.getByText('Abonnement activé')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain(
-      'Vous êtes maintenant sur le plan Essentiel : 5 comptes suivis, 500 valorisations, 5 000 supports, 50 000 opérations, 5 000 données fiscales manuelles, imports CSV portefeuille et fiscaux inclus.',
+      'Vous êtes maintenant sur le plan Essentiel : 5 comptes suivis, 500 supports, 5 000 opérations, 10 000 valorisations, 1 000 données fiscales manuelles, imports CSV portefeuille et fiscaux inclus.',
     );
     expect(screen.queryByText(/compte portefeuille/i)).toBeNull();
   });
@@ -324,6 +327,9 @@ describe('billing settings page', () => {
     );
 
     expect(screen.getByText('Paiement confirmé')).toBeTruthy();
+    expect(
+      screen.getByText('Plans disponibles FREE new free pending'),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         'Votre abonnement est en cours d’activation. Le plan actif apparaîtra ici dès réception de la confirmation Stripe.',
@@ -417,17 +423,29 @@ function getTestValuationLimit(plan: string) {
     return PORTFOLIO_SAFETY_CAPS.valuations;
   }
 
-  return plan === 'ESSENTIAL' ? 500 : 10;
+  return plan === 'ESSENTIAL' ? 10_000 : 10;
 }
 
 function getTestPositionLimit(plan: string) {
-  return plan === 'FREE' ? 10 : PORTFOLIO_SAFETY_CAPS.positions;
+  if (plan === 'PRO') {
+    return PORTFOLIO_SAFETY_CAPS.positions;
+  }
+
+  return plan === 'ESSENTIAL' ? 500 : 10;
 }
 
 function getTestTransactionLimit(plan: string) {
-  return plan === 'FREE' ? 50 : PORTFOLIO_SAFETY_CAPS.transactions;
+  if (plan === 'PRO') {
+    return PORTFOLIO_SAFETY_CAPS.transactions;
+  }
+
+  return plan === 'ESSENTIAL' ? 5_000 : 50;
 }
 
 function getTestTaxHistoryEntryLimit(plan: string) {
-  return plan === 'FREE' ? 100 : PORTFOLIO_SAFETY_CAPS.taxHistoryEntries;
+  if (plan === 'PRO') {
+    return PORTFOLIO_SAFETY_CAPS.taxHistoryEntries;
+  }
+
+  return plan === 'ESSENTIAL' ? 1_000 : 100;
 }

@@ -128,6 +128,7 @@ type PositionsSectionProps = {
   positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly?: boolean;
+  transactionLimitReached?: boolean;
 };
 
 /**
@@ -149,6 +150,7 @@ export function PositionsSection({
   positionLimitReached = false,
   positions,
   readOnly = false,
+  transactionLimitReached = false,
 }: PositionsSectionProps) {
   const [positionStatus, setPositionStatus] =
     useState<PositionStatus>('active');
@@ -174,8 +176,8 @@ export function PositionsSection({
         {positionStatus === 'active' ? (
           <div className="space-y-8">
             <div className="space-y-4">
-              {singleBalance ? null : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {singleBalance || activePositions.length === 0 ? null : (
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-lg font-semibold text-white">
                     {copy.activeSectionTitle}
                   </h3>
@@ -212,6 +214,7 @@ export function PositionsSection({
                 onPositionDeleted={onPositionDeleted}
                 onPositionUpdated={onPositionUpdated}
                 onTransactionCreated={onTransactionCreated}
+                transactionLimitReached={transactionLimitReached}
               />
             </div>
           </div>
@@ -235,6 +238,7 @@ export function PositionsSection({
             singleBalance={singleBalance}
             subjectCopy={subjectCopy}
             subjectColumnLabel={subjectCopy.positionColumnLabel}
+            transactionLimitReached={transactionLimitReached}
             onPositionUpdated={onPositionUpdated}
           />
         )}
@@ -259,6 +263,7 @@ function PositionList({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  transactionLimitReached,
   positionMetrics,
   positionLimitReached,
   positions,
@@ -291,6 +296,7 @@ function PositionList({
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  transactionLimitReached: boolean;
   positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
@@ -312,6 +318,7 @@ function PositionList({
               accountKind={accountKind}
               canUsePortfolioImports={canUsePortfolioImports}
               currentPlan={currentPlan}
+              mobileLayout="fullWidth"
               onPositionCreated={onPositionCreated}
               positionLimitReached={positionLimitReached}
             />
@@ -344,17 +351,19 @@ function PositionList({
         </div>
       )}
       {positionGroups.map((group) => (
-        <section key={group.key} aria-label={group.title} className="space-y-0">
-          <div className="sr-only">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-zinc-200">
+        <section key={group.key} aria-label={group.title} className="space-y-2">
+          <div className="flex flex-col gap-1 px-1 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-zinc-200">
                 {group.title}
-              </p>
+              </h3>
               <p className="text-xs leading-5 text-muted-foreground">
-                {group.description} ·{' '}
-                {formatPositionCount(group.positions.length, subjectCopy)}
+                {group.description}
               </p>
             </div>
+            <p className="text-xs whitespace-nowrap text-muted-foreground">
+              {formatPositionCount(group.positions.length, subjectCopy)}
+            </p>
           </div>
 
           <PositionGroupEntries
@@ -374,6 +383,7 @@ function PositionList({
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
+            transactionLimitReached={transactionLimitReached}
           />
         </section>
       ))}
@@ -386,6 +396,7 @@ function PositionImportAndCreateActions({
   accountKind,
   canUsePortfolioImports,
   currentPlan,
+  mobileLayout = 'inline',
   onPositionCreated,
   positionLimitReached,
 }: {
@@ -393,16 +404,25 @@ function PositionImportAndCreateActions({
   accountKind: PortfolioAccountKind;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
+  mobileLayout?: 'fullWidth' | 'inline';
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
   positionLimitReached: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div
+      className={cn(
+        'gap-2',
+        mobileLayout === 'fullWidth'
+          ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end',
+      )}
+    >
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
+        triggerClassName="w-full sm:w-auto"
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des supports"
@@ -413,6 +433,7 @@ function PositionImportAndCreateActions({
         currentPlan={currentPlan}
         onPositionCreated={onPositionCreated}
         positionLimitReached={positionLimitReached}
+        triggerClassName="w-full sm:w-auto"
       />
     </div>
   );
@@ -428,6 +449,7 @@ function PositionGroupEntries({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  transactionLimitReached,
   positionMetrics,
   positions,
   readOnly,
@@ -452,6 +474,7 @@ function PositionGroupEntries({
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  transactionLimitReached: boolean;
   positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
@@ -489,6 +512,7 @@ function PositionGroupEntries({
         referencePositions={referencePositions}
         singleBalance={singleBalance}
         subjectCopy={subjectCopy}
+        transactionLimitReached={transactionLimitReached}
       />
 
       <PositionDesktopEntries
@@ -510,6 +534,7 @@ function PositionGroupEntries({
         singleBalance={singleBalance}
         subjectCopy={subjectCopy}
         subjectColumnLabel={subjectColumnLabel}
+        transactionLimitReached={transactionLimitReached}
       />
     </>
   );
@@ -531,6 +556,7 @@ function PositionMobileEntries({
   referencePositions,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -554,6 +580,7 @@ function PositionMobileEntries({
   referencePositions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactionLimitReached: boolean;
 }) {
   return (
     <div className="min-[70rem]:hidden">
@@ -576,6 +603,7 @@ function PositionMobileEntries({
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
+            transactionLimitReached={transactionLimitReached}
           />
         ))}
       </Accordion>
@@ -602,6 +630,7 @@ function PositionDesktopEntries({
   singleBalance,
   subjectCopy,
   subjectColumnLabel,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -628,6 +657,7 @@ function PositionDesktopEntries({
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
   subjectColumnLabel: string;
+  transactionLimitReached: boolean;
 }) {
   return (
     <div className="hidden min-[70rem]:block">
@@ -661,6 +691,7 @@ function PositionDesktopEntries({
               referencePositions={referencePositions}
               singleBalance={singleBalance}
               subjectCopy={subjectCopy}
+              transactionLimitReached={transactionLimitReached}
             />
           ))}
         </TableBody>
@@ -742,6 +773,7 @@ function PositionDesktopRow({
   referencePositions,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -764,6 +796,7 @@ function PositionDesktopRow({
   referencePositions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactionLimitReached: boolean;
 }) {
   const detailsRowId = `position-details-${position.id}`;
   const desktopColumnSpan = readOnly || singleBalance ? 4 : 5;
@@ -847,6 +880,7 @@ function PositionDesktopRow({
                     onTransactionCreated={onTransactionCreated}
                     position={position}
                     positions={referencePositions}
+                    transactionLimitReached={transactionLimitReached}
                   />
                 </div>
               )}
@@ -1383,6 +1417,7 @@ function PositionMobileAccordionItem({
   readOnly,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -1406,6 +1441,7 @@ function PositionMobileAccordionItem({
   readOnly: boolean;
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactionLimitReached: boolean;
 }) {
   return (
     <AccordionItem
@@ -1427,6 +1463,7 @@ function PositionMobileAccordionItem({
           readOnly={readOnly}
           singleBalance={singleBalance}
           subjectCopy={subjectCopy}
+          transactionLimitReached={transactionLimitReached}
         />
         <div className="border-t border-border/60 pt-3">
           <MobilePositionMetrics
@@ -1459,6 +1496,7 @@ function PositionMobileAccordionItem({
         positions={positions}
         readOnly={readOnly}
         singleBalance={singleBalance}
+        transactionLimitReached={transactionLimitReached}
       />
     </AccordionItem>
   );
@@ -1481,6 +1519,7 @@ type PositionMobileActionProps = {
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
+  transactionLimitReached: boolean;
 };
 
 function PositionMobileHeader({
@@ -1497,6 +1536,7 @@ function PositionMobileHeader({
   readOnly,
   singleBalance,
   subjectCopy,
+  transactionLimitReached,
 }: PositionMobileActionProps & {
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
@@ -1541,6 +1581,7 @@ function PositionMobileHeader({
                 positions={positions}
                 showManagementActions={false}
                 showTransactionShortcuts
+                transactionLimitReached={transactionLimitReached}
               />
             </div>
           )}
@@ -1563,6 +1604,7 @@ function PositionMobileDetails({
   positions,
   readOnly,
   singleBalance,
+  transactionLimitReached,
 }: PositionMobileActionProps) {
   return (
     <AccordionContent className="pt-4">
@@ -1612,6 +1654,7 @@ function PositionMobileDetails({
                 positions={positions}
                 showManagementActions
                 showTransactionShortcuts={false}
+                transactionLimitReached={transactionLimitReached}
               />
             }
           />
@@ -1796,9 +1839,9 @@ function formatArchiveHint(
   subject: string,
 ) {
   if (!position.hasHoldingHistory) {
-    return subject === 'support'
-      ? 'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.'
-      : 'Aucune détention enregistrée. Ajoutez un achat ou un solde initial si ce support doit apparaître dans le suivi courant.';
+    return position.holdingMetric === 'AMOUNT'
+      ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.'
+      : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.';
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;

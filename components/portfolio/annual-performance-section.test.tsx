@@ -139,8 +139,9 @@ describe('AnnualPerformanceSection', () => {
         'Les virements entre vos comptes peuvent être comptés comme des flux externes, ce qui peut rendre cette estimation moins précise.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getAllByText('Non calculable').length).toBeGreaterThan(0);
     expect(
-      screen.getAllByLabelText('Aide : Performance indisponible').length,
+      screen.getAllByText('Historique insuffisant').length,
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('button', { name: 'Comprendre le calcul' }),

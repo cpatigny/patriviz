@@ -42,6 +42,7 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByText(/Ce n’est pas un import de valorisations/));
     expect(screen.getByText(/aucune donnée fiscale n’est appliquée/));
     expect(screen.getByText('Format attendu et exemple')).toBeTruthy();
+    expect(screen.getByText(/Colonne type : achat .*conversion/)).toBeTruthy();
     expect(screen.getByText(/2026-05-12;achat;1000,00/)).toBeTruthy();
     expect(screen.getByText('Import CSV crypto')).toBeTruthy();
     expect(
@@ -53,9 +54,11 @@ describe('AccountTaxImportCard', () => {
       screen.getByRole('button', { name: /Ignorer la ligne/i }),
     ).toBeTruthy();
     expect(
-      screen.getByRole('columnheader', { name: 'Opération' }),
+      screen.getByRole('columnheader', { name: 'Opération (type)' }),
     ).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Support' })).toBeTruthy();
+    expect(
+      screen.getByRole('columnheader', { name: 'Support (support)' }),
+    ).toBeTruthy();
     expect(screen.getByText('Acquisition')).toBeTruthy();
     expect(screen.getByText('Bitcoin')).toBeTruthy();
     expect(screen.getByText('1000.00')).toBeTruthy();
@@ -178,6 +181,9 @@ describe('AccountTaxImportCard', () => {
 
     expect(screen.getByText('Importer un historique fiscal CTO')).toBeTruthy();
     expect(screen.getByLabelText(/CSV CTO/)).toBeTruthy();
+    expect(
+      screen.getByText(/Colonne type : achat .*transfert entrant/),
+    ).toBeTruthy();
     expect(screen.getByText('Import CSV CTO')).toBeTruthy();
     expect(screen.getByText('Transfert entrant')).toBeTruthy();
     expect(
@@ -218,6 +224,9 @@ describe('AccountTaxImportCard', () => {
       screen.getByText('Importer un historique fiscal assurance-vie'),
     ).toBeTruthy();
     expect(screen.getByLabelText(/CSV assurance-vie/)).toBeTruthy();
+    expect(
+      screen.getByText(/Colonne type : prime avant 2017.*CSG/),
+    ).toBeTruthy();
     expect(screen.getByText('Import CSV assurance-vie')).toBeTruthy();
     expect(screen.getByText('Produit taxable')).toBeTruthy();
     expect(
@@ -240,6 +249,7 @@ describe('AccountTaxImportCard', () => {
       screen.getByText('Importer un historique fiscal épargne salariale'),
     ).toBeTruthy();
     expect(screen.getByLabelText(/CSV épargne salariale/)).toBeTruthy();
+    expect(screen.getByText(/Colonne type : versement.*revenu/)).toBeTruthy();
     expect(screen.getByText('Import CSV épargne salariale')).toBeTruthy();
     expect(screen.getByText('Versement')).toBeTruthy();
     expect(

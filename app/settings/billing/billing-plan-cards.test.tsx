@@ -63,6 +63,30 @@ describe('BillingPlanCards', () => {
     ).toBeNull();
   });
 
+  it('blocks paid plan checkout while Stripe activation is pending', () => {
+    render(
+      <BillingPlanCards
+        currentPlan={BILLING_PLANS.free}
+        hasPaidAccess={false}
+        hasStripeCustomer={true}
+        isCheckoutActivationPending={true}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('link', { name: 'Choisir Essentiel' }),
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Choisir Pro' })).toBeNull();
+    expect(
+      screen.getAllByRole('button', { name: 'Activation en attente' }),
+    ).toHaveLength(2);
+    expect(
+      screen.getAllByText(
+        'Paiement reçu. Patriviz attend la confirmation Stripe avant tout nouveau choix de plan.',
+      ),
+    ).toHaveLength(2);
+  });
+
   it('uses the Stripe portal for subscribed customers changing plans', () => {
     render(
       <BillingPlanCards

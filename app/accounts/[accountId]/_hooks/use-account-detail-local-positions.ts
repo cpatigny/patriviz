@@ -47,6 +47,10 @@ export function useAccountDetailLocalPositions({
     const serverPositionIds = new Set(
       visibleServerPositions.map((position) => position.id),
     );
+    const visibleStandaloneOverrides = positionOverrides.filter(
+      (position) =>
+        !deletedIds.has(position.id) && !serverPositionIds.has(position.id),
+    );
     const visibleCreatedPositions = createdPositions.filter(
       (createdPosition) =>
         !deletedIds.has(createdPosition.id) &&
@@ -54,7 +58,11 @@ export function useAccountDetailLocalPositions({
         !overridesById.has(createdPosition.id),
     );
 
-    return [...visibleServerPositions, ...visibleCreatedPositions];
+    return [
+      ...visibleServerPositions,
+      ...visibleStandaloneOverrides,
+      ...visibleCreatedPositions,
+    ];
   }, [
     createdPositions,
     deletedPositionIds,
@@ -112,10 +120,32 @@ export function useAccountDetailLocalPositions({
     [accountKind, createdPositions, serverPositions],
   );
 
+  const markLocalPositionHoldingHistory = useCallback(
+    (positionId: string) => {
+      setCreatedPositions((currentPositions) =>
+        currentPositions.map((position) =>
+          position.id === positionId
+            ? { ...position, hasHoldingHistory: true }
+            : position,
+        ),
+      );
+      setPositionOverrides((currentPositions) =>
+        upsertLocalPositionHoldingHistoryOverride({
+          createdPositions,
+          currentPositions,
+          positionId,
+          serverPositions,
+        }),
+      );
+    },
+    [createdPositions, serverPositions],
+  );
+
   return {
     activePositions,
     addLocalPosition,
     localPositions,
+    markLocalPositionHoldingHistory,
     removeLocalPosition,
     updateLocalPosition,
   };
@@ -185,4 +215,37 @@ function mergePositionSummaryIntoHolding(
     ...position,
     isArchived: position.isArchived ?? holding.isArchived ?? false,
   };
+}
+
+function upsertLocalPositionHoldingHistoryOverride({
+  createdPositions,
+  currentPositions,
+  positionId,
+  serverPositions,
+}: {
+  createdPositions: readonly PortfolioPositionHoldingSummary[];
+  currentPositions: readonly PortfolioPositionHoldingSummary[];
+  positionId: string;
+  serverPositions: readonly PortfolioPositionHoldingSummary[];
+}): PortfolioPositionHoldingSummary[] {
+  const previousPosition =
+    currentPositions.find((candidate) => candidate.id === positionId) ??
+    createdPositions.find((candidate) => candidate.id === positionId) ??
+    serverPositions.find((candidate) => candidate.id === positionId);
+
+  if (!previousPosition) {
+    return [...currentPositions];
+  }
+
+  const otherPositions = currentPositions.filter(
+    (candidate) => candidate.id !== positionId,
+  );
+
+  return [
+    ...otherPositions,
+    {
+      ...previousPosition,
+      hasHoldingHistory: true,
+    },
+  ];
 }

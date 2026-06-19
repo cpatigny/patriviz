@@ -29,6 +29,7 @@ import {
 import {
   normalizePortfolioImportCsvDate,
   normalizePortfolioImportCsvToken,
+  normalizePortfolioImportOptionalNonNegativeDecimal,
   normalizePortfolioImportOptionalPositiveDecimal,
   parsePortfolioImportCsvRecords,
   readPortfolioImportCsvValue,
@@ -317,10 +318,9 @@ function getPositionImportMetadata(record: PortfolioImportCsvRecord):
     record,
     'bond_nominal_value',
   );
-  const bondCouponRate = normalizeOptionalDecimalField(
+  const bondCouponRate = normalizeOptionalPercentageField(
     record,
     'bond_coupon_rate',
-    4,
   );
   const bondMaturityDate = normalizeOptionalDateField(
     record,
@@ -335,8 +335,13 @@ function getPositionImportMetadata(record: PortfolioImportCsvRecord):
     bondMaturityDate === 'INVALID'
   ) {
     return {
-      message:
-        'Ligne invalide : corrigez les champs spécifiques au type de support.',
+      message: getPositionImportMetadataErrorMessage({
+        bondCouponRate,
+        bondMaturityDate,
+        bondNominalValue,
+        scpiSharePrice,
+        scpiWithdrawalPrice,
+      }),
       ok: false,
     };
   }
@@ -354,6 +359,36 @@ function getPositionImportMetadata(record: PortfolioImportCsvRecord):
     },
     ok: true,
   };
+}
+
+function getPositionImportMetadataErrorMessage(input: {
+  bondCouponRate: string | null;
+  bondMaturityDate: string | null;
+  bondNominalValue: string | null;
+  scpiSharePrice: string | null;
+  scpiWithdrawalPrice: string | null;
+}) {
+  if (input.scpiSharePrice === 'INVALID') {
+    return 'Ligne invalide : le prix de part SCPI (scpi_share_price) doit être vide ou strictement positif.';
+  }
+
+  if (input.scpiWithdrawalPrice === 'INVALID') {
+    return 'Ligne invalide : le prix de retrait SCPI (scpi_withdrawal_price) doit être vide ou strictement positif.';
+  }
+
+  if (input.bondNominalValue === 'INVALID') {
+    return 'Ligne invalide : le nominal obligation (bond_nominal_value) doit être vide ou strictement positif.';
+  }
+
+  if (input.bondCouponRate === 'INVALID') {
+    return 'Ligne invalide : le coupon annuel (bond_coupon_rate) doit être vide ou compris entre 0 et 100.';
+  }
+
+  if (input.bondMaturityDate === 'INVALID') {
+    return 'Ligne invalide : l’échéance obligation (bond_maturity_date) doit être une date AAAA-MM-JJ ou JJ/MM/AAAA.';
+  }
+
+  return 'Ligne invalide : corrigez les champs spécifiques au type de support.';
 }
 
 async function applyPositionImportRows(input: {
@@ -531,15 +566,28 @@ function normalizeOptionalMoneyField(
   );
 }
 
-function normalizeOptionalDecimalField(
+function normalizeOptionalNonNegativeDecimalField(
   record: PortfolioImportCsvRecord,
   header: string,
   fractionDigits: number,
 ) {
-  return normalizePortfolioImportOptionalPositiveDecimal(
+  return normalizePortfolioImportOptionalNonNegativeDecimal(
     readPortfolioImportCsvValue(record, header),
     fractionDigits,
   );
+}
+
+function normalizeOptionalPercentageField(
+  record: PortfolioImportCsvRecord,
+  header: string,
+) {
+  const value = normalizeOptionalNonNegativeDecimalField(record, header, 4);
+
+  if (value === null || value === 'INVALID') {
+    return value;
+  }
+
+  return Number(value) <= 100 ? value : 'INVALID';
 }
 
 function normalizeOptionalDateField(

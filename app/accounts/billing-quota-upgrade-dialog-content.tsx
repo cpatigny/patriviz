@@ -65,24 +65,26 @@ const BILLING_QUOTA_UPGRADE_COPY = {
 const BILLING_QUOTA_UPGRADE_PLANS = [
   {
     description:
-      'Pour suivre plusieurs enveloppes sans quitter le cadre léger.',
+      'Pour suivre plusieurs enveloppes avec plus d’historique et les imports CSV.',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.essential,
   },
   {
     description:
-      'Pour suivre un patrimoine étendu avec des plafonds techniques élevés.',
+      'Pour les patrimoines étendus, les historiques volumineux et les usages intensifs.',
     features: [
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.pro,
@@ -150,31 +152,31 @@ const BILLING_QUOTA_UPGRADE_DESCRIPTIONS = {
   portfolioAccounts: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.essential
       ? 'Vous avez atteint la limite de comptes suivis de votre plan Essentiel. Passez au plan Pro pour ajouter davantage de comptes suivis.'
-      : 'Votre plan gratuit inclut un compte suivi. Passez à une formule payante pour ajouter davantage de comptes suivis.',
+      : 'Votre plan gratuit inclut un compte suivi. Choisissez Essentiel ou Pro pour ajouter davantage de comptes suivis.',
   portfolioImports: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
-      ? 'L’import CSV est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
+      ? 'L’import CSV est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir Essentiel ou Pro.'
       : 'L’import CSV est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
   positions: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
-      ? 'Vous avez atteint la limite de supports de votre plan gratuit. Passez à une formule payante pour ajouter davantage de supports.'
-      : 'Votre plan inclut un plafond technique élevé de supports. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+      ? 'Vous avez atteint la limite de supports de votre plan gratuit. Choisissez Essentiel ou Pro pour ajouter davantage de supports.'
+      : 'Cette limite ne devrait pas être atteinte avec votre plan. Actualisez la page ou contactez le support si le blocage persiste.',
   taxHistoryEntries: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
-      ? 'Vous avez atteint la limite de données fiscales manuelles de votre plan gratuit. Passez à une formule payante pour continuer à compléter l’historique fiscal.'
-      : 'Votre plan inclut un plafond technique élevé de données fiscales manuelles. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+      ? 'Vous avez atteint la limite de données fiscales manuelles de votre plan gratuit. Choisissez Essentiel ou Pro pour continuer à compléter l’historique fiscal.'
+      : 'Cette limite ne devrait pas être atteinte avec votre plan. Actualisez la page ou contactez le support si le blocage persiste.',
   taxImports: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
-      ? 'L’import CSV fiscal est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
+      ? 'L’import CSV fiscal est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir Essentiel ou Pro.'
       : 'L’import CSV fiscal est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
   transactions: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
-      ? 'Vous avez atteint la limite d’opérations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.'
-      : 'Votre plan inclut un plafond technique élevé d’opérations. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+      ? 'Vous avez atteint la limite d’opérations de votre plan gratuit. Choisissez Essentiel ou Pro pour continuer à enrichir votre historique.'
+      : 'Cette limite ne devrait pas être atteinte avec votre plan. Actualisez la page ou contactez le support si le blocage persiste.',
   valuations: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.essential
       ? 'Vous avez atteint la limite de valorisations de votre plan Essentiel. Passez au plan Pro pour ajouter davantage de valorisations.'
-      : 'Vous avez atteint la limite de valorisations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.',
+      : 'Vous avez atteint la limite de valorisations de votre plan gratuit. Choisissez Essentiel ou Pro pour continuer à enrichir votre historique.',
 } as const satisfies Record<
   BillingQuotaUpgradeReason,
   (currentPlan: BillingPlan) => string

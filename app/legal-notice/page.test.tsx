@@ -31,6 +31,16 @@ describe('LegalNoticePage', () => {
     expect(screen.getByText('105 441 208')).toBeVisible();
     expect(screen.getByText('SIRET')).toBeVisible();
     expect(screen.getByText('105 441 208 00011')).toBeVisible();
+    expect(screen.getByText('Immatriculation')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Immatriculé au Registre national des entreprises (RNE) depuis le 26/05/2026',
+      ),
+    ).toBeVisible();
+    expect(screen.getByText('TVA')).toBeVisible();
+    expect(
+      screen.getByText('TVA non applicable, art. 293 B du CGI'),
+    ).toBeVisible();
     expect(screen.getByText('Téléphone')).toBeVisible();
     expect(screen.getByText('07 81 41 59 39')).toBeVisible();
     expect(screen.getByText('Vercel Inc.')).toBeVisible();

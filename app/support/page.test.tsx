@@ -47,6 +47,17 @@ describe('SupportPage', () => {
     expect(
       screen.getByText(/plutôt que d’envoyer le fichier complet/u),
     ).toBeVisible();
+    expect(screen.getByText('Perte d’accès')).toBeVisible();
+    expect(
+      screen.getByText('Nouveau compte requis pour le transfert'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/depuis l’adresse e-mail du nouveau compte Patriviz/u),
+    ).toBeVisible();
+    expect(screen.getByText(/n’y ajoutez aucune donnée/u)).toBeVisible();
+    expect(
+      screen.getByText(/Le support vous demandera des éléments/u),
+    ).toBeVisible();
     expect(screen.getByText(/N’envoyez pas de mots de passe/u)).toBeVisible();
     expect(screen.getByText(/codes de connexion/u)).toBeVisible();
     expect(screen.getByText(/\[Sécurité\]/u)).toBeVisible();

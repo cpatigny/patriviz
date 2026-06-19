@@ -20,6 +20,7 @@ type BillingPlanCardsProps = {
   currentPlan: BillingPlan;
   hasPaidAccess: boolean;
   hasStripeCustomer: boolean;
+  isCheckoutActivationPending?: boolean;
 };
 
 const BILLING_PLAN_CARD_DATA = [
@@ -27,35 +28,34 @@ const BILLING_PLAN_CARD_DATA = [
     description: 'Pour découvrir Patriviz avec un premier compte suivi.',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte suivi`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].positionLimit} supports`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].transactionLimit} opérations`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].taxHistoryEntryLimit} données fiscales manuelles`,
-      'Saisie manuelle uniquement',
+      'Imports CSV non inclus',
     ],
     plan: BILLING_PLANS.free,
   },
   {
     description:
-      'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
+      'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.essential,
   },
   {
-    description:
-      'Pour les patrimoines étendus, les historiques denses et les usages très élevés.',
+    description: 'Pour les patrimoines étendus et les historiques denses.',
     features: [
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
+      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
       'Imports CSV portefeuille et fiscaux inclus',
     ],
@@ -74,6 +74,7 @@ export function BillingPlanCards({
   currentPlan,
   hasPaidAccess,
   hasStripeCustomer,
+  isCheckoutActivationPending = false,
 }: BillingPlanCardsProps) {
   const [isPortalPending, setIsPortalPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +121,7 @@ export function BillingPlanCards({
             features={features}
             hasPaidAccess={hasPaidAccess}
             hasStripeCustomer={hasStripeCustomer}
+            isCheckoutActivationPending={isCheckoutActivationPending}
             isPortalPending={isPortalPending}
             onOpenPortal={openPortal}
             plan={plan}
@@ -138,6 +140,7 @@ function BillingPlanCard({
   features,
   hasStripeCustomer,
   hasPaidAccess,
+  isCheckoutActivationPending,
   isPortalPending,
   onOpenPortal,
   plan,
@@ -147,6 +150,7 @@ function BillingPlanCard({
   features: readonly string[];
   hasStripeCustomer: boolean;
   hasPaidAccess: boolean;
+  isCheckoutActivationPending: boolean;
   isPortalPending: boolean;
   onOpenPortal: (plan?: PaidBillingPlan) => void;
   plan: BillingPlan;
@@ -203,6 +207,7 @@ function BillingPlanCard({
           hasStripeCustomer={hasStripeCustomer}
           hasPaidAccess={hasPaidAccess}
           isCurrent={isCurrent}
+          isCheckoutActivationPending={isCheckoutActivationPending}
           isPaidPlan={isPaidPlan}
           isPortalPending={isPortalPending}
           onOpenPortal={onOpenPortal}
@@ -217,6 +222,7 @@ function BillingPlanCardAction({
   hasStripeCustomer,
   hasPaidAccess,
   isCurrent,
+  isCheckoutActivationPending,
   isPaidPlan,
   isPortalPending,
   onOpenPortal,
@@ -225,6 +231,7 @@ function BillingPlanCardAction({
   hasStripeCustomer: boolean;
   hasPaidAccess: boolean;
   isCurrent: boolean;
+  isCheckoutActivationPending: boolean;
   isPaidPlan: boolean;
   isPortalPending: boolean;
   onOpenPortal: (plan?: PaidBillingPlan) => void;
@@ -272,6 +279,20 @@ function BillingPlanCardAction({
       >
         Passer à {BILLING_PLAN_LABELS[plan]}
       </ActionButton>
+    );
+  }
+
+  if (isCheckoutActivationPending) {
+    return (
+      <div className="space-y-2.5">
+        <p className="text-xs leading-5 text-muted-foreground">
+          Paiement reçu. Patriviz attend la confirmation Stripe avant tout
+          nouveau choix de plan.
+        </p>
+        <ActionButton className="w-full" disabled variant="surface">
+          Activation en attente
+        </ActionButton>
+      </div>
     );
   }
 

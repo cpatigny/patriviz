@@ -4,7 +4,7 @@
 
 import 'server-only';
 
-import type { Prisma } from '@/lib/generated/prisma/client';
+import { Prisma } from '@/lib/generated/prisma/client';
 import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
@@ -411,12 +411,7 @@ export async function listPrismaPortfolioValuationSnapshotGroupPageByAccountIdFo
       },
     }),
     prisma.portfolioValuationSnapshot.count({ where }),
-    prisma.portfolioValuationSnapshot
-      .groupBy({
-        by: ['valuedAt'],
-        where,
-      })
-      .then((groups) => groups.length),
+    countPrismaPortfolioValuationSnapshotDateGroups(input),
   ]);
   const pageCount = Math.max(1, Math.ceil(groupCount / input.pageSize));
   const currentPage = Math.min(input.currentPage, pageCount);
@@ -654,6 +649,10 @@ type LatestPortfolioPositionValuationRow = {
   value: unknown;
 };
 
+type PortfolioValuationSnapshotDateGroupCountRow = {
+  groupCount: bigint | number | string | null;
+};
+
 function mapLatestPortfolioPositionValuationRow(
   row: LatestPortfolioPositionValuationRow,
 ): PortfolioPositionLatestValuationSummary {
@@ -662,6 +661,53 @@ function mapLatestPortfolioPositionValuationRow(
     valuedAt: row.valuedAt,
     value: normalizeDecimalString(row.value),
   };
+}
+
+async function countPrismaPortfolioValuationSnapshotDateGroups(
+  input: PortfolioValuationSnapshotGroupPageInput,
+) {
+  const query = input.filters.query?.trim();
+  const matchingQuery = query ? `%${query}%` : null;
+  const [row] = await prisma.$queryRaw<
+    PortfolioValuationSnapshotDateGroupCountRow[]
+  >`
+    SELECT COUNT(DISTINCT snapshot."valuedAt") AS "groupCount"
+    FROM "PortfolioValuationSnapshot" snapshot
+    INNER JOIN "PortfolioPosition" position
+      ON position."id" = snapshot."portfolioPositionId"
+    INNER JOIN "PortfolioAccount" account
+      ON account."id" = position."portfolioAccountId"
+    WHERE position."portfolioAccountId" = ${input.accountId}
+      AND account."profileId" = ${input.profileId}
+      ${
+        input.filters.positionId
+          ? Prisma.sql`AND snapshot."portfolioPositionId" = ${input.filters.positionId}`
+          : Prisma.empty
+      }
+      ${
+        input.filters.startDate
+          ? Prisma.sql`AND snapshot."valuedAt" >= ${getUtcDayStart(input.filters.startDate)}`
+          : Prisma.empty
+      }
+      ${
+        input.filters.endDate
+          ? Prisma.sql`AND snapshot."valuedAt" <= ${getUtcDayEnd(input.filters.endDate)}`
+          : Prisma.empty
+      }
+      ${
+        matchingQuery
+          ? Prisma.sql`
+              AND (
+                position."label" ILIKE ${matchingQuery}
+                OR position."symbol" ILIKE ${matchingQuery}
+                OR position."isin" ILIKE ${matchingQuery}
+              )
+            `
+          : Prisma.empty
+      }
+  `;
+
+  return normalizeCount(row?.groupCount);
 }
 
 /**
@@ -1005,4 +1051,22 @@ function mapPortfolioValuationSnapshotRecord(snapshot: {
 
 function normalizeDecimalString(value: unknown) {
   return String(value).replace(/(?:\.0+|(\.\d*?[1-9])0+)$/, '$1');
+}
+
+function normalizeCount(value: bigint | number | string | null | undefined) {
+  if (typeof value === 'bigint') {
+    return Number(value);
+  }
+
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  if (typeof value === 'string') {
+    const parsedValue = Number.parseInt(value, 10);
+
+    return Number.isFinite(parsedValue) ? parsedValue : 0;
+  }
+
+  return 0;
 }

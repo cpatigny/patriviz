@@ -1,7 +1,7 @@
 import type * as React from 'react';
 import Link from 'next/link';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -18,6 +18,8 @@ const actionVariants = cva(
           'border-input bg-secondary text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
         subtle:
           'border-border bg-transparent text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:ring-white/20',
+        ghost:
+          'border-transparent bg-transparent text-zinc-300 shadow-none hover:border-transparent hover:bg-muted hover:text-white focus-visible:ring-white/20',
         destructive:
           'border-transparent bg-app-danger-surface text-app-danger-text shadow-none hover:bg-app-danger-surface-hover hover:text-app-danger-text-hover focus-visible:ring-red-500/30',
       },
@@ -50,9 +52,12 @@ type ActionLinkProps = ActionSharedProps &
   Omit<React.ComponentProps<typeof Link>, 'className' | 'children'>;
 
 type ActionArrowLinkProps = Omit<ActionLinkProps, 'iconEnd'>;
+type BackLinkProps = Omit<ActionLinkProps, 'iconStart' | 'variant'>;
 
 const ACTION_ARROW_RIGHT_ICON_CLASS =
   'h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5';
+const ACTION_ARROW_LEFT_ICON_CLASS =
+  'h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5';
 
 function ActionContent({
   children,
@@ -140,6 +145,33 @@ export function ActionArrowLink({ children, ...props }: ActionArrowLinkProps) {
           className={ACTION_ARROW_RIGHT_ICON_CLASS}
         />
       }
+      {...props}
+    >
+      {children}
+    </ActionLink>
+  );
+}
+
+/**
+ * Shared back-navigation link with a quieter borderless treatment.
+ */
+export function BackLink({
+  children,
+  className,
+  size = 'compact',
+  ...props
+}: BackLinkProps) {
+  return (
+    <ActionLink
+      className={cn('px-0 hover:bg-transparent', className)}
+      iconStart={
+        <ArrowLeft
+          aria-hidden="true"
+          className={ACTION_ARROW_LEFT_ICON_CLASS}
+        />
+      }
+      size={size}
+      variant="ghost"
       {...props}
     >
       {children}

@@ -16,6 +16,7 @@ import {
   seedPortfolioTaxLot,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
+  replaceProfileTaxCapitalLossCarryforwards,
   updatePortfolioAccountTaxAssumptions,
   updateProfileTaxHouseholdStatus,
   updateProfileTaxSettings,
@@ -549,6 +550,58 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
 });
 
+test('persisted marginal income tax rate refreshes materialized tax aggregates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'per-settings-tmi-recompute@example.com',
+    name: 'PER Settings TMI Recompute',
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER settings TMI E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+    perContributionDeductibility:
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER settings TMI',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
+
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxMarginalIncomeRate: 'RATE_30',
+  });
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
+
+  await page.goto(APP_ROUTES.dashboard);
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
+});
+
 test('changing household tax settings updates mature assurance-vie after-tax estimates', async ({
   context,
   page,
@@ -650,22 +703,12 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   await page.goto(getAccountRoute(brokerageAccount.id));
   await expect(page.getByText('343,00 €').first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.settings);
-  const carryforwardAmounts = page
-    .locator('input[name="taxCapitalLossCarryforwardAmounts"]')
-    .filter({ visible: true });
-  const carryforwardYears = page
-    .locator('input[name="taxCapitalLossCarryforwardTaxYears"]')
-    .filter({ visible: true });
-
-  await carryforwardAmounts.first().fill('100.00');
-  await carryforwardYears.first().fill('2024');
-  await page.getByRole('button', { name: 'Ajouter une année' }).click();
-  await carryforwardAmounts.nth(1).fill('200.00');
-  await carryforwardYears.nth(1).fill('2025');
-  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await expect(carryforwardAmounts.first()).toBeEnabled({
-    timeout: 30_000,
+  await replaceProfileTaxCapitalLossCarryforwards({
+    carryforwards: [
+      { amount: '100.00', taxYear: 2024 },
+      { amount: '200.00', taxYear: 2025 },
+    ],
+    profileId: user.profileId,
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));

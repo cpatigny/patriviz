@@ -2,7 +2,10 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { render } from '@testing-library/react';
 import type React from 'react';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountDetail,
   PortfolioTransactionSummary,
@@ -71,6 +74,56 @@ describe('AccountOnboardingSection', () => {
       }),
     );
   });
+
+  it('passes funding transaction state from server transactions', async () => {
+    const { AccountOnboardingSection } =
+      await import('./account-onboarding-section');
+
+    render(
+      await AccountOnboardingSection({
+        account: createAccount(),
+        accountDetailDataPromises: {
+          accountHistoryQuery: {
+            transactions: createHistoryQueryState(),
+            valuations: createHistoryQueryState(),
+          },
+          latestPositionValuations: Promise.resolve([]),
+          positionShells: Promise.resolve([]),
+          taxLots: Promise.resolve([]),
+          transactionHistoryPresence: Promise.resolve({
+            hasAnyTransactions: true,
+          }),
+          transactionKindFilterSummaries: Promise.resolve([]),
+          transactionPage: Promise.resolve({
+            currentPage: 1,
+            items: [],
+            pageCount: 1,
+            totalCount: 0,
+          }),
+          transactions: Promise.resolve([createCashDepositTransaction()]),
+          valuationHistoryPresence: Promise.resolve({
+            hasAnyValuationSnapshots: false,
+          }),
+          valuationPositionFilterSummaries: Promise.resolve([]),
+          valuationSnapshotGroupPage: Promise.resolve({
+            currentPage: 1,
+            items: [],
+            pageCount: 1,
+            totalCount: 0,
+          }),
+          valuationSnapshots: Promise.resolve(
+            [] as PortfolioValuationSnapshotSummary[],
+          ),
+        },
+      }),
+    );
+
+    expect(mockAccountOnboardingCard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hasFundingTransaction: true,
+      }),
+    );
+  });
 });
 
 function createAccount(): PortfolioAccountDetail {
@@ -101,5 +154,26 @@ function createHistoryQueryState() {
       query: '',
       startDate: '',
     },
+  };
+}
+
+function createCashDepositTransaction(): PortfolioTransactionSummary {
+  return {
+    amount: '1000',
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    createdAt: new Date('2026-01-02T00:00:00.000Z'),
+    currency: 'EUR',
+    description: null,
+    executedAt: new Date('2026-01-02T00:00:00.000Z'),
+    feeAmount: null,
+    id: 'transaction-1',
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    portfolioPositionId: null,
+    quantity: null,
+    unitPrice: null,
+    updatedAt: new Date('2026-01-02T00:00:00.000Z'),
   };
 }

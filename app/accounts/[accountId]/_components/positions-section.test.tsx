@@ -69,6 +69,28 @@ describe('PositionsSection', () => {
     mockLoadPortfolioPositionAnalysisAction.mockReset();
   });
 
+  it('uses full-width mobile actions and hides indicator help when active positions are empty', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[]}
+      />,
+    );
+
+    const importButton = screen.getByRole('button', {
+      name: 'Importer des supports',
+    });
+
+    expect(importButton.parentElement).toHaveClass('w-full');
+    expect(importButton.parentElement).toHaveClass('flex-col');
+    expect(
+      screen.queryByRole('button', { name: 'Comprendre les indicateurs' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('suggests archiving active positions sold or cleared through history', () => {
     render(
       <PositionsSection
@@ -118,7 +140,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.',
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
       ).length,
     ).toBeGreaterThan(0);
     expect(
@@ -868,7 +890,7 @@ describe('PositionsSection', () => {
     const sectionHeading = screen.getByRole('heading', {
       name: 'Supports suivis',
     });
-    const positionCount = screen.getByText('1 support');
+    const positionCount = screen.getAllByText('1 support')[0]!;
     const categoryLabel = screen.getByText(/Titres cot/);
     const table = screen.getByRole('table');
 
@@ -884,6 +906,7 @@ describe('PositionsSection', () => {
       addButton.compareDocumentPosition(categoryLabel) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(categoryLabel).toBeVisible();
     expect(
       addButton.compareDocumentPosition(table) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -917,7 +940,7 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('heading', { name: 'Supports suivis' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('1 support')).toBeInTheDocument();
+    expect(screen.getAllByText('1 support').length).toBeGreaterThan(0);
     expect(document.body).toHaveTextContent('Détails du support');
   });
 
@@ -946,7 +969,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.',
+        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.',
       ).length,
     ).toBeGreaterThan(0);
   });

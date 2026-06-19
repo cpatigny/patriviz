@@ -78,6 +78,7 @@ type ValuationHistorySectionProps = {
     | undefined;
   valuationPositionOptions?: readonly AccountHistoryFilterOption[] | undefined;
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
+  valuationLimitReached?: boolean;
 };
 
 const EMPTY_TRANSACTIONS: PortfolioTransactionSummary[] = [];
@@ -154,6 +155,7 @@ function ValuationHistorySectionView({
   valuationCoverageByDate,
   valuationPositionOptions,
   valuationSnapshots,
+  valuationLimitReached = false,
 }: ValuationHistorySectionProps & {
   serverControls?: ValuationUrlControls | undefined;
 }) {
@@ -239,6 +241,8 @@ function ValuationHistorySectionView({
     positions,
     readOnly,
     singleBalance,
+    valuationLimitReached,
+    mobileLayout: showsValuationHistory ? 'inline' : 'fullWidth',
   });
 
   return (
@@ -259,6 +263,7 @@ function ValuationHistorySectionView({
           onValuationsCreated={onValuationsCreated}
           readOnly={readOnly}
           subjectCopy={subjectCopy}
+          valuationLimitReached={valuationLimitReached}
           visibleValuationPositionOptions={visibleValuationPositionOptions}
         />
       ) : (
@@ -353,6 +358,7 @@ function ValuationHistoryContent({
   readOnly,
   subjectCopy,
   visibleValuationPositionOptions,
+  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -375,6 +381,7 @@ function ValuationHistoryContent({
     | undefined;
   readOnly: boolean;
   subjectCopy: AccountDetailSubjectCopy;
+  valuationLimitReached: boolean;
   visibleValuationPositionOptions: readonly AccountHistoryFilterOption[];
 }) {
   return (
@@ -385,7 +392,7 @@ function ValuationHistoryContent({
         </h3>
 
         {creationAction ? (
-          <div className="flex justify-end">{creationAction}</div>
+          <div className="sm:flex sm:justify-end">{creationAction}</div>
         ) : null}
 
         <AccountHistoryFiltersBar
@@ -413,6 +420,7 @@ function ValuationHistoryContent({
               onValuationUpdated={onValuationUpdated}
               onValuationsCreated={onValuationsCreated}
               readOnly={readOnly}
+              valuationLimitReached={valuationLimitReached}
             />
             <AccountHistoryPaginationFooter
               currentPage={displayState.currentPage}
@@ -471,6 +479,8 @@ function getValuationCreationAction({
   positions,
   readOnly,
   singleBalance,
+  valuationLimitReached,
+  mobileLayout = 'inline',
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -488,6 +498,8 @@ function getValuationCreationAction({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
+  valuationLimitReached: boolean;
+  mobileLayout?: 'fullWidth' | 'inline';
 }) {
   if (readOnly || singleBalance) {
     return null;
@@ -506,11 +518,18 @@ function getValuationCreationAction({
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <div
+      className={`gap-2 ${
+        mobileLayout === 'fullWidth'
+          ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end'
+      }`}
+    >
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
+        triggerClassName="w-full sm:w-auto"
         triggerLabel="Importer des valorisations"
       />
       <AddPortfolioValuationDialog
@@ -520,6 +539,8 @@ function getValuationCreationAction({
         currentPlan={currentPlan}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
+        triggerClassName="w-full sm:w-auto"
+        valuationLimitReached={valuationLimitReached}
       />
     </div>
   );
