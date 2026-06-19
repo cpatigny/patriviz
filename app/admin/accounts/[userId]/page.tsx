@@ -1,19 +1,13 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import {
-  ArrowLeft,
-  Database,
-  KeyRound,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react';
+import { Database, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { BackLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -115,20 +109,9 @@ export default async function AdminAccountDetailPage({
   return (
     <AppShell user={adminUser}>
       <AppPage>
-        <ActionLink
-          href={APP_ROUTES.adminAccounts}
-          variant="subtle"
-          size="compact"
-          className="self-start"
-          iconStart={
-            <ArrowLeft
-              aria-hidden="true"
-              className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-            />
-          }
-        >
+        <BackLink href={APP_ROUTES.adminAccounts} className="self-start">
           Retour aux utilisateurs
-        </ActionLink>
+        </BackLink>
 
         <AdminPageHeader
           eyebrow="Administration"

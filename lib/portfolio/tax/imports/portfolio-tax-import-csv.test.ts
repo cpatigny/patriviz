@@ -98,6 +98,26 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('accepts zero fees on crypto rows', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Frais;Note',
+          '2026-01-10;Achat;1000,00;0;BTC sans frais',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '1000.00',
+          feeAmount: '0.00',
+          kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('rejects crypto rows with zero optional quantity or unit price', () => {
     expect(
       parseCryptoTaxImportCsv({
@@ -110,13 +130,13 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne crypto invalide : quantité ou prix unitaire non reconnu.',
+          'Ligne crypto invalide : quantité (quantité/quantity) et prix unitaire (prix unitaire/unit price) doivent être vides ou strictement positifs.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
       expect.objectContaining({
         errorMessage:
-          'Ligne crypto invalide : quantité ou prix unitaire non reconnu.',
+          'Ligne crypto invalide : quantité (quantité/quantity) et prix unitaire (prix unitaire/unit price) doivent être vides ou strictement positifs.',
         rowIndex: 2,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -156,7 +176,7 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne crypto invalide : date, type ou montant non reconnu.',
+          'Ligne crypto invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.',
         rawData: {
           Date: 'bad',
           Montant: 'abc',
@@ -178,7 +198,7 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne crypto invalide : date, type ou montant non reconnu.',
+          'Ligne crypto invalide : le montant (montant/amount) doit être strictement positif.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -197,13 +217,13 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne crypto invalide : date, type ou montant non reconnu.',
+          'Ligne crypto invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
       expect.objectContaining({
         errorMessage:
-          'Ligne crypto invalide : date, type ou montant non reconnu.',
+          'Ligne crypto invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.',
         rowIndex: 2,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -273,6 +293,26 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('accepts zero fees on CTO rows', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Position;Montant;Prix de revient;Frais;Quantité;Prix unitaire;Note',
+          '18/03/2026;Achat;ETF World;1200,00;1180,00;0;10;120,00;"ETF World"',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '1200.00',
+          feeAmount: '0.00',
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('rejects CTO rows with zero optional quantity or unit price', () => {
     expect(
       parseBrokerageTaxImportCsv({
@@ -285,13 +325,13 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne CTO invalide : quantité ou prix unitaire non reconnu.',
+          'Ligne CTO invalide : quantité (quantité/quantity) et prix unitaire (prix unitaire/unit price) doivent être vides ou strictement positifs.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
       expect.objectContaining({
         errorMessage:
-          'Ligne CTO invalide : quantité ou prix unitaire non reconnu.',
+          'Ligne CTO invalide : quantité (quantité/quantity) et prix unitaire (prix unitaire/unit price) doivent être vides ou strictement positifs.',
         rowIndex: 2,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -335,13 +375,13 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne CTO invalide : prix de revient non reconnu ou nul.',
+          'Ligne CTO invalide : le prix de revient (prix de revient/cost basis) doit être vide ou strictement positif.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
       expect.objectContaining({
         errorMessage:
-          'Ligne CTO invalide : prix de revient non reconnu ou nul.',
+          'Ligne CTO invalide : le prix de revient (prix de revient/cost basis) doit être vide ou strictement positif.',
         rowIndex: 2,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -410,7 +450,8 @@ describe('portfolio tax import CSV parsers', () => {
       }),
     ).toEqual([
       expect.objectContaining({
-        errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
+        errorMessage:
+          'Ligne CTO invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.',
         rawData: {
           Date: 'bad',
           Montant: 'abc',
@@ -432,7 +473,8 @@ describe('portfolio tax import CSV parsers', () => {
       }),
     ).toEqual([
       expect.objectContaining({
-        errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
+        errorMessage:
+          'Ligne CTO invalide : le montant (montant/amount) doit être strictement positif.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -566,7 +608,7 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne assurance-vie invalide : date, type ou montant non reconnu.',
+          'Ligne assurance-vie invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.',
         rawData: {
           Date: 'bad',
           Montant: 'abc',
@@ -589,7 +631,7 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne assurance-vie invalide : date, type ou montant non reconnu.',
+          'Ligne assurance-vie invalide : le montant (montant/amount) doit être strictement positif.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -647,7 +689,7 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne épargne salariale invalide : date de disponibilité requise pour un versement.',
+          'Ligne épargne salariale invalide : date de disponibilité (date de disponibilité/available at) requise pour un versement.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
@@ -665,7 +707,7 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage:
-          'Ligne épargne salariale invalide : date, type ou montant non reconnu.',
+          'Ligne épargne salariale invalide : le montant (montant/amount) doit être strictement positif.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),

@@ -59,8 +59,11 @@ function normalizeCryptoTaxImportRecord(
 
   if (!acquiredAt || !amount || !kind) {
     return {
-      errorMessage:
-        'Ligne crypto invalide : date, type ou montant non reconnu.',
+      errorMessage: getInvalidCryptoRequiredFieldsMessage({
+        acquiredAt,
+        amount,
+        kind,
+      }),
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -104,7 +107,7 @@ function normalizeCryptoTaxImportRecord(
   if (!marketData) {
     return {
       errorMessage:
-        'Ligne crypto invalide : quantité ou prix unitaire non reconnu.',
+        'Ligne crypto invalide : quantité (quantité/quantity) et prix unitaire (prix unitaire/unit price) doivent être vides ou strictement positifs.',
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -147,6 +150,26 @@ function normalizeCryptoTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function getInvalidCryptoRequiredFieldsMessage(input: {
+  acquiredAt: string | null;
+  amount: string | null;
+  kind: ReturnType<typeof normalizeCryptoTaxLotKind>;
+}) {
+  if (!input.acquiredAt) {
+    return 'Ligne crypto invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.';
+  }
+
+  if (!input.kind) {
+    return 'Ligne crypto invalide : vérifiez le type (type), par exemple Achat, Cession ou Conversion.';
+  }
+
+  if (!input.amount) {
+    return 'Ligne crypto invalide : le montant (montant/amount) doit être strictement positif.';
+  }
+
+  return 'Ligne crypto invalide : vérifiez date (date), type (type) et montant (montant/amount).';
 }
 
 function getCryptoDisposalValidationError({

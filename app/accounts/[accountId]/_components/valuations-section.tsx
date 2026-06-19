@@ -392,7 +392,7 @@ function ValuationHistoryContent({
         </h3>
 
         {creationAction ? (
-          <div className="flex justify-end">{creationAction}</div>
+          <div className="sm:flex sm:justify-end">{creationAction}</div>
         ) : null}
 
         <AccountHistoryFiltersBar
@@ -519,16 +519,17 @@ function getValuationCreationAction({
 
   return (
     <div
-      className={`flex gap-2 ${
+      className={`gap-2 ${
         mobileLayout === 'fullWidth'
-          ? 'w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
-          : 'flex-wrap items-center justify-end'
+          ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end'
       }`}
     >
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
+        triggerClassName="w-full sm:w-auto"
         triggerLabel="Importer des valorisations"
       />
       <AddPortfolioValuationDialog
@@ -538,6 +539,7 @@ function getValuationCreationAction({
         currentPlan={currentPlan}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
+        triggerClassName="w-full sm:w-auto"
         valuationLimitReached={valuationLimitReached}
       />
     </div>

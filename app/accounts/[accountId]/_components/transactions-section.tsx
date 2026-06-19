@@ -421,18 +421,18 @@ function TransactionCreationActions({
 }) {
   return (
     <div
-      className={`flex gap-2 ${
+      className={`gap-2 ${
         mobileLayout === 'fullWidth'
-          ? 'w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center'
-          : 'flex-wrap items-center'
+          ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center'
       } ${
         align === 'center'
           ? mobileLayout === 'fullWidth'
             ? 'sm:justify-center'
-            : 'justify-center'
+            : 'sm:justify-center'
           : mobileLayout === 'fullWidth'
             ? 'sm:justify-end'
-            : 'justify-end'
+            : 'sm:justify-end'
       }`}
     >
       <PortfolioImportDialog
@@ -440,6 +440,7 @@ function TransactionCreationActions({
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+        triggerClassName="w-full sm:w-auto"
         triggerLabel="Importer des opérations"
       />
       <AddPortfolioTransactionDialog
@@ -449,6 +450,7 @@ function TransactionCreationActions({
         currentPlan={currentPlan}
         onTransactionCreated={onTransactionCreated}
         positions={positions}
+        triggerClassName="w-full sm:w-auto"
         transactionLimitReached={transactionLimitReached}
       />
       <AddPortfolioArbitrageDialog
@@ -463,6 +465,7 @@ function TransactionCreationActions({
         }}
         positions={positions}
         transactionLimitReached={transactionLimitReached}
+        triggerClassName="col-span-2 w-full sm:col-span-1 sm:w-auto"
       />
     </div>
   );

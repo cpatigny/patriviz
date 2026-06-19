@@ -41,6 +41,7 @@ export type AddPortfolioValuationDialogProps = {
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   title?: string | undefined;
+  triggerClassName?: string | undefined;
   triggerLabel?: string | undefined;
   triggerVariant?: 'primary' | 'secondary' | 'warning' | undefined;
   valuationLimitReached?: boolean;
@@ -56,6 +57,7 @@ export function AddPortfolioValuationDialog({
   onValuationsCreated,
   positions,
   title = 'Ajouter des valorisations',
+  triggerClassName,
   triggerLabel = 'Ajouter des valorisations',
   triggerVariant = 'primary',
   valuationLimitReached = false,
@@ -81,6 +83,7 @@ export function AddPortfolioValuationDialog({
     >
       <AddPortfolioValuationDialogTrigger
         disabled={disabled}
+        triggerClassName={triggerClassName}
         triggerVariant={triggerVariant}
       >
         {triggerContent}
@@ -134,10 +137,12 @@ export function AddPortfolioValuationDialog({
 function AddPortfolioValuationDialogTrigger({
   children,
   disabled,
+  triggerClassName,
   triggerVariant,
 }: {
   children: ReactNode;
   disabled: boolean;
+  triggerClassName: string | undefined;
   triggerVariant: NonNullable<
     AddPortfolioValuationDialogProps['triggerVariant']
   >;
@@ -147,8 +152,11 @@ function AddPortfolioValuationDialogTrigger({
       <PrimaryDialogTrigger
         className={
           disabled
-            ? 'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950'
-            : undefined
+            ? cn(
+                'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950',
+                triggerClassName,
+              )
+            : triggerClassName
         }
         aria-disabled={disabled}
       >
@@ -160,7 +168,10 @@ function AddPortfolioValuationDialogTrigger({
   if (triggerVariant === 'secondary') {
     return (
       <SecondaryDialogTrigger
-        className={disabled ? 'pointer-events-none opacity-50' : undefined}
+        className={cn(
+          disabled ? 'pointer-events-none opacity-50' : undefined,
+          triggerClassName,
+        )}
         aria-disabled={disabled}
       >
         {children}
@@ -173,6 +184,7 @@ function AddPortfolioValuationDialogTrigger({
       className={cn(
         getWarningValuationTriggerClassName(),
         disabled && 'pointer-events-none opacity-50',
+        triggerClassName,
       )}
       aria-disabled={disabled}
     >

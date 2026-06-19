@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { ArrowRight, LogOut } from 'lucide-react';
 import { render, screen } from '@testing-library/react';
 
-import { ActionArrowLink, ActionButton, ActionLink } from './action';
+import { ActionArrowLink, ActionButton, ActionLink, BackLink } from './action';
 
 describe('Action components', () => {
   it('renders ActionButton as a button with optional icons', () => {
@@ -87,6 +87,21 @@ describe('Action components', () => {
     expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(link.querySelector('svg')?.className.baseVal).toContain(
       'group-hover:translate-x-0.5',
+    );
+  });
+
+  it('renders BackLink as a borderless compact navigation link', () => {
+    render(<BackLink href="/accounts">Retour aux comptes</BackLink>);
+
+    const link = screen.getByRole('link', { name: 'Retour aux comptes' });
+
+    expect(link).toHaveAttribute('href', '/accounts');
+    expect(link.className).toContain('border-transparent');
+    expect(link.className).toContain('px-0');
+    expect(link.className).toContain('py-[0.5625rem]');
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(link.querySelector('svg')?.className.baseVal).toContain(
+      'group-hover:-translate-x-0.5',
     );
   });
 });

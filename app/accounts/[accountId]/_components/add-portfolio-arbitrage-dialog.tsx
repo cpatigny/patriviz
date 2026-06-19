@@ -54,6 +54,7 @@ export type AddPortfolioArbitrageDialogProps = {
     | ((transactions: readonly PortfolioTransactionSummary[]) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
+  triggerClassName?: string | undefined;
   transactionLimitReached?: boolean;
 };
 
@@ -76,6 +77,7 @@ export function AddPortfolioArbitrageDialog({
   currentPlan = BILLING_PLANS.free,
   onTransactionsCreated,
   positions,
+  triggerClassName,
   transactionLimitReached = false,
 }: AddPortfolioArbitrageDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
@@ -91,7 +93,7 @@ export function AddPortfolioArbitrageDialog({
       onOpenChange={setDialogOpen}
       disablePointerDismissal={!transactionLimitReached}
     >
-      <SecondaryDialogTrigger>
+      <SecondaryDialogTrigger className={triggerClassName}>
         <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
         <span>Ajouter un arbitrage</span>
       </SecondaryDialogTrigger>

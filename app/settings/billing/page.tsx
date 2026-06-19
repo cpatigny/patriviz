@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import { ArrowLeft, AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { BackLink } from '@/components/ui/action';
 import {
   Card,
   CardDescription,
@@ -71,19 +71,9 @@ export default async function BillingSettingsPage({
       <AppPage className="max-w-4xl">
         <header className="border-b border-border pb-6">
           <div className="max-w-3xl space-y-4">
-            <ActionLink
-              href={APP_ROUTES.settings}
-              variant="subtle"
-              size="compact"
-              iconStart={
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                />
-              }
-            >
+            <BackLink href={APP_ROUTES.settings}>
               Retour aux paramètres
-            </ActionLink>
+            </BackLink>
             <div className="space-y-2">
               <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
                 Facturation

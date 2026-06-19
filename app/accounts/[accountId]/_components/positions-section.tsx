@@ -177,7 +177,7 @@ export function PositionsSection({
           <div className="space-y-8">
             <div className="space-y-4">
               {singleBalance || activePositions.length === 0 ? null : (
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-lg font-semibold text-white">
                     {copy.activeSectionTitle}
                   </h3>
@@ -351,17 +351,19 @@ function PositionList({
         </div>
       )}
       {positionGroups.map((group) => (
-        <section key={group.key} aria-label={group.title} className="space-y-0">
-          <div className="sr-only">
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-zinc-200">
+        <section key={group.key} aria-label={group.title} className="space-y-2">
+          <div className="flex flex-col gap-1 px-1 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-zinc-200">
                 {group.title}
-              </p>
+              </h3>
               <p className="text-xs leading-5 text-muted-foreground">
-                {group.description} ·{' '}
-                {formatPositionCount(group.positions.length, subjectCopy)}
+                {group.description}
               </p>
             </div>
+            <p className="text-xs whitespace-nowrap text-muted-foreground">
+              {formatPositionCount(group.positions.length, subjectCopy)}
+            </p>
           </div>
 
           <PositionGroupEntries
@@ -411,15 +413,16 @@ function PositionImportAndCreateActions({
   return (
     <div
       className={cn(
-        'flex gap-2',
+        'gap-2',
         mobileLayout === 'fullWidth'
-          ? 'w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
-          : 'flex-wrap items-center justify-end',
+          ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end',
       )}
     >
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
+        triggerClassName="w-full sm:w-auto"
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des supports"
@@ -430,6 +433,7 @@ function PositionImportAndCreateActions({
         currentPlan={currentPlan}
         onPositionCreated={onPositionCreated}
         positionLimitReached={positionLimitReached}
+        triggerClassName="w-full sm:w-auto"
       />
     </div>
   );
