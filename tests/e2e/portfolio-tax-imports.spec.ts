@@ -273,10 +273,14 @@ test('crypto fiscal import rejects zero amounts and market data during review', 
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(
-    page.getByText(/date, type ou montant non reconnu/i),
+    page.getByText(/montant .*montant\/amount.*strictement positif/i),
   ).toBeVisible();
   await expect(
-    page.getByText(/quantit. ou prix unitaire non reconnu/i).first(),
+    page
+      .getByText(
+        /quantit.*quantity.*prix unitaire.*unit price.*strictement positifs/i,
+      )
+      .first(),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
@@ -581,10 +585,14 @@ test('CTO fiscal import rejects zero amounts and market data during review', asy
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(
-    page.getByText(/date, type ou montant non reconnu/i),
+    page.getByText(/montant .*montant\/amount.*strictement positif/i),
   ).toBeVisible();
   await expect(
-    page.getByText(/quantit. ou prix unitaire non reconnu/i).first(),
+    page
+      .getByText(
+        /quantit.*quantity.*prix unitaire.*unit price.*strictement positifs/i,
+      )
+      .first(),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
@@ -626,7 +634,7 @@ test('CTO fiscal import rejects zero cost basis during review', async ({
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(
-    page.getByText(/prix de revient non reconnu ou nul/i),
+    page.getByText(/prix de revient .*cost basis.*strictement positif/i),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
@@ -809,7 +817,7 @@ test('assurance-vie fiscal import rejects zero amounts during review', async ({
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(
-    page.getByText(/date, type ou montant non reconnu/i),
+    page.getByText(/montant .*montant\/amount.*strictement positif/i),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
@@ -934,7 +942,9 @@ test('employee savings fiscal import rejects payments without availability dates
     timeout: 15_000,
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
-  await expect(page.getByText(/date de disponibilit. requise/i)).toBeVisible();
+  await expect(
+    page.getByText(/date de disponibilit.*available at.*requise/i),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
   ).not.toBeVisible();
@@ -976,7 +986,7 @@ test('employee savings fiscal import rejects zero amounts during review', async 
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(
-    page.getByText(/date, type ou montant non reconnu/i),
+    page.getByText(/montant .*montant\/amount.*strictement positif/i),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
