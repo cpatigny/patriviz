@@ -37,7 +37,15 @@ const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn<(accountId: string, accountKind: string) => Promise<number>>();
 const mockAccountHeaderActionsSection = jest.fn<
   (props: unknown) => React.ReactNode
->(() => <section>Actions du compte</section>);
+>((props) => {
+  const presentation = (props as { presentation?: string }).presentation;
+
+  return (
+    <section>
+      {presentation ? `Actions du compte ${presentation}` : 'Actions du compte'}
+    </section>
+  );
+});
 const mockAccountSummarySection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>Résumé du compte</section>,
 );
@@ -73,6 +81,7 @@ jest.mock('@/components/ui/action', () => ({
   ActionLink: ({ children }: { children: React.ReactNode }) => (
     <a>{children}</a>
   ),
+  BackLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
 
 jest.mock('@/lib/auth/app-shell-runtime', () => ({

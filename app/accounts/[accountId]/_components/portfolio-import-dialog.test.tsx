@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { toast } from 'sonner';
 
 import {
   PORTFOLIO_IMPORT_KINDS,
@@ -64,8 +65,11 @@ jest.mock('../_actions/portfolio-import-actions', () => ({
 }));
 
 describe('PortfolioImportDialog', () => {
+  const successToastSpy = jest.spyOn(toast, 'success');
+
   beforeEach(() => {
     jest.clearAllMocks();
+    successToastSpy.mockImplementation(() => 'success-toast');
   });
 
   it('explains coded values in portfolio import templates', async () => {
@@ -201,6 +205,68 @@ describe('PortfolioImportDialog', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('scrolls the import dialog to the top when staging returns an error', async () => {
+    const scrollToMock = jest.fn();
+    const originalScrollTo = HTMLElement.prototype.scrollTo;
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+      configurable: true,
+      value: scrollToMock,
+    });
+    stagePortfolioImportCsvActionMock.mockResolvedValueOnce({
+      batch: null,
+      focusField: 'csvText',
+      message:
+        'Le fichier CSV est invalide. Vérifiez le séparateur ; et les colonnes du template.',
+      status: 'error',
+    });
+
+    try {
+      const { PortfolioImportDialog } =
+        await import('./portfolio-import-dialog');
+      render(
+        <PortfolioImportDialog
+          accountId="account-1"
+          kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+          triggerLabel="Importer des supports"
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Importer des supports' }),
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Importer des supports',
+      });
+
+      fireEvent.change(
+        within(dialog).getByLabelText(/Contenu CSV à prévisualiser/),
+        {
+          target: {
+            value: ['bad;csv', '1;2'].join('\n'),
+          },
+        },
+      );
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Prévisualiser' }),
+      );
+
+      expect(
+        await within(dialog).findByText(/Le fichier CSV est invalide/),
+      ).toBeVisible();
+      await waitFor(() => {
+        expect(scrollToMock).toHaveBeenCalledWith({
+          behavior: 'smooth',
+          top: 0,
+        });
+      });
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+        configurable: true,
+        value: originalScrollTo,
+      });
+    }
+  });
+
   it('loads CSV content from an uploaded file and stages that file name', async () => {
     const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
     render(
@@ -291,6 +357,84 @@ describe('PortfolioImportDialog', () => {
       'patriviz-valorisations-template.csv',
     );
     expect(stagedFormData?.get('csvText')).toBe(csvText);
+  });
+
+  it('translates coded support types in the import preview', async () => {
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+        triggerLabel="Importer des supports"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des supports' }),
+    );
+    const dialog = screen.getByRole('dialog', {
+      name: 'Importer des supports',
+    });
+
+    fireEvent.change(
+      within(dialog).getByLabelText(/Contenu CSV à prévisualiser/),
+      {
+        target: {
+          value: [
+            'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+            'Fonds euro Suravenir;EURO_FUND;;;;;Support garanti assurance-vie;;;;;;;;',
+          ].join('\n'),
+        },
+      },
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Prévisualiser' }),
+    );
+
+    expect(await within(dialog).findByText('Prévisualisation')).toBeVisible();
+    expect(within(dialog).getByText('EURO_FUND (Fonds euros)')).toBeVisible();
+  });
+
+  it('shows translated transaction fields with their CSV column names', async () => {
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+        triggerLabel="Importer des opérations"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des opérations' }),
+    );
+    const dialog = screen.getByRole('dialog', {
+      name: 'Importer des opérations',
+    });
+
+    fireEvent.change(
+      within(dialog).getByLabelText(/Contenu CSV à prévisualiser/),
+      {
+        target: {
+          value: [
+            'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+            '2026-05-12;VERSEMENT;;;;;;15000,00;0;EUR;Versement initial;cash-1',
+          ].join('\n'),
+        },
+      },
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Prévisualiser' }),
+    );
+
+    expect(await within(dialog).findByText('Prévisualisation')).toBeVisible();
+    expect(within(dialog).getByText('Montant (gross_amount)')).toBeVisible();
+    expect(within(dialog).getAllByText('Frais (fees)').length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      within(dialog).getByText('Référence d’import (external_id)'),
+    ).toBeVisible();
   });
 
   it('blocks preview when a locked dialog receives a CSV from another import type', async () => {
@@ -457,6 +601,9 @@ describe('PortfolioImportDialog', () => {
     await waitFor(() => {
       expect(applyPortfolioImportBatchActionMock).toHaveBeenCalled();
     });
+    await waitFor(() => {
+      expect(successToastSpy).toHaveBeenCalledWith('1 ligne(s) appliquée(s).');
+    });
     const appliedFormData =
       applyPortfolioImportBatchActionMock.mock.calls[0]?.[1];
     expect(appliedFormData?.get('accountId')).toBe('account-1');
@@ -615,18 +762,87 @@ function createBatchPreview({
   kind?: string;
   status?: 'APPLIED' | 'STAGED';
 } = {}): NonNullable<PortfolioImportActionState['batch']> {
-  return {
-    id: 'batch-1',
-    kind: kind as NonNullable<PortfolioImportActionState['batch']>['kind'],
-    rowCount: 3,
-    rowStatusCounts: {
-      APPLIED: status === 'APPLIED' ? 1 : 0,
-      ERROR: status === 'STAGED' ? 1 : 0,
-      IGNORED: 0,
-      NEEDS_RESOLUTION: status === 'STAGED' ? 1 : 0,
-      READY: status === 'STAGED' ? 1 : 0,
-    },
-    rows: [
+  let rows;
+
+  if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
+    rows = [
+      {
+        errorMessage: null,
+        id: 'row-ready',
+        rawData: {
+          asset_type: 'EURO_FUND',
+          notes: 'Support garanti assurance-vie',
+          position_label: 'Fonds euro Suravenir',
+        },
+        rowIndex: 1,
+        status: PORTFOLIO_IMPORT_ROW_STATUSES.ready,
+      },
+      {
+        errorMessage: 'Support déjà existant',
+        id: 'row-needs-resolution',
+        rawData: {
+          asset_type: 'ETF',
+          position_label: 'ETF World',
+        },
+        rowIndex: 2,
+        status: PORTFOLIO_IMPORT_ROW_STATUSES.needsResolution,
+      },
+      {
+        errorMessage: 'Type invalide',
+        id: 'row-error',
+        rawData: {
+          asset_type: 'UNKNOWN',
+          position_label: 'Support inconnu',
+        },
+        rowIndex: 3,
+        status: PORTFOLIO_IMPORT_ROW_STATUSES.error,
+      },
+    ];
+  } else if (kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    rows = [
+      {
+        errorMessage: null,
+        id: 'row-ready',
+        rawData: {
+          currency: 'EUR',
+          date: '2026-05-12',
+          description: 'Versement initial',
+          external_id: 'cash-1',
+          fees: '0',
+          gross_amount: '15000,00',
+          type: 'VERSEMENT',
+        },
+        rowIndex: 1,
+        status: PORTFOLIO_IMPORT_ROW_STATUSES.ready,
+      },
+      {
+        errorMessage:
+          'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.',
+        id: 'row-needs-resolution',
+        rawData: {
+          currency: 'EUR',
+          date: '2026-05-13',
+          fees: '0',
+          type: 'VERSEMENT',
+          unit_price: '15000,00',
+        },
+        rowIndex: 2,
+        status: PORTFOLIO_IMPORT_ROW_STATUSES.needsResolution,
+      },
+      {
+        errorMessage: 'Type invalide',
+        id: 'row-error',
+        rawData: {
+          currency: 'EUR',
+          date: '2026-05-14',
+          type: 'ACHETER',
+        },
+        rowIndex: 3,
+        status: PORTFOLIO_IMPORT_ROW_STATUSES.error,
+      },
+    ];
+  } else {
+    rows = [
       {
         errorMessage: null,
         id: 'row-ready',
@@ -663,7 +879,21 @@ function createBatchPreview({
         rowIndex: 3,
         status: PORTFOLIO_IMPORT_ROW_STATUSES.error,
       },
-    ],
+    ];
+  }
+
+  return {
+    id: 'batch-1',
+    kind: kind as NonNullable<PortfolioImportActionState['batch']>['kind'],
+    rowCount: 3,
+    rowStatusCounts: {
+      APPLIED: status === 'APPLIED' ? 1 : 0,
+      ERROR: status === 'STAGED' ? 1 : 0,
+      IGNORED: 0,
+      NEEDS_RESOLUTION: status === 'STAGED' ? 1 : 0,
+      READY: status === 'STAGED' ? 1 : 0,
+    },
+    rows,
     status,
   };
 }

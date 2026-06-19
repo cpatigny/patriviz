@@ -196,6 +196,90 @@ describe('portfolio position imports', () => {
     );
   });
 
+  it('accepts zero coupon rates for bond support imports', async () => {
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValueOnce(
+      createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        name: 'CTO',
+      }),
+    );
+    const { stagePortfolioPositionsCsv } =
+      await import('./portfolio-position-imports');
+
+    await stagePortfolioPositionsCsv({
+      fileName: 'positions.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+        createPositionCsvRow({
+          asset_type: 'BOND',
+          bond_coupon_rate: '0',
+          bond_issuer: 'État français',
+          bond_maturity_date: '2030-01-01',
+          bond_nominal_value: '1000',
+          isin: 'FR0000000003',
+          position_label: 'Zéro coupon 2030',
+        }),
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              assetType: 'BOND',
+              bondCouponRate: '0.0000',
+            }),
+            status: 'READY',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('rejects bond coupon rates above 100 during staging', async () => {
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValueOnce(
+      createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        name: 'CTO',
+      }),
+    );
+    const { stagePortfolioPositionsCsv } =
+      await import('./portfolio-position-imports');
+
+    await stagePortfolioPositionsCsv({
+      fileName: 'positions.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+        createPositionCsvRow({
+          asset_type: 'BOND',
+          bond_coupon_rate: '120',
+          bond_issuer: 'Etat francais',
+          bond_maturity_date: '2030-01-01',
+          bond_nominal_value: '1000',
+          isin: 'FR0000000003',
+          position_label: 'Obligation invalide',
+        }),
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Ligne invalide : le coupon annuel (bond_coupon_rate) doit être vide ou compris entre 0 et 100.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('applies ready positions transactionally through the position repository', async () => {
     const batch = createBatchWithRows([
       {

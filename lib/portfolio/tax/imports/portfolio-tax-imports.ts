@@ -771,7 +771,7 @@ function getEmployeeSavingsImportDataError(data: TaxImportNormalizedData) {
 
   return data.availableAt && data.taxRegime === 'EMPLOYEE_SAVINGS_LOCKED'
     ? null
-    : 'Versement épargne salariale invalide : date de disponibilité requise.';
+    : 'Versement épargne salariale invalide : renseignez la date de disponibilité (date de disponibilité/available at).';
 }
 
 function moneyStringToCents(value: string | null | undefined) {

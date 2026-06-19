@@ -43,6 +43,7 @@ export type AddPortfolioTransactionDialogProps = {
     | undefined;
   open?: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  triggerClassName?: string | undefined;
   triggerLabel?: string;
   triggerStyle?: 'primary' | 'secondary';
   transactionLimitReached?: boolean;
@@ -63,6 +64,7 @@ export function AddPortfolioTransactionDialog({
   onTransactionCreated,
   open,
   positions,
+  triggerClassName,
   triggerLabel = 'Ajouter une opération',
   triggerStyle = 'primary',
   transactionLimitReached = false,
@@ -90,7 +92,11 @@ export function AddPortfolioTransactionDialog({
       disablePointerDismissal={!transactionLimitReached}
     >
       {!hideTrigger
-        ? renderTransactionDialogTrigger({ triggerLabel, triggerStyle })
+        ? renderTransactionDialogTrigger({
+            triggerClassName,
+            triggerLabel,
+            triggerStyle,
+          })
         : null}
 
       <DialogContent>
@@ -163,15 +169,17 @@ function createInitialTransactionFormValues(
 }
 
 function renderTransactionDialogTrigger({
+  triggerClassName,
   triggerLabel,
   triggerStyle,
 }: {
+  triggerClassName: string | undefined;
   triggerLabel: string;
   triggerStyle: NonNullable<AddPortfolioTransactionDialogProps['triggerStyle']>;
 }) {
   if (triggerStyle === 'secondary') {
     return (
-      <SecondaryDialogTrigger>
+      <SecondaryDialogTrigger className={triggerClassName}>
         <Plus aria-hidden="true" className="h-4 w-4" />
         <span>{triggerLabel}</span>
       </SecondaryDialogTrigger>
@@ -179,7 +187,7 @@ function renderTransactionDialogTrigger({
   }
 
   return (
-    <PrimaryDialogTrigger>
+    <PrimaryDialogTrigger className={triggerClassName}>
       <Plus aria-hidden="true" className="h-4 w-4" />
       <span>{triggerLabel}</span>
     </PrimaryDialogTrigger>

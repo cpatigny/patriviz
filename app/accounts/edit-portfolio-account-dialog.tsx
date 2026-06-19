@@ -13,6 +13,7 @@ import {
   usePersistentDialogState,
 } from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
@@ -31,6 +32,7 @@ const AddPortfolioAccountForm = dynamic(
 export type EditPortfolioAccountDialogProps = {
   account: PortfolioAccountDetail;
   hasLinkedData?: boolean;
+  presentation?: 'button' | 'menuItem';
 };
 
 /**
@@ -39,6 +41,7 @@ export type EditPortfolioAccountDialogProps = {
 export function EditPortfolioAccountDialog({
   account,
   hasLinkedData = false,
+  presentation = 'button',
 }: EditPortfolioAccountDialogProps) {
   const { refresh } = useRouter();
   const [formKey, setFormKey] = useState(0);
@@ -54,15 +57,22 @@ export function EditPortfolioAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <ActionButton
-        type="button"
-        variant="surface"
-        size="compact"
-        onClick={() => setOpen(true)}
-        iconStart={<Pencil aria-hidden="true" className="h-4 w-4" />}
-      >
-        Modifier le compte
-      </ActionButton>
+      {presentation === 'menuItem' ? (
+        <DropdownMenuItem onClick={() => setOpen(true)}>
+          <Pencil aria-hidden="true" className="h-4 w-4" />
+          <span>Modifier le compte</span>
+        </DropdownMenuItem>
+      ) : (
+        <ActionButton
+          type="button"
+          variant="surface"
+          size="compact"
+          onClick={() => setOpen(true)}
+          iconStart={<Pencil aria-hidden="true" className="h-4 w-4" />}
+        >
+          Modifier le compte
+        </ActionButton>
+      )}
 
       <DialogContent>
         <DialogFormHeader

@@ -53,8 +53,11 @@ function normalizeLifeInsuranceTaxImportRecord(
 
   if (!acquiredAt || !amount || !kind) {
     return {
-      errorMessage:
-        'Ligne assurance-vie invalide : date, type ou montant non reconnu.',
+      errorMessage: getInvalidLifeInsuranceRequiredFieldsMessage({
+        acquiredAt,
+        amount,
+        kind,
+      }),
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -83,6 +86,26 @@ function normalizeLifeInsuranceTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function getInvalidLifeInsuranceRequiredFieldsMessage(input: {
+  acquiredAt: string | null;
+  amount: string | null;
+  kind: ReturnType<typeof normalizeLifeInsuranceTaxLotKind>;
+}) {
+  if (!input.acquiredAt) {
+    return 'Ligne assurance-vie invalide : vérifiez la date (date), au format AAAA-MM-JJ ou JJ/MM/AAAA.';
+  }
+
+  if (!input.kind) {
+    return 'Ligne assurance-vie invalide : vérifiez le type (type), par exemple Prime, Produit, Rachat ou Prélèvement social.';
+  }
+
+  if (!input.amount) {
+    return 'Ligne assurance-vie invalide : le montant (montant/amount) doit être strictement positif.';
+  }
+
+  return 'Ligne assurance-vie invalide : vérifiez date (date), type (type) et montant (montant/amount).';
 }
 
 function normalizeLifeInsuranceTaxLotKind(value: string) {

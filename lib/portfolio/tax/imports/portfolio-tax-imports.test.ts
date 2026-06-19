@@ -836,7 +836,7 @@ describe('portfolio tax import services', () => {
     expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({
         errorMessage:
-          'Versement épargne salariale invalide : date de disponibilité requise.',
+          'Versement épargne salariale invalide : renseignez la date de disponibilité (date de disponibilité/available at).',
         rowIds: ['row-pee'],
         status: 'ERROR',
       }),

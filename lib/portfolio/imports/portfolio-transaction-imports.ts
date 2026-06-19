@@ -37,7 +37,7 @@ import {
   normalizePortfolioImportCsvPositiveMoney,
   normalizePortfolioImportCurrency,
   normalizePortfolioImportCsvToken,
-  normalizePortfolioImportOptionalPositiveDecimal,
+  normalizePortfolioImportOptionalNonNegativeDecimal,
   parsePortfolioImportCsvRecords,
   readPortfolioImportCsvValue,
   type PortfolioImportCsvRecord,
@@ -389,18 +389,18 @@ function getTransactionImportValues(
   const values = readTransactionImportNumericValues(record);
 
   if (!values.ok) {
-    return getInvalidTransactionAmountResult();
+    return getInvalidTransactionAmountResult(kind);
   }
 
   if (
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     kind === PORTFOLIO_TRANSACTION_KINDS.sell
   ) {
-    return getTradeTransactionImportValues(values.data);
+    return getTradeTransactionImportValues(values.data, kind);
   }
 
   if (!values.data.grossAmount) {
-    return getInvalidTransactionAmountResult();
+    return getInvalidTransactionAmountResult(kind);
   }
 
   return {
@@ -432,7 +432,7 @@ function readTransactionImportNumericValues(record: PortfolioImportCsvRecord):
     readPortfolioImportCsvValue(record, 'gross_amount'),
   );
   const fees =
-    normalizePortfolioImportOptionalPositiveDecimal(
+    normalizePortfolioImportOptionalNonNegativeDecimal(
       readPortfolioImportCsvValue(record, 'fees'),
       2,
     ) ?? null;
@@ -454,14 +454,17 @@ function readTransactionImportNumericValues(record: PortfolioImportCsvRecord):
   return { data: { fees, grossAmount, quantity, unitPrice }, ok: true };
 }
 
-function getTradeTransactionImportValues(values: {
-  fees: string | null;
-  grossAmount: string | null;
-  quantity: string | null;
-  unitPrice: string | null;
-}) {
+function getTradeTransactionImportValues(
+  values: {
+    fees: string | null;
+    grossAmount: string | null;
+    quantity: string | null;
+    unitPrice: string | null;
+  },
+  kind: PortfolioTransactionKind,
+) {
   if (!values.grossAmount && (!values.quantity || !values.unitPrice)) {
-    return getInvalidTransactionAmountResult();
+    return getInvalidTransactionAmountResult(kind);
   }
 
   return {
@@ -677,12 +680,36 @@ async function findPortfolioImportPositionInTransaction(
   });
 }
 
-function getInvalidTransactionAmountResult() {
+function getInvalidTransactionAmountResult(kind: PortfolioTransactionKind) {
   return {
-    message: 'Ligne invalide : montants, quantités ou frais incorrects.',
+    message: getInvalidTransactionAmountMessage(kind),
     ok: false as const,
     status: 'ERROR' as const,
   };
+}
+
+function getInvalidTransactionAmountMessage(kind: PortfolioTransactionKind) {
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.dividend ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.fee
+  ) {
+    return 'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.';
+  }
+
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  ) {
+    return 'Ligne invalide : pour un achat ou une vente, renseignez soit le montant (gross_amount), soit le couple quantité (quantity) + prix unitaire (unit_price). Les frais vont dans fees.';
+  }
+
+  if (kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
+    return 'Ligne invalide : pour une position initiale, renseignez le montant (gross_amount) et, si le support est suivi en parts, la quantité (quantity).';
+  }
+
+  return 'Ligne invalide : vérifiez montant (gross_amount), quantité (quantity), prix unitaire (unit_price) et frais (fees).';
 }
 
 function getTransactionImportApplyErrorMessage(code: string) {

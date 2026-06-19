@@ -7,6 +7,7 @@ import {
   normalizePortfolioImportCsvDate,
   normalizePortfolioImportCsvPositiveMoney,
   normalizePortfolioImportCurrency,
+  normalizePortfolioImportOptionalNonNegativeDecimal,
   normalizePortfolioImportOptionalPositiveDecimal,
   parsePortfolioImportCsvRecords,
   readPortfolioImportCsvValue,
@@ -42,6 +43,19 @@ describe('portfolio import CSV helpers', () => {
     );
     expect(normalizePortfolioImportOptionalPositiveDecimal('')).toBeNull();
     expect(normalizePortfolioImportOptionalPositiveDecimal('0')).toBe(
+      'INVALID',
+    );
+  });
+
+  it('normalizes optional non-negative decimals with fixed precision', () => {
+    expect(normalizePortfolioImportOptionalNonNegativeDecimal('2,5')).toBe(
+      '2.50000000',
+    );
+    expect(normalizePortfolioImportOptionalNonNegativeDecimal('0')).toBe(
+      '0.00000000',
+    );
+    expect(normalizePortfolioImportOptionalNonNegativeDecimal('')).toBeNull();
+    expect(normalizePortfolioImportOptionalNonNegativeDecimal('-1')).toBe(
       'INVALID',
     );
   });

@@ -880,22 +880,22 @@ function TaxImportRowPreview({
                 Ligne
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                Date
+                Date (date)
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                Opération
+                Opération (type)
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                Support
+                Support (support)
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                Montant
+                Montant (montant/amount)
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                PRU
+                PRU (prix de revient/cost basis)
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                Frais
+                Frais (frais/fees)
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
                 Données fiscales

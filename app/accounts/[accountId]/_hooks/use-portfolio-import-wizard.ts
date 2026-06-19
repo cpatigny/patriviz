@@ -15,6 +15,7 @@ import {
 
 import { getBillingQuotaErrorKey } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
   getPortfolioImportCsvLimitError,
@@ -315,6 +316,7 @@ function usePortfolioImportServerActions({
     applyAndMarkAction,
     INITIAL_IMPORT_STATE,
   );
+  useActionStateFeedback(applyState);
 
   const rejectAndResetAction = useCallback(
     async (

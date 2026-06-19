@@ -296,6 +296,62 @@ describe('portfolio transaction imports', () => {
     );
   });
 
+  it('explains cash transaction amount columns when the amount is misaligned', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;VERSEMENT;;;;;15000,00;;0;EUR;Versement initial;cash-1',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('accepts zero fees on cash transaction imports', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;VERSEMENT;;;;;;15000,00;0;EUR;Versement initial;cash-1',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              amount: '15000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+            }),
+            status: 'READY',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('rejects a second opening balance for the same position during preview', async () => {
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValueOnce(
       [

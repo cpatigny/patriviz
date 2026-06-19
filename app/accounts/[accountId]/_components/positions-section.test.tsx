@@ -890,7 +890,7 @@ describe('PositionsSection', () => {
     const sectionHeading = screen.getByRole('heading', {
       name: 'Supports suivis',
     });
-    const positionCount = screen.getByText('1 support');
+    const positionCount = screen.getAllByText('1 support')[0]!;
     const categoryLabel = screen.getByText(/Titres cot/);
     const table = screen.getByRole('table');
 
@@ -906,6 +906,7 @@ describe('PositionsSection', () => {
       addButton.compareDocumentPosition(categoryLabel) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(categoryLabel).toBeVisible();
     expect(
       addButton.compareDocumentPosition(table) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -939,7 +940,7 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('heading', { name: 'Supports suivis' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('1 support')).toBeInTheDocument();
+    expect(screen.getAllByText('1 support').length).toBeGreaterThan(0);
     expect(document.body).toHaveTextContent('Détails du support');
   });
 

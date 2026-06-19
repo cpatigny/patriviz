@@ -226,6 +226,34 @@ export function normalizePortfolioImportOptionalPositiveDecimal(
 }
 
 /**
+ * Normalizes an optional non-negative decimal CSV value.
+ *
+ * @param value Raw CSV field value.
+ * @param fractionDigits Maximum number of fraction digits.
+ * @returns Decimal string, null when absent, or `INVALID` when invalid.
+ */
+export function normalizePortfolioImportOptionalNonNegativeDecimal(
+  value: string,
+  fractionDigits = 8,
+) {
+  const normalizedValue = value.trim().replace(',', '.');
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
+
+  if (!decimalPattern.test(normalizedValue)) {
+    return 'INVALID';
+  }
+
+  const [integerPart = '0', decimalPart = ''] = normalizedValue.split('.');
+
+  return `${integerPart}.${decimalPart.padEnd(fractionDigits, '0')}`;
+}
+
+/**
  * Normalizes one import currency and verifies it matches the account currency.
  *
  * @param value Raw CSV currency field.

@@ -13,7 +13,13 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { type ComponentProps, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { ActionButton } from '@/components/ui/action';
 import {
@@ -186,6 +192,29 @@ function PortfolioImportWizardDialog({
     upgradeDialogOpen,
     upgradeReasonKey,
   } = usePortfolioImportWizard({ kind });
+  const dialogScrollRef = useRef<HTMLDivElement>(null);
+  const csvLimitError = getPortfolioImportCsvLimitError(csvText);
+  const hasVisibleImportError =
+    currentState.status === 'error' ||
+    Boolean(fileError) ||
+    Boolean(csvLimitError) ||
+    (Boolean(detectedCsvKind) && detectedCsvKind !== selectedKind);
+
+  useEffect(() => {
+    if (!open || !hasVisibleImportError) {
+      return;
+    }
+
+    if (typeof dialogScrollRef.current?.scrollTo !== 'function') {
+      return;
+    }
+
+    dialogScrollRef.current.scrollTo({
+      behavior: 'smooth',
+      top: 0,
+    });
+  }, [hasVisibleImportError, open]);
+
   return (
     <>
       <Dialog disablePointerDismissal open={open} onOpenChange={setOpen}>
@@ -197,7 +226,10 @@ function PortfolioImportWizardDialog({
             variant: triggerVariant,
           })}
         />
-        <DialogContent className="w-[min(94vw,54rem)]">
+        <DialogContent
+          className="w-[min(94vw,54rem)]"
+          scrollContainerRef={dialogScrollRef}
+        >
           <DialogFormHeader
             label="Import CSV"
             title={headerCopy.title}
@@ -456,7 +488,12 @@ function PortfolioImportStagingForm({
         >
           Fermer
         </Button>
-        <Button type="submit" size="lg" disabled={!canStage}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-11 rounded-xl px-4 py-[0.6875rem]"
+          disabled={!canStage}
+        >
           {stagePending ? (
             <>
               <LoadingSpinner />
@@ -700,26 +737,31 @@ function ImportBatchReviewSlot({
     <>
       <ImportPreview ref={previewRef} batch={batch} />
       {batch.status === 'STAGED' ? (
-        <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
-          <form action={rejectAction}>
+        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+          <form action={rejectAction} className="w-full sm:w-auto">
             <input type="hidden" name="batchId" value={batch.id} />
             <ActionButton
               type="submit"
               variant="destructive"
+              className="w-full sm:w-auto"
               disabled={rejectPending}
               iconStart={<Trash2 aria-hidden="true" className="size-4" />}
             >
               Rejeter l’import
             </ActionButton>
           </form>
-          <form action={applyAction} onSubmit={resetUpgradeDialogDismissal}>
+          <form
+            action={applyAction}
+            className="w-full sm:w-auto"
+            onSubmit={resetUpgradeDialogDismissal}
+          >
             <input type="hidden" name="accountId" value={accountId} />
             <input type="hidden" name="batchId" value={batch.id} />
             <input type="hidden" name="kind" value={importKind} />
             <Button
               type="submit"
               size="lg"
-              className="rounded-xl px-4 py-[0.6875rem]"
+              className="h-11 w-full rounded-xl px-4 py-[0.6875rem] sm:w-auto"
               disabled={!canApply || applyPending}
             >
               {applyPending ? (

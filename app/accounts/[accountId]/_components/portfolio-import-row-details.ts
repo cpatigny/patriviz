@@ -2,13 +2,19 @@
  * @fileoverview Row detail formatting for the account CSV import preview.
  */
 
-import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+} from '@/lib/constants/portfolio';
 import {
   formatFullUtcDate,
   formatMoneyCurrency,
   formatPortfolioQuantity,
 } from '@/lib/formatters/money';
-import type { PortfolioImportKind } from '@/lib/types/portfolio';
+import type {
+  PortfolioImportKind,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 
 export function getImportRowDetailItems(
   kind: PortfolioImportKind,
@@ -36,7 +42,10 @@ export function getImportRowDetailItems(
   if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
     return compactImportDetails([
       createImportDetail('Support', readRawData(rawData, 'position_label')),
-      createImportDetail('Type', readRawData(rawData, 'asset_type')),
+      createImportDetail(
+        'Type',
+        formatImportAssetType(readRawData(rawData, 'asset_type')),
+      ),
       createImportDetail('Code', readRawData(rawData, 'symbol')),
       createImportDetail('ISIN', readRawData(rawData, 'isin')),
       createImportDetail('Gestionnaire', readRawData(rawData, 'fund_provider')),
@@ -78,42 +87,51 @@ export function getImportRowDetailItems(
   }
 
   return compactImportDetails([
-    createImportDetail('Date', formatImportDate(readRawData(rawData, 'date'))),
     createImportDetail(
-      'Type',
+      'Date (date)',
+      formatImportDate(readRawData(rawData, 'date')),
+    ),
+    createImportDetail(
+      'Type d’opération (type)',
       formatImportTransactionType(readRawData(rawData, 'type')),
     ),
-    createImportDetail('Support', readRawData(rawData, 'position_label')),
-    createImportDetail('ISIN', readRawData(rawData, 'isin')),
-    createImportDetail('Code', readRawData(rawData, 'symbol')),
     createImportDetail(
-      'Quantité',
+      'Support (position_label)',
+      readRawData(rawData, 'position_label'),
+    ),
+    createImportDetail('ISIN (isin)', readRawData(rawData, 'isin')),
+    createImportDetail('Symbole (symbol)', readRawData(rawData, 'symbol')),
+    createImportDetail(
+      'Quantité (quantity)',
       formatImportQuantity(readRawData(rawData, 'quantity')),
     ),
     createImportDetail(
-      'Prix unitaire',
+      'Prix unitaire (unit_price)',
       formatImportMoney(
         readRawData(rawData, 'unit_price'),
         readRawData(rawData, 'currency'),
       ),
     ),
     createImportDetail(
-      'Montant',
+      'Montant (gross_amount)',
       formatImportMoney(
         readRawData(rawData, 'gross_amount'),
         readRawData(rawData, 'currency'),
       ),
     ),
     createImportDetail(
-      'Frais',
+      'Frais (fees)',
       formatImportMoney(
         readRawData(rawData, 'fees'),
         readRawData(rawData, 'currency'),
       ),
     ),
-    createImportDetail('Description', readRawData(rawData, 'description')),
     createImportDetail(
-      'Référence d’import',
+      'Description (description)',
+      readRawData(rawData, 'description'),
+    ),
+    createImportDetail(
+      'Référence d’import (external_id)',
       readRawData(rawData, 'external_id'),
     ),
   ]);
@@ -180,4 +198,24 @@ function formatImportTransactionType(value: string) {
   };
 
   return transactionTypeLabels[value.trim().toUpperCase()] ?? (value || null);
+}
+
+function formatImportAssetType(value: string) {
+  const normalizedValue = value.trim().toUpperCase();
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  if (isPortfolioPositionAssetType(normalizedValue)) {
+    return `${normalizedValue} (${PORTFOLIO_POSITION_ASSET_TYPE_LABELS[normalizedValue]})`;
+  }
+
+  return value;
+}
+
+function isPortfolioPositionAssetType(
+  value: string,
+): value is PortfolioPositionAssetType {
+  return Object.hasOwn(PORTFOLIO_POSITION_ASSET_TYPE_LABELS, value);
 }
