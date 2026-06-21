@@ -132,6 +132,37 @@ export async function countPrismaActivePortfolioPositionsByProfileId(
 }
 
 /**
+ * Summarizes account position freshness for client-side derived chart reloads.
+ *
+ * @param input Profile/account identifiers that scope the position rows.
+ * @returns Position count and latest update timestamp for the account.
+ */
+export async function getPrismaPortfolioPositionFreshnessByAccountIdForProfile(input: {
+  accountId: string;
+  profileId: string;
+}) {
+  const result = await prisma.portfolioPosition.aggregate({
+    where: {
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        profileId: input.profileId,
+      },
+    },
+    _count: {
+      _all: true,
+    },
+    _max: {
+      updatedAt: true,
+    },
+  });
+
+  return {
+    count: result._count._all,
+    latestUpdatedAt: result._max.updatedAt,
+  };
+}
+
+/**
  * Creates the default balance shell used by single-balance account kinds.
  *
  * @param transaction Prisma transaction client from the parent account

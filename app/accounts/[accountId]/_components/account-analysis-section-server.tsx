@@ -31,6 +31,7 @@ export async function AccountAnalysisSectionServer({
       accountId={account.id}
       accountKind={account.kind}
       annualPerformanceRows={accountAnalysisData.annualPerformanceRows}
+      chartDataVersion={accountAnalysisData.chartDataVersion}
       currency={account.currency}
       hasAnyValuationSnapshots={accountAnalysisData.hasAnyValuationSnapshots}
       positions={accountAnalysisData.positions}
