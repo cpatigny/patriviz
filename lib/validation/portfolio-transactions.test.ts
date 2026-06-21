@@ -208,6 +208,33 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('parses a crypto buy from quantity and order amount', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '0,00469344');
+    formData.set('amount', '375');
+    formData.set('feeAmount', '0,94');
+
+    expect(parseCreatePortfolioTransactionFormData(formData, 'CRYPTO')).toEqual(
+      {
+        ok: true,
+        data: {
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '0.00469344',
+          amount: '375',
+          feeAmount: '0.94',
+          description: undefined,
+        },
+      },
+    );
+  });
+
   it('parses a PEA SCPI buy as a part-based trade when the position type is known', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');

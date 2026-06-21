@@ -518,7 +518,7 @@ describe('AddPortfolioTransactionForm', () => {
     ).toBeVisible();
   });
 
-  it('uses decimal quantity controls for crypto trades', () => {
+  it('uses amount and decimal quantity controls for crypto trades', () => {
     render(
       <AddPortfolioTransactionForm
         action={noopAction}
@@ -538,16 +538,16 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     const quantityInput = screen.getByRole('spinbutton', { name: /Quantité/i });
-    const unitPriceInput = screen.getByRole('spinbutton', {
-      name: /Prix unitaire/i,
-    });
+    const amountInput = screen.getByRole('spinbutton', { name: /Montant/i });
 
+    expect(amountInput).toHaveAttribute('min', '0.01');
+    expect(amountInput).toHaveAttribute('step', '0.01');
     expect(quantityInput).toHaveAttribute('min', '0.00000001');
     expect(quantityInput).toHaveAttribute('step', 'any');
     expect(quantityInput).toHaveAttribute('placeholder', '0.025');
-    expect(unitPriceInput).toHaveAttribute('min', '0.00000001');
-    expect(unitPriceInput).toHaveAttribute('step', 'any');
-    expect(unitPriceInput).toHaveAttribute('placeholder', '84250.125');
+    expect(
+      screen.queryByRole('spinbutton', { name: /Prix unitaire/i }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByPlaceholderText(
         'Achat au comptant, renforcement progressif...',

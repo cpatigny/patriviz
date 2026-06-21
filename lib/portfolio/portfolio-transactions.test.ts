@@ -564,7 +564,7 @@ describe('portfolio transaction services', () => {
     });
   });
 
-  it('rejects an invalid unit price for a crypto trade', async () => {
+  it('rejects an invalid amount for a crypto trade entered from an order amount', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const findAccessiblePortfolioPosition =
@@ -585,7 +585,38 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '0.5',
-          unitPrice: '0',
+          amount: '0',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    });
+  });
+
+  it('rejects legacy crypto trades submitted with only a unit price', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'CRYPTO',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '0.5',
+          unitPrice: '512.30',
         },
         listNoPortfolioTransactions,
       ),
@@ -593,6 +624,70 @@ describe('portfolio transaction services', () => {
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
     });
+
+    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
+    expect(persistPortfolioTransaction).not.toHaveBeenCalled();
+  });
+
+  it('derives a crypto trade unit price from quantity and order amount', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'CRYPTO',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'CRYPTO',
+      isin: null,
+      label: 'Bitcoin',
+      symbol: 'BTC',
+    });
+    persistPortfolioTransaction.mockImplementation(async (input) =>
+      createTransactionSummary(input),
+    );
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'CRYPTO',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '0.00469344',
+          amount: '375',
+          feeAmount: '0.94',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      transaction: expect.objectContaining({
+        amount: '375.94',
+        feeAmount: '0.94',
+        quantity: '0.00469344',
+        unitPrice: '79898.75230108',
+      }),
+    });
+
+    expect(persistPortfolioTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: '375.94',
+        feeAmount: '0.94',
+        quantity: '0.00469344',
+        unitPrice: '79898.75230108',
+      }),
+    );
   });
 
   it('rejects an invalid fee format for a security trade', async () => {
