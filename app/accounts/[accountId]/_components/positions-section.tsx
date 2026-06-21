@@ -110,6 +110,7 @@ type PositionsSectionProps = {
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   currency: string;
+  hasFundingTransaction?: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -141,6 +142,7 @@ export function PositionsSection({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   currency,
+  hasFundingTransaction = false,
   latestPositionValuations,
   onPositionCreated,
   onPositionDeleted,
@@ -159,6 +161,10 @@ export function PositionsSection({
   const copy = getPositionsSectionCopy(subjectCopy.singular);
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
+  const activeEmptyState = getActivePositionEmptyState({
+    copy,
+    singleBalance,
+  });
 
   return (
     <section className="space-y-4">
@@ -189,20 +195,13 @@ export function PositionsSection({
                 accountKind={accountKind}
                 accountOpenedAt={accountOpenedAt}
                 currency={currency}
-                emptyDescription={
-                  singleBalance
-                    ? 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.'
-                    : copy.emptyActiveDescription
-                }
+                emptyDescription={activeEmptyState.description}
                 emptyLabel={copy.emptyActiveLabel}
-                emptyTitle={
-                  singleBalance
-                    ? 'Aucun solde configuré'
-                    : copy.emptyActiveTitle
-                }
+                emptyTitle={activeEmptyState.title}
                 latestPositionValuations={latestPositionValuations}
                 canUsePortfolioImports={canUsePortfolioImports}
                 currentPlan={currentPlan}
+                hasFundingTransaction={hasFundingTransaction}
                 positionMetrics={positionMetrics}
                 positionLimitReached={positionLimitReached}
                 positions={activePositions}
@@ -231,6 +230,7 @@ export function PositionsSection({
             latestPositionValuations={latestPositionValuations}
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
+            hasFundingTransaction={hasFundingTransaction}
             positionMetrics={positionMetrics}
             positionLimitReached={positionLimitReached}
             positions={archivedPositions}
@@ -259,6 +259,7 @@ function PositionList({
   latestPositionValuations,
   canUsePortfolioImports,
   currentPlan,
+  hasFundingTransaction,
   onPositionCreated,
   onPositionDeleted,
   onPositionUpdated,
@@ -286,6 +287,7 @@ function PositionList({
   >;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
+  hasFundingTransaction: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -372,6 +374,7 @@ function PositionList({
             accountOpenedAt={accountOpenedAt}
             archived={archived}
             currency={currency}
+            hasFundingTransaction={hasFundingTransaction}
             latestPositionValuations={latestPositionValuations}
             positionMetrics={positionMetrics}
             positions={group.positions}
@@ -445,6 +448,7 @@ function PositionGroupEntries({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   latestPositionValuations,
   onPositionDeleted,
   onPositionUpdated,
@@ -463,6 +467,7 @@ function PositionGroupEntries({
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -502,6 +507,7 @@ function PositionGroupEntries({
         accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
+        hasFundingTransaction={hasFundingTransaction}
         latestPositionValuations={latestPositionValuations}
         onPositionDeleted={onPositionDeleted}
         onPositionUpdated={onPositionUpdated}
@@ -522,6 +528,7 @@ function PositionGroupEntries({
         archived={archived}
         currency={currency}
         expandedPositionIds={expandedDesktopPositionIds}
+        hasFundingTransaction={hasFundingTransaction}
         latestPositionValuations={latestPositionValuations}
         onPositionDeleted={onPositionDeleted}
         onPositionUpdated={onPositionUpdated}
@@ -546,6 +553,7 @@ function PositionMobileEntries({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   latestPositionValuations,
   onPositionDeleted,
   onPositionUpdated,
@@ -563,6 +571,7 @@ function PositionMobileEntries({
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -593,6 +602,7 @@ function PositionMobileEntries({
             accountOpenedAt={accountOpenedAt}
             archived={archived}
             currency={currency}
+            hasFundingTransaction={hasFundingTransaction}
             latestValuation={latestPositionValuations.get(position.id) ?? null}
             metrics={positionMetrics.get(position.id) ?? null}
             position={position}
@@ -618,6 +628,7 @@ function PositionDesktopEntries({
   archived,
   currency,
   expandedPositionIds,
+  hasFundingTransaction,
   latestPositionValuations,
   onPositionDeleted,
   onPositionUpdated,
@@ -638,6 +649,7 @@ function PositionDesktopEntries({
   archived: boolean;
   currency: string;
   expandedPositionIds: readonly string[];
+  hasFundingTransaction: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -678,6 +690,7 @@ function PositionDesktopEntries({
               archived={archived}
               currency={currency}
               expanded={expandedPositionIds.includes(position.id)}
+              hasFundingTransaction={hasFundingTransaction}
               latestValuation={
                 latestPositionValuations.get(position.id) ?? null
               }
@@ -762,6 +775,7 @@ function PositionDesktopRow({
   archived,
   currency,
   expanded,
+  hasFundingTransaction,
   latestValuation,
   metrics,
   onPositionDeleted,
@@ -781,6 +795,7 @@ function PositionDesktopRow({
   archived: boolean;
   currency: string;
   expanded: boolean;
+  hasFundingTransaction: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   metrics: PortfolioPositionMetricsSummary | null;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -810,6 +825,7 @@ function PositionDesktopRow({
             <PositionPrimaryMetadata position={position} currency={currency} />
             <PositionArchiveHint
               archived={archived}
+              hasFundingTransaction={hasFundingTransaction}
               position={position}
               readOnly={readOnly}
               subjectCopy={subjectCopy}
@@ -1397,6 +1413,27 @@ function getPositionsSectionCopy(subject: string) {
   };
 }
 
+function getActivePositionEmptyState({
+  copy,
+  singleBalance,
+}: {
+  copy: ReturnType<typeof getPositionsSectionCopy>;
+  singleBalance: boolean;
+}) {
+  if (singleBalance) {
+    return {
+      description:
+        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.',
+      title: 'Aucun solde configuré',
+    };
+  }
+
+  return {
+    description: copy.emptyActiveDescription,
+    title: copy.emptyActiveTitle,
+  };
+}
+
 function formatPositionCount(
   count: number,
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
@@ -1410,6 +1447,7 @@ function PositionMobileAccordionItem({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   latestValuation,
   metrics,
   position,
@@ -1427,6 +1465,7 @@ function PositionMobileAccordionItem({
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   metrics: PortfolioPositionMetricsSummary | null;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -1455,6 +1494,7 @@ function PositionMobileAccordionItem({
           accountOpenedAt={accountOpenedAt}
           archived={archived}
           currency={currency}
+          hasFundingTransaction={hasFundingTransaction}
           onPositionDeleted={onPositionDeleted}
           onPositionUpdated={onPositionUpdated}
           onTransactionCreated={onTransactionCreated}
@@ -1489,6 +1529,7 @@ function PositionMobileAccordionItem({
         accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
+        hasFundingTransaction={hasFundingTransaction}
         onPositionDeleted={onPositionDeleted}
         onPositionUpdated={onPositionUpdated}
         onTransactionCreated={onTransactionCreated}
@@ -1508,6 +1549,7 @@ type PositionMobileActionProps = {
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
   onPositionUpdated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -1528,6 +1570,7 @@ function PositionMobileHeader({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -1547,6 +1590,7 @@ function PositionMobileHeader({
         <PositionTypeMetadata position={position} currency={currency} />
         <PositionArchiveHint
           archived={archived}
+          hasFundingTransaction={hasFundingTransaction}
           position={position}
           readOnly={readOnly}
           subjectCopy={subjectCopy}
@@ -1814,11 +1858,13 @@ function MobileMetricBlock({
 
 function PositionArchiveHint({
   archived,
+  hasFundingTransaction,
   position,
   readOnly,
   subjectCopy,
 }: {
   archived: boolean;
+  hasFundingTransaction: boolean;
   position: PortfolioPositionHoldingSummary;
   readOnly: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
@@ -1829,16 +1875,31 @@ function PositionArchiveHint({
 
   return (
     <p className="text-xs text-app-warning-text">
-      {formatArchiveHint(position, subjectCopy.singular)}
+      {formatArchiveHint({
+        hasFundingTransaction,
+        position,
+        subject: subjectCopy.singular,
+      })}
     </p>
   );
 }
 
-function formatArchiveHint(
-  position: PortfolioPositionHoldingSummary,
-  subject: string,
-) {
+function formatArchiveHint({
+  hasFundingTransaction,
+  position,
+  subject,
+}: {
+  hasFundingTransaction: boolean;
+  position: PortfolioPositionHoldingSummary;
+  subject: string;
+}) {
   if (!position.hasHoldingHistory) {
+    if (hasFundingTransaction) {
+      return position.holdingMetric === 'AMOUNT'
+        ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.'
+        : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.';
+    }
+
     return position.holdingMetric === 'AMOUNT'
       ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.'
       : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.';

@@ -261,6 +261,48 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps funded and valued accounts on historical reconstruction only', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        hasFundingTransaction
+        hasAnyValuationSnapshots
+        positions={[createPosition()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Versement enregistré, ajoutez la détention'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un achat historique' }),
+    ).toHaveAttribute('data-style', 'primary');
+    expect(
+      screen.queryByRole('heading', {
+        name: 'Démarrer avec une position initiale',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter une position initiale' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un versement' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un autre versement' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('hides once the account has valuation and holding history', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
