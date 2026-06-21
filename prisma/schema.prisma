@@ -346,6 +346,21 @@ model LegalAcceptance {
   @@index([retentionUntil])
 }
 
+model AdminLegalAcceptanceProofExport {
+  id                String   @id @default(cuid())
+  adminUserId       String?
+  targetUserId      String?
+  targetProfileId   String?
+  legalAcceptanceId String
+  proofHash         String
+  exportedAt        DateTime @default(now())
+
+  @@index([targetUserId, exportedAt])
+  @@index([targetProfileId, exportedAt])
+  @@index([legalAcceptanceId, exportedAt])
+  @@index([adminUserId, exportedAt])
+}
+
 model AdminBillingOperation {
   id                    String                            @id
   action                AdminBillingOperationAction

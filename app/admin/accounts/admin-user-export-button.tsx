@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
@@ -11,7 +11,10 @@ import { assignBrowserLocation } from '@/lib/browser/browser-apis';
 import { requestAdminUserManagementReauthAction } from './actions';
 
 type AdminUserExportButtonProps = {
+  buttonLabel?: string | undefined;
+  errorLabel?: string | undefined;
   exportHref: string;
+  reauthDescription?: ReactNode | undefined;
   sensitiveActionReturnPath: string;
   sensitiveActionReturnValue: string;
   sensitiveAuthExpiresAt?: string | null | undefined;
@@ -20,13 +23,20 @@ type AdminUserExportButtonProps = {
 };
 
 /**
- * Renders the admin data export action behind the shared Google step-up flow.
+ * Renders an admin download action behind the shared Google step-up flow.
  *
- * @param props Export URL, return marker, and current sensitive-auth state.
+ * @param props Download URL, return marker, and current sensitive-auth state.
  * @returns Direct download link when verified, otherwise a reauth trigger.
  */
 export function AdminUserExportButton({
+  buttonLabel = 'Exporter les données',
+  errorLabel = 'Export indisponible.',
   exportHref,
+  reauthDescription = (
+    <>
+      Confirmez votre identité avant d&rsquo;exporter les données utilisateur.
+    </>
+  ),
   sensitiveActionReturnPath,
   sensitiveActionReturnValue,
   sensitiveAuthExpiresAt = null,
@@ -35,6 +45,17 @@ export function AdminUserExportButton({
 }: AdminUserExportButtonProps) {
   const [requestedOpen, setRequestedOpen] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [sensitiveAuthInvalidated, setSensitiveAuthInvalidated] =
+    useState(false);
+  const effectiveSensitiveAuthReady =
+    sensitiveAuthReady && !sensitiveAuthInvalidated;
+
+  const requireFreshVerification = useCallback(() => {
+    setSensitiveAuthInvalidated(true);
+    setDownloadError(null);
+    setRequestedOpen(true);
+    clearSensitiveActionReturnFromUrl();
+  }, []);
 
   const requestDownload = useCallback(async () => {
     setDownloadError(null);
@@ -47,24 +68,28 @@ export function AdminUserExportButton({
     });
 
     if (!response.ok) {
-      setDownloadError(
-        'Export indisponible. Confirmez de nouveau votre identité.',
-      );
+      if (response.status === 401 || response.status === 403) {
+        requireFreshVerification();
+        return;
+      }
+
+      setDownloadError(await getDownloadErrorMessage(response, errorLabel));
       return;
     }
 
     const payload = (await response.json()) as { url?: unknown };
 
     if (typeof payload.url !== 'string') {
-      setDownloadError('Export indisponible. Relancez le téléchargement.');
+      setDownloadError(`${errorLabel} Relancez le téléchargement.`);
       return;
     }
 
+    setSensitiveAuthInvalidated(true);
     assignBrowserLocation(payload.url);
-  }, [exportHref]);
+  }, [errorLabel, exportHref, requireFreshVerification]);
 
   useEffect(() => {
-    if (!sensitiveAuthReady || !shouldAutoDownload) {
+    if (!effectiveSensitiveAuthReady || !shouldAutoDownload) {
       return;
     }
 
@@ -77,25 +102,35 @@ export function AdminUserExportButton({
       });
 
       if (!response.ok) {
-        setDownloadError(
-          'Export indisponible. Confirmez de nouveau votre identité.',
-        );
+        if (response.status === 401 || response.status === 403) {
+          requireFreshVerification();
+          return;
+        }
+
+        setDownloadError(await getDownloadErrorMessage(response, errorLabel));
         return;
       }
 
       const payload = (await response.json()) as { url?: unknown };
 
       if (typeof payload.url !== 'string') {
-        setDownloadError('Export indisponible. Relancez le téléchargement.');
+        setDownloadError(`${errorLabel} Relancez le téléchargement.`);
         return;
       }
 
+      setSensitiveAuthInvalidated(true);
       assignBrowserLocation(payload.url);
     };
 
     clearSensitiveActionReturnFromUrl();
     void requestAutoDownload();
-  }, [exportHref, sensitiveAuthReady, shouldAutoDownload]);
+  }, [
+    effectiveSensitiveAuthReady,
+    errorLabel,
+    exportHref,
+    requireFreshVerification,
+    shouldAutoDownload,
+  ]);
 
   const handleOpenChange = (open: boolean) => {
     setRequestedOpen(open);
@@ -108,7 +143,7 @@ export function AdminUserExportButton({
     clearSensitiveActionReturnFromUrl();
   }, []);
 
-  if (sensitiveAuthReady) {
+  if (effectiveSensitiveAuthReady) {
     return (
       <div className="space-y-2">
         <ActionButton
@@ -118,7 +153,7 @@ export function AdminUserExportButton({
           size="compact"
           iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
         >
-          Exporter les donn&eacute;es
+          {buttonLabel}
         </ActionButton>
         {downloadError ? (
           <p className="text-app-danger-text text-sm" role="alert">
@@ -133,18 +168,13 @@ export function AdminUserExportButton({
     <SensitiveActionDialog
       open={requestedOpen}
       onOpenChange={handleOpenChange}
-      isVerified={sensitiveAuthReady}
+      isVerified={effectiveSensitiveAuthReady}
       verifiedExpiresAt={sensitiveAuthExpiresAt}
       onVerificationExpired={handleVerificationExpired}
       reauthAction={requestAdminUserManagementReauthAction}
       reauthReturnPath={sensitiveActionReturnPath}
       reauthReturnValue={sensitiveActionReturnValue}
-      reauthDescription={
-        <>
-          Confirmez votre identit&eacute; avant d&rsquo;exporter les
-          donn&eacute;es utilisateur.
-        </>
-      }
+      reauthDescription={reauthDescription}
       trigger={
         <ActionButton
           onClick={() => setRequestedOpen(true)}
@@ -153,11 +183,29 @@ export function AdminUserExportButton({
           size="compact"
           iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
         >
-          Exporter les donn&eacute;es
+          {buttonLabel}
         </ActionButton>
       }
     >
       {null}
     </SensitiveActionDialog>
   );
+}
+
+async function getDownloadErrorMessage(response: Response, errorLabel: string) {
+  if (response.status === 429) {
+    return `${errorLabel} Trop de tentatives. Réessayez plus tard.`;
+  }
+
+  try {
+    const payload = (await response.json()) as { message?: unknown };
+
+    if (typeof payload.message === 'string' && payload.message.trim()) {
+      return `${errorLabel} ${payload.message}`;
+    }
+  } catch {
+    return `${errorLabel} Relancez le téléchargement.`;
+  }
+
+  return `${errorLabel} Relancez le téléchargement.`;
 }

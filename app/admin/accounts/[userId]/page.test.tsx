@@ -146,9 +146,13 @@ jest.mock('./admin-copy-identifier-button', () => ({
 }));
 
 jest.mock('../admin-user-export-button', () => ({
-  AdminUserExportButton: ({ exportHref }: { exportHref: string }) => (
-    <a href={exportHref}>Exporter les données</a>
-  ),
+  AdminUserExportButton: ({
+    buttonLabel = 'Exporter les données',
+    exportHref,
+  }: {
+    buttonLabel?: string;
+    exportHref: string;
+  }) => <a href={exportHref}>{buttonLabel}</a>,
 }));
 
 describe('AdminAccountDetailPage', () => {
@@ -222,6 +226,7 @@ describe('AdminAccountDetailPage', () => {
       id: 'user-1',
       latestPortfolioActivityAt: new Date('2026-01-04T10:00:00.000Z'),
       latestSessionExpiresAt: new Date('2026-01-05T10:00:00.000Z'),
+      legalAcceptances: [],
       name: 'Owner',
       portfolioAccounts: [
         {

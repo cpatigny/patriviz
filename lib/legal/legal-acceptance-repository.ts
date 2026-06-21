@@ -31,6 +31,15 @@ export type LegalAcceptanceSummary = {
   termsVersion: string;
 };
 
+export type AdminLegalAcceptanceProofSummary = LegalAcceptanceSummary & {
+  createdAt: Date;
+  deletedAccountAt: Date | null;
+  id: string;
+  ipHash: string | null;
+  retentionUntil: Date | null;
+  userAgent: string | null;
+};
+
 export type LegalAcceptanceSubject = {
   profileId: string;
   userId: string;
@@ -62,6 +71,78 @@ export type PurgeExpiredLegalAcceptancesInput = {
 export type PurgeExpiredLegalAcceptancesResult = {
   deletedAcceptances: number;
 };
+
+export type FindAdminLegalAcceptanceProofInput = {
+  legalAcceptanceId: string;
+  targetProfileId: string;
+  targetUserId: string;
+};
+
+export type RecordAdminLegalAcceptanceProofExportInput = {
+  adminUserId: string;
+  legalAcceptanceId: string;
+  proofHash: string;
+  targetProfileId: string;
+  targetUserId: string;
+};
+
+/**
+ * Lists legal acceptance proof rows available from the admin user-detail
+ * surface for one active user.
+ *
+ * @param input Current target user/profile identifiers.
+ * @returns Admin-facing proof summaries ordered from newest to oldest.
+ */
+export async function findAdminLegalAcceptancesBySubject(
+  input: LegalAcceptanceSubject,
+): Promise<AdminLegalAcceptanceProofSummary[]> {
+  return prisma.legalAcceptance.findMany({
+    orderBy: { acceptedAt: 'desc' },
+    select: adminLegalAcceptanceProofSelect,
+    where: getAdminLegalAcceptanceProofWhere(input),
+  });
+}
+
+/**
+ * Loads one legal acceptance proof row for an admin export while enforcing that
+ * the proof belongs to the requested target user/profile.
+ *
+ * @param input Target user/profile identifiers and proof id.
+ * @returns Matching proof summary, or null when not available for this user.
+ */
+export async function findAdminLegalAcceptanceProofById(
+  input: FindAdminLegalAcceptanceProofInput,
+): Promise<AdminLegalAcceptanceProofSummary | null> {
+  return prisma.legalAcceptance.findFirst({
+    select: adminLegalAcceptanceProofSelect,
+    where: {
+      id: input.legalAcceptanceId,
+      ...getAdminLegalAcceptanceProofWhere({
+        profileId: input.targetProfileId,
+        userId: input.targetUserId,
+      }),
+    },
+  });
+}
+
+/**
+ * Records that an admin exported a legal acceptance proof document.
+ *
+ * @param input Admin, target, acceptance, and generated proof hash.
+ */
+export async function recordAdminLegalAcceptanceProofExport(
+  input: RecordAdminLegalAcceptanceProofExportInput,
+) {
+  await prisma.adminLegalAcceptanceProofExport.create({
+    data: {
+      adminUserId: input.adminUserId,
+      legalAcceptanceId: input.legalAcceptanceId,
+      proofHash: input.proofHash,
+      targetProfileId: input.targetProfileId,
+      targetUserId: input.targetUserId,
+    },
+  });
+}
 
 /**
  * Reads the current global legal acceptance for one authenticated user.
@@ -445,6 +526,22 @@ const legalAcceptanceSelect = {
   termsHash: true,
   termsVersion: true,
 } as const;
+
+const adminLegalAcceptanceProofSelect = {
+  ...legalAcceptanceSelect,
+  createdAt: true,
+  deletedAccountAt: true,
+  id: true,
+  ipHash: true,
+  retentionUntil: true,
+  userAgent: true,
+} as const;
+
+function getAdminLegalAcceptanceProofWhere(input: LegalAcceptanceSubject) {
+  return {
+    OR: [{ profileId: input.profileId }, { userId: input.userId }],
+  } satisfies Prisma.LegalAcceptanceWhereInput;
+}
 
 function isUniqueConstraintFailure(error: unknown) {
   return (

@@ -27,6 +27,9 @@ const legalAcceptanceMock = {
   findUnique: jest.fn() as jest.MockedFunction<FindUniqueMock>,
   updateMany: jest.fn() as jest.MockedFunction<UpdateManyMock>,
 };
+const adminLegalAcceptanceProofExportMock = {
+  create: jest.fn() as jest.MockedFunction<CreateMock>,
+};
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -37,6 +40,7 @@ jest.mock('@/lib/prisma', () => ({
         }) => unknown,
       ) => callback({ legalAcceptance: legalAcceptanceMock }),
     ) as jest.MockedFunction<TransactionMock>,
+    adminLegalAcceptanceProofExport: adminLegalAcceptanceProofExportMock,
     legalAcceptance: legalAcceptanceMock,
   },
 }));
@@ -55,6 +59,79 @@ describe('legal acceptance repository', () => {
     legalAcceptanceMock.findMany.mockReset();
     legalAcceptanceMock.findUnique.mockReset();
     legalAcceptanceMock.updateMany.mockReset();
+    adminLegalAcceptanceProofExportMock.create.mockReset();
+  });
+
+  it('lists admin legal acceptance proofs for the target subject only', async () => {
+    const { findAdminLegalAcceptancesBySubject } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.findMany.mockResolvedValue([{ id: 'acceptance-1' }]);
+
+    await findAdminLegalAcceptancesBySubject({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
+
+    expect(legalAcceptanceMock.findMany).toHaveBeenCalledWith({
+      orderBy: { acceptedAt: 'desc' },
+      select: expect.objectContaining({
+        id: true,
+        ipHash: true,
+        userAgent: true,
+      }),
+      where: {
+        OR: [{ profileId: 'profile-1' }, { userId: 'user-1' }],
+      },
+    });
+  });
+
+  it('loads one admin legal acceptance proof by id and target subject', async () => {
+    const { findAdminLegalAcceptanceProofById } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.findFirst.mockResolvedValue({ id: 'acceptance-1' });
+
+    await findAdminLegalAcceptanceProofById({
+      legalAcceptanceId: 'acceptance-1',
+      targetProfileId: 'profile-1',
+      targetUserId: 'user-1',
+    });
+
+    expect(legalAcceptanceMock.findFirst).toHaveBeenCalledWith({
+      select: expect.objectContaining({
+        id: true,
+        ipHash: true,
+        userAgent: true,
+      }),
+      where: {
+        id: 'acceptance-1',
+        OR: [{ profileId: 'profile-1' }, { userId: 'user-1' }],
+      },
+    });
+  });
+
+  it('records admin legal proof exports for audit', async () => {
+    const { recordAdminLegalAcceptanceProofExport } =
+      await import('./legal-acceptance-repository');
+
+    await recordAdminLegalAcceptanceProofExport({
+      adminUserId: 'admin-user',
+      legalAcceptanceId: 'acceptance-1',
+      proofHash: 'proof-hash',
+      targetProfileId: 'profile-1',
+      targetUserId: 'user-1',
+    });
+
+    expect(adminLegalAcceptanceProofExportMock.create).toHaveBeenCalledWith({
+      data: {
+        adminUserId: 'admin-user',
+        legalAcceptanceId: 'acceptance-1',
+        proofHash: 'proof-hash',
+        targetProfileId: 'profile-1',
+        targetUserId: 'user-1',
+      },
+    });
   });
 
   it('looks up current app-wide acceptance without subscription terms', async () => {
