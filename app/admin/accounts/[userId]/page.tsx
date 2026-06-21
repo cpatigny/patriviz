@@ -1,13 +1,21 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { Database, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  Database,
+  FileCheck2,
+  FileWarning,
+  KeyRound,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { BackLink } from '@/components/ui/action';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardTitle } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -30,6 +38,7 @@ import {
 import {
   APP_ROUTES,
   getAdminAccountExportRoute,
+  getAdminAccountLegalAcceptanceProofRoute,
   getAdminAccountRoute,
 } from '@/lib/constants/routes';
 import {
@@ -38,11 +47,15 @@ import {
   getAdminUserExportSensitiveAction,
   getAdminUserForceSignOutSensitiveAction,
   getAdminUserFreeSubscriptionSensitiveAction,
+  getAdminUserLegalAcceptanceProofSensitiveAction,
   getAdminUserRoleSensitiveAction,
   getAdminUserStatusSensitiveAction,
   normalizeSensitiveActionReturnValue,
 } from '@/lib/constants/sensitive-actions';
-import { BILLING_PLAN_LABELS } from '@/lib/billing/billing-plans';
+import {
+  BILLING_PLAN_LABELS,
+  isPaidBillingPlan,
+} from '@/lib/billing/billing-plans';
 import {
   ADMIN_BILLING_OPERATION_ACTION_LABELS,
   ADMIN_BILLING_OPERATION_REASON_LABELS,
@@ -145,6 +158,12 @@ export default async function AdminAccountDetailPage({
             sensitiveAuthReady={sensitiveAuthContext.ready}
           />
           <AdminAccountBillingOperationsSection account={account} />
+          <AdminAccountLegalAcceptancesSection
+            account={account}
+            requestedSensitiveAction={requestedSensitiveAction}
+            sensitiveAuthExpiresAt={sensitiveAuthContext.expiresAt}
+            sensitiveAuthReady={sensitiveAuthContext.ready}
+          />
           <AdminAccountDataSummarySection account={account} />
           <AdminAccountPrivacySection
             account={account}
@@ -631,6 +650,236 @@ function AdminAccountBillingOperationsSection({
   );
 }
 
+function AdminAccountLegalAcceptancesSection({
+  account,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+}: {
+  account: AdminAccountDetail;
+  requestedSensitiveAction: string | null;
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
+}) {
+  const hasCheckoutAcceptance = account.legalAcceptances.some(
+    (acceptance) =>
+      acceptance.source === 'CHECKOUT' &&
+      Boolean(
+        acceptance.subscriptionTermsHash && acceptance.subscriptionTermsVersion,
+      ),
+  );
+  const paidPlan = account.billingSubscription?.plan ?? 'FREE';
+  const shouldWarnMissingSubscriptionTerms =
+    isPaidBillingPlan(paidPlan) && !hasCheckoutAcceptance;
+
+  return (
+    <AdminTableCard
+      eyebrow="Preuves légales"
+      title="Acceptations légales"
+      description="Registre des acceptations existantes. L'export produit une preuve PDF lisible sans créer une nouvelle acceptation."
+      actions={
+        <Badge variant="surface">
+          <FileCheck2 aria-hidden="true" className="h-3.5 w-3.5" />
+          {formatCount(account.legalAcceptances.length)} preuve
+          {account.legalAcceptances.length > 1 ? 's' : ''}
+        </Badge>
+      }
+    >
+      {shouldWarnMissingSubscriptionTerms ? (
+        <Alert className="mb-4">
+          <FileWarning aria-hidden="true" className="h-4 w-4" />
+          <AlertTitle>Preuve CGV absente</AlertTitle>
+          <AlertDescription>
+            Ce compte a un plan {formatBillingPlanLabel(paidPlan)}, mais aucune
+            acceptation Checkout couvrant les CGV / Conditions d&apos;abonnement
+            n&apos;est présente dans le registre.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {account.legalAcceptances.length > 0 ? (
+        <ScrollArea
+          className="max-h-[36rem] rounded-[1.25rem]"
+          contentClassName="min-w-0"
+          viewportClassName="pr-3"
+        >
+          <div className="grid gap-3">
+            {account.legalAcceptances.map((acceptance) => {
+              const proofSensitiveAction =
+                getAdminUserLegalAcceptanceProofSensitiveAction(
+                  account.id,
+                  acceptance.id,
+                );
+
+              return (
+                <article
+                  key={acceptance.id}
+                  className="rounded-[1.25rem] border border-border bg-card px-5 py-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <CardTitle size="default">
+                        {formatLegalAcceptanceSource(acceptance)}
+                      </CardTitle>
+                      <CardDescription className="mt-1">
+                        Acceptée le {formatDateTime(acceptance.acceptedAt)}
+                      </CardDescription>
+                    </div>
+                    <AdminUserExportButton
+                      buttonLabel="Exporter la preuve"
+                      errorLabel="Preuve indisponible."
+                      exportHref={getAdminAccountLegalAcceptanceProofRoute(
+                        account.id,
+                        acceptance.id,
+                      )}
+                      reauthDescription={
+                        <>
+                          Confirmez votre identité avant d&rsquo;exporter une
+                          preuve d&rsquo;acceptation légale.
+                        </>
+                      }
+                      sensitiveActionReturnPath={getAdminAccountRoute(
+                        account.id,
+                      )}
+                      sensitiveActionReturnValue={proofSensitiveAction}
+                      sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+                      sensitiveAuthReady={sensitiveAuthReady}
+                      shouldAutoDownload={
+                        requestedSensitiveAction === proofSensitiveAction
+                      }
+                    />
+                  </div>
+                  <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
+                    <LegalAcceptanceDocuments acceptance={acceptance} />
+                    <LegalAcceptanceTechnicalProof acceptance={acceptance} />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <ScrollBar />
+        </ScrollArea>
+      ) : (
+        <div className="rounded-[1.5rem] border border-border bg-card px-6 py-5">
+          <CardTitle size="default">
+            Aucune acceptation légale enregistrée
+          </CardTitle>
+          <CardDescription className="mt-2 max-w-2xl">
+            Aucun PDF de preuve ne peut être exporté tant qu&apos;aucune
+            acceptation n&apos;existe dans le registre.
+          </CardDescription>
+        </div>
+      )}
+    </AdminTableCard>
+  );
+}
+
+function LegalAcceptanceDocuments({
+  acceptance,
+}: {
+  acceptance: AdminAccountDetail['legalAcceptances'][number];
+}) {
+  return (
+    <section className="min-w-0 space-y-2.5" aria-label="Documents acceptés">
+      <CardTitle size="default">Documents acceptés</CardTitle>
+      <div className="overflow-hidden rounded-[1rem] border border-border">
+        {getLegalAcceptanceDocuments(acceptance).map((document) => (
+          <div
+            key={document.label}
+            className="grid gap-2 border-b border-border px-3.5 py-3 last:border-b-0 md:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)] md:items-center"
+          >
+            <div className="flex min-w-0 items-center gap-2 md:block md:space-y-1">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                {document.label}
+              </p>
+              <Badge
+                className="w-fit"
+                variant={document.hash ? 'surface' : 'danger'}
+              >
+                {document.hash ? 'Couvert' : 'Non couvert'}
+              </Badge>
+            </div>
+            <dl className="grid min-w-0 gap-1.5">
+              <InlineProofField
+                label="Version"
+                value={document.version ?? 'Non disponible'}
+              />
+              <InlineProofField
+                label="Hash"
+                value={document.hash ?? 'Non disponible'}
+              />
+            </dl>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function LegalAcceptanceTechnicalProof({
+  acceptance,
+}: {
+  acceptance: AdminAccountDetail['legalAcceptances'][number];
+}) {
+  return (
+    <section className="min-w-0 space-y-2.5" aria-label="Preuve technique">
+      <CardTitle size="default">Preuve technique</CardTitle>
+      <dl className="overflow-hidden rounded-[1rem] border border-border">
+        <InlineProofField label="ID acceptation" value={acceptance.id} />
+        <InlineProofField
+          label="Source"
+          value={formatLegalAcceptanceTechnicalSource(acceptance.source)}
+        />
+        <InlineProofField
+          label="IP hashée"
+          value={acceptance.ipHash ?? 'Non disponible'}
+        />
+        <InlineProofField
+          label="User-agent"
+          value={acceptance.userAgent ?? 'Non disponible'}
+        />
+      </dl>
+    </section>
+  );
+}
+
+function InlineProofField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid min-w-0 gap-1 border-b border-border px-3.5 py-2.5 last:border-b-0 md:grid-cols-[7rem_minmax(0,1fr)] md:items-baseline">
+      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </dt>
+      <dd
+        className="min-w-0 truncate font-mono text-xs leading-5 text-foreground"
+        title={value}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function getLegalAcceptanceDocuments(
+  acceptance: AdminAccountDetail['legalAcceptances'][number],
+) {
+  return [
+    {
+      hash: acceptance.termsHash,
+      label: 'CGU',
+      version: acceptance.termsVersion,
+    },
+    {
+      hash: acceptance.subscriptionTermsHash,
+      label: "CGV / Conditions d'abonnement",
+      version: acceptance.subscriptionTermsVersion,
+    },
+    {
+      hash: acceptance.privacyHash,
+      label: 'Confidentialité',
+      version: acceptance.privacyVersion,
+    },
+  ];
+}
+
 function AdminAccountDataSummarySection({
   account,
 }: {
@@ -970,6 +1219,34 @@ function formatAdminBillingRefund(
   }).format(operation.refundAmountCents / 100);
 
   return `${policy} - ${amount}`;
+}
+
+function formatLegalAcceptanceSource(
+  acceptance: AdminAccountDetail['legalAcceptances'][number],
+) {
+  if (acceptance.source === 'APP_GATE') {
+    return 'CGU + Confidentialité';
+  }
+
+  if (acceptance.source === 'CHECKOUT') {
+    return 'CGU + CGV + Confidentialité';
+  }
+
+  return acceptance.source;
+}
+
+function formatLegalAcceptanceTechnicalSource(
+  source: AdminAccountDetail['legalAcceptances'][number]['source'],
+) {
+  if (source === 'APP_GATE') {
+    return 'Accès application';
+  }
+
+  if (source === 'CHECKOUT') {
+    return 'Checkout';
+  }
+
+  return source;
 }
 
 function getSensitiveAuthContext(

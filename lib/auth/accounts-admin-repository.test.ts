@@ -52,6 +52,8 @@ const cancelAdminBillingSubscriptionForProfileMock = jest.fn<
 >();
 const findAdminBillingOperationsByTargetUserIdMock =
   jest.fn<(targetUserId: string, take?: number) => Promise<unknown[]>>();
+const findAdminLegalAcceptancesBySubjectMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
 const portfolioAccountCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioAccountAggregateMock =
@@ -155,6 +157,10 @@ jest.mock('@/lib/billing/admin-billing-workflow', () => ({
 jest.mock('@/lib/billing/admin-billing-operation-repository', () => ({
   findAdminBillingOperationsByTargetUserId:
     findAdminBillingOperationsByTargetUserIdMock,
+}));
+
+jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  findAdminLegalAcceptancesBySubject: findAdminLegalAcceptancesBySubjectMock,
 }));
 
 describe('listAdminAccountPage', () => {
@@ -313,6 +319,12 @@ describe('findAdminAccountDetailById', () => {
         status: 'COMPLETED',
       },
     ]);
+    findAdminLegalAcceptancesBySubjectMock.mockResolvedValue([
+      {
+        id: 'acceptance-1',
+        source: 'APP_GATE',
+      },
+    ]);
   });
 
   it('loads one active user with non-financial admin detail counts', async () => {
@@ -350,6 +362,10 @@ describe('findAdminAccountDetailById', () => {
       'user-1',
       10,
     );
+    expect(findAdminLegalAcceptancesBySubjectMock).toHaveBeenCalledWith({
+      profileId: 'user-1-profile',
+      userId: 'user-1',
+    });
     expect(result).toMatchObject({
       adminCount: 1,
       adminBillingOperations: [
@@ -373,6 +389,12 @@ describe('findAdminAccountDetailById', () => {
       email: 'owner@example.com',
       latestPortfolioActivityAt: new Date('2026-01-04T00:00:00.000Z'),
       latestSessionExpiresAt: new Date('2026-01-05T00:00:00.000Z'),
+      legalAcceptances: [
+        {
+          id: 'acceptance-1',
+          source: 'APP_GATE',
+        },
+      ],
       portfolioAccounts: [
         {
           id: 'portfolio-account-1',

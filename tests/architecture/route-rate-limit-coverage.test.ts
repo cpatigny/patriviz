@@ -22,6 +22,11 @@ const routeRateLimitCoverage: Record<string, RouteRateLimitCoverage> = {
     kind: 'direct-policy',
     policyName: 'adminDataExport',
   },
+  'app/admin/accounts/[userId]/legal-acceptances/[acceptanceId]/proof/route.ts':
+    {
+      kind: 'direct-policy',
+      policyName: 'adminDataExport',
+    },
   'app/admin/sensitive-auth/verified/route.ts': {
     kind: 'direct-policy',
     policyName: 'sensitiveMutation',

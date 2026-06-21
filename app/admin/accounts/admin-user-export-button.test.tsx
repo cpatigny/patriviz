@@ -116,6 +116,48 @@ describe('AdminUserExportButton', () => {
     expect(sensitiveActionDialogMock).not.toHaveBeenCalled();
   });
 
+  it('reopens reauth when the one-time sensitive auth was already consumed', async () => {
+    global.fetch = jest.fn(async () => ({
+      json: async () => ({ message: 'Forbidden' }),
+      ok: false,
+      status: 403,
+    })) as unknown as typeof fetch;
+    const { AdminUserExportButton } =
+      await import('./admin-user-export-button');
+
+    render(<AdminUserExportButton {...defaultProps} sensitiveAuthReady />);
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() => {
+      expect(sensitiveActionDialogMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          isVerified: false,
+          open: true,
+          reauthReturnValue: 'admin-user-export',
+        }),
+      );
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the server error instead of reauth for non-auth failures', async () => {
+    global.fetch = jest.fn(async () => ({
+      json: async () => ({ message: 'Trop de tentatives.' }),
+      ok: false,
+      status: 429,
+    })) as unknown as typeof fetch;
+    const { AdminUserExportButton } =
+      await import('./admin-user-export-button');
+
+    render(<AdminUserExportButton {...defaultProps} sensitiveAuthReady />);
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Export indisponible. Trop de tentatives. Réessayez plus tard.',
+    );
+    expect(sensitiveActionDialogMock).not.toHaveBeenCalled();
+  });
+
   it('auto-starts the tokenized download after a successful reauth return', async () => {
     const { AdminUserExportButton } =
       await import('./admin-user-export-button');

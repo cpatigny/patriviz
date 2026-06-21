@@ -63,6 +63,20 @@ export function getAdminUserExportSensitiveAction(userId: string) {
 }
 
 /**
+ * Builds the UI return marker for one admin legal acceptance proof download.
+ *
+ * @param userId Persisted user id targeted by the export action.
+ * @param acceptanceId Persisted legal acceptance id targeted by the export.
+ * @returns Stable query value used only to start the matching download.
+ */
+export function getAdminUserLegalAcceptanceProofSensitiveAction(
+  userId: string,
+  acceptanceId: string,
+) {
+  return `admin-user-legal-proof:${userId}:${acceptanceId}`;
+}
+
+/**
  * Builds the UI return marker for granting a permanent free subscription.
  *
  * @param userId Persisted user id targeted by the billing action.
