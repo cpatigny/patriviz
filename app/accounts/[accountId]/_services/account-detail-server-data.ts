@@ -16,9 +16,13 @@ import {
 } from '@/lib/portfolio/portfolio-performance';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
-import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
+import {
+  getPrismaPortfolioPositionFreshnessByAccountIdForProfile,
+  listPrismaPortfolioPositionsByAccountIdForProfile,
+} from '@/lib/portfolio/portfolio-position-repository';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import {
+  getPrismaPortfolioTransactionFreshnessByAccountIdForProfile,
   getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile,
   listPrismaPortfolioCalculationTransactionsByAccountIdForProfile,
   listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile,
@@ -38,6 +42,7 @@ import {
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import {
+  getPrismaPortfolioValuationFreshnessByAccountIdForProfile,
   getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile,
   listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile,
   listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile,
@@ -187,8 +192,14 @@ export type AccountFiscalServerData = Pick<
 
 export type AccountAnalysisServerData = {
   annualPerformanceRows: AnnualPerformanceSectionRow[];
+  chartDataVersion: string;
   hasAnyValuationSnapshots: boolean;
   positions: PortfolioPositionHoldingSummary[];
+};
+
+type AccountChartFreshnessSummary = {
+  count: number;
+  latestUpdatedAt: Date | null;
 };
 
 export type AccountHeaderActionsServerData = Pick<
@@ -522,8 +533,11 @@ export async function loadAccountAnalysisServerData({
 }): Promise<AccountAnalysisServerData> {
   const [
     aggregate,
+    positionFreshness,
     positionShells,
+    transactionFreshness,
     transactions,
+    valuationFreshness,
     valuationSnapshots,
     valuationHistoryPresence,
   ] = await Promise.all([
@@ -531,8 +545,20 @@ export async function loadAccountAnalysisServerData({
       portfolioAccountId: account.id,
       profileId,
     }),
+    getPrismaPortfolioPositionFreshnessByAccountIdForProfile({
+      accountId: account.id,
+      profileId,
+    }),
     dataPromises.positionShells,
+    getPrismaPortfolioTransactionFreshnessByAccountIdForProfile({
+      accountId: account.id,
+      profileId,
+    }),
     dataPromises.transactions,
+    getPrismaPortfolioValuationFreshnessByAccountIdForProfile({
+      accountId: account.id,
+      profileId,
+    }),
     dataPromises.valuationSnapshots,
     dataPromises.valuationHistoryPresence,
   ]);
@@ -549,6 +575,11 @@ export async function loadAccountAnalysisServerData({
     )
       ? aggregate.annualPerformance.rows
       : performanceData.annualPerformanceRows,
+    chartDataVersion: createAccountChartDataVersion({
+      positions: positionFreshness,
+      transactions: transactionFreshness,
+      valuations: valuationFreshness,
+    }),
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     positions: calculatePortfolioPositionHoldings(
       account.kind,
@@ -557,6 +588,36 @@ export async function loadAccountAnalysisServerData({
       valuationSnapshots,
     ).filter((position) => !position.isArchived),
   };
+}
+
+/**
+ * Builds a stable account chart freshness key from the data families that
+ * affect account-level timelines.
+ *
+ * @param input Position, transaction, and valuation freshness summaries.
+ * @returns Primitive version string suitable for client effect dependencies.
+ */
+function createAccountChartDataVersion(input: {
+  positions: AccountChartFreshnessSummary;
+  transactions: AccountChartFreshnessSummary;
+  valuations: AccountChartFreshnessSummary;
+}) {
+  return [
+    createAccountChartFreshnessSegment('positions', input.positions),
+    createAccountChartFreshnessSegment('transactions', input.transactions),
+    createAccountChartFreshnessSegment('valuations', input.valuations),
+  ].join('|');
+}
+
+function createAccountChartFreshnessSegment(
+  label: string,
+  summary: AccountChartFreshnessSummary,
+) {
+  return [
+    label,
+    summary.count,
+    summary.latestUpdatedAt?.toISOString() ?? 'none',
+  ].join(':');
 }
 
 /**

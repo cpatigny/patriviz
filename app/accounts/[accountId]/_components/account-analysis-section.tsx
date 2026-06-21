@@ -27,6 +27,7 @@ export type AccountAnalysisSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   annualPerformanceRows: AnnualPerformanceSectionRow[];
+  chartDataVersion?: string | undefined;
   currency: string;
   hasAnyValuationSnapshots: boolean;
   positions: PortfolioPositionHoldingSummary[];
@@ -42,6 +43,7 @@ export function AccountAnalysisSection({
   accountId,
   accountKind,
   annualPerformanceRows,
+  chartDataVersion,
   currency,
   hasAnyValuationSnapshots,
   positions,
@@ -55,6 +57,7 @@ export function AccountAnalysisSection({
     investmentValueTimelineLoading,
   } = useAccountDetailChartData({
     accountId,
+    chartDataVersion,
     hasAnyValuationSnapshots,
     initialAccountValuationTimeline: [],
   });

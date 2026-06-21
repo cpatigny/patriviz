@@ -14,8 +14,12 @@ import type {
 
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown>>();
+const getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock =
@@ -26,6 +30,8 @@ const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown[]>>();
 const getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown>>();
+const getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock =
@@ -48,11 +54,15 @@ jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  getPrismaPortfolioPositionFreshnessByAccountIdForProfile:
+    getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock,
   listPrismaPortfolioPositionsByAccountIdForProfile:
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  getPrismaPortfolioTransactionFreshnessByAccountIdForProfile:
+    getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock,
   getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile:
     getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock,
   listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
@@ -69,6 +79,8 @@ jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  getPrismaPortfolioValuationFreshnessByAccountIdForProfile:
+    getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock,
   getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile:
     getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock,
   listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile:
@@ -85,8 +97,14 @@ describe('account detail server data split loaders', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
+    getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock.mockResolvedValue(
+      { count: 0, latestUpdatedAt: null },
+    );
     getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
       { hasAnyTransactions: false },
+    );
+    getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock.mockResolvedValue(
+      { count: 0, latestUpdatedAt: null },
     );
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [],
@@ -105,6 +123,9 @@ describe('account detail server data split loaders', () => {
     listPrismaPortfolioTaxLotsByAccountIdForProfileMock.mockResolvedValue([]);
     getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
       { hasAnyValuationSnapshots: false },
+    );
+    getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock.mockResolvedValue(
+      { count: 0, latestUpdatedAt: null },
     );
     listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock.mockResolvedValue(
       [],

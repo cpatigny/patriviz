@@ -163,9 +163,7 @@ function PortfolioPositionCreateDialogContent({
               }
 
               resetForm();
-              if (!onPositionCreated) {
-                refresh();
-              }
+              refresh();
             }}
           />
         </div>

@@ -378,6 +378,37 @@ export async function countPrismaPortfolioTransactionsByProfileId(
 }
 
 /**
+ * Summarizes account transaction freshness for client-side chart reloads.
+ *
+ * @param input Profile/account identifiers that scope the transaction rows.
+ * @returns Transaction count and latest update timestamp for the account.
+ */
+export async function getPrismaPortfolioTransactionFreshnessByAccountIdForProfile(input: {
+  accountId: string;
+  profileId: string;
+}) {
+  const result = await prisma.portfolioTransaction.aggregate({
+    where: {
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        profileId: input.profileId,
+      },
+    },
+    _count: {
+      _all: true,
+    },
+    _max: {
+      updatedAt: true,
+    },
+  });
+
+  return {
+    count: result._count._all,
+    latestUpdatedAt: result._max.updatedAt,
+  };
+}
+
+/**
  * Lists transactions for all active accounts owned by one profile, retaining
  * the parent account id so callers can group rows without per-account queries.
  *

@@ -69,9 +69,7 @@ export function DeletePortfolioPositionButton({
         onPositionDeleted?.(state.deletedPositionId);
       }
 
-      if (!onPositionDeleted) {
-        refresh();
-      }
+      refresh();
     },
     showErrorToast: true,
   });
