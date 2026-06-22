@@ -82,6 +82,17 @@ export function AddPortfolioArbitrageDialog({
 }: AddPortfolioArbitrageDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
     useAccountDetailMutationDialog({});
+  const [formResetVersion, setFormResetVersion] = useState(0);
+  const shouldResetFormOnNextOpenRef = useRef(false);
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (nextOpen && shouldResetFormOnNextOpenRef.current) {
+      shouldResetFormOnNextOpenRef.current = false;
+      setFormResetVersion((currentVersion) => currentVersion + 1);
+    }
+
+    setDialogOpen(nextOpen);
+  }
 
   if (!isPortfolioArbitrageAllowedForAccountKind(accountKind)) {
     return null;
@@ -90,7 +101,7 @@ export function AddPortfolioArbitrageDialog({
   return (
     <Dialog
       open={dialogOpen}
-      onOpenChange={setDialogOpen}
+      onOpenChange={handleOpenChange}
       disablePointerDismissal={!transactionLimitReached}
     >
       <SecondaryDialogTrigger className={triggerClassName}>
@@ -114,6 +125,7 @@ export function AddPortfolioArbitrageDialog({
 
             <div className="mt-6">
               <AddPortfolioArbitrageForm
+                key={formResetVersion}
                 accountId={accountId}
                 accountKind={accountKind}
                 accountOpenedAt={accountOpenedAt}
@@ -125,6 +137,7 @@ export function AddPortfolioArbitrageDialog({
                     onTransactionsCreated?.(state.transactions);
                   }
 
+                  shouldResetFormOnNextOpenRef.current = true;
                   closeAndRefresh();
                 }}
               />
