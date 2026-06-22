@@ -410,6 +410,7 @@ function restoreRevertedPositionHistory({
     return {
       ...position,
       hasHoldingHistory: false,
+      hasLinkedHistory: false,
     };
   }
 

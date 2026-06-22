@@ -976,6 +976,7 @@ function DesktopPositionDetailsRow({
         <div
           id={id}
           aria-hidden={!expanded}
+          inert={!expanded}
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
             expanded
@@ -984,45 +985,43 @@ function DesktopPositionDetailsRow({
           )}
         >
           <div className="min-h-0 overflow-hidden">
-            {expanded ? (
-              <div className="px-6 py-5">
-                <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
-                  <DesktopDetailPanel title="Détention">
-                    <DesktopHoldingMetric
-                      currency={currency}
+            <div className="px-6 py-5">
+              <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
+                <DesktopDetailPanel title="Détention">
+                  <DesktopHoldingMetric
+                    currency={currency}
+                    metrics={metrics}
+                    position={position}
+                  />
+                </DesktopDetailPanel>
+                <DesktopDetailPanel title="Indicateurs">
+                  <dl className="grid gap-4 min-[90rem]:grid-cols-2">
+                    <DesktopInternalRateOfReturnMetric metrics={metrics} />
+                    <DesktopWeightMetric
                       metrics={metrics}
-                      position={position}
+                      hidden={singleBalance}
                     />
-                  </DesktopDetailPanel>
-                  <DesktopDetailPanel title="Indicateurs">
-                    <dl className="grid gap-4 min-[90rem]:grid-cols-2">
-                      <DesktopInternalRateOfReturnMetric metrics={metrics} />
-                      <DesktopWeightMetric
-                        metrics={metrics}
-                        hidden={singleBalance}
+                  </dl>
+                </DesktopDetailPanel>
+                <DesktopDetailPanel title="Informations">
+                  <DesktopPositionInformation
+                    position={position}
+                    currency={currency}
+                  />
+                  {singleBalance ? null : (
+                    <div className="border-t border-border/60 pt-3">
+                      <PositionAnnualPerformanceDialogTrigger
+                        accountId={accountId}
+                        currency={currency}
+                        positionId={position.id}
+                        positionLabel={position.label}
+                        triggerVariant="text"
                       />
-                    </dl>
-                  </DesktopDetailPanel>
-                  <DesktopDetailPanel title="Informations">
-                    <DesktopPositionInformation
-                      position={position}
-                      currency={currency}
-                    />
-                    {singleBalance ? null : (
-                      <div className="border-t border-border/60 pt-3">
-                        <PositionAnnualPerformanceDialogTrigger
-                          accountId={accountId}
-                          currency={currency}
-                          positionId={position.id}
-                          positionLabel={position.label}
-                          triggerVariant="text"
-                        />
-                      </div>
-                    )}
-                  </DesktopDetailPanel>
-                </div>
+                    </div>
+                  )}
+                </DesktopDetailPanel>
               </div>
-            ) : null}
+            </div>
           </div>
         </div>
       </TableCell>

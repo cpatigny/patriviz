@@ -9,6 +9,7 @@ import {
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
+  PortfolioPositionSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 import type { AccountDetailContent as AccountDetailContentComponent } from './account-detail-content';
@@ -65,13 +66,36 @@ jest.mock('./account-detail-tabs', () => {
   };
 });
 jest.mock('./account-onboarding-card', () => ({
-  AccountOnboardingCard: () => <section data-testid="account-onboarding" />,
+  AccountOnboardingCard: ({
+    onPositionCreated,
+  }: {
+    onPositionCreated?: (position: PortfolioPositionSummary) => void;
+  }) => (
+    <section data-testid="account-onboarding">
+      <button
+        type="button"
+        onClick={() =>
+          onPositionCreated?.(
+            createPosition({
+              hasHoldingHistory: false,
+              hasLinkedHistory: false,
+              holdingValue: '0.00000000',
+            }),
+          )
+        }
+      >
+        Simuler création support
+      </button>
+    </section>
+  ),
 }));
 jest.mock('./positions-section', () => ({
   PositionsSection: ({
+    isAccountOnboarding,
     onTransactionCreated,
     positions,
   }: {
+    isAccountOnboarding?: boolean;
     onTransactionCreated?: (transaction: PortfolioTransactionSummary) => void;
     positions: PortfolioPositionHoldingSummary[];
   }) => (
@@ -81,6 +105,12 @@ jest.mock('./positions-section', () => ({
         <article key={position.id}>
           <h3>{position.label}</h3>
           <p data-testid={`holding-${position.id}`}>{position.holdingValue}</p>
+          <p data-testid={`holding-history-${position.id}`}>
+            {position.hasHoldingHistory ? 'true' : 'false'}
+          </p>
+          <p data-testid={`linked-history-${position.id}`}>
+            {position.hasLinkedHistory ? 'true' : 'false'}
+          </p>
           {position.hasHoldingHistory && Number(position.holdingValue) === 0 ? (
             <>
               <p>
@@ -89,6 +119,14 @@ jest.mock('./positions-section', () => ({
               </p>
               <p>Supports vendus ou soldés</p>
             </>
+          ) : null}
+          {!position.hasHoldingHistory &&
+          !isAccountOnboarding &&
+          position.hasLinkedHistory &&
+          Number(position.holdingValue) === 0 ? (
+            <p>
+              Ce support a une valorisation, mais aucune détention enregistrée.
+            </p>
           ) : null}
         </article>
       ))}
@@ -597,8 +635,71 @@ describe('AccountDetailContent', () => {
     expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
       '0.00000000',
     );
-    expect(screen.queryByText(/Support sold/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Supports vendus/)).not.toBeInTheDocument();
+  });
+
+  it('clears local history flags after deleting the only local buy on a newly created onboarding position', async () => {
+    await import('./account-detail-content');
+
+    const view = renderAccountDetailContent({
+      isAccountOnboarding: true,
+      positions: [],
+      showOnboarding: true,
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler création support' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+    expect(screen.getByTestId('holding-history-position-1')).toHaveTextContent(
+      'true',
+    );
+    expect(screen.getByTestId('linked-history-position-1')).toHaveTextContent(
+      'true',
+    );
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        isAccountOnboarding: true,
+        positions: [],
+        showOnboarding: true,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler suppression achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        isAccountOnboarding: true,
+        positions: [],
+        showOnboarding: true,
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+    expect(screen.getByTestId('holding-history-position-1')).toHaveTextContent(
+      'false',
+    );
+    expect(screen.getByTestId('linked-history-position-1')).toHaveTextContent(
+      'false',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('updates a locally created buy holding when the transaction is edited before a refresh', async () => {
@@ -744,25 +845,39 @@ describe('AccountDetailContent', () => {
 function renderAccountDetailContent({
   accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
   initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
+  isAccountOnboarding = false,
   positions,
+  showOnboarding = false,
 }: {
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
+  isAccountOnboarding?: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  showOnboarding?: boolean;
 }) {
   return render(
-    createAccountDetailContentElement({ accountKind, initialTab, positions }),
+    createAccountDetailContentElement({
+      accountKind,
+      initialTab,
+      isAccountOnboarding,
+      positions,
+      showOnboarding,
+    }),
   );
 }
 
 function createAccountDetailContentElement({
   accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
   initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
+  isAccountOnboarding = false,
   positions,
+  showOnboarding = false,
 }: {
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
+  isAccountOnboarding?: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  showOnboarding?: boolean;
 }) {
   const { AccountDetailContent } = jest.requireActual<{
     AccountDetailContent: typeof AccountDetailContentComponent;
@@ -778,11 +893,12 @@ function createAccountDetailContentElement({
       hasAnyTransactions={false}
       hasAnyValuationSnapshots
       initialTab={initialTab}
+      isAccountOnboarding={isAccountOnboarding}
       latestPositionValuations={[]}
       positionMetrics={[]}
       positions={positions}
       readOnly={false}
-      showOnboarding={false}
+      showOnboarding={showOnboarding}
       transactionKindOptions={[]}
       valuationCoverageByDate={undefined}
       valuationPositionOptions={[]}
