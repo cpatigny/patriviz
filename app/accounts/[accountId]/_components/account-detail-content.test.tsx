@@ -2,14 +2,51 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type * as ReactModule from 'react';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
+import type { AccountDetailContent as AccountDetailContentComponent } from './account-detail-content';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
+
+type MockedDynamicModule = Record<string, ReactModule.ComponentType<unknown>>;
+
+jest.mock('next/dynamic', () => ({
+  __esModule: true,
+  default: (loader: () => unknown) => {
+    const loaderSource = loader.toString();
+
+    if (loaderSource.includes('positions-section')) {
+      return (jest.requireMock('./positions-section') as MockedDynamicModule)
+        .PositionsSection;
+    }
+
+    if (loaderSource.includes('transactions-section')) {
+      return (jest.requireMock('./transactions-section') as MockedDynamicModule)
+        .TransactionsSection;
+    }
+
+    return (jest.requireMock('./valuations-section') as MockedDynamicModule)
+      .ValuationHistorySection;
+  },
+}));
 
 jest.mock('./account-detail-tabs', () => {
   const React = jest.requireActual<typeof ReactModule>('react');
 
   return {
-    AccountDetailTabs: ({ initialTab }: { initialTab: string }) => {
+    AccountDetailTabs: ({
+      activePanel,
+      initialTab,
+    }: {
+      activePanel: ReactModule.ReactNode;
+      initialTab: string;
+    }) => {
       const [pending, setPending] = React.useState(false);
 
       return (
@@ -21,6 +58,7 @@ jest.mock('./account-detail-tabs', () => {
           <button type="button" onClick={() => setPending(true)}>
             Marquer en chargement
           </button>
+          {activePanel}
         </section>
       );
     },
@@ -30,7 +68,123 @@ jest.mock('./account-onboarding-card', () => ({
   AccountOnboardingCard: () => <section data-testid="account-onboarding" />,
 }));
 jest.mock('./positions-section', () => ({
-  PositionsSection: () => <section>Supports</section>,
+  PositionsSection: ({
+    onTransactionCreated,
+    positions,
+  }: {
+    onTransactionCreated?: (transaction: PortfolioTransactionSummary) => void;
+    positions: PortfolioPositionHoldingSummary[];
+  }) => (
+    <section>
+      <h2>Supports</h2>
+      {positions.map((position) => (
+        <article key={position.id}>
+          <h3>{position.label}</h3>
+          <p data-testid={`holding-${position.id}`}>{position.holdingValue}</p>
+          {position.hasHoldingHistory && Number(position.holdingValue) === 0 ? (
+            <>
+              <p>
+                Support soldé. Archivez-le s’il ne doit plus apparaître dans le
+                suivi courant.
+              </p>
+              <p>Supports vendus ou soldés</p>
+            </>
+          ) : null}
+        </article>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          onTransactionCreated?.(
+            createTransaction({
+              amount: '1000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              quantity: '2.00000000',
+            }),
+          )
+        }
+      >
+        Simuler achat
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onTransactionCreated?.(
+            createTransaction({
+              amount: '500.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+              quantity: '4.00000000',
+            }),
+          )
+        }
+      >
+        Simuler vente partielle
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onTransactionCreated?.(
+            createTransaction({
+              amount: '1250.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+              quantity: '10.00000000',
+            }),
+          )
+        }
+      >
+        Simuler vente totale
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onTransactionCreated?.(
+            createTransaction({
+              amount: '750.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              quantity: null,
+            }),
+          )
+        }
+      >
+        Simuler versement support
+      </button>
+      {POSITION_HOLDING_TRANSACTION_SCENARIOS.map((scenario) => (
+        <button
+          key={scenario.label}
+          type="button"
+          onClick={() =>
+            onTransactionCreated?.(
+              createTransaction({
+                amount: scenario.amount,
+                kind: scenario.kind,
+                quantity: scenario.quantity,
+              }),
+            )
+          }
+        >
+          {scenario.label}
+        </button>
+      ))}
+      {NON_HOLDING_TRANSACTION_SCENARIOS.map((scenario) => (
+        <button
+          key={scenario.label}
+          type="button"
+          onClick={() =>
+            onTransactionCreated?.(
+              createTransaction({
+                amount: scenario.amount,
+                kind: scenario.kind,
+                portfolioPositionId: scenario.portfolioPositionId,
+                quantity: scenario.quantity,
+              }),
+            )
+          }
+        >
+          {scenario.label}
+        </button>
+      ))}
+    </section>
+  ),
 }));
 jest.mock('./transactions-section', () => ({
   TransactionsSection: () => <section>Opérations</section>,
@@ -38,6 +192,75 @@ jest.mock('./transactions-section', () => ({
 jest.mock('./valuations-section', () => ({
   ValuationHistorySection: () => <section>Valorisations</section>,
 }));
+
+const POSITION_HOLDING_TRANSACTION_SCENARIOS = [
+  {
+    amount: '1000.00',
+    expectedHoldingValue: '12.00000000',
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    label: 'Simuler position initiale',
+    quantity: '2.00000000',
+  },
+  {
+    amount: '1000.00',
+    expectedHoldingValue: '12.00000000',
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    label: 'Simuler achat matriciel',
+    quantity: '2.00000000',
+  },
+  {
+    amount: '750.00',
+    expectedHoldingValue: '11.50000000',
+    kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+    label: 'Simuler arbitrage entrant',
+    quantity: '1.50000000',
+  },
+  {
+    amount: '500.00',
+    expectedHoldingValue: '8.75000000',
+    kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+    label: 'Simuler vente matricielle',
+    quantity: '1.25000000',
+  },
+  {
+    amount: '600.00',
+    expectedHoldingValue: '8.50000000',
+    kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+    label: 'Simuler arbitrage sortant',
+    quantity: '1.50000000',
+  },
+] as const;
+
+const NON_HOLDING_TRANSACTION_SCENARIOS = [
+  {
+    amount: '120.00',
+    kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+    label: 'Simuler dividende',
+    portfolioPositionId: 'position-1',
+    quantity: null,
+  },
+  {
+    amount: '12.00',
+    kind: PORTFOLIO_TRANSACTION_KINDS.fee,
+    label: 'Simuler frais',
+    portfolioPositionId: 'position-1',
+    quantity: null,
+  },
+  {
+    amount: '1000.00',
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    label: 'Simuler versement cash',
+    portfolioPositionId: null,
+    quantity: null,
+  },
+  {
+    amount: '250.00',
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+    label: 'Simuler retrait cash',
+    portfolioPositionId: null,
+    quantity: null,
+  },
+] as const;
 
 describe('AccountDetailContent', () => {
   it('renders account management tabs without loading analysis charts', async () => {
@@ -213,4 +436,249 @@ describe('AccountDetailContent', () => {
       'false',
     );
   });
+
+  it('updates a zero quantity holding immediately after adding a buy from the supports tab', async () => {
+    await import('./account-detail-content');
+
+    renderAccountDetailContent({
+      positions: [
+        createPosition({
+          hasHoldingHistory: true,
+          hasLinkedHistory: true,
+          holdingValue: '0.00000000',
+        }),
+      ],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Supports vendus ou soldés'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('adds a buy to a valuation-only zero position without classifying it as sold', async () => {
+    await import('./account-detail-content');
+
+    renderAccountDetailContent({
+      positions: [
+        createPosition({
+          hasHoldingHistory: false,
+          hasLinkedHistory: true,
+          holdingValue: '0.00000000',
+        }),
+      ],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Supports vendus ou soldés'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reduces a quantity holding immediately after adding a partial sell', async () => {
+    await import('./account-detail-content');
+
+    renderAccountDetailContent({
+      positions: [createPosition({ holdingValue: '10.00000000' })],
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler vente partielle' }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '6.00000000',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it('marks a quantity holding as sold immediately after adding a full sell', async () => {
+    await import('./account-detail-content');
+
+    renderAccountDetailContent({
+      positions: [createPosition({ holdingValue: '10.00000000' })],
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler vente totale' }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+    expect(
+      screen.getByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('updates an amount-based support immediately after adding a buy-like movement', async () => {
+    await import('./account-detail-content');
+
+    renderAccountDetailContent({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      positions: [
+        createPosition({
+          assetType: 'FUND',
+          holdingMetric: 'AMOUNT',
+          holdingValue: '0.00',
+        }),
+      ],
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler versement support' }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '750.00',
+    );
+    expect(
+      screen.queryByText('Supports vendus ou soldés'),
+    ).not.toBeInTheDocument();
+  });
+  it.each(POSITION_HOLDING_TRANSACTION_SCENARIOS)(
+    'updates a quantity holding immediately after adding a $kind movement',
+    async ({ expectedHoldingValue, label }) => {
+      await import('./account-detail-content');
+
+      renderAccountDetailContent({
+        positions: [createPosition({ holdingValue: '10.00000000' })],
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: label }));
+
+      expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+        expectedHoldingValue,
+      );
+    },
+  );
+
+  it.each(NON_HOLDING_TRANSACTION_SCENARIOS)(
+    'does not change a quantity holding after adding a non-holding $kind movement',
+    async ({ label }) => {
+      await import('./account-detail-content');
+
+      renderAccountDetailContent({
+        positions: [createPosition({ holdingValue: '10.00000000' })],
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: label }));
+
+      expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+        '10.00000000',
+      );
+    },
+  );
 });
+
+function renderAccountDetailContent({
+  accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
+  positions,
+}: {
+  accountKind?: PortfolioAccountKind;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const { AccountDetailContent } = jest.requireActual<{
+    AccountDetailContent: typeof AccountDetailContentComponent;
+  }>('./account-detail-content');
+
+  return render(
+    <AccountDetailContent
+      accountId="account-1"
+      accountKind={accountKind}
+      accountOpenedAt="2026-01-01"
+      currency="EUR"
+      hasFundingTransaction={false}
+      hasAnyTransactions={false}
+      hasAnyValuationSnapshots
+      initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+      latestPositionValuations={[]}
+      positionMetrics={[]}
+      positions={positions}
+      readOnly={false}
+      showOnboarding={false}
+      transactionKindOptions={[]}
+      valuationCoverageByDate={undefined}
+      valuationPositionOptions={[]}
+    />,
+  );
+}
+
+function createPosition({
+  assetType = 'ETF',
+  hasHoldingHistory = true,
+  hasLinkedHistory = true,
+  holdingMetric = 'QUANTITY',
+  holdingValue = '10.00000000',
+}: Partial<PortfolioPositionHoldingSummary> = {}): PortfolioPositionHoldingSummary {
+  return {
+    assetType,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    hasHoldingHistory,
+    hasLinkedHistory,
+    holdingMetric,
+    holdingValue,
+    id: 'position-1',
+    isin: null,
+    isArchived: false,
+    label: 'Amundi MSCI World',
+    symbol: 'CW8',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createTransaction({
+  amount,
+  kind,
+  portfolioPositionId = 'position-1',
+  quantity,
+}: {
+  amount: string;
+  kind: PortfolioTransactionSummary['kind'];
+  portfolioPositionId?: string | null;
+  quantity: string | null;
+}): PortfolioTransactionSummary {
+  return {
+    amount,
+    assetIsin: null,
+    assetLabel: 'Amundi MSCI World',
+    assetSymbol: 'CW8',
+    assetType: 'ETF',
+    createdAt: new Date('2026-01-02T00:00:00.000Z'),
+    currency: 'EUR',
+    description: null,
+    executedAt: new Date('2026-01-02T00:00:00.000Z'),
+    feeAmount: null,
+    id: `transaction-${kind.toLowerCase()}`,
+    kind,
+    portfolioPositionId,
+    quantity,
+    transactionGroupId: null,
+    unitPrice: quantity ? '500.00' : null,
+    updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+  };
+}

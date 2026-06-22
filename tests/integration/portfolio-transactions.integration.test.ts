@@ -13,9 +13,15 @@ import {
 import { createPortfolioAccount } from '@/lib/portfolio/portfolio-accounts';
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  calculatePortfolioPositionHoldings,
   createPortfolioArbitrage,
   createPortfolioTransaction,
 } from '@/lib/portfolio/portfolio-transactions';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+  PortfolioTransactionKind,
+} from '@/lib/types/portfolio';
 
 import {
   createPortfolioAccountDb,
@@ -25,8 +31,10 @@ import {
   resetTestAuthState,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTransaction,
   seedUser,
 } from '../support/test-auth-db';
+import { pool } from '../support/test-db-lifecycle';
 
 async function listNoPortfolioTransactions() {
   return [];
@@ -443,4 +451,389 @@ describe('portfolio transaction integration', () => {
       ]),
     );
   });
+
+  it('recalculates refreshed holdings after editing and deleting buy or sell transactions', async () => {
+    const user = await seedUser({
+      email: 'refreshed-holdings-after-edits@example.com',
+      name: 'Refreshed Holdings After Edits',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'PEA recalcul',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: 'ETF',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+    });
+    const firstBuy = await seedPortfolioTransaction({
+      accountId: account.id,
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      executedAt: new Date('2026-05-01T00:00:00.000Z'),
+      portfolioPositionId: position.id,
+      assetLabel: position.label,
+      ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+      assetType: position.assetType,
+      quantity: '10.00000000',
+      unitPrice: '100.00',
+      amount: '1000.00',
+    });
+    const secondBuy = await seedPortfolioTransaction({
+      accountId: account.id,
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      executedAt: new Date('2026-05-02T00:00:00.000Z'),
+      portfolioPositionId: position.id,
+      assetLabel: position.label,
+      ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+      assetType: position.assetType,
+      quantity: '4.00000000',
+      unitPrice: '100.00',
+      amount: '400.00',
+    });
+    const sell = await seedPortfolioTransaction({
+      accountId: account.id,
+      kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+      executedAt: new Date('2026-05-03T00:00:00.000Z'),
+      portfolioPositionId: position.id,
+      assetLabel: position.label,
+      ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+      assetType: position.assetType,
+      quantity: '3.00000000',
+      unitPrice: '100.00',
+      amount: '300.00',
+    });
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '11.00000000',
+      positionId: position.id,
+    });
+
+    await updatePersistedPositionTransaction(
+      firstBuy.id,
+      createPersistedPositionTransactionInput({
+        accountId: account.id,
+        executedAt: new Date('2026-05-01T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        position,
+        quantity: '12.00000000',
+        unitPrice: '100.00',
+      }),
+    );
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '13.00000000',
+      positionId: position.id,
+    });
+
+    await updatePersistedPositionTransaction(
+      sell.id,
+      createPersistedPositionTransactionInput({
+        accountId: account.id,
+        executedAt: new Date('2026-05-03T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        position,
+        quantity: '5.00000000',
+        unitPrice: '100.00',
+      }),
+    );
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '11.00000000',
+      positionId: position.id,
+    });
+
+    await deletePersistedTransaction(secondBuy.id);
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '7.00000000',
+      positionId: position.id,
+    });
+
+    await deletePersistedTransaction(sell.id);
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '12.00000000',
+      positionId: position.id,
+    });
+  });
+
+  it('recalculates refreshed holdings after editing and deleting every position holding transaction kind', async () => {
+    const user = await seedUser({
+      email: 'refreshed-holdings-all-kinds@example.com',
+      name: 'Refreshed Holdings All Kinds',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'PEA recalcul complet',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: 'ETF',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+    });
+    const opening = await seedPositionHoldingTransaction({
+      accountId: account.id,
+      executedAt: new Date('2026-06-01T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      position,
+      quantity: '10.00000000',
+    });
+    const buy = await seedPositionHoldingTransaction({
+      accountId: account.id,
+      executedAt: new Date('2026-06-02T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      position,
+      quantity: '4.00000000',
+    });
+    const arbitrageIn = await seedPositionHoldingTransaction({
+      accountId: account.id,
+      executedAt: new Date('2026-06-03T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+      position,
+      quantity: '2.00000000',
+    });
+    const sell = await seedPositionHoldingTransaction({
+      accountId: account.id,
+      executedAt: new Date('2026-06-04T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+      position,
+      quantity: '3.00000000',
+    });
+    const arbitrageOut = await seedPositionHoldingTransaction({
+      accountId: account.id,
+      executedAt: new Date('2026-06-05T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+      position,
+      quantity: '1.00000000',
+    });
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '12.00000000',
+      positionId: position.id,
+    });
+
+    await updatePersistedPositionTransaction(
+      opening.id,
+      createPersistedPositionTransactionInput({
+        accountId: account.id,
+        executedAt: new Date('2026-06-01T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        position,
+        quantity: '11.00000000',
+        unitPrice: '100.00',
+      }),
+    );
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '13.00000000',
+      positionId: position.id,
+    });
+
+    await updatePersistedPositionTransaction(
+      arbitrageIn.id,
+      createPersistedPositionTransactionInput({
+        accountId: account.id,
+        executedAt: new Date('2026-06-03T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+        position,
+        quantity: '3.00000000',
+        unitPrice: '100.00',
+      }),
+    );
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '14.00000000',
+      positionId: position.id,
+    });
+
+    await updatePersistedPositionTransaction(
+      arbitrageOut.id,
+      createPersistedPositionTransactionInput({
+        accountId: account.id,
+        executedAt: new Date('2026-06-05T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+        position,
+        quantity: '2.00000000',
+        unitPrice: '100.00',
+      }),
+    );
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '13.00000000',
+      positionId: position.id,
+    });
+
+    await deletePersistedTransaction(buy.id);
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '9.00000000',
+      positionId: position.id,
+    });
+
+    await deletePersistedTransaction(sell.id);
+
+    await expectRefreshedHolding({
+      accountId: account.id,
+      accountKind: account.kind,
+      expectedHoldingValue: '12.00000000',
+      positionId: position.id,
+    });
+  });
 });
+
+async function expectRefreshedHolding({
+  accountId,
+  accountKind,
+  expectedHoldingValue,
+  positionId,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  expectedHoldingValue: string;
+  positionId: string;
+}) {
+  const [positions, transactions] = await Promise.all([
+    createPortfolioPositionDb().listPortfolioPositionsByAccountId(accountId),
+    createPortfolioTransactionDb().listPortfolioTransactionsByAccountId(
+      accountId,
+    ),
+  ]);
+  const holdings = calculatePortfolioPositionHoldings(
+    accountKind,
+    positions,
+    transactions,
+  );
+
+  expect(holdings.find((holding) => holding.id === positionId)).toMatchObject({
+    hasHoldingHistory: true,
+    holdingMetric: 'QUANTITY',
+    holdingValue: expectedHoldingValue,
+  });
+}
+
+async function seedPositionHoldingTransaction({
+  accountId,
+  executedAt,
+  kind,
+  position,
+  quantity,
+}: {
+  accountId: string;
+  executedAt: Date;
+  kind: PortfolioTransactionKind;
+  position: PortfolioPositionSummary;
+  quantity: string;
+}) {
+  return seedPortfolioTransaction({
+    accountId,
+    amount: (Number(quantity) * 100).toFixed(2),
+    assetLabel: position.label,
+    ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+    assetType: position.assetType,
+    executedAt,
+    kind,
+    portfolioPositionId: position.id,
+    quantity,
+    unitPrice: '100.00',
+  });
+}
+
+function createPersistedPositionTransactionInput({
+  accountId,
+  executedAt,
+  kind,
+  position,
+  quantity,
+  unitPrice,
+}: {
+  accountId: string;
+  executedAt: Date;
+  kind: PortfolioTransactionKind;
+  position: PortfolioPositionSummary;
+  quantity: string;
+  unitPrice: string;
+}) {
+  return {
+    amount: (Number(quantity) * Number(unitPrice)).toFixed(2),
+    assetIsin: position.isin ?? null,
+    assetLabel: position.label,
+    assetSymbol: position.symbol ?? null,
+    assetType: position.assetType,
+    description: null,
+    executedAt,
+    feeAmount: null,
+    kind,
+    portfolioAccountId: accountId,
+    portfolioPositionId: position.id,
+    quantity,
+    unitPrice,
+  };
+}
+
+async function updatePersistedPositionTransaction(
+  transactionId: string,
+  input: ReturnType<typeof createPersistedPositionTransactionInput>,
+) {
+  await pool.query(
+    `UPDATE "PortfolioTransaction"
+     SET "kind" = $2,
+         "amount" = $3,
+         "description" = $4,
+         "assetType" = $5,
+         "assetLabel" = $6,
+         "assetSymbol" = $7,
+         "assetIsin" = $8,
+         "quantity" = $9,
+         "unitPrice" = $10,
+         "feeAmount" = $11,
+         "executedAt" = $12,
+         "updatedAt" = NOW()
+     WHERE "id" = $1`,
+    [
+      transactionId,
+      input.kind,
+      input.amount,
+      input.description,
+      input.assetType,
+      input.assetLabel,
+      input.assetSymbol,
+      input.assetIsin,
+      input.quantity,
+      input.unitPrice,
+      input.feeAmount,
+      input.executedAt,
+    ],
+  );
+}
+
+async function deletePersistedTransaction(transactionId: string) {
+  await pool.query(`DELETE FROM "PortfolioTransaction" WHERE "id" = $1`, [
+    transactionId,
+  ]);
+}

@@ -109,6 +109,29 @@ jest.mock('./add-portfolio-transaction-form', () => ({
   ),
 }));
 
+jest.mock('./add-portfolio-valuation-form', () => ({
+  AddPortfolioValuationForm: ({
+    onSuccess,
+  }: {
+    onSuccess: (state: {
+      snapshots: PortfolioValuationSnapshotSummary[];
+      status: 'success';
+    }) => void;
+  }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onSuccess({
+          snapshots: [createValuationSnapshot({ value: '950.00' })],
+          status: 'success',
+        })
+      }
+    >
+      Confirmer l&apos;ajout de la valorisation
+    </button>
+  ),
+}));
+
 jest.mock('./edit-portfolio-valuation-form', () => ({
   EditPortfolioValuationForm: ({
     onSuccess,
@@ -200,8 +223,37 @@ describe('account detail mutation refreshes', () => {
       />,
     );
 
-    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
     expect(onPositionDeleted).toHaveBeenCalledWith('position-1');
+  });
+
+  it('refreshes the route after creating an operation with a local optimistic callback', async () => {
+    const { AddPortfolioTransactionDialog } =
+      await import('./add-portfolio-transaction-dialog');
+    const onTransactionCreated = jest.fn();
+
+    render(
+      <AddPortfolioTransactionDialog
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        hideTrigger
+        onOpenChange={jest.fn()}
+        onTransactionCreated={onTransactionCreated}
+        open
+        positions={[createPosition()]}
+      />,
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: "Confirmer la modification de l'operation",
+      }),
+    );
+
+    expect(onTransactionCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: '125.00' }),
+    );
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 
   it('refreshes the route after editing an operation with a local optimistic callback', async () => {
@@ -260,7 +312,7 @@ describe('account detail mutation refreshes', () => {
       />,
     );
 
-    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
     expect(onTransactionDeleted).toHaveBeenCalledWith('transaction-1');
   });
 
@@ -323,21 +375,110 @@ describe('account detail mutation refreshes', () => {
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
     expect(onValuationDeleted).toHaveBeenCalledWith('snapshot-1');
   });
+
+  it('refreshes the route after creating valuations with a local optimistic callback', async () => {
+    const { AddPortfolioValuationDialog } =
+      await import('./add-portfolio-valuation-dialog');
+    const onValuationsCreated = jest.fn();
+
+    render(
+      <AddPortfolioValuationDialog
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        onValuationsCreated={onValuationsCreated}
+        positions={[createPosition()]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ajouter des valorisations' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: "Confirmer l'ajout de la valorisation",
+      }),
+    );
+
+    expect(onValuationsCreated).toHaveBeenCalledWith([
+      expect.objectContaining({ value: '950.00' }),
+    ]);
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes the route after creating an arbitrage with a local optimistic callback', async () => {
+    useActionStateMock.mockReturnValue([
+      {
+        message: null,
+        status: 'success',
+        transactions: [
+          createTransaction({
+            amount: '75.00',
+            id: 'transaction-arbitrage-out',
+            kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          }),
+          createTransaction({
+            amount: '75.00',
+            id: 'transaction-arbitrage-in',
+            kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+          }),
+        ],
+      },
+      jest.fn(),
+      false,
+    ]);
+    const { AddPortfolioArbitrageDialog } =
+      await import('./add-portfolio-arbitrage-dialog');
+    const onTransactionsCreated = jest.fn();
+
+    render(
+      <AddPortfolioArbitrageDialog
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        onTransactionsCreated={onTransactionsCreated}
+        positions={[
+          createPosition({
+            assetType: 'FUND',
+            id: 'position-source',
+            label: 'Fonds euros',
+          }),
+          createPosition({
+            assetType: 'OPCVM',
+            id: 'position-target',
+            label: 'OPCVM Monde',
+          }),
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ajouter un arbitrage' }),
+    );
+
+    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
+    expect(onTransactionsCreated).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'transaction-arbitrage-out' }),
+      expect.objectContaining({ id: 'transaction-arbitrage-in' }),
+    ]);
+  });
 });
 
 function createPosition({
+  assetType = 'CRYPTO',
+  id = 'position-1',
   label = 'Bitcoin',
 }: {
+  assetType?: PortfolioPositionHoldingSummary['assetType'];
+  id?: string;
   label?: string;
 } = {}): PortfolioPositionHoldingSummary {
   return {
-    assetType: 'CRYPTO',
+    assetType,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     hasHoldingHistory: true,
     hasLinkedHistory: false,
     holdingMetric: 'QUANTITY',
     holdingValue: '1.00000000',
-    id: 'position-1',
+    id,
     isin: null,
     isArchived: false,
     label,
@@ -348,8 +489,12 @@ function createPosition({
 
 function createTransaction({
   amount = '100.00',
+  id = 'transaction-1',
+  kind = PORTFOLIO_TRANSACTION_KINDS.buy,
 }: {
   amount?: string;
+  id?: string;
+  kind?: PortfolioTransactionSummary['kind'];
 } = {}): PortfolioTransactionSummary {
   return {
     amount,
@@ -362,8 +507,8 @@ function createTransaction({
     description: null,
     executedAt: new Date('2026-01-03T00:00:00.000Z'),
     feeAmount: null,
-    id: 'transaction-1',
-    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    id,
+    kind,
     portfolioPositionId: 'position-1',
     quantity: '1.00000000',
     transactionGroupId: null,

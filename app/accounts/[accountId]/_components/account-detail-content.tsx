@@ -130,8 +130,8 @@ export function AccountDetailContent({
   const {
     activePositions,
     addLocalPosition,
+    applyLocalPositionTransaction,
     localPositions,
-    markLocalPositionHoldingHistory,
     removeLocalPosition,
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
@@ -145,10 +145,10 @@ export function AccountDetailContent({
       }
 
       if (transaction.portfolioPositionId) {
-        markLocalPositionHoldingHistory(transaction.portfolioPositionId);
+        applyLocalPositionTransaction(transaction);
       }
     },
-    [markLocalPositionHoldingHistory],
+    [applyLocalPositionTransaction],
   );
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [

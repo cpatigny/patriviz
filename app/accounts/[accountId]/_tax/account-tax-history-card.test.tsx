@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type {
@@ -8,6 +14,12 @@ import type {
 
 import { AccountTaxHistoryCard } from './account-tax-history-card';
 import { loadPortfolioTaxImportBatchesAction } from '../_actions/tax-import-history-actions';
+import {
+  stageBrokerageTaxImportCsvAction,
+  stageCryptoTaxImportCsvAction,
+  stageEmployeeSavingsTaxImportCsvAction,
+  stageLifeInsuranceTaxImportCsvAction,
+} from '../_actions/tax-import-actions';
 
 jest.mock('../_actions/tax-history-actions', () => ({
   createPortfolioTaxHistoryAction: jest.fn(),
@@ -33,6 +45,22 @@ const mockLoadPortfolioTaxImportBatchesAction =
   loadPortfolioTaxImportBatchesAction as jest.MockedFunction<
     typeof loadPortfolioTaxImportBatchesAction
   >;
+const mockStageBrokerageTaxImportCsvAction =
+  stageBrokerageTaxImportCsvAction as jest.MockedFunction<
+    typeof stageBrokerageTaxImportCsvAction
+  >;
+const mockStageCryptoTaxImportCsvAction =
+  stageCryptoTaxImportCsvAction as jest.MockedFunction<
+    typeof stageCryptoTaxImportCsvAction
+  >;
+const mockStageEmployeeSavingsTaxImportCsvAction =
+  stageEmployeeSavingsTaxImportCsvAction as jest.MockedFunction<
+    typeof stageEmployeeSavingsTaxImportCsvAction
+  >;
+const mockStageLifeInsuranceTaxImportCsvAction =
+  stageLifeInsuranceTaxImportCsvAction as jest.MockedFunction<
+    typeof stageLifeInsuranceTaxImportCsvAction
+  >;
 
 describe('AccountTaxHistoryCard', () => {
   beforeEach(() => {
@@ -43,6 +71,26 @@ describe('AccountTaxHistoryCard', () => {
       pageCount: 1,
       status: 'success',
       totalCount: 0,
+    });
+    mockStageBrokerageTaxImportCsvAction.mockReset();
+    mockStageBrokerageTaxImportCsvAction.mockResolvedValue({
+      message: 'Import fiscal pret a verifier.',
+      status: 'success',
+    });
+    mockStageCryptoTaxImportCsvAction.mockReset();
+    mockStageCryptoTaxImportCsvAction.mockResolvedValue({
+      message: 'Import fiscal pret a verifier.',
+      status: 'success',
+    });
+    mockStageEmployeeSavingsTaxImportCsvAction.mockReset();
+    mockStageEmployeeSavingsTaxImportCsvAction.mockResolvedValue({
+      message: 'Import fiscal pret a verifier.',
+      status: 'success',
+    });
+    mockStageLifeInsuranceTaxImportCsvAction.mockReset();
+    mockStageLifeInsuranceTaxImportCsvAction.mockResolvedValue({
+      message: 'Import fiscal pret a verifier.',
+      status: 'success',
     });
   });
 
@@ -131,6 +179,22 @@ describe('AccountTaxHistoryCard', () => {
   });
 
   it('loads import batches lazily when no batches were preloaded', async () => {
+    const importBatchPage = {
+      currentPage: 1,
+      importBatches: [],
+      pageCount: 1,
+      status: 'success',
+      totalCount: 0,
+    } satisfies Awaited<ReturnType<typeof loadPortfolioTaxImportBatchesAction>>;
+    let resolveLoad: ((value: typeof importBatchPage) => void) | undefined;
+
+    mockLoadPortfolioTaxImportBatchesAction.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveLoad = resolve;
+        }),
+    );
+
     render(
       <AccountTaxHistoryCard
         account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
@@ -149,6 +213,9 @@ describe('AccountTaxHistoryCard', () => {
         accountId: 'account-1',
         page: 1,
       });
+    });
+    await act(async () => {
+      resolveLoad?.(importBatchPage);
     });
   });
 
@@ -182,7 +249,23 @@ describe('AccountTaxHistoryCard', () => {
     ).toBeTruthy();
   });
 
-  it('embeds supported fiscal imports in the fiscal history accordion', () => {
+  it('embeds supported fiscal imports in the fiscal history accordion', async () => {
+    const importBatchPage = {
+      currentPage: 1,
+      importBatches: [],
+      pageCount: 1,
+      status: 'success',
+      totalCount: 0,
+    } satisfies Awaited<ReturnType<typeof loadPortfolioTaxImportBatchesAction>>;
+    let resolveLoad: ((value: typeof importBatchPage) => void) | undefined;
+
+    mockLoadPortfolioTaxImportBatchesAction.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveLoad = resolve;
+        }),
+    );
+
     render(
       <AccountTaxHistoryCard
         account={{
@@ -200,6 +283,9 @@ describe('AccountTaxHistoryCard', () => {
         name: /Importer un fichier.*Importer un historique fiscal assurance-vie/i,
       }),
     );
+    await act(async () => {
+      resolveLoad?.(importBatchPage);
+    });
 
     expect(screen.getByText(/export CSV assurance-vie/i)).toBeTruthy();
     expect(screen.getByLabelText(/CSV assurance-vie/i)).toBeTruthy();
@@ -207,6 +293,99 @@ describe('AccountTaxHistoryCard', () => {
       screen.getByRole('button', { name: /Préparer l’import/i }),
     ).toBeTruthy();
   });
+
+  it.each([
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      csvLabel: /CSV crypto/i,
+      stageAction: mockStageCryptoTaxImportCsvAction,
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      csvLabel: /CSV CTO/i,
+      stageAction: mockStageBrokerageTaxImportCsvAction,
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      csvLabel: /CSV assurance-vie/i,
+      stageAction: mockStageLifeInsuranceTaxImportCsvAction,
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      csvLabel: /CSV .*pargne salariale/i,
+      stageAction: mockStageEmployeeSavingsTaxImportCsvAction,
+    },
+  ])(
+    'reloads fiscal import batches after staging a $accountKind CSV import',
+    async ({ accountKind, csvLabel, stageAction }) => {
+      const importBatchPage = {
+        currentPage: 1,
+        importBatches: [],
+        pageCount: 1,
+        status: 'success',
+        totalCount: 0,
+      } satisfies Awaited<
+        ReturnType<typeof loadPortfolioTaxImportBatchesAction>
+      >;
+      const pendingLoadResolvers: Array<
+        (value: typeof importBatchPage) => void
+      > = [];
+
+      mockLoadPortfolioTaxImportBatchesAction.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            pendingLoadResolvers.push(resolve);
+          }),
+      );
+
+      render(
+        <AccountTaxHistoryCard
+          account={{ id: 'account-1', kind: accountKind }}
+          positions={[]}
+          readOnly={false}
+          taxLots={[]}
+        />,
+      );
+
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: /Importer un fichier/i }),
+        );
+      });
+
+      await waitFor(() => {
+        expect(mockLoadPortfolioTaxImportBatchesAction).toHaveBeenCalledTimes(
+          1,
+        );
+      });
+      await act(async () => {
+        pendingLoadResolvers.shift()?.(importBatchPage);
+      });
+
+      fireEvent.change(await screen.findByLabelText(csvLabel), {
+        target: {
+          value: 'date;type;montant\n2026-05-12;achat;1000,00',
+        },
+      });
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: /Preparer|Préparer/i }),
+        );
+      });
+
+      await waitFor(() => {
+        expect(stageAction).toHaveBeenCalled();
+      });
+      await waitFor(() => {
+        expect(mockLoadPortfolioTaxImportBatchesAction).toHaveBeenCalledTimes(
+          2,
+        );
+      });
+      await act(async () => {
+        pendingLoadResolvers.shift()?.(importBatchPage);
+      });
+    },
+  );
 
   it('renders crypto taxable event choices', () => {
     render(
