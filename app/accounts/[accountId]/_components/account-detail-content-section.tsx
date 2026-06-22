@@ -52,6 +52,7 @@ export async function AccountDetailContentSection({
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       currency={account.currency}
+      hasFundingTransaction={accountDetailData.hasFundingTransaction}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}
       initialTab={initialTab}

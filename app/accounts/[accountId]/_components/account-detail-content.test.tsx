@@ -49,6 +49,7 @@ describe('AccountDetailContent', () => {
         accountKind="PEA"
         accountOpenedAt="2026-01-01"
         currency="EUR"
+        hasFundingTransaction={false}
         hasAnyTransactions={false}
         hasAnyValuationSnapshots
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
@@ -92,6 +93,7 @@ describe('AccountDetailContent', () => {
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
         accountOpenedAt="2026-01-01"
         currency="EUR"
+        hasFundingTransaction={false}
         hasAnyTransactions={false}
         hasAnyValuationSnapshots={false}
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
@@ -123,6 +125,7 @@ describe('AccountDetailContent', () => {
         accountKind="PEA"
         accountOpenedAt="2026-01-01"
         currency="EUR"
+        hasFundingTransaction={false}
         hasAnyTransactions={false}
         hasAnyValuationSnapshots
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
@@ -152,6 +155,7 @@ describe('AccountDetailContent', () => {
         accountKind="PEA"
         accountOpenedAt="2026-01-01"
         currency="EUR"
+        hasFundingTransaction={false}
         hasAnyTransactions={false}
         hasAnyValuationSnapshots
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
@@ -185,6 +189,7 @@ describe('AccountDetailContent', () => {
         accountKind="PEA"
         accountOpenedAt="2026-01-01"
         currency="EUR"
+        hasFundingTransaction={false}
         hasAnyTransactions={false}
         hasAnyValuationSnapshots
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}

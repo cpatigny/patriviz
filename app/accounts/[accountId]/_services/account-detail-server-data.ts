@@ -121,6 +121,7 @@ export type AccountDetailServerData = {
 };
 
 export type AccountDetailContentServerData = {
+  hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
@@ -673,6 +674,10 @@ export async function loadAccountDetailContentServerData({
   });
 
   const contentData: AccountDetailContentServerData = {
+    hasFundingTransaction: transactions.some(
+      (transaction) =>
+        transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    ),
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     latestPositionValuations,

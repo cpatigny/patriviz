@@ -150,6 +150,39 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('points funded valuation-only positions to an historical buy', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        hasFundingTransaction
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingValue: '0.00000000',
+            id: 'position-funded-valuation-only',
+            label: 'Historique à compléter',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it('does not suggest archiving positions without operation history', () => {
     render(
       <PositionsSection
@@ -972,6 +1005,42 @@ describe('PositionsSection', () => {
         'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.',
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('points funded amount-based supports to an historical investment', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        hasFundingTransaction
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+            id: 'support-funded-valuation-only',
+            label: 'Fonds euro',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(
+        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.',
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('uses balance wording and hides manual position creation for bank savings', () => {

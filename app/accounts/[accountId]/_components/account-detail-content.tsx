@@ -51,6 +51,7 @@ type AccountDetailContentProps = {
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   currency: string;
+  hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   initialTab: AccountDetailTabValue;
@@ -105,6 +106,7 @@ export function AccountDetailContent({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   currency,
+  hasFundingTransaction: hasServerFundingTransaction,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
   initialTab,
@@ -159,6 +161,7 @@ export function AccountDetailContent({
   );
   const hasFundingTransaction = hasAccountFundingTransaction({
     hasCreatedFundingTransaction,
+    hasServerFundingTransaction,
     transactionHistory,
   });
   const activePanel = getAccountDetailActivePanel({
@@ -170,6 +173,7 @@ export function AccountDetailContent({
     canUsePortfolioImports,
     currentPlan,
     currency,
+    hasFundingTransaction,
     hasAnyTransactions,
     hasAnyValuationSnapshots,
     initialTab,
@@ -226,12 +230,14 @@ export function AccountDetailContent({
 
 function hasAccountFundingTransaction({
   hasCreatedFundingTransaction,
+  hasServerFundingTransaction,
   transactionHistory,
 }: {
   hasCreatedFundingTransaction: boolean;
+  hasServerFundingTransaction: boolean;
   transactionHistory: AccountDetailTransactionHistoryPage | undefined;
 }) {
-  if (hasCreatedFundingTransaction) {
+  if (hasCreatedFundingTransaction || hasServerFundingTransaction) {
     return true;
   }
 
@@ -258,6 +264,7 @@ function getAccountDetailActivePanel({
   canUsePortfolioImports,
   currentPlan,
   currency,
+  hasFundingTransaction,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
   initialTab,
@@ -285,6 +292,7 @@ function getAccountDetailActivePanel({
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
   currency: string;
+  hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   initialTab: AccountDetailTabValue;
@@ -360,6 +368,7 @@ function getAccountDetailActivePanel({
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       currency={currency}
+      hasFundingTransaction={hasFundingTransaction}
       latestPositionValuations={latestPositionValuationsById}
       positionMetrics={positionMetricsById}
       positionLimitReached={positionLimitReached}
