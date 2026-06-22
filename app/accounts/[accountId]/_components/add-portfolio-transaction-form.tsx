@@ -341,6 +341,7 @@ function PortfolioTransactionFormFields({
         selectedPosition={transactionFormState.selectedPosition}
         showAlertDescription={showAlertDescription}
         showsAmountInput={transactionFormState.uiState.showsAmountInput}
+        showsQuantityInput={transactionFormState.uiState.showsQuantityInput}
         idPrefix={formId}
         onAmountChange={formFields.setters.setAmount}
         onExecutedAtChange={formFields.setters.setExecutedAt}

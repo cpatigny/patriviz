@@ -34,6 +34,7 @@ export type AddPortfolioValuationDialogProps = {
   currentPlan?: BillingPlan;
   description?: string | undefined;
   initialValuedAt?: string | undefined;
+  isAccountOnboarding?: boolean;
   onValuationsCreated?:
     | ((
         snapshots: NonNullable<PortfolioValuationFormState['snapshots']>,
@@ -54,6 +55,7 @@ export function AddPortfolioValuationDialog({
   currentPlan = BILLING_PLANS.free,
   description,
   initialValuedAt,
+  isAccountOnboarding = false,
   onValuationsCreated,
   positions,
   title = 'Ajouter des valorisations',
@@ -112,6 +114,7 @@ export function AddPortfolioValuationDialog({
                 accountKind={accountKind}
                 accountOpenedAt={accountOpenedAt}
                 currentPlan={currentPlan}
+                isAccountOnboarding={isAccountOnboarding}
                 initialValues={{
                   accountId,
                   valuedAt: initialValuedAt ?? getTodayDateInputValue(),

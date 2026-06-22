@@ -29,6 +29,7 @@ import {
   minorUnitsToMoneyAmount,
   moneyAmountToMinorUnits,
   roundScaledBigInt,
+  scaledBigIntToDecimalString,
 } from './money';
 import {
   buildPersistPortfolioTransactionInput,
@@ -1102,13 +1103,16 @@ function normalizeQuantityTradeTransactionPayload(
   const normalizedUnitPrice =
     tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
       ? normalizeSecurityUnitPrice(input.unitPrice)
-      : normalizeScaledDecimal(input.unitPrice, 8);
+      : normalizeScaledTradeUnitPrice(input, normalizedQuantity);
 
   if (!normalizedUnitPrice) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
-    };
+    const code =
+      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity &&
+      input.amount
+        ? CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount
+        : CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice;
+
+    return { ok: false, code };
   }
 
   const normalizedFeeAmount = normalizeOptionalFeeAmount(input.feeAmount);
@@ -1142,6 +1146,22 @@ function normalizeQuantityTradeTransactionPayload(
     quantity: normalizedQuantity,
     unitPrice: normalizedUnitPrice,
   };
+}
+
+function normalizeScaledTradeUnitPrice(
+  input: CreatePortfolioTransactionInput,
+  normalizedQuantity: string,
+) {
+  const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+  if (normalizedAmount) {
+    return calculateUnitPriceFromGrossAmount(
+      normalizedAmount,
+      normalizedQuantity,
+    );
+  }
+
+  return null;
 }
 
 /**
@@ -1299,6 +1319,31 @@ function calculateTradeTransactionAmount(
   }
 
   return minorUnitsToMoneyAmount(netMinorUnits);
+}
+
+function calculateUnitPriceFromGrossAmount(amount: string, quantity: string) {
+  const grossInMinorUnits = moneyAmountToMinorUnits(amount);
+  const quantityInScale8 = scaledDecimalToBigInt(quantity, 8);
+
+  if (quantityInScale8 <= BigInt(0)) {
+    return null;
+  }
+
+  const unitPriceInScale8 = divideBigIntHalfUp(
+    grossInMinorUnits * BigInt(10) ** BigInt(14),
+    quantityInScale8,
+  );
+
+  return unitPriceInScale8 > BigInt(0)
+    ? scaledBigIntToDecimalString(unitPriceInScale8, 8)
+    : null;
+}
+
+function divideBigIntHalfUp(dividend: bigint, divisor: bigint) {
+  const quotient = dividend / divisor;
+  const remainder = dividend % divisor;
+
+  return remainder * BigInt(2) >= divisor ? quotient + BigInt(1) : quotient;
 }
 
 /**

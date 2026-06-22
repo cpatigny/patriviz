@@ -16,11 +16,17 @@ import {
   type AccountValuationChartDataActionResult,
 } from '../_actions/account-chart-actions';
 
+type VersionedChartDataResult<TResult> = {
+  result: TResult;
+  version: string;
+};
+
 /**
  * Loads account chart data that was intentionally deferred from the initial
  * server payload.
  *
  * @param accountId Account whose chart timelines should be loaded.
+ * @param chartDataVersion Server-derived freshness key for chart inputs.
  * @param hasAnyValuationSnapshots Whether the account has valuation history.
  * @param initialAccountValuationTimeline Timeline already included in the
  * initial server payload.
@@ -28,17 +34,27 @@ import {
  */
 export function useAccountDetailChartData({
   accountId,
+  chartDataVersion,
   hasAnyValuationSnapshots,
   initialAccountValuationTimeline,
 }: {
   accountId: string;
+  chartDataVersion?: string | undefined;
   hasAnyValuationSnapshots: boolean;
   initialAccountValuationTimeline: readonly PortfolioAccountValuationTimelinePoint[];
 }) {
+  const chartDataVersionKey = createChartDataVersionKey({
+    accountId,
+    chartDataVersion,
+  });
   const [loadedChartDataResult, setLoadedChartDataResult] =
-    useState<AccountValuationChartDataActionResult | null>(null);
+    useState<VersionedChartDataResult<AccountValuationChartDataActionResult> | null>(
+      null,
+    );
   const [loadedInvestmentValueDataResult, setLoadedInvestmentValueDataResult] =
-    useState<AccountInvestmentValueChartDataActionResult | null>(null);
+    useState<VersionedChartDataResult<AccountInvestmentValueChartDataActionResult> | null>(
+      null,
+    );
 
   useEffect(() => {
     if (
@@ -52,7 +68,10 @@ export function useAccountDetailChartData({
 
     void loadAccountValuationChartDataAction(accountId).then((result) => {
       if (isMounted) {
-        setLoadedChartDataResult(result);
+        setLoadedChartDataResult({
+          result,
+          version: chartDataVersionKey,
+        });
       }
     });
 
@@ -61,6 +80,7 @@ export function useAccountDetailChartData({
     };
   }, [
     accountId,
+    chartDataVersionKey,
     hasAnyValuationSnapshots,
     initialAccountValuationTimeline.length,
   ]);
@@ -74,18 +94,32 @@ export function useAccountDetailChartData({
 
     void loadAccountInvestmentValueChartDataAction(accountId).then((result) => {
       if (isMounted) {
-        setLoadedInvestmentValueDataResult(result);
+        setLoadedInvestmentValueDataResult({
+          result,
+          version: chartDataVersionKey,
+        });
       }
     });
 
     return () => {
       isMounted = false;
     };
-  }, [accountId, hasAnyValuationSnapshots]);
+  }, [accountId, chartDataVersionKey, hasAnyValuationSnapshots]);
+
+  const currentLoadedChartDataResult =
+    hasAnyValuationSnapshots &&
+    loadedChartDataResult?.version === chartDataVersionKey
+      ? loadedChartDataResult.result
+      : null;
+  const currentLoadedInvestmentValueDataResult =
+    hasAnyValuationSnapshots &&
+    loadedInvestmentValueDataResult?.version === chartDataVersionKey
+      ? loadedInvestmentValueDataResult.result
+      : null;
 
   const chartDataResult = getAccountValuationChartDataResult(
     initialAccountValuationTimeline,
-    loadedChartDataResult,
+    currentLoadedChartDataResult,
   );
   const chartData = getSuccessfulAccountChartData(chartDataResult);
 
@@ -96,14 +130,25 @@ export function useAccountDetailChartData({
     accountValuationTimelineLoading:
       hasAnyValuationSnapshots && chartDataResult === null,
     investmentValueTimeline: getInvestmentValueTimeline(
-      loadedInvestmentValueDataResult,
+      currentLoadedInvestmentValueDataResult,
     ),
     investmentValueTimelineError: getInvestmentValueTimelineError(
-      loadedInvestmentValueDataResult,
+      currentLoadedInvestmentValueDataResult,
     ),
     investmentValueTimelineLoading:
-      hasAnyValuationSnapshots && loadedInvestmentValueDataResult === null,
+      hasAnyValuationSnapshots &&
+      currentLoadedInvestmentValueDataResult === null,
   };
+}
+
+function createChartDataVersionKey({
+  accountId,
+  chartDataVersion,
+}: {
+  accountId: string;
+  chartDataVersion: string | undefined;
+}) {
+  return `${accountId}:${chartDataVersion ?? 'default'}`;
 }
 
 function getSuccessfulAccountChartData(

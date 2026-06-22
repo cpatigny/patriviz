@@ -57,6 +57,7 @@ type AddPortfolioValuationFormProps = {
   accountOpenedAt?: string | undefined;
   currentPlan?: BillingPlan;
   initialValues: PortfolioValuationFormValues;
+  isAccountOnboarding?: boolean;
   onCancel?: () => void;
   onSuccess?: (state: PortfolioValuationFormState) => void;
   positions: PortfolioPositionHoldingSummary[];
@@ -71,6 +72,7 @@ export function AddPortfolioValuationForm({
   accountOpenedAt,
   currentPlan = BILLING_PLANS.free,
   initialValues,
+  isAccountOnboarding = false,
   onCancel,
   onSuccess,
   positions,
@@ -163,6 +165,7 @@ export function AddPortfolioValuationForm({
 
         <PortfolioValuationPositionFields
           accountKind={accountKind}
+          isAccountOnboarding={isAccountOnboarding}
           onInputRef={(index, element) => {
             valueInputRefs.current[index] = element;
           }}

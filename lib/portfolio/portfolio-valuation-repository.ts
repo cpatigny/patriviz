@@ -144,6 +144,39 @@ export async function countPrismaActivePortfolioValuationSnapshotsByProfileId(
 }
 
 /**
+ * Summarizes account valuation freshness for client-side chart reloads.
+ *
+ * @param input Profile/account identifiers that scope valuation snapshots.
+ * @returns Valuation count and latest update timestamp for the account.
+ */
+export async function getPrismaPortfolioValuationFreshnessByAccountIdForProfile(input: {
+  accountId: string;
+  profileId: string;
+}) {
+  const result = await prisma.portfolioValuationSnapshot.aggregate({
+    where: {
+      portfolioPosition: {
+        portfolioAccountId: input.accountId,
+        portfolioAccount: {
+          profileId: input.profileId,
+        },
+      },
+    },
+    _count: {
+      _all: true,
+    },
+    _max: {
+      updatedAt: true,
+    },
+  });
+
+  return {
+    count: result._count._all,
+    latestUpdatedAt: result._max.updatedAt,
+  };
+}
+
+/**
  * Lists the latest valuation snapshot for each position in one profile-owned
  * account without loading the full valuation history.
  *

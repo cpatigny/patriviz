@@ -22,6 +22,7 @@ import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-
 
 import { AccountDetailTabs } from './account-detail-tabs';
 import { AccountOnboardingCard } from './account-onboarding-card';
+import { isAccountOnboardingPending } from './account-onboarding-state';
 import type {
   AccountHistoryFilterOption,
   AccountHistoryFilterState,
@@ -51,9 +52,11 @@ type AccountDetailContentProps = {
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   currency: string;
+  hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   initialTab: AccountDetailTabValue;
+  isAccountOnboarding?: boolean;
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
   positionMetrics: PortfolioPositionMetricsSummary[];
   positionLimitReached?: boolean;
@@ -105,9 +108,11 @@ export function AccountDetailContent({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   currency,
+  hasFundingTransaction: hasServerFundingTransaction,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
   initialTab,
+  isAccountOnboarding = false,
   latestPositionValuations,
   positionMetrics,
   positionLimitReached = false,
@@ -123,31 +128,29 @@ export function AccountDetailContent({
   showOnboarding = true,
 }: AccountDetailContentProps) {
   const hydrated = useHydrated();
-  const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
-    useState(false);
   const {
     activePositions,
     addLocalPosition,
+    applyLocalPositionTransaction,
     localPositions,
-    markLocalPositionHoldingHistory,
     removeLocalPosition,
+    revertLocalPositionTransaction,
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
     accountKind,
+    isAccountOnboarding,
     serverPositions: positions,
   });
-  const handleTransactionCreated = useCallback(
-    (transaction: PortfolioTransactionSummary) => {
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
-        setHasCreatedFundingTransaction(true);
-      }
-
-      if (transaction.portfolioPositionId) {
-        markLocalPositionHoldingHistory(transaction.portfolioPositionId);
-      }
-    },
-    [markLocalPositionHoldingHistory],
-  );
+  const {
+    handleTransactionCreated,
+    handleTransactionDeleted,
+    handleTransactionUpdated,
+    hasCreatedFundingTransaction,
+  } = useAccountDetailLocalTransactions({
+    applyLocalPositionTransaction,
+    revertLocalPositionTransaction,
+    transactionHistory,
+  });
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [
       valuation.portfolioPositionId,
@@ -157,8 +160,14 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
+  const localIsAccountOnboarding = isAccountOnboardingPending({
+    hasAnyValuationSnapshots,
+    positions: activePositions,
+    readOnly,
+  });
   const hasFundingTransaction = hasAccountFundingTransaction({
     hasCreatedFundingTransaction,
+    hasServerFundingTransaction,
     transactionHistory,
   });
   const activePanel = getAccountDetailActivePanel({
@@ -170,12 +179,16 @@ export function AccountDetailContent({
     canUsePortfolioImports,
     currentPlan,
     currency,
+    hasFundingTransaction,
     hasAnyTransactions,
     hasAnyValuationSnapshots,
     initialTab,
+    isAccountOnboarding: localIsAccountOnboarding,
     latestPositionValuationsById,
     localPositions,
     onTransactionCreated: handleTransactionCreated,
+    onTransactionDeleted: handleTransactionDeleted,
+    onTransactionUpdated: handleTransactionUpdated,
     positionLimitReached,
     positionMetricsById,
     readOnly,
@@ -226,18 +239,133 @@ export function AccountDetailContent({
 
 function hasAccountFundingTransaction({
   hasCreatedFundingTransaction,
+  hasServerFundingTransaction,
   transactionHistory,
 }: {
   hasCreatedFundingTransaction: boolean;
+  hasServerFundingTransaction: boolean;
   transactionHistory: AccountDetailTransactionHistoryPage | undefined;
 }) {
-  if (hasCreatedFundingTransaction) {
+  if (hasCreatedFundingTransaction || hasServerFundingTransaction) {
     return true;
   }
 
   return (transactionHistory?.transactions ?? []).some(
     (transaction) =>
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  );
+}
+
+function useAccountDetailLocalTransactions({
+  applyLocalPositionTransaction,
+  revertLocalPositionTransaction,
+  transactionHistory,
+}: {
+  applyLocalPositionTransaction: (
+    transaction: PortfolioTransactionSummary,
+  ) => void;
+  revertLocalPositionTransaction: (
+    transaction: PortfolioTransactionSummary,
+  ) => void;
+  transactionHistory: AccountDetailTransactionHistoryPage | undefined;
+}) {
+  const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
+    useState(false);
+  const [localTransactions, setLocalTransactions] = useState<
+    PortfolioTransactionSummary[]
+  >([]);
+  const handleTransactionCreated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+        setHasCreatedFundingTransaction(true);
+      }
+
+      setLocalTransactions((currentTransactions) => [
+        transaction,
+        ...currentTransactions.filter(
+          (currentTransaction) => currentTransaction.id !== transaction.id,
+        ),
+      ]);
+
+      if (transaction.portfolioPositionId) {
+        applyLocalPositionTransaction(transaction);
+      }
+    },
+    [applyLocalPositionTransaction],
+  );
+  const handleTransactionDeleted = useCallback(
+    (transactionId: string) => {
+      const deletedTransaction = findAccountDetailTransactionById({
+        localTransactions,
+        transactionHistory,
+        transactionId,
+      });
+
+      if (deletedTransaction?.portfolioPositionId) {
+        revertLocalPositionTransaction(deletedTransaction);
+      }
+
+      setLocalTransactions((currentTransactions) =>
+        currentTransactions.filter(
+          (transaction) => transaction.id !== transactionId,
+        ),
+      );
+    },
+    [localTransactions, revertLocalPositionTransaction, transactionHistory],
+  );
+  const handleTransactionUpdated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      const previousTransaction = findAccountDetailTransactionById({
+        localTransactions,
+        transactionHistory,
+        transactionId: transaction.id,
+      });
+
+      if (previousTransaction?.portfolioPositionId) {
+        revertLocalPositionTransaction(previousTransaction);
+      }
+
+      if (transaction.portfolioPositionId) {
+        applyLocalPositionTransaction(transaction);
+      }
+
+      setLocalTransactions((currentTransactions) => [
+        transaction,
+        ...currentTransactions.filter(
+          (currentTransaction) => currentTransaction.id !== transaction.id,
+        ),
+      ]);
+    },
+    [
+      applyLocalPositionTransaction,
+      localTransactions,
+      revertLocalPositionTransaction,
+      transactionHistory,
+    ],
+  );
+
+  return {
+    handleTransactionCreated,
+    handleTransactionDeleted,
+    handleTransactionUpdated,
+    hasCreatedFundingTransaction,
+  };
+}
+
+function findAccountDetailTransactionById({
+  localTransactions,
+  transactionHistory,
+  transactionId,
+}: {
+  localTransactions: PortfolioTransactionSummary[];
+  transactionHistory: AccountDetailTransactionHistoryPage | undefined;
+  transactionId: string;
+}) {
+  return (
+    localTransactions.find((transaction) => transaction.id === transactionId) ??
+    transactionHistory?.transactions.find(
+      (transaction) => transaction.id === transactionId,
+    )
   );
 }
 
@@ -258,9 +386,11 @@ function getAccountDetailActivePanel({
   canUsePortfolioImports,
   currentPlan,
   currency,
+  hasFundingTransaction,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
   initialTab,
+  isAccountOnboarding,
   latestPositionValuationsById,
   localPositions,
   positionLimitReached,
@@ -268,6 +398,8 @@ function getAccountDetailActivePanel({
   readOnly,
   removeLocalPosition,
   onTransactionCreated,
+  onTransactionDeleted,
+  onTransactionUpdated,
   transactionHistory,
   transactionKindOptions,
   transactionLimitReached,
@@ -285,9 +417,11 @@ function getAccountDetailActivePanel({
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
   currency: string;
+  hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   initialTab: AccountDetailTabValue;
+  isAccountOnboarding: boolean;
   latestPositionValuationsById: Map<
     string,
     PortfolioPositionLatestValuationSummary
@@ -298,6 +432,8 @@ function getAccountDetailActivePanel({
   readOnly: boolean;
   removeLocalPosition: (positionId: string) => void;
   onTransactionCreated: (transaction: PortfolioTransactionSummary) => void;
+  onTransactionDeleted: (transactionId: string) => void;
+  onTransactionUpdated: (transaction: PortfolioTransactionSummary) => void;
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
   transactionKindOptions: AccountHistoryFilterOption[];
   transactionLimitReached: boolean;
@@ -325,6 +461,8 @@ function getAccountDetailActivePanel({
         transactionLimitReached={transactionLimitReached}
         transactions={transactionHistory?.transactions ?? []}
         onTransactionCreated={onTransactionCreated}
+        onTransactionDeleted={onTransactionDeleted}
+        onTransactionUpdated={onTransactionUpdated}
       />
     );
   }
@@ -340,6 +478,7 @@ function getAccountDetailActivePanel({
         coveragePositions={localPositions}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        isAccountOnboarding={isAccountOnboarding}
         positionLimitReached={positionLimitReached}
         positions={activePositions}
         readOnly={readOnly}
@@ -360,6 +499,8 @@ function getAccountDetailActivePanel({
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       currency={currency}
+      hasFundingTransaction={hasFundingTransaction}
+      isAccountOnboarding={isAccountOnboarding}
       latestPositionValuations={latestPositionValuationsById}
       positionMetrics={positionMetricsById}
       positionLimitReached={positionLimitReached}

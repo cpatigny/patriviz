@@ -230,6 +230,7 @@ export function PortfolioTransactionPrimaryFields({
   selectedPosition,
   showAlertDescription,
   showsAmountInput,
+  showsQuantityInput,
   idPrefix,
   onAmountChange,
   onExecutedAtChange,
@@ -251,6 +252,7 @@ export function PortfolioTransactionPrimaryFields({
   selectedPosition: PortfolioPositionHoldingSummary | null;
   showAlertDescription: boolean;
   showsAmountInput: boolean;
+  showsQuantityInput: boolean;
   idPrefix: string;
   onAmountChange: (value: string) => void;
   onExecutedAtChange: (value: string) => void;
@@ -258,18 +260,23 @@ export function PortfolioTransactionPrimaryFields({
 }) {
   const amountFieldId = `${idPrefix}-portfolio-transaction-amount`;
   const quantityFieldId = `${idPrefix}-portfolio-transaction-quantity`;
+  const usesSplitAmountAndQuantityRow = showsAmountInput && showsQuantityInput;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <PortfolioTransactionDateField
-        alertId={alertId}
-        buttonRef={buttonRef}
-        dateError={dateError}
-        disabled={disabled}
-        executedAt={executedAt}
-        onChange={onExecutedAtChange}
-        showAlertDescription={showAlertDescription}
-      />
+      <div
+        className={usesSplitAmountAndQuantityRow ? 'sm:col-span-2' : 'contents'}
+      >
+        <PortfolioTransactionDateField
+          alertId={alertId}
+          buttonRef={buttonRef}
+          dateError={dateError}
+          disabled={disabled}
+          executedAt={executedAt}
+          onChange={onExecutedAtChange}
+          showAlertDescription={showAlertDescription}
+        />
+      </div>
 
       {showsAmountInput ? (
         <AccountFormField
@@ -293,7 +300,9 @@ export function PortfolioTransactionPrimaryFields({
             disabled={disabled}
           />
         </AccountFormField>
-      ) : (
+      ) : null}
+
+      {showsQuantityInput ? (
         <AccountFormField
           id={quantityFieldId}
           label={positionCapabilities.holdingLabel}
@@ -316,7 +325,7 @@ export function PortfolioTransactionPrimaryFields({
             disabled={disabled}
           />
         </AccountFormField>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -570,9 +579,19 @@ function getPortfolioTransactionAmountLabel(
 ) {
   const copy = getPortfolioTransactionFieldCopy(accountKind);
 
-  return kind === PORTFOLIO_TRANSACTION_KINDS.dividend
-    ? copy.incomeAmountLabel
-    : 'Montant';
+  if (kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
+    return copy.incomeAmountLabel;
+  }
+
+  if (
+    accountKind === 'CRYPTO' &&
+    (kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+      kind === PORTFOLIO_TRANSACTION_KINDS.sell)
+  ) {
+    return "Montant de l'ordre";
+  }
+
+  return 'Montant';
 }
 
 function getSellHoldingWarningTitle(
@@ -626,10 +645,17 @@ export function getPortfolioTransactionUiState(
     isPositionOpeningOperation || isTradeOperation || isPositionAmountOperation;
   const showsTradeAmountInput =
     isTradeOperation &&
-    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
+    (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly ||
+      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity);
   const showsOpeningAmountInput =
     isPositionOpeningOperation &&
     tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
+  const showsTradeQuantityInput =
+    isTradeOperation &&
+    tradeInputMode !== PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
+  const showsOpeningQuantityInput =
+    isPositionOpeningOperation &&
+    tradeInputMode !== PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
 
   return {
     isPositionLinkedOperation,
@@ -638,6 +664,7 @@ export function getPortfolioTransactionUiState(
       (!isTradeOperation && !isPositionOpeningOperation) ||
       showsTradeAmountInput ||
       showsOpeningAmountInput,
+    showsQuantityInput: showsTradeQuantityInput || showsOpeningQuantityInput,
     showsMissingPositionNotice: shouldShowMissingPositionNotice(
       positionsCount,
       kind,

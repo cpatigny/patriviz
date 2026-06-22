@@ -4,7 +4,13 @@
  * @fileoverview Position tab UI for the account detail route.
  */
 
-import { Fragment, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { ChevronDown } from 'lucide-react';
 
@@ -16,6 +22,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { ResponsiveHelp } from '@/components/ui/help';
+import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Table,
   TableBody,
@@ -102,6 +109,7 @@ const EMPTY_POSITION_METRICS = new Map<
   string,
   PortfolioPositionMetricsSummary
 >();
+const AccountOnboardingContext = createContext(false);
 
 type PositionsSectionProps = {
   accountId: string;
@@ -110,6 +118,8 @@ type PositionsSectionProps = {
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   currency: string;
+  hasFundingTransaction?: boolean;
+  isAccountOnboarding?: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -141,6 +151,8 @@ export function PositionsSection({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   currency,
+  hasFundingTransaction = false,
+  isAccountOnboarding = false,
   latestPositionValuations,
   onPositionCreated,
   onPositionDeleted,
@@ -159,91 +171,91 @@ export function PositionsSection({
   const copy = getPositionsSectionCopy(subjectCopy.singular);
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
+  const activeEmptyState = getActivePositionEmptyState({
+    copy,
+    singleBalance,
+  });
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <PositionStatusTabs
-            activeCount={activePositions.length}
-            activeLabel={copy.activeTabLabel}
-            archivedCount={archivedPositions.length}
-            value={positionStatus}
-            onValueChange={setPositionStatus}
-          />
-        </div>
-
-        {positionStatus === 'active' ? (
-          <div className="space-y-8">
-            <div className="space-y-4">
-              {singleBalance || activePositions.length === 0 ? null : (
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <h3 className="text-lg font-semibold text-white">
-                    {copy.activeSectionTitle}
-                  </h3>
-                  <PositionIndicatorsHelpDrawer />
-                </div>
-              )}
-              <PositionList
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currency={currency}
-                emptyDescription={
-                  singleBalance
-                    ? 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.'
-                    : copy.emptyActiveDescription
-                }
-                emptyLabel={copy.emptyActiveLabel}
-                emptyTitle={
-                  singleBalance
-                    ? 'Aucun solde configuré'
-                    : copy.emptyActiveTitle
-                }
-                latestPositionValuations={latestPositionValuations}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
-                positionMetrics={positionMetrics}
-                positionLimitReached={positionLimitReached}
-                positions={activePositions}
-                readOnly={readOnly}
-                singleBalance={singleBalance}
-                subjectCopy={subjectCopy}
-                subjectColumnLabel={subjectCopy.positionColumnLabel}
-                onPositionCreated={onPositionCreated}
-                onPositionDeleted={onPositionDeleted}
-                onPositionUpdated={onPositionUpdated}
-                onTransactionCreated={onTransactionCreated}
-                transactionLimitReached={transactionLimitReached}
-              />
-            </div>
+    <AccountOnboardingContext.Provider value={isAccountOnboarding}>
+      <section className="space-y-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <PositionStatusTabs
+              activeCount={activePositions.length}
+              activeLabel={copy.activeTabLabel}
+              archivedCount={archivedPositions.length}
+              value={positionStatus}
+              onValueChange={setPositionStatus}
+            />
           </div>
-        ) : (
-          <PositionList
-            accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
-            archived
-            currency={currency}
-            emptyDescription={copy.emptyArchivedDescription}
-            emptyLabel="Archives"
-            emptyTitle={copy.emptyArchivedTitle}
-            latestPositionValuations={latestPositionValuations}
-            canUsePortfolioImports={canUsePortfolioImports}
-            currentPlan={currentPlan}
-            positionMetrics={positionMetrics}
-            positionLimitReached={positionLimitReached}
-            positions={archivedPositions}
-            readOnly={readOnly}
-            singleBalance={singleBalance}
-            subjectCopy={subjectCopy}
-            subjectColumnLabel={subjectCopy.positionColumnLabel}
-            transactionLimitReached={transactionLimitReached}
-            onPositionUpdated={onPositionUpdated}
-          />
-        )}
-      </div>
-    </section>
+
+          {positionStatus === 'active' ? (
+            <div className="space-y-8">
+              <div className="space-y-4">
+                {singleBalance || activePositions.length === 0 ? null : (
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <h3 className="text-lg font-semibold text-white">
+                      {copy.activeSectionTitle}
+                    </h3>
+                    <PositionIndicatorsHelpDrawer />
+                  </div>
+                )}
+                <PositionList
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currency={currency}
+                  emptyDescription={activeEmptyState.description}
+                  emptyLabel={copy.emptyActiveLabel}
+                  emptyTitle={activeEmptyState.title}
+                  latestPositionValuations={latestPositionValuations}
+                  canUsePortfolioImports={canUsePortfolioImports}
+                  currentPlan={currentPlan}
+                  hasFundingTransaction={hasFundingTransaction}
+                  positionMetrics={positionMetrics}
+                  positionLimitReached={positionLimitReached}
+                  positions={activePositions}
+                  readOnly={readOnly}
+                  singleBalance={singleBalance}
+                  subjectCopy={subjectCopy}
+                  subjectColumnLabel={subjectCopy.positionColumnLabel}
+                  onPositionCreated={onPositionCreated}
+                  onPositionDeleted={onPositionDeleted}
+                  onPositionUpdated={onPositionUpdated}
+                  onTransactionCreated={onTransactionCreated}
+                  transactionLimitReached={transactionLimitReached}
+                />
+              </div>
+            </div>
+          ) : (
+            <PositionList
+              accountId={accountId}
+              accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
+              archived
+              currency={currency}
+              emptyDescription={copy.emptyArchivedDescription}
+              emptyLabel="Archives"
+              emptyTitle={copy.emptyArchivedTitle}
+              latestPositionValuations={latestPositionValuations}
+              canUsePortfolioImports={canUsePortfolioImports}
+              currentPlan={currentPlan}
+              hasFundingTransaction={hasFundingTransaction}
+              positionMetrics={positionMetrics}
+              positionLimitReached={positionLimitReached}
+              positions={archivedPositions}
+              readOnly={readOnly}
+              singleBalance={singleBalance}
+              subjectCopy={subjectCopy}
+              subjectColumnLabel={subjectCopy.positionColumnLabel}
+              transactionLimitReached={transactionLimitReached}
+              onPositionUpdated={onPositionUpdated}
+            />
+          )}
+        </div>
+      </section>
+    </AccountOnboardingContext.Provider>
   );
 }
 
@@ -259,6 +271,7 @@ function PositionList({
   latestPositionValuations,
   canUsePortfolioImports,
   currentPlan,
+  hasFundingTransaction,
   onPositionCreated,
   onPositionDeleted,
   onPositionUpdated,
@@ -286,6 +299,7 @@ function PositionList({
   >;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
+  hasFundingTransaction: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -372,6 +386,7 @@ function PositionList({
             accountOpenedAt={accountOpenedAt}
             archived={archived}
             currency={currency}
+            hasFundingTransaction={hasFundingTransaction}
             latestPositionValuations={latestPositionValuations}
             positionMetrics={positionMetrics}
             positions={group.positions}
@@ -445,6 +460,7 @@ function PositionGroupEntries({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   latestPositionValuations,
   onPositionDeleted,
   onPositionUpdated,
@@ -463,6 +479,7 @@ function PositionGroupEntries({
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -502,6 +519,7 @@ function PositionGroupEntries({
         accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
+        hasFundingTransaction={hasFundingTransaction}
         latestPositionValuations={latestPositionValuations}
         onPositionDeleted={onPositionDeleted}
         onPositionUpdated={onPositionUpdated}
@@ -522,6 +540,7 @@ function PositionGroupEntries({
         archived={archived}
         currency={currency}
         expandedPositionIds={expandedDesktopPositionIds}
+        hasFundingTransaction={hasFundingTransaction}
         latestPositionValuations={latestPositionValuations}
         onPositionDeleted={onPositionDeleted}
         onPositionUpdated={onPositionUpdated}
@@ -546,6 +565,7 @@ function PositionMobileEntries({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   latestPositionValuations,
   onPositionDeleted,
   onPositionUpdated,
@@ -563,6 +583,7 @@ function PositionMobileEntries({
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -593,6 +614,7 @@ function PositionMobileEntries({
             accountOpenedAt={accountOpenedAt}
             archived={archived}
             currency={currency}
+            hasFundingTransaction={hasFundingTransaction}
             latestValuation={latestPositionValuations.get(position.id) ?? null}
             metrics={positionMetrics.get(position.id) ?? null}
             position={position}
@@ -618,6 +640,7 @@ function PositionDesktopEntries({
   archived,
   currency,
   expandedPositionIds,
+  hasFundingTransaction,
   latestPositionValuations,
   onPositionDeleted,
   onPositionUpdated,
@@ -638,6 +661,7 @@ function PositionDesktopEntries({
   archived: boolean;
   currency: string;
   expandedPositionIds: readonly string[];
+  hasFundingTransaction: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -678,6 +702,7 @@ function PositionDesktopEntries({
               archived={archived}
               currency={currency}
               expanded={expandedPositionIds.includes(position.id)}
+              hasFundingTransaction={hasFundingTransaction}
               latestValuation={
                 latestPositionValuations.get(position.id) ?? null
               }
@@ -762,6 +787,7 @@ function PositionDesktopRow({
   archived,
   currency,
   expanded,
+  hasFundingTransaction,
   latestValuation,
   metrics,
   onPositionDeleted,
@@ -781,6 +807,7 @@ function PositionDesktopRow({
   archived: boolean;
   currency: string;
   expanded: boolean;
+  hasFundingTransaction: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   metrics: PortfolioPositionMetricsSummary | null;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -808,8 +835,15 @@ function PositionDesktopRow({
           <div className="space-y-1">
             <p className="font-medium text-white">{position.label}</p>
             <PositionPrimaryMetadata position={position} currency={currency} />
+            <PositionSetupHint
+              archived={archived}
+              latestValuation={latestValuation}
+              position={position}
+              readOnly={readOnly}
+            />
             <PositionArchiveHint
               archived={archived}
+              hasFundingTransaction={hasFundingTransaction}
               position={position}
               readOnly={readOnly}
               subjectCopy={subjectCopy}
@@ -937,11 +971,16 @@ function DesktopPositionDetailsRow({
   singleBalance: boolean;
 }) {
   return (
-    <TableRow className="border-border bg-background/25 hover:bg-background/25">
+    <TableRow
+      aria-hidden={!expanded}
+      inert={!expanded}
+      className="border-border bg-background/25 hover:bg-background/25"
+    >
       <TableCell colSpan={colSpan} className="px-0 py-0">
         <div
           id={id}
           aria-hidden={!expanded}
+          inert={!expanded}
           className={cn(
             'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
             expanded
@@ -950,45 +989,43 @@ function DesktopPositionDetailsRow({
           )}
         >
           <div className="min-h-0 overflow-hidden">
-            {expanded ? (
-              <div className="px-6 py-5">
-                <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
-                  <DesktopDetailPanel title="Détention">
-                    <DesktopHoldingMetric
-                      currency={currency}
+            <div className="px-6 py-5">
+              <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
+                <DesktopDetailPanel title="Détention">
+                  <DesktopHoldingMetric
+                    currency={currency}
+                    metrics={metrics}
+                    position={position}
+                  />
+                </DesktopDetailPanel>
+                <DesktopDetailPanel title="Indicateurs">
+                  <dl className="grid gap-4 min-[90rem]:grid-cols-2">
+                    <DesktopInternalRateOfReturnMetric metrics={metrics} />
+                    <DesktopWeightMetric
                       metrics={metrics}
-                      position={position}
+                      hidden={singleBalance}
                     />
-                  </DesktopDetailPanel>
-                  <DesktopDetailPanel title="Indicateurs">
-                    <dl className="grid gap-4 min-[90rem]:grid-cols-2">
-                      <DesktopInternalRateOfReturnMetric metrics={metrics} />
-                      <DesktopWeightMetric
-                        metrics={metrics}
-                        hidden={singleBalance}
+                  </dl>
+                </DesktopDetailPanel>
+                <DesktopDetailPanel title="Informations">
+                  <DesktopPositionInformation
+                    position={position}
+                    currency={currency}
+                  />
+                  {singleBalance ? null : (
+                    <div className="border-t border-border/60 pt-3">
+                      <PositionAnnualPerformanceDialogTrigger
+                        accountId={accountId}
+                        currency={currency}
+                        positionId={position.id}
+                        positionLabel={position.label}
+                        triggerVariant="text"
                       />
-                    </dl>
-                  </DesktopDetailPanel>
-                  <DesktopDetailPanel title="Informations">
-                    <DesktopPositionInformation
-                      position={position}
-                      currency={currency}
-                    />
-                    {singleBalance ? null : (
-                      <div className="border-t border-border/60 pt-3">
-                        <PositionAnnualPerformanceDialogTrigger
-                          accountId={accountId}
-                          currency={currency}
-                          positionId={position.id}
-                          positionLabel={position.label}
-                          triggerVariant="text"
-                        />
-                      </div>
-                    )}
-                  </DesktopDetailPanel>
-                </div>
+                    </div>
+                  )}
+                </DesktopDetailPanel>
               </div>
-            ) : null}
+            </div>
           </div>
         </div>
       </TableCell>
@@ -1397,6 +1434,27 @@ function getPositionsSectionCopy(subject: string) {
   };
 }
 
+function getActivePositionEmptyState({
+  copy,
+  singleBalance,
+}: {
+  copy: ReturnType<typeof getPositionsSectionCopy>;
+  singleBalance: boolean;
+}) {
+  if (singleBalance) {
+    return {
+      description:
+        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.',
+      title: 'Aucun solde configuré',
+    };
+  }
+
+  return {
+    description: copy.emptyActiveDescription,
+    title: copy.emptyActiveTitle,
+  };
+}
+
 function formatPositionCount(
   count: number,
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
@@ -1410,6 +1468,7 @@ function PositionMobileAccordionItem({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
   latestValuation,
   metrics,
   position,
@@ -1427,6 +1486,7 @@ function PositionMobileAccordionItem({
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   metrics: PortfolioPositionMetricsSummary | null;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -1455,6 +1515,8 @@ function PositionMobileAccordionItem({
           accountOpenedAt={accountOpenedAt}
           archived={archived}
           currency={currency}
+          hasFundingTransaction={hasFundingTransaction}
+          latestValuation={latestValuation}
           onPositionDeleted={onPositionDeleted}
           onPositionUpdated={onPositionUpdated}
           onTransactionCreated={onTransactionCreated}
@@ -1489,6 +1551,7 @@ function PositionMobileAccordionItem({
         accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
+        hasFundingTransaction={hasFundingTransaction}
         onPositionDeleted={onPositionDeleted}
         onPositionUpdated={onPositionUpdated}
         onTransactionCreated={onTransactionCreated}
@@ -1508,6 +1571,7 @@ type PositionMobileActionProps = {
   accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
+  hasFundingTransaction: boolean;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
   onPositionUpdated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -1528,6 +1592,8 @@ function PositionMobileHeader({
   accountOpenedAt,
   archived,
   currency,
+  hasFundingTransaction,
+  latestValuation,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -1538,6 +1604,7 @@ function PositionMobileHeader({
   subjectCopy,
   transactionLimitReached,
 }: PositionMobileActionProps & {
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   return (
@@ -1545,8 +1612,15 @@ function PositionMobileHeader({
       <div className="min-w-0 space-y-1">
         <h3 className="text-base font-medium text-white">{position.label}</h3>
         <PositionTypeMetadata position={position} currency={currency} />
+        <PositionSetupHint
+          archived={archived}
+          latestValuation={latestValuation}
+          position={position}
+          readOnly={readOnly}
+        />
         <PositionArchiveHint
           archived={archived}
+          hasFundingTransaction={hasFundingTransaction}
           position={position}
           readOnly={readOnly}
           subjectCopy={subjectCopy}
@@ -1814,37 +1888,106 @@ function MobileMetricBlock({
 
 function PositionArchiveHint({
   archived,
+  hasFundingTransaction,
   position,
   readOnly,
   subjectCopy,
 }: {
   archived: boolean;
+  hasFundingTransaction: boolean;
   position: PortfolioPositionHoldingSummary;
   readOnly: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
+  const isAccountOnboarding = useContext(AccountOnboardingContext);
+
   if (archived || readOnly || !isSoldOrClearedPosition(position)) {
+    return null;
+  }
+
+  if (isAccountOnboarding && position.hasHoldingHistory !== true) {
     return null;
   }
 
   return (
     <p className="text-xs text-app-warning-text">
-      {formatArchiveHint(position, subjectCopy.singular)}
+      {formatArchiveHint({
+        hasFundingTransaction,
+        position,
+        subject: subjectCopy.singular,
+      })}
     </p>
   );
 }
 
-function formatArchiveHint(
-  position: PortfolioPositionHoldingSummary,
-  subject: string,
-) {
+function formatArchiveHint({
+  hasFundingTransaction,
+  position,
+  subject,
+}: {
+  hasFundingTransaction: boolean;
+  position: PortfolioPositionHoldingSummary;
+  subject: string;
+}) {
   if (!position.hasHoldingHistory) {
+    if (hasFundingTransaction) {
+      return position.holdingMetric === 'AMOUNT'
+        ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.'
+        : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.';
+    }
+
     return position.holdingMetric === 'AMOUNT'
       ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.'
       : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.';
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
+}
+
+function PositionSetupHint({
+  archived,
+  latestValuation,
+  position,
+  readOnly,
+}: {
+  archived: boolean;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+}) {
+  const isAccountOnboarding = useContext(AccountOnboardingContext);
+
+  if (
+    archived ||
+    readOnly ||
+    !isAccountOnboarding ||
+    Number(position.holdingValue) !== 0 ||
+    position.hasHoldingHistory === true
+  ) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      className="mt-2 rounded-lg px-2.5 py-2 text-xs"
+      description={getPositionSetupHintDescription({
+        hasLatestValuation: Boolean(latestValuation),
+      })}
+      variant="info"
+    />
+  );
+}
+
+function getPositionSetupHintDescription({
+  hasLatestValuation,
+}: {
+  hasLatestValuation: boolean;
+}) {
+  if (hasLatestValuation) {
+    return 'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.';
+  }
+
+  return 'Ajoutez un achat, une position initiale ou une valorisation pour commencer le suivi de ce support.';
 }
 
 function getPositionValuedHelp(subject: string) {

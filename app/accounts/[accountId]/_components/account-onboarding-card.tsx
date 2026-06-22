@@ -26,6 +26,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
+import { isAccountOnboardingPending } from './account-onboarding-state';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
@@ -90,7 +91,13 @@ export function AccountOnboardingCard({
     positions.find((position) => position.hasHoldingHistory !== true) ?? null;
   const hasPositionsWithoutHolding = Boolean(firstPositionWithoutHolding);
 
-  if (hasAnyValuationSnapshots && !hasPositionsWithoutHolding) {
+  if (
+    !isAccountOnboardingPending({
+      hasAnyValuationSnapshots,
+      positions,
+      readOnly,
+    })
+  ) {
     return null;
   }
 
@@ -224,6 +231,7 @@ function AccountOnboardingActions({
             accountKind={accountKind}
             accountOpenedAt={accountOpenedAt}
             currentPlan={currentPlan}
+            isAccountOnboarding
             onValuationsCreated={onValuationsCreated}
             positions={positions}
             title="Ajouter une première valorisation"
@@ -245,7 +253,7 @@ function AccountOnboardingActions({
         <section className="max-w-2xl space-y-4 rounded-xl border border-border bg-secondary/40 px-4 py-4">
           <div className="space-y-2.5">
             <h3 className="text-sm font-semibold text-foreground">
-              Compléter l’historique
+              {nextStep.historicalSectionTitle ?? 'Compléter l’historique'}
             </h3>
             <p className="text-sm leading-6 text-muted-foreground">
               {nextStep.detail}
@@ -433,6 +441,7 @@ function renderAccountOnboardingSecondaryActions({
           accountKind={accountKind}
           accountOpenedAt={accountOpenedAt}
           currentPlan={currentPlan}
+          isAccountOnboarding
           onValuationsCreated={onValuationsCreated}
           positions={positions}
           title="Ajouter une première valorisation"
@@ -526,12 +535,17 @@ function getHoldingHistoryOnboardingNextStep({
   hasFundingTransaction: boolean;
   operationCopy: ReturnType<typeof getFirstOperationCopy>;
 }) {
-  if (hasFundingTransaction && !hasAnyValuationSnapshots) {
+  if (hasFundingTransaction) {
     return {
       description: operationCopy.afterFundingDescription,
       detail: operationCopy.afterFundingDetail,
       operationActionLabel: operationCopy.afterFundingActionLabel,
-      historicalOperationActions: operationCopy.afterFundingOperationActions,
+      historicalOperationActions: hasAnyValuationSnapshots
+        ? []
+        : operationCopy.afterFundingOperationActions,
+      historicalSectionTitle: hasAnyValuationSnapshots
+        ? 'Reconstituer les mouvements'
+        : 'Compléter l’historique',
       historicalSectionDescription: operationCopy.historicalSectionDescription,
       layout: 'historical-continuation' as const,
       title: operationCopy.afterFundingTitle,

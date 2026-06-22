@@ -6,11 +6,20 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  addMoneyAmounts,
+  addScaledDecimals,
+  subtractMoneyAmounts,
+  subtractScaledDecimals,
+} from '@/lib/portfolio/portfolio-ledger';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
+  PortfolioTransactionKind,
+  PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
 /**
@@ -18,14 +27,17 @@ import type {
  * next server payload refreshes the route.
  *
  * @param accountKind Account kind used to derive new holding defaults.
+ * @param isAccountOnboarding Whether the account is still in its setup flow.
  * @param serverPositions Positions delivered by the server payload.
  * @returns Local position rows plus mutation callbacks for child controls.
  */
 export function useAccountDetailLocalPositions({
   accountKind,
+  isAccountOnboarding = false,
   serverPositions,
 }: {
   accountKind: PortfolioAccountKind;
+  isAccountOnboarding?: boolean;
   serverPositions: readonly PortfolioPositionHoldingSummary[];
 }) {
   const [createdPositions, setCreatedPositions] = useState<
@@ -141,12 +153,85 @@ export function useAccountDetailLocalPositions({
     [createdPositions, serverPositions],
   );
 
+  const applyLocalPositionTransaction = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (!transaction.portfolioPositionId) {
+        return;
+      }
+
+      setCreatedPositions((currentPositions) =>
+        currentPositions.map((position) =>
+          position.id === transaction.portfolioPositionId
+            ? applyTransactionToLocalPosition({
+                accountKind,
+                position,
+                transaction,
+              })
+            : position,
+        ),
+      );
+      setPositionOverrides((currentPositions) =>
+        upsertLocalPositionTransactionOverride({
+          accountKind,
+          createdPositions,
+          currentPositions,
+          serverPositions,
+          transaction,
+        }),
+      );
+    },
+    [accountKind, createdPositions, serverPositions],
+  );
+
+  const revertLocalPositionTransaction = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (!transaction.portfolioPositionId) {
+        return;
+      }
+
+      setCreatedPositions((currentPositions) =>
+        currentPositions.map((position) =>
+          position.id === transaction.portfolioPositionId
+            ? restoreRevertedPositionHistory({
+                position: applyTransactionToLocalPosition({
+                  accountKind,
+                  mode: 'revert',
+                  position,
+                  transaction,
+                }),
+                isAccountOnboarding,
+                serverPosition: serverPositions.find(
+                  (candidate) =>
+                    candidate.id === transaction.portfolioPositionId,
+                ),
+                transaction,
+              })
+            : position,
+        ),
+      );
+      setPositionOverrides((currentPositions) =>
+        upsertLocalPositionTransactionOverride({
+          accountKind,
+          createdPositions,
+          currentPositions,
+          isAccountOnboarding,
+          mode: 'revert',
+          serverPositions,
+          transaction,
+        }),
+      );
+    },
+    [accountKind, createdPositions, isAccountOnboarding, serverPositions],
+  );
+
   return {
     activePositions,
     addLocalPosition,
+    applyLocalPositionTransaction,
     localPositions,
     markLocalPositionHoldingHistory,
     removeLocalPosition,
+    revertLocalPositionTransaction,
     updateLocalPosition,
   };
 }
@@ -248,4 +333,200 @@ function upsertLocalPositionHoldingHistoryOverride({
       hasHoldingHistory: true,
     },
   ];
+}
+
+function upsertLocalPositionTransactionOverride({
+  accountKind,
+  createdPositions,
+  currentPositions,
+  isAccountOnboarding,
+  mode = 'apply',
+  serverPositions,
+  transaction,
+}: {
+  accountKind: PortfolioAccountKind;
+  createdPositions: readonly PortfolioPositionHoldingSummary[];
+  currentPositions: readonly PortfolioPositionHoldingSummary[];
+  isAccountOnboarding?: boolean;
+  mode?: 'apply' | 'revert';
+  serverPositions: readonly PortfolioPositionHoldingSummary[];
+  transaction: PortfolioTransactionSummary;
+}): PortfolioPositionHoldingSummary[] {
+  const serverPosition = serverPositions.find(
+    (candidate) => candidate.id === transaction.portfolioPositionId,
+  );
+  const previousPosition =
+    currentPositions.find(
+      (candidate) => candidate.id === transaction.portfolioPositionId,
+    ) ??
+    createdPositions.find(
+      (candidate) => candidate.id === transaction.portfolioPositionId,
+    ) ??
+    serverPosition;
+
+  if (!previousPosition) {
+    return [...currentPositions];
+  }
+
+  const otherPositions = currentPositions.filter(
+    (candidate) => candidate.id !== transaction.portfolioPositionId,
+  );
+  const nextPosition = applyTransactionToLocalPosition({
+    accountKind,
+    mode,
+    position: previousPosition,
+    transaction,
+  });
+
+  return [
+    ...otherPositions,
+    mode === 'revert'
+      ? restoreRevertedPositionHistory({
+          isAccountOnboarding: isAccountOnboarding ?? false,
+          position: nextPosition,
+          serverPosition,
+          transaction,
+        })
+      : nextPosition,
+  ];
+}
+
+function restoreRevertedPositionHistory({
+  isAccountOnboarding,
+  position,
+  serverPosition,
+  transaction,
+}: {
+  isAccountOnboarding: boolean;
+  position: PortfolioPositionHoldingSummary;
+  serverPosition: PortfolioPositionHoldingSummary | undefined;
+  transaction: PortfolioTransactionSummary;
+}): PortfolioPositionHoldingSummary {
+  if (!isPositionHoldingTransactionKind(transaction.kind)) {
+    return position;
+  }
+
+  if (serverPosition && position.holdingValue === serverPosition.holdingValue) {
+    return {
+      ...position,
+      hasHoldingHistory: serverPosition.hasHoldingHistory ?? false,
+      hasLinkedHistory: serverPosition.hasLinkedHistory,
+      holdingMetric: serverPosition.holdingMetric,
+      holdingValue: serverPosition.holdingValue,
+    };
+  }
+
+  if (
+    Number(position.holdingValue) === 0 &&
+    (isAccountOnboarding ||
+      !serverPosition ||
+      isPositionIncreasingTransactionKind(transaction.kind))
+  ) {
+    return {
+      ...position,
+      hasHoldingHistory: false,
+      hasLinkedHistory: false,
+    };
+  }
+
+  return position;
+}
+
+function applyTransactionToLocalPosition({
+  accountKind,
+  mode = 'apply',
+  position,
+  transaction,
+}: {
+  accountKind: PortfolioAccountKind;
+  mode?: 'apply' | 'revert';
+  position: PortfolioPositionHoldingSummary;
+  transaction: PortfolioTransactionSummary;
+}): PortfolioPositionHoldingSummary {
+  if (!isPositionHoldingTransactionKind(transaction.kind)) {
+    return mode === 'apply'
+      ? { ...position, hasLinkedHistory: true }
+      : position;
+  }
+
+  const capabilities = getPortfolioPositionCapabilities(
+    accountKind,
+    position.assetType,
+  );
+
+  return {
+    ...position,
+    hasHoldingHistory: true,
+    hasLinkedHistory: true,
+    holdingValue:
+      capabilities.holdingMetric === 'AMOUNT'
+        ? applyAmountHoldingTransaction(
+            position.holdingValue,
+            transaction,
+            mode,
+          )
+        : applyQuantityHoldingTransaction(
+            position.holdingValue,
+            transaction,
+            mode,
+          ),
+  };
+}
+
+function applyAmountHoldingTransaction(
+  previousValue: string,
+  transaction: PortfolioTransactionSummary,
+  mode: 'apply' | 'revert',
+) {
+  return shouldSubtractTransactionHolding(transaction.kind, mode)
+    ? subtractMoneyAmounts(previousValue, transaction.amount)
+    : addMoneyAmounts(previousValue, transaction.amount);
+}
+
+function applyQuantityHoldingTransaction(
+  previousValue: string,
+  transaction: PortfolioTransactionSummary,
+  mode: 'apply' | 'revert',
+) {
+  if (!transaction.quantity) {
+    return previousValue;
+  }
+
+  return shouldSubtractTransactionHolding(transaction.kind, mode)
+    ? subtractScaledDecimals(previousValue, transaction.quantity, 8)
+    : addScaledDecimals(previousValue, transaction.quantity, 8);
+}
+
+function shouldSubtractTransactionHolding(
+  kind: PortfolioTransactionKind,
+  mode: 'apply' | 'revert',
+) {
+  const decreasingTransaction = isPositionDecreasingTransactionKind(kind);
+
+  return mode === 'apply' ? decreasingTransaction : !decreasingTransaction;
+}
+
+function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
+}
+
+function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
+}
+
+function isPositionIncreasingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
+  );
 }
