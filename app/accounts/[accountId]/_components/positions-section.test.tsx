@@ -10,6 +10,7 @@ import type {
   PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioPositionLatestValuationSummary,
 } from '@/lib/types/portfolio';
 import { mockResizeObserver } from '@/tests/support/dom';
 
@@ -116,6 +117,101 @@ describe('PositionsSection', () => {
         'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('keeps sold-position archive guidance while the account is onboarding', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={new Map()}
+        positions={[
+          positionFixture,
+          {
+            ...positionFixture,
+            hasHoldingHistory: true,
+            holdingValue: '0.00000000',
+            id: 'position-onboarding-zero',
+            label: 'Historique à compléter',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('points onboarding zero holdings with valuation history to a missing holding operation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={
+          new Map([
+            [
+              'position-valued-zero',
+              createLatestValuation('position-valued-zero'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingValue: '0.00000000',
+            id: 'position-valued-zero',
+            label: 'Support valorisé',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(/Une valorisation est déjà enregistrée/).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Archivez-le/)).not.toBeInTheDocument();
+  });
+
+  it('shows a muted setup hint for zero holdings without transaction history while onboarding', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: false,
+            hasLinkedHistory: false,
+            holdingValue: '0.00000000',
+            id: 'position-empty-zero',
+            label: 'Support à démarrer',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(/commencer le suivi de ce support/).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/Archivez-le/)).not.toBeInTheDocument();
   });
 
   it('explains zero holdings with valuation history but no holding operation', () => {
@@ -1154,3 +1250,13 @@ const positionFixture: PortfolioPositionHoldingSummary = {
   symbol: 'CW8',
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
 };
+
+function createLatestValuation(
+  portfolioPositionId: string,
+): PortfolioPositionLatestValuationSummary {
+  return {
+    portfolioPositionId,
+    valuedAt: new Date('2026-01-02T00:00:00.000Z'),
+    value: '1000.00',
+  };
+}

@@ -4,7 +4,13 @@
  * @fileoverview Position tab UI for the account detail route.
  */
 
-import { Fragment, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { ChevronDown } from 'lucide-react';
 
@@ -16,6 +22,7 @@ import {
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { ResponsiveHelp } from '@/components/ui/help';
+import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Table,
   TableBody,
@@ -102,6 +109,7 @@ const EMPTY_POSITION_METRICS = new Map<
   string,
   PortfolioPositionMetricsSummary
 >();
+const AccountOnboardingContext = createContext(false);
 
 type PositionsSectionProps = {
   accountId: string;
@@ -111,6 +119,7 @@ type PositionsSectionProps = {
   currentPlan?: BillingPlan;
   currency: string;
   hasFundingTransaction?: boolean;
+  isAccountOnboarding?: boolean;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -143,6 +152,7 @@ export function PositionsSection({
   currentPlan = BILLING_PLANS.free,
   currency,
   hasFundingTransaction = false,
+  isAccountOnboarding = false,
   latestPositionValuations,
   onPositionCreated,
   onPositionDeleted,
@@ -167,83 +177,85 @@ export function PositionsSection({
   });
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <PositionStatusTabs
-            activeCount={activePositions.length}
-            activeLabel={copy.activeTabLabel}
-            archivedCount={archivedPositions.length}
-            value={positionStatus}
-            onValueChange={setPositionStatus}
-          />
-        </div>
-
-        {positionStatus === 'active' ? (
-          <div className="space-y-8">
-            <div className="space-y-4">
-              {singleBalance || activePositions.length === 0 ? null : (
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <h3 className="text-lg font-semibold text-white">
-                    {copy.activeSectionTitle}
-                  </h3>
-                  <PositionIndicatorsHelpDrawer />
-                </div>
-              )}
-              <PositionList
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currency={currency}
-                emptyDescription={activeEmptyState.description}
-                emptyLabel={copy.emptyActiveLabel}
-                emptyTitle={activeEmptyState.title}
-                latestPositionValuations={latestPositionValuations}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
-                hasFundingTransaction={hasFundingTransaction}
-                positionMetrics={positionMetrics}
-                positionLimitReached={positionLimitReached}
-                positions={activePositions}
-                readOnly={readOnly}
-                singleBalance={singleBalance}
-                subjectCopy={subjectCopy}
-                subjectColumnLabel={subjectCopy.positionColumnLabel}
-                onPositionCreated={onPositionCreated}
-                onPositionDeleted={onPositionDeleted}
-                onPositionUpdated={onPositionUpdated}
-                onTransactionCreated={onTransactionCreated}
-                transactionLimitReached={transactionLimitReached}
-              />
-            </div>
+    <AccountOnboardingContext.Provider value={isAccountOnboarding}>
+      <section className="space-y-4">
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <PositionStatusTabs
+              activeCount={activePositions.length}
+              activeLabel={copy.activeTabLabel}
+              archivedCount={archivedPositions.length}
+              value={positionStatus}
+              onValueChange={setPositionStatus}
+            />
           </div>
-        ) : (
-          <PositionList
-            accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
-            archived
-            currency={currency}
-            emptyDescription={copy.emptyArchivedDescription}
-            emptyLabel="Archives"
-            emptyTitle={copy.emptyArchivedTitle}
-            latestPositionValuations={latestPositionValuations}
-            canUsePortfolioImports={canUsePortfolioImports}
-            currentPlan={currentPlan}
-            hasFundingTransaction={hasFundingTransaction}
-            positionMetrics={positionMetrics}
-            positionLimitReached={positionLimitReached}
-            positions={archivedPositions}
-            readOnly={readOnly}
-            singleBalance={singleBalance}
-            subjectCopy={subjectCopy}
-            subjectColumnLabel={subjectCopy.positionColumnLabel}
-            transactionLimitReached={transactionLimitReached}
-            onPositionUpdated={onPositionUpdated}
-          />
-        )}
-      </div>
-    </section>
+
+          {positionStatus === 'active' ? (
+            <div className="space-y-8">
+              <div className="space-y-4">
+                {singleBalance || activePositions.length === 0 ? null : (
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <h3 className="text-lg font-semibold text-white">
+                      {copy.activeSectionTitle}
+                    </h3>
+                    <PositionIndicatorsHelpDrawer />
+                  </div>
+                )}
+                <PositionList
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currency={currency}
+                  emptyDescription={activeEmptyState.description}
+                  emptyLabel={copy.emptyActiveLabel}
+                  emptyTitle={activeEmptyState.title}
+                  latestPositionValuations={latestPositionValuations}
+                  canUsePortfolioImports={canUsePortfolioImports}
+                  currentPlan={currentPlan}
+                  hasFundingTransaction={hasFundingTransaction}
+                  positionMetrics={positionMetrics}
+                  positionLimitReached={positionLimitReached}
+                  positions={activePositions}
+                  readOnly={readOnly}
+                  singleBalance={singleBalance}
+                  subjectCopy={subjectCopy}
+                  subjectColumnLabel={subjectCopy.positionColumnLabel}
+                  onPositionCreated={onPositionCreated}
+                  onPositionDeleted={onPositionDeleted}
+                  onPositionUpdated={onPositionUpdated}
+                  onTransactionCreated={onTransactionCreated}
+                  transactionLimitReached={transactionLimitReached}
+                />
+              </div>
+            </div>
+          ) : (
+            <PositionList
+              accountId={accountId}
+              accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
+              archived
+              currency={currency}
+              emptyDescription={copy.emptyArchivedDescription}
+              emptyLabel="Archives"
+              emptyTitle={copy.emptyArchivedTitle}
+              latestPositionValuations={latestPositionValuations}
+              canUsePortfolioImports={canUsePortfolioImports}
+              currentPlan={currentPlan}
+              hasFundingTransaction={hasFundingTransaction}
+              positionMetrics={positionMetrics}
+              positionLimitReached={positionLimitReached}
+              positions={archivedPositions}
+              readOnly={readOnly}
+              singleBalance={singleBalance}
+              subjectCopy={subjectCopy}
+              subjectColumnLabel={subjectCopy.positionColumnLabel}
+              transactionLimitReached={transactionLimitReached}
+              onPositionUpdated={onPositionUpdated}
+            />
+          )}
+        </div>
+      </section>
+    </AccountOnboardingContext.Provider>
   );
 }
 
@@ -823,6 +835,12 @@ function PositionDesktopRow({
           <div className="space-y-1">
             <p className="font-medium text-white">{position.label}</p>
             <PositionPrimaryMetadata position={position} currency={currency} />
+            <PositionSetupHint
+              archived={archived}
+              latestValuation={latestValuation}
+              position={position}
+              readOnly={readOnly}
+            />
             <PositionArchiveHint
               archived={archived}
               hasFundingTransaction={hasFundingTransaction}
@@ -1495,6 +1513,7 @@ function PositionMobileAccordionItem({
           archived={archived}
           currency={currency}
           hasFundingTransaction={hasFundingTransaction}
+          latestValuation={latestValuation}
           onPositionDeleted={onPositionDeleted}
           onPositionUpdated={onPositionUpdated}
           onTransactionCreated={onTransactionCreated}
@@ -1571,6 +1590,7 @@ function PositionMobileHeader({
   archived,
   currency,
   hasFundingTransaction,
+  latestValuation,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -1581,6 +1601,7 @@ function PositionMobileHeader({
   subjectCopy,
   transactionLimitReached,
 }: PositionMobileActionProps & {
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   return (
@@ -1588,6 +1609,12 @@ function PositionMobileHeader({
       <div className="min-w-0 space-y-1">
         <h3 className="text-base font-medium text-white">{position.label}</h3>
         <PositionTypeMetadata position={position} currency={currency} />
+        <PositionSetupHint
+          archived={archived}
+          latestValuation={latestValuation}
+          position={position}
+          readOnly={readOnly}
+        />
         <PositionArchiveHint
           archived={archived}
           hasFundingTransaction={hasFundingTransaction}
@@ -1906,6 +1933,52 @@ function formatArchiveHint({
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
+}
+
+function PositionSetupHint({
+  archived,
+  latestValuation,
+  position,
+  readOnly,
+}: {
+  archived: boolean;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+}) {
+  const isAccountOnboarding = useContext(AccountOnboardingContext);
+
+  if (
+    archived ||
+    readOnly ||
+    !isAccountOnboarding ||
+    Number(position.holdingValue) !== 0 ||
+    position.hasHoldingHistory === true
+  ) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      className="mt-2 rounded-lg px-2.5 py-2 text-xs"
+      description={getPositionSetupHintDescription({
+        hasLatestValuation: Boolean(latestValuation),
+      })}
+      variant="info"
+    />
+  );
+}
+
+function getPositionSetupHintDescription({
+  hasLatestValuation,
+}: {
+  hasLatestValuation: boolean;
+}) {
+  if (hasLatestValuation) {
+    return 'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.';
+  }
+
+  return 'Ajoutez un achat, une position initiale ou une valorisation pour commencer le suivi de ce support.';
 }
 
 function getPositionValuedHelp(subject: string) {

@@ -55,6 +55,7 @@ type AccountDetailContentProps = {
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   initialTab: AccountDetailTabValue;
+  isAccountOnboarding?: boolean;
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
   positionMetrics: PortfolioPositionMetricsSummary[];
   positionLimitReached?: boolean;
@@ -110,6 +111,7 @@ export function AccountDetailContent({
   hasAnyTransactions,
   hasAnyValuationSnapshots,
   initialTab,
+  isAccountOnboarding = false,
   latestPositionValuations,
   positionMetrics,
   positionLimitReached = false,
@@ -177,6 +179,7 @@ export function AccountDetailContent({
     hasAnyTransactions,
     hasAnyValuationSnapshots,
     initialTab,
+    isAccountOnboarding,
     latestPositionValuationsById,
     localPositions,
     onTransactionCreated: handleTransactionCreated,
@@ -268,6 +271,7 @@ function getAccountDetailActivePanel({
   hasAnyTransactions,
   hasAnyValuationSnapshots,
   initialTab,
+  isAccountOnboarding,
   latestPositionValuationsById,
   localPositions,
   positionLimitReached,
@@ -296,6 +300,7 @@ function getAccountDetailActivePanel({
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
   initialTab: AccountDetailTabValue;
+  isAccountOnboarding: boolean;
   latestPositionValuationsById: Map<
     string,
     PortfolioPositionLatestValuationSummary
@@ -348,6 +353,7 @@ function getAccountDetailActivePanel({
         coveragePositions={localPositions}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        isAccountOnboarding={isAccountOnboarding}
         positionLimitReached={positionLimitReached}
         positions={activePositions}
         readOnly={readOnly}
@@ -369,6 +375,7 @@ function getAccountDetailActivePanel({
       currentPlan={currentPlan}
       currency={currency}
       hasFundingTransaction={hasFundingTransaction}
+      isAccountOnboarding={isAccountOnboarding}
       latestPositionValuations={latestPositionValuationsById}
       positionMetrics={positionMetricsById}
       positionLimitReached={positionLimitReached}

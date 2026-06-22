@@ -29,6 +29,7 @@ import {
 
 type PortfolioValuationPositionFieldsProps = {
   accountKind: PortfolioAccountKind;
+  isAccountOnboarding?: boolean;
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
   positions: PortfolioPositionHoldingSummary[];
@@ -44,6 +45,7 @@ type PortfolioValuationPositionFieldsProps = {
  */
 export function PortfolioValuationPositionFields({
   accountKind,
+  isAccountOnboarding = false,
   onInputRef,
   onValueChange,
   positions,
@@ -87,7 +89,7 @@ export function PortfolioValuationPositionFields({
             .filter(Boolean)
             .join(' · '),
           id: position.id,
-          isUnheld: shouldShowUnheldStatus(position),
+          isUnheld: !isAccountOnboarding && shouldShowUnheldStatus(position),
           label: position.label,
           valuationBasisLabel: capabilities.valuationBasisLabel,
           valuationDescription: capabilities.valuationDescription,
@@ -95,16 +97,17 @@ export function PortfolioValuationPositionFields({
           valuationPlaceholder: capabilities.valuationPlaceholder,
         };
       }),
-    [accountKind, displayedPositions],
+    [accountKind, displayedPositions, isAccountOnboarding],
   );
+  const selectionDescription = isAccountOnboarding
+    ? 'Renseignez les valeurs connues pour compléter le suivi du compte pendant sa configuration.'
+    : valuationCopy.selectionDescription;
 
   return (
     <section className="space-y-2">
       <div className="space-y-1">
         <FormFieldLabel required>Valeurs à renseigner</FormFieldLabel>
-        <p className="text-sm text-muted-foreground">
-          {valuationCopy.selectionDescription}
-        </p>
+        <p className="text-sm text-muted-foreground">{selectionDescription}</p>
       </div>
 
       {displayedCashPositionsCount > 0 && !singleBalance ? (

@@ -73,6 +73,7 @@ type ValuationHistorySectionProps = {
   serverHistory?: ValuationServerHistory | undefined;
   transactions?: PortfolioTransactionSummary[];
   hasAnyValuationSnapshots?: boolean | undefined;
+  isAccountOnboarding?: boolean;
   valuationCoverageByDate?:
     | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
@@ -149,6 +150,7 @@ function ValuationHistorySectionView({
   positions,
   coveragePositions,
   hasAnyValuationSnapshots,
+  isAccountOnboarding,
   transactions = EMPTY_TRANSACTIONS,
   serverHistory,
   serverControls,
@@ -235,6 +237,7 @@ function ValuationHistorySectionView({
     canUsePortfolioImports,
     currentPlan,
     canCreateValuations,
+    isAccountOnboarding: isAccountOnboarding === true,
     onPositionCreated,
     onValuationsCreated,
     positionLimitReached,
@@ -473,6 +476,7 @@ function getValuationCreationAction({
   canUsePortfolioImports,
   currentPlan,
   canCreateValuations,
+  isAccountOnboarding,
   onPositionCreated,
   onValuationsCreated,
   positionLimitReached,
@@ -488,6 +492,7 @@ function getValuationCreationAction({
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
   canCreateValuations: boolean;
+  isAccountOnboarding: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -537,6 +542,7 @@ function getValuationCreationAction({
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
         currentPlan={currentPlan}
+        isAccountOnboarding={isAccountOnboarding}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
         triggerClassName="w-full sm:w-auto"
