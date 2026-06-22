@@ -187,7 +187,37 @@ jest.mock('./positions-section', () => ({
   ),
 }));
 jest.mock('./transactions-section', () => ({
-  TransactionsSection: () => <section>Opérations</section>,
+  TransactionsSection: ({
+    onTransactionDeleted,
+    onTransactionUpdated,
+  }: {
+    onTransactionDeleted?: (transactionId: string) => void;
+    onTransactionUpdated?: (transaction: PortfolioTransactionSummary) => void;
+  }) => (
+    <section>
+      <h2>Opérations</h2>
+      <button
+        type="button"
+        onClick={() =>
+          onTransactionUpdated?.(
+            createTransaction({
+              amount: '1500.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              quantity: '3.00000000',
+            }),
+          )
+        }
+      >
+        Simuler edition achat
+      </button>
+      <button
+        type="button"
+        onClick={() => onTransactionDeleted?.('transaction-buy')}
+      >
+        Simuler suppression achat
+      </button>
+    </section>
+  ),
 }));
 jest.mock('./valuations-section', () => ({
   ValuationHistorySection: () => <section>Valorisations</section>,
@@ -493,6 +523,122 @@ describe('AccountDetailContent', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('reverts a locally created buy holding when the transaction is deleted before a refresh', async () => {
+    await import('./account-detail-content');
+
+    const position = createPosition({
+      hasHoldingHistory: true,
+      hasLinkedHistory: true,
+      holdingValue: '0.00000000',
+    });
+    const view = renderAccountDetailContent({
+      positions: [position],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        positions: [position],
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler suppression achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        positions: [position],
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+  });
+
+  it('keeps a valuation-only zero position out of sold warnings after deleting a local buy before a refresh', async () => {
+    await import('./account-detail-content');
+
+    const position = createPosition({
+      hasHoldingHistory: false,
+      hasLinkedHistory: true,
+      holdingValue: '0.00000000',
+    });
+    const view = renderAccountDetailContent({
+      positions: [position],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        positions: [position],
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler suppression achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        positions: [position],
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+    expect(screen.queryByText(/Support sold/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Supports vendus/)).not.toBeInTheDocument();
+  });
+
+  it('updates a locally created buy holding when the transaction is edited before a refresh', async () => {
+    await import('./account-detail-content');
+
+    const position = createPosition({
+      hasHoldingHistory: true,
+      hasLinkedHistory: true,
+      holdingValue: '0.00000000',
+    });
+    const view = renderAccountDetailContent({
+      positions: [position],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        positions: [position],
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler edition achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        positions: [position],
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '3.00000000',
+    );
+  });
+
   it('reduces a quantity holding immediately after adding a partial sell', async () => {
     await import('./account-detail-content');
 
@@ -597,16 +743,32 @@ describe('AccountDetailContent', () => {
 
 function renderAccountDetailContent({
   accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
+  initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
   positions,
 }: {
   accountKind?: PortfolioAccountKind;
+  initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  return render(
+    createAccountDetailContentElement({ accountKind, initialTab, positions }),
+  );
+}
+
+function createAccountDetailContentElement({
+  accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
+  initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
+  positions,
+}: {
+  accountKind?: PortfolioAccountKind;
+  initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
   positions: PortfolioPositionHoldingSummary[];
 }) {
   const { AccountDetailContent } = jest.requireActual<{
     AccountDetailContent: typeof AccountDetailContentComponent;
   }>('./account-detail-content');
 
-  return render(
+  return (
     <AccountDetailContent
       accountId="account-1"
       accountKind={accountKind}
@@ -615,7 +777,7 @@ function renderAccountDetailContent({
       hasFundingTransaction={false}
       hasAnyTransactions={false}
       hasAnyValuationSnapshots
-      initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+      initialTab={initialTab}
       latestPositionValuations={[]}
       positionMetrics={[]}
       positions={positions}
@@ -624,7 +786,7 @@ function renderAccountDetailContent({
       transactionKindOptions={[]}
       valuationCoverageByDate={undefined}
       valuationPositionOptions={[]}
-    />,
+    />
   );
 }
 
