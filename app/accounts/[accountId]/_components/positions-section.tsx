@@ -1896,7 +1896,13 @@ function PositionArchiveHint({
   readOnly: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
+  const isAccountOnboarding = useContext(AccountOnboardingContext);
+
   if (archived || readOnly || !isSoldOrClearedPosition(position)) {
+    return null;
+  }
+
+  if (isAccountOnboarding && position.hasHoldingHistory !== true) {
     return null;
   }
 

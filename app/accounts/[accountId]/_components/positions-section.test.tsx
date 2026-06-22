@@ -184,6 +184,9 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByText(/commencer le suivi de ce support/),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Ce support a une valorisation/),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/Archivez-le/)).not.toBeInTheDocument();
   });
 

@@ -127,11 +127,6 @@ export function AccountDetailContent({
   showOnboarding = true,
 }: AccountDetailContentProps) {
   const hydrated = useHydrated();
-  const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
-    useState(false);
-  const [localTransactions, setLocalTransactions] = useState<
-    PortfolioTransactionSummary[]
-  >([]);
   const {
     activePositions,
     addLocalPosition,
@@ -144,83 +139,16 @@ export function AccountDetailContent({
     accountKind,
     serverPositions: positions,
   });
-  const handleTransactionCreated = useCallback(
-    (transaction: PortfolioTransactionSummary) => {
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
-        setHasCreatedFundingTransaction(true);
-      }
-
-      setLocalTransactions((currentTransactions) => [
-        transaction,
-        ...currentTransactions.filter(
-          (currentTransaction) => currentTransaction.id !== transaction.id,
-        ),
-      ]);
-
-      if (transaction.portfolioPositionId) {
-        applyLocalPositionTransaction(transaction);
-      }
-    },
-    [applyLocalPositionTransaction],
-  );
-  const handleTransactionDeleted = useCallback(
-    (transactionId: string) => {
-      const deletedTransaction =
-        localTransactions.find(
-          (transaction) => transaction.id === transactionId,
-        ) ??
-        transactionHistory?.transactions.find(
-          (transaction) => transaction.id === transactionId,
-        );
-
-      if (deletedTransaction?.portfolioPositionId) {
-        revertLocalPositionTransaction(deletedTransaction);
-      }
-
-      setLocalTransactions((currentTransactions) =>
-        currentTransactions.filter(
-          (transaction) => transaction.id !== transactionId,
-        ),
-      );
-    },
-    [
-      localTransactions,
-      revertLocalPositionTransaction,
-      transactionHistory?.transactions,
-    ],
-  );
-  const handleTransactionUpdated = useCallback(
-    (transaction: PortfolioTransactionSummary) => {
-      const previousTransaction =
-        localTransactions.find(
-          (localTransaction) => localTransaction.id === transaction.id,
-        ) ??
-        transactionHistory?.transactions.find(
-          (historyTransaction) => historyTransaction.id === transaction.id,
-        );
-
-      if (previousTransaction?.portfolioPositionId) {
-        revertLocalPositionTransaction(previousTransaction);
-      }
-
-      if (transaction.portfolioPositionId) {
-        applyLocalPositionTransaction(transaction);
-      }
-
-      setLocalTransactions((currentTransactions) => [
-        transaction,
-        ...currentTransactions.filter(
-          (currentTransaction) => currentTransaction.id !== transaction.id,
-        ),
-      ]);
-    },
-    [
-      applyLocalPositionTransaction,
-      localTransactions,
-      revertLocalPositionTransaction,
-      transactionHistory?.transactions,
-    ],
-  );
+  const {
+    handleTransactionCreated,
+    handleTransactionDeleted,
+    handleTransactionUpdated,
+    hasCreatedFundingTransaction,
+  } = useAccountDetailLocalTransactions({
+    applyLocalPositionTransaction,
+    revertLocalPositionTransaction,
+    transactionHistory,
+  });
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [
       valuation.portfolioPositionId,
@@ -318,6 +246,119 @@ function hasAccountFundingTransaction({
   return (transactionHistory?.transactions ?? []).some(
     (transaction) =>
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  );
+}
+
+function useAccountDetailLocalTransactions({
+  applyLocalPositionTransaction,
+  revertLocalPositionTransaction,
+  transactionHistory,
+}: {
+  applyLocalPositionTransaction: (
+    transaction: PortfolioTransactionSummary,
+  ) => void;
+  revertLocalPositionTransaction: (
+    transaction: PortfolioTransactionSummary,
+  ) => void;
+  transactionHistory: AccountDetailTransactionHistoryPage | undefined;
+}) {
+  const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
+    useState(false);
+  const [localTransactions, setLocalTransactions] = useState<
+    PortfolioTransactionSummary[]
+  >([]);
+  const handleTransactionCreated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+        setHasCreatedFundingTransaction(true);
+      }
+
+      setLocalTransactions((currentTransactions) => [
+        transaction,
+        ...currentTransactions.filter(
+          (currentTransaction) => currentTransaction.id !== transaction.id,
+        ),
+      ]);
+
+      if (transaction.portfolioPositionId) {
+        applyLocalPositionTransaction(transaction);
+      }
+    },
+    [applyLocalPositionTransaction],
+  );
+  const handleTransactionDeleted = useCallback(
+    (transactionId: string) => {
+      const deletedTransaction = findAccountDetailTransactionById({
+        localTransactions,
+        transactionHistory,
+        transactionId,
+      });
+
+      if (deletedTransaction?.portfolioPositionId) {
+        revertLocalPositionTransaction(deletedTransaction);
+      }
+
+      setLocalTransactions((currentTransactions) =>
+        currentTransactions.filter(
+          (transaction) => transaction.id !== transactionId,
+        ),
+      );
+    },
+    [localTransactions, revertLocalPositionTransaction, transactionHistory],
+  );
+  const handleTransactionUpdated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      const previousTransaction = findAccountDetailTransactionById({
+        localTransactions,
+        transactionHistory,
+        transactionId: transaction.id,
+      });
+
+      if (previousTransaction?.portfolioPositionId) {
+        revertLocalPositionTransaction(previousTransaction);
+      }
+
+      if (transaction.portfolioPositionId) {
+        applyLocalPositionTransaction(transaction);
+      }
+
+      setLocalTransactions((currentTransactions) => [
+        transaction,
+        ...currentTransactions.filter(
+          (currentTransaction) => currentTransaction.id !== transaction.id,
+        ),
+      ]);
+    },
+    [
+      applyLocalPositionTransaction,
+      localTransactions,
+      revertLocalPositionTransaction,
+      transactionHistory,
+    ],
+  );
+
+  return {
+    handleTransactionCreated,
+    handleTransactionDeleted,
+    handleTransactionUpdated,
+    hasCreatedFundingTransaction,
+  };
+}
+
+function findAccountDetailTransactionById({
+  localTransactions,
+  transactionHistory,
+  transactionId,
+}: {
+  localTransactions: PortfolioTransactionSummary[];
+  transactionHistory: AccountDetailTransactionHistoryPage | undefined;
+  transactionId: string;
+}) {
+  return (
+    localTransactions.find((transaction) => transaction.id === transactionId) ??
+    transactionHistory?.transactions.find(
+      (transaction) => transaction.id === transactionId,
+    )
   );
 }
 
