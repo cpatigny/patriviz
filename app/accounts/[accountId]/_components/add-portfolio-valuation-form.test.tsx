@@ -140,6 +140,57 @@ describe('AddPortfolioValuationForm', () => {
     ).toBeVisible();
   });
 
+  it('keeps zero holdings visible while the account is onboarding', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        isAccountOnboarding
+        positions={[
+          seededPositions[0]!,
+          {
+            ...seededPositions[1]!,
+            hasHoldingHistory: false,
+            hasLinkedHistory: false,
+            holdingValue: '0.00000000',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
+    expect(screen.getByText('Air Liquide')).toBeVisible();
+    expect(
+      screen.queryByText('Supports vendus ou soldés'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Vendue ou soldée d'après les opérations/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('still hides sold positions while the account is onboarding', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        isAccountOnboarding
+        positions={[
+          seededPositions[0]!,
+          {
+            ...seededPositions[1]!,
+            holdingValue: '0.00000000',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
+    expect(screen.queryByText('Air Liquide')).not.toBeInTheDocument();
+    expect(screen.getByText('Supports vendus ou soldés')).toBeVisible();
+  });
+
   it('keeps valuation-only zero positions visible while history is being completed', () => {
     render(
       <AddPortfolioValuationForm

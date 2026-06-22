@@ -8,6 +8,7 @@ import {
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
 import { AccountDetailContent } from './account-detail-content';
+import { isAccountOnboardingPending } from './account-onboarding-state';
 import type { AccountDetailTabValue } from './account-detail-tab-values';
 
 type AccountDetailContentSectionProps = {
@@ -43,6 +44,11 @@ export async function AccountDetailContentSection({
     initialTab,
     profile,
   });
+  const isAccountOnboarding = isAccountOnboardingPending({
+    hasAnyValuationSnapshots: accountDetailData.hasAnyValuationSnapshots,
+    positions: accountDetailData.positions,
+    readOnly: account.isArchived,
+  });
 
   return (
     <AccountDetailContent
@@ -56,6 +62,7 @@ export async function AccountDetailContentSection({
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}
       initialTab={initialTab}
+      isAccountOnboarding={isAccountOnboarding}
       latestPositionValuations={accountDetailData.latestPositionValuations}
       positionMetrics={accountDetailData.positionMetrics}
       positionLimitReached={positionLimitReached}
