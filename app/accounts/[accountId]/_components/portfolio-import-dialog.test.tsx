@@ -20,6 +20,8 @@ import { createValuationImportCsvWithDataRows } from '@/tests/support/csv';
 
 import type { PortfolioImportActionState } from '../_actions/portfolio-import-actions';
 
+const refreshMock = jest.fn();
+
 type PortfolioImportFormAction = (
   previousState: PortfolioImportActionState,
   formData: FormData,
@@ -64,6 +66,12 @@ jest.mock('../_actions/portfolio-import-actions', () => ({
   stagePortfolioImportCsvAction: stagePortfolioImportCsvActionMock,
 }));
 
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({
+    refresh: refreshMock,
+  }),
+}));
+
 describe('PortfolioImportDialog', () => {
   const successToastSpy = jest.spyOn(toast, 'success');
 
@@ -71,6 +79,90 @@ describe('PortfolioImportDialog', () => {
     jest.clearAllMocks();
     successToastSpy.mockImplementation(() => 'success-toast');
   });
+
+  it.each([
+    {
+      csvText: [
+        'position_label;asset_type;symbol;isin',
+        'ETF World;ETF;CW8;LU1681043599',
+      ].join('\n'),
+      kind: PORTFOLIO_IMPORT_KINDS.positionsCsv,
+      triggerLabel: 'Importer des supports',
+    },
+    {
+      csvText: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;ACHAT;ETF World;LU1681043599;CW8;2;500;1000;0;EUR;Achat importé;buy-1',
+      ].join('\n'),
+      kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+      triggerLabel: 'Importer des opérations',
+    },
+    {
+      csvText: [
+        'date;position_label;isin;symbol;value;currency',
+        '2026-05-12;ETF World;LU1681043599;CW8;12345,67;EUR',
+      ].join('\n'),
+      kind: PORTFOLIO_IMPORT_KINDS.valuationsCsv,
+      triggerLabel: 'Importer des valorisations',
+    },
+  ])(
+    'refreshes account data after applying a $kind import',
+    async ({ csvText, kind, triggerLabel }) => {
+      stagePortfolioImportCsvActionMock.mockImplementationOnce(
+        async (): Promise<PortfolioImportActionState> => ({
+          batch: createBatchPreview({ kind }),
+          focusField: null,
+          message: 'Import prêt à être vérifié avant application.',
+          status: 'success',
+        }),
+      );
+      applyPortfolioImportBatchActionMock.mockImplementationOnce(
+        async (): Promise<PortfolioImportActionState> => ({
+          batch: createBatchPreview({ kind, status: 'APPLIED' }),
+          focusField: null,
+          message: '1 ligne(s) appliquée(s).',
+          status: 'success',
+        }),
+      );
+      const { PortfolioImportDialog } =
+        await import('./portfolio-import-dialog');
+
+      render(
+        <PortfolioImportDialog
+          accountId="account-1"
+          kind={kind}
+          triggerLabel={triggerLabel}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: triggerLabel }));
+      const dialog = screen.getByRole('dialog', { name: triggerLabel });
+
+      fireEvent.change(
+        within(dialog).getByLabelText(/Contenu CSV à prévisualiser/),
+        {
+          target: { value: csvText },
+        },
+      );
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Prévisualiser' }),
+      );
+
+      expect(await within(dialog).findByText('Prévisualisation')).toBeVisible();
+      fireEvent.click(
+        within(dialog).getByRole('button', {
+          name: 'Appliquer l’import',
+        }),
+      );
+
+      await waitFor(() => {
+        expect(applyPortfolioImportBatchActionMock).toHaveBeenCalled();
+      });
+      await waitFor(() => {
+        expect(refreshMock).toHaveBeenCalledTimes(1);
+      });
+    },
+  );
 
   it('explains coded values in portfolio import templates', async () => {
     const { PortfolioImportDialog } = await import('./portfolio-import-dialog');

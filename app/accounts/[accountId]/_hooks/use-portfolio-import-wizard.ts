@@ -4,6 +4,7 @@
  * @fileoverview Client-side state machine for account CSV import dialogs.
  */
 
+import { useRouter } from 'next/navigation';
 import {
   useActionState,
   useCallback,
@@ -269,6 +270,7 @@ function usePortfolioImportServerActions({
 }: {
   resetImportDraftFields: () => void;
 }) {
+  const router = useRouter();
   const [dismissedBatchId, setDismissedBatchId] = useState<string | null>(null);
   const [lastActionSource, setLastActionSource] =
     useState<PortfolioImportActionSource>('stage');
@@ -316,7 +318,13 @@ function usePortfolioImportServerActions({
     applyAndMarkAction,
     INITIAL_IMPORT_STATE,
   );
-  useActionStateFeedback(applyState);
+  useActionStateFeedback(applyState, {
+    onSuccess: () => {
+      if (applyState.batch?.status === 'APPLIED') {
+        router.refresh();
+      }
+    },
+  });
 
   const rejectAndResetAction = useCallback(
     async (
