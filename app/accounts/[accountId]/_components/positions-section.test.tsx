@@ -580,6 +580,51 @@ describe('PositionsSection', () => {
     expect(detailsRow).toHaveTextContent("Voir l'analyse");
   });
 
+  it('keeps desktop details mounted while collapsing them', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+      />,
+    );
+
+    const detailsButton = screen.getByRole('button', { name: 'Détails' });
+    const detailsPanel = document.getElementById(
+      `position-details-${positionFixture.id}`,
+    );
+
+    expect(detailsPanel).not.toBeNull();
+
+    if (!detailsPanel) {
+      throw new Error('Expected the desktop details panel to be rendered.');
+    }
+
+    expect(
+      screen.queryByRole('row', { name: /Détention.*Indicateurs/i }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(detailsButton);
+
+    expect(detailsButton).toHaveAttribute('aria-expanded', 'true');
+    expect(detailsPanel).toHaveAttribute('aria-hidden', 'false');
+    expect(
+      screen.getByRole('row', { name: /Détention.*Indicateurs/i }),
+    ).toBeInTheDocument();
+    expect(detailsPanel).toHaveTextContent('Informations');
+
+    fireEvent.click(detailsButton);
+
+    expect(detailsButton).toHaveAttribute('aria-expanded', 'false');
+    expect(detailsPanel).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      screen.queryByRole('row', { name: /Détention.*Indicateurs/i }),
+    ).not.toBeInTheDocument();
+    expect(detailsPanel).toHaveTextContent('Informations');
+  });
+
   it('groups desktop position columns around identity, holding, valuation, and performance', () => {
     render(
       <PositionsSection

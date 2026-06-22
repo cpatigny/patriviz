@@ -22,6 +22,7 @@ import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-
 
 import { AccountDetailTabs } from './account-detail-tabs';
 import { AccountOnboardingCard } from './account-onboarding-card';
+import { isAccountOnboardingPending } from './account-onboarding-state';
 import type {
   AccountHistoryFilterOption,
   AccountHistoryFilterState,
@@ -137,6 +138,7 @@ export function AccountDetailContent({
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
     accountKind,
+    isAccountOnboarding,
     serverPositions: positions,
   });
   const {
@@ -158,6 +160,11 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
+  const localIsAccountOnboarding = isAccountOnboardingPending({
+    hasAnyValuationSnapshots,
+    positions: activePositions,
+    readOnly,
+  });
   const hasFundingTransaction = hasAccountFundingTransaction({
     hasCreatedFundingTransaction,
     hasServerFundingTransaction,
@@ -176,7 +183,7 @@ export function AccountDetailContent({
     hasAnyTransactions,
     hasAnyValuationSnapshots,
     initialTab,
-    isAccountOnboarding,
+    isAccountOnboarding: localIsAccountOnboarding,
     latestPositionValuationsById,
     localPositions,
     onTransactionCreated: handleTransactionCreated,
