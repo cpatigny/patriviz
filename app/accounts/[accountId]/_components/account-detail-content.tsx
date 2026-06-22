@@ -127,12 +127,16 @@ export function AccountDetailContent({
   const hydrated = useHydrated();
   const [hasCreatedFundingTransaction, setHasCreatedFundingTransaction] =
     useState(false);
+  const [localTransactions, setLocalTransactions] = useState<
+    PortfolioTransactionSummary[]
+  >([]);
   const {
     activePositions,
     addLocalPosition,
     applyLocalPositionTransaction,
     localPositions,
     removeLocalPosition,
+    revertLocalPositionTransaction,
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
     accountKind,
@@ -144,11 +148,76 @@ export function AccountDetailContent({
         setHasCreatedFundingTransaction(true);
       }
 
+      setLocalTransactions((currentTransactions) => [
+        transaction,
+        ...currentTransactions.filter(
+          (currentTransaction) => currentTransaction.id !== transaction.id,
+        ),
+      ]);
+
       if (transaction.portfolioPositionId) {
         applyLocalPositionTransaction(transaction);
       }
     },
     [applyLocalPositionTransaction],
+  );
+  const handleTransactionDeleted = useCallback(
+    (transactionId: string) => {
+      const deletedTransaction =
+        localTransactions.find(
+          (transaction) => transaction.id === transactionId,
+        ) ??
+        transactionHistory?.transactions.find(
+          (transaction) => transaction.id === transactionId,
+        );
+
+      if (deletedTransaction?.portfolioPositionId) {
+        revertLocalPositionTransaction(deletedTransaction);
+      }
+
+      setLocalTransactions((currentTransactions) =>
+        currentTransactions.filter(
+          (transaction) => transaction.id !== transactionId,
+        ),
+      );
+    },
+    [
+      localTransactions,
+      revertLocalPositionTransaction,
+      transactionHistory?.transactions,
+    ],
+  );
+  const handleTransactionUpdated = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      const previousTransaction =
+        localTransactions.find(
+          (localTransaction) => localTransaction.id === transaction.id,
+        ) ??
+        transactionHistory?.transactions.find(
+          (historyTransaction) => historyTransaction.id === transaction.id,
+        );
+
+      if (previousTransaction?.portfolioPositionId) {
+        revertLocalPositionTransaction(previousTransaction);
+      }
+
+      if (transaction.portfolioPositionId) {
+        applyLocalPositionTransaction(transaction);
+      }
+
+      setLocalTransactions((currentTransactions) => [
+        transaction,
+        ...currentTransactions.filter(
+          (currentTransaction) => currentTransaction.id !== transaction.id,
+        ),
+      ]);
+    },
+    [
+      applyLocalPositionTransaction,
+      localTransactions,
+      revertLocalPositionTransaction,
+      transactionHistory?.transactions,
+    ],
   );
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [
@@ -180,6 +249,8 @@ export function AccountDetailContent({
     latestPositionValuationsById,
     localPositions,
     onTransactionCreated: handleTransactionCreated,
+    onTransactionDeleted: handleTransactionDeleted,
+    onTransactionUpdated: handleTransactionUpdated,
     positionLimitReached,
     positionMetricsById,
     readOnly,
@@ -275,6 +346,8 @@ function getAccountDetailActivePanel({
   readOnly,
   removeLocalPosition,
   onTransactionCreated,
+  onTransactionDeleted,
+  onTransactionUpdated,
   transactionHistory,
   transactionKindOptions,
   transactionLimitReached,
@@ -306,6 +379,8 @@ function getAccountDetailActivePanel({
   readOnly: boolean;
   removeLocalPosition: (positionId: string) => void;
   onTransactionCreated: (transaction: PortfolioTransactionSummary) => void;
+  onTransactionDeleted: (transactionId: string) => void;
+  onTransactionUpdated: (transaction: PortfolioTransactionSummary) => void;
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
   transactionKindOptions: AccountHistoryFilterOption[];
   transactionLimitReached: boolean;
@@ -333,6 +408,8 @@ function getAccountDetailActivePanel({
         transactionLimitReached={transactionLimitReached}
         transactions={transactionHistory?.transactions ?? []}
         onTransactionCreated={onTransactionCreated}
+        onTransactionDeleted={onTransactionDeleted}
+        onTransactionUpdated={onTransactionUpdated}
       />
     );
   }

@@ -180,6 +180,45 @@ export function useAccountDetailLocalPositions({
     [accountKind, createdPositions, serverPositions],
   );
 
+  const revertLocalPositionTransaction = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      if (!transaction.portfolioPositionId) {
+        return;
+      }
+
+      setCreatedPositions((currentPositions) =>
+        currentPositions.map((position) =>
+          position.id === transaction.portfolioPositionId
+            ? restoreRevertedPositionHistory({
+                position: applyTransactionToLocalPosition({
+                  accountKind,
+                  mode: 'revert',
+                  position,
+                  transaction,
+                }),
+                serverPosition: serverPositions.find(
+                  (candidate) =>
+                    candidate.id === transaction.portfolioPositionId,
+                ),
+                transaction,
+              })
+            : position,
+        ),
+      );
+      setPositionOverrides((currentPositions) =>
+        upsertLocalPositionTransactionOverride({
+          accountKind,
+          createdPositions,
+          currentPositions,
+          mode: 'revert',
+          serverPositions,
+          transaction,
+        }),
+      );
+    },
+    [accountKind, createdPositions, serverPositions],
+  );
+
   return {
     activePositions,
     addLocalPosition,
@@ -187,6 +226,7 @@ export function useAccountDetailLocalPositions({
     localPositions,
     markLocalPositionHoldingHistory,
     removeLocalPosition,
+    revertLocalPositionTransaction,
     updateLocalPosition,
   };
 }
@@ -294,15 +334,20 @@ function upsertLocalPositionTransactionOverride({
   accountKind,
   createdPositions,
   currentPositions,
+  mode = 'apply',
   serverPositions,
   transaction,
 }: {
   accountKind: PortfolioAccountKind;
   createdPositions: readonly PortfolioPositionHoldingSummary[];
   currentPositions: readonly PortfolioPositionHoldingSummary[];
+  mode?: 'apply' | 'revert';
   serverPositions: readonly PortfolioPositionHoldingSummary[];
   transaction: PortfolioTransactionSummary;
 }): PortfolioPositionHoldingSummary[] {
+  const serverPosition = serverPositions.find(
+    (candidate) => candidate.id === transaction.portfolioPositionId,
+  );
   const previousPosition =
     currentPositions.find(
       (candidate) => candidate.id === transaction.portfolioPositionId,
@@ -310,9 +355,7 @@ function upsertLocalPositionTransactionOverride({
     createdPositions.find(
       (candidate) => candidate.id === transaction.portfolioPositionId,
     ) ??
-    serverPositions.find(
-      (candidate) => candidate.id === transaction.portfolioPositionId,
-    );
+    serverPosition;
 
   if (!previousPosition) {
     return [...currentPositions];
@@ -321,31 +364,73 @@ function upsertLocalPositionTransactionOverride({
   const otherPositions = currentPositions.filter(
     (candidate) => candidate.id !== transaction.portfolioPositionId,
   );
+  const nextPosition = applyTransactionToLocalPosition({
+    accountKind,
+    mode,
+    position: previousPosition,
+    transaction,
+  });
 
   return [
     ...otherPositions,
-    applyTransactionToLocalPosition({
-      accountKind,
-      position: previousPosition,
-      transaction,
-    }),
+    mode === 'revert'
+      ? restoreRevertedPositionHistory({
+          position: nextPosition,
+          serverPosition,
+          transaction,
+        })
+      : nextPosition,
   ];
+}
+
+function restoreRevertedPositionHistory({
+  position,
+  serverPosition,
+  transaction,
+}: {
+  position: PortfolioPositionHoldingSummary;
+  serverPosition: PortfolioPositionHoldingSummary | undefined;
+  transaction: PortfolioTransactionSummary;
+}): PortfolioPositionHoldingSummary {
+  if (!isPositionHoldingTransactionKind(transaction.kind)) {
+    return position;
+  }
+
+  if (serverPosition && position.holdingValue === serverPosition.holdingValue) {
+    return {
+      ...position,
+      hasHoldingHistory: serverPosition.hasHoldingHistory ?? false,
+      hasLinkedHistory: serverPosition.hasLinkedHistory,
+      holdingMetric: serverPosition.holdingMetric,
+      holdingValue: serverPosition.holdingValue,
+    };
+  }
+
+  if (!serverPosition && Number(position.holdingValue) === 0) {
+    return {
+      ...position,
+      hasHoldingHistory: false,
+    };
+  }
+
+  return position;
 }
 
 function applyTransactionToLocalPosition({
   accountKind,
+  mode = 'apply',
   position,
   transaction,
 }: {
   accountKind: PortfolioAccountKind;
+  mode?: 'apply' | 'revert';
   position: PortfolioPositionHoldingSummary;
   transaction: PortfolioTransactionSummary;
 }): PortfolioPositionHoldingSummary {
   if (!isPositionHoldingTransactionKind(transaction.kind)) {
-    return {
-      ...position,
-      hasLinkedHistory: true,
-    };
+    return mode === 'apply'
+      ? { ...position, hasLinkedHistory: true }
+      : position;
   }
 
   const capabilities = getPortfolioPositionCapabilities(
@@ -359,16 +444,25 @@ function applyTransactionToLocalPosition({
     hasLinkedHistory: true,
     holdingValue:
       capabilities.holdingMetric === 'AMOUNT'
-        ? applyAmountHoldingTransaction(position.holdingValue, transaction)
-        : applyQuantityHoldingTransaction(position.holdingValue, transaction),
+        ? applyAmountHoldingTransaction(
+            position.holdingValue,
+            transaction,
+            mode,
+          )
+        : applyQuantityHoldingTransaction(
+            position.holdingValue,
+            transaction,
+            mode,
+          ),
   };
 }
 
 function applyAmountHoldingTransaction(
   previousValue: string,
   transaction: PortfolioTransactionSummary,
+  mode: 'apply' | 'revert',
 ) {
-  return isPositionDecreasingTransactionKind(transaction.kind)
+  return shouldSubtractTransactionHolding(transaction.kind, mode)
     ? subtractMoneyAmounts(previousValue, transaction.amount)
     : addMoneyAmounts(previousValue, transaction.amount);
 }
@@ -376,14 +470,24 @@ function applyAmountHoldingTransaction(
 function applyQuantityHoldingTransaction(
   previousValue: string,
   transaction: PortfolioTransactionSummary,
+  mode: 'apply' | 'revert',
 ) {
   if (!transaction.quantity) {
     return previousValue;
   }
 
-  return isPositionDecreasingTransactionKind(transaction.kind)
+  return shouldSubtractTransactionHolding(transaction.kind, mode)
     ? subtractScaledDecimals(previousValue, transaction.quantity, 8)
     : addScaledDecimals(previousValue, transaction.quantity, 8);
+}
+
+function shouldSubtractTransactionHolding(
+  kind: PortfolioTransactionKind,
+  mode: 'apply' | 'revert',
+) {
+  const decreasingTransaction = isPositionDecreasingTransactionKind(kind);
+
+  return mode === 'apply' ? decreasingTransaction : !decreasingTransaction;
 }
 
 function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
