@@ -702,6 +702,136 @@ describe('AccountDetailContent', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('restores valuation-only server positions after deleting the only local buy before a refresh', async () => {
+    await import('./account-detail-content');
+
+    const position = createPosition({
+      hasHoldingHistory: false,
+      hasLinkedHistory: true,
+      holdingValue: '0.00000000',
+    });
+    const view = renderAccountDetailContent({
+      isAccountOnboarding: true,
+      positions: [position],
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler achat' }));
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+    expect(screen.getByTestId('holding-history-position-1')).toHaveTextContent(
+      'true',
+    );
+    expect(screen.getByTestId('linked-history-position-1')).toHaveTextContent(
+      'true',
+    );
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        isAccountOnboarding: true,
+        positions: [position],
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler suppression achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        isAccountOnboarding: true,
+        positions: [position],
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+    expect(screen.getByTestId('holding-history-position-1')).toHaveTextContent(
+      'false',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Supports vendus/)).not.toBeInTheDocument();
+  });
+
+  it('does not keep a refreshed single buy position sold after deleting that buy before the next refresh', async () => {
+    await import('./account-detail-content');
+
+    const buyTransaction = createTransaction({
+      amount: '1000.00',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      quantity: '2.00000000',
+    });
+    const position = createPosition({
+      hasHoldingHistory: true,
+      hasLinkedHistory: true,
+      holdingValue: '2.00000000',
+    });
+    const view = renderAccountDetailContent({
+      isAccountOnboarding: true,
+      positions: [position],
+      transactionHistory: {
+        currentPage: 1,
+        filters: createHistoryFilters(),
+        pageCount: 1,
+        totalCount: 1,
+        transactions: [buyTransaction],
+      },
+    });
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '2.00000000',
+    );
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        isAccountOnboarding: true,
+        positions: [position],
+        transactionHistory: {
+          currentPage: 1,
+          filters: createHistoryFilters(),
+          pageCount: 1,
+          totalCount: 1,
+          transactions: [buyTransaction],
+        },
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler suppression achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        isAccountOnboarding: true,
+        positions: [position],
+        transactionHistory: {
+          currentPage: 1,
+          filters: createHistoryFilters(),
+          pageCount: 1,
+          totalCount: 1,
+          transactions: [buyTransaction],
+        },
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+    expect(screen.getByTestId('holding-history-position-1')).toHaveTextContent(
+      'false',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Supports vendus/)).not.toBeInTheDocument();
+  });
+
   it('updates a locally created buy holding when the transaction is edited before a refresh', async () => {
     await import('./account-detail-content');
 
@@ -848,12 +978,14 @@ function renderAccountDetailContent({
   isAccountOnboarding = false,
   positions,
   showOnboarding = false,
+  transactionHistory,
 }: {
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
   isAccountOnboarding?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   showOnboarding?: boolean;
+  transactionHistory?: AccountDetailContentPropsForTest['transactionHistory'];
 }) {
   return render(
     createAccountDetailContentElement({
@@ -862,6 +994,7 @@ function renderAccountDetailContent({
       isAccountOnboarding,
       positions,
       showOnboarding,
+      transactionHistory,
     }),
   );
 }
@@ -872,12 +1005,14 @@ function createAccountDetailContentElement({
   isAccountOnboarding = false,
   positions,
   showOnboarding = false,
+  transactionHistory,
 }: {
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
   isAccountOnboarding?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   showOnboarding?: boolean;
+  transactionHistory?: AccountDetailContentPropsForTest['transactionHistory'];
 }) {
   const { AccountDetailContent } = jest.requireActual<{
     AccountDetailContent: typeof AccountDetailContentComponent;
@@ -900,11 +1035,16 @@ function createAccountDetailContentElement({
       readOnly={false}
       showOnboarding={showOnboarding}
       transactionKindOptions={[]}
+      transactionHistory={transactionHistory}
       valuationCoverageByDate={undefined}
       valuationPositionOptions={[]}
     />
   );
 }
+
+type AccountDetailContentPropsForTest = ReactModule.ComponentProps<
+  typeof AccountDetailContentComponent
+>;
 
 function createPosition({
   assetType = 'ETF',
@@ -958,5 +1098,14 @@ function createTransaction({
     transactionGroupId: null,
     unitPrice: quantity ? '500.00' : null,
     updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+  };
+}
+
+function createHistoryFilters() {
+  return {
+    endDate: '',
+    optionValue: '',
+    query: '',
+    startDate: '',
   };
 }

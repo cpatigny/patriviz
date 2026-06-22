@@ -27,14 +27,17 @@ import type {
  * next server payload refreshes the route.
  *
  * @param accountKind Account kind used to derive new holding defaults.
+ * @param isAccountOnboarding Whether the account is still in its setup flow.
  * @param serverPositions Positions delivered by the server payload.
  * @returns Local position rows plus mutation callbacks for child controls.
  */
 export function useAccountDetailLocalPositions({
   accountKind,
+  isAccountOnboarding = false,
   serverPositions,
 }: {
   accountKind: PortfolioAccountKind;
+  isAccountOnboarding?: boolean;
   serverPositions: readonly PortfolioPositionHoldingSummary[];
 }) {
   const [createdPositions, setCreatedPositions] = useState<
@@ -196,6 +199,7 @@ export function useAccountDetailLocalPositions({
                   position,
                   transaction,
                 }),
+                isAccountOnboarding,
                 serverPosition: serverPositions.find(
                   (candidate) =>
                     candidate.id === transaction.portfolioPositionId,
@@ -210,13 +214,14 @@ export function useAccountDetailLocalPositions({
           accountKind,
           createdPositions,
           currentPositions,
+          isAccountOnboarding,
           mode: 'revert',
           serverPositions,
           transaction,
         }),
       );
     },
-    [accountKind, createdPositions, serverPositions],
+    [accountKind, createdPositions, isAccountOnboarding, serverPositions],
   );
 
   return {
@@ -334,6 +339,7 @@ function upsertLocalPositionTransactionOverride({
   accountKind,
   createdPositions,
   currentPositions,
+  isAccountOnboarding,
   mode = 'apply',
   serverPositions,
   transaction,
@@ -341,6 +347,7 @@ function upsertLocalPositionTransactionOverride({
   accountKind: PortfolioAccountKind;
   createdPositions: readonly PortfolioPositionHoldingSummary[];
   currentPositions: readonly PortfolioPositionHoldingSummary[];
+  isAccountOnboarding?: boolean;
   mode?: 'apply' | 'revert';
   serverPositions: readonly PortfolioPositionHoldingSummary[];
   transaction: PortfolioTransactionSummary;
@@ -375,6 +382,7 @@ function upsertLocalPositionTransactionOverride({
     ...otherPositions,
     mode === 'revert'
       ? restoreRevertedPositionHistory({
+          isAccountOnboarding: isAccountOnboarding ?? false,
           position: nextPosition,
           serverPosition,
           transaction,
@@ -384,10 +392,12 @@ function upsertLocalPositionTransactionOverride({
 }
 
 function restoreRevertedPositionHistory({
+  isAccountOnboarding,
   position,
   serverPosition,
   transaction,
 }: {
+  isAccountOnboarding: boolean;
   position: PortfolioPositionHoldingSummary;
   serverPosition: PortfolioPositionHoldingSummary | undefined;
   transaction: PortfolioTransactionSummary;
@@ -406,7 +416,10 @@ function restoreRevertedPositionHistory({
     };
   }
 
-  if (!serverPosition && Number(position.holdingValue) === 0) {
+  if (
+    Number(position.holdingValue) === 0 &&
+    (isAccountOnboarding || !serverPosition)
+  ) {
     return {
       ...position,
       hasHoldingHistory: false,

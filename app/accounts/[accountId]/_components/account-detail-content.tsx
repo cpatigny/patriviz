@@ -137,6 +137,7 @@ export function AccountDetailContent({
     updateLocalPosition,
   } = useAccountDetailLocalPositions({
     accountKind,
+    isAccountOnboarding,
     serverPositions: positions,
   });
   const {
