@@ -971,7 +971,11 @@ function DesktopPositionDetailsRow({
   singleBalance: boolean;
 }) {
   return (
-    <TableRow className="border-border bg-background/25 hover:bg-background/25">
+    <TableRow
+      aria-hidden={!expanded}
+      inert={!expanded}
+      className="border-border bg-background/25 hover:bg-background/25"
+    >
       <TableCell colSpan={colSpan} className="px-0 py-0">
         <div
           id={id}

@@ -602,16 +602,26 @@ describe('PositionsSection', () => {
       throw new Error('Expected the desktop details panel to be rendered.');
     }
 
+    expect(
+      screen.queryByRole('row', { name: /Détention.*Indicateurs/i }),
+    ).not.toBeInTheDocument();
+
     fireEvent.click(detailsButton);
 
     expect(detailsButton).toHaveAttribute('aria-expanded', 'true');
     expect(detailsPanel).toHaveAttribute('aria-hidden', 'false');
+    expect(
+      screen.getByRole('row', { name: /Détention.*Indicateurs/i }),
+    ).toBeInTheDocument();
     expect(detailsPanel).toHaveTextContent('Informations');
 
     fireEvent.click(detailsButton);
 
     expect(detailsButton).toHaveAttribute('aria-expanded', 'false');
     expect(detailsPanel).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      screen.queryByRole('row', { name: /Détention.*Indicateurs/i }),
+    ).not.toBeInTheDocument();
     expect(detailsPanel).toHaveTextContent('Informations');
   });
 
