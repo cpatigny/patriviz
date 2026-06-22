@@ -9,6 +9,7 @@ import {
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
+  PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
@@ -92,43 +93,27 @@ jest.mock('./account-onboarding-card', () => ({
 jest.mock('./positions-section', () => ({
   PositionsSection: ({
     isAccountOnboarding,
+    latestPositionValuations,
     onTransactionCreated,
     positions,
   }: {
     isAccountOnboarding?: boolean;
+    latestPositionValuations?: ReadonlyMap<
+      string,
+      PortfolioPositionLatestValuationSummary
+    >;
     onTransactionCreated?: (transaction: PortfolioTransactionSummary) => void;
     positions: PortfolioPositionHoldingSummary[];
   }) => (
     <section>
       <h2>Supports</h2>
       {positions.map((position) => (
-        <article key={position.id}>
-          <h3>{position.label}</h3>
-          <p data-testid={`holding-${position.id}`}>{position.holdingValue}</p>
-          <p data-testid={`holding-history-${position.id}`}>
-            {position.hasHoldingHistory ? 'true' : 'false'}
-          </p>
-          <p data-testid={`linked-history-${position.id}`}>
-            {position.hasLinkedHistory ? 'true' : 'false'}
-          </p>
-          {position.hasHoldingHistory && Number(position.holdingValue) === 0 ? (
-            <>
-              <p>
-                Support soldé. Archivez-le s’il ne doit plus apparaître dans le
-                suivi courant.
-              </p>
-              <p>Supports vendus ou soldés</p>
-            </>
-          ) : null}
-          {!position.hasHoldingHistory &&
-          !isAccountOnboarding &&
-          position.hasLinkedHistory &&
-          Number(position.holdingValue) === 0 ? (
-            <p>
-              Ce support a une valorisation, mais aucune détention enregistrée.
-            </p>
-          ) : null}
-        </article>
+        <MockPositionArticle
+          key={position.id}
+          isAccountOnboarding={isAccountOnboarding === true}
+          latestPositionValuations={latestPositionValuations}
+          position={position}
+        />
       ))}
       <button
         type="button"
@@ -260,6 +245,110 @@ jest.mock('./transactions-section', () => ({
 jest.mock('./valuations-section', () => ({
   ValuationHistorySection: () => <section>Valorisations</section>,
 }));
+
+function MockPositionArticle({
+  isAccountOnboarding,
+  latestPositionValuations,
+  position,
+}: {
+  isAccountOnboarding: boolean;
+  latestPositionValuations:
+    | ReadonlyMap<string, PortfolioPositionLatestValuationSummary>
+    | undefined;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  return (
+    <article>
+      <h3>{position.label}</h3>
+      <p data-testid={`holding-${position.id}`}>{position.holdingValue}</p>
+      <p data-testid={`holding-history-${position.id}`}>
+        {position.hasHoldingHistory ? 'true' : 'false'}
+      </p>
+      <p data-testid={`linked-history-${position.id}`}>
+        {position.hasLinkedHistory ? 'true' : 'false'}
+      </p>
+      <MockSoldWarning position={position} />
+      <MockOnboardingHint
+        isAccountOnboarding={isAccountOnboarding}
+        latestPositionValuations={latestPositionValuations}
+        position={position}
+      />
+      <MockValuationOnlyWarning
+        isAccountOnboarding={isAccountOnboarding}
+        position={position}
+      />
+    </article>
+  );
+}
+
+function MockSoldWarning({
+  position,
+}: {
+  position: PortfolioPositionHoldingSummary;
+}) {
+  if (!position.hasHoldingHistory || Number(position.holdingValue) !== 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <p>
+        Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi
+        courant.
+      </p>
+      <p>Supports vendus ou soldés</p>
+    </>
+  );
+}
+
+function MockOnboardingHint({
+  isAccountOnboarding,
+  latestPositionValuations,
+  position,
+}: {
+  isAccountOnboarding: boolean;
+  latestPositionValuations:
+    | ReadonlyMap<string, PortfolioPositionLatestValuationSummary>
+    | undefined;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  if (
+    !isAccountOnboarding ||
+    position.hasHoldingHistory ||
+    Number(position.holdingValue) !== 0
+  ) {
+    return null;
+  }
+
+  return (
+    <p>
+      {latestPositionValuations?.has(position.id)
+        ? 'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.'
+        : 'Ajoutez un achat, une position initiale ou une valorisation pour commencer le suivi de ce support.'}
+    </p>
+  );
+}
+
+function MockValuationOnlyWarning({
+  isAccountOnboarding,
+  position,
+}: {
+  isAccountOnboarding: boolean;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  if (
+    position.hasHoldingHistory ||
+    isAccountOnboarding ||
+    !position.hasLinkedHistory ||
+    Number(position.holdingValue) !== 0
+  ) {
+    return null;
+  }
+
+  return (
+    <p>Ce support a une valorisation, mais aucune détention enregistrée.</p>
+  );
+}
 
 const POSITION_HOLDING_TRANSACTION_SCENARIOS = [
   {
@@ -771,8 +860,10 @@ describe('AccountDetailContent', () => {
       hasLinkedHistory: true,
       holdingValue: '2.00000000',
     });
+    const latestPositionValuation = createLatestValuation(position.id);
     const view = renderAccountDetailContent({
       isAccountOnboarding: true,
+      latestPositionValuations: [latestPositionValuation],
       positions: [position],
       transactionHistory: {
         currentPage: 1,
@@ -791,6 +882,7 @@ describe('AccountDetailContent', () => {
       createAccountDetailContentElement({
         initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
         isAccountOnboarding: true,
+        latestPositionValuations: [latestPositionValuation],
         positions: [position],
         transactionHistory: {
           currentPage: 1,
@@ -807,6 +899,7 @@ describe('AccountDetailContent', () => {
     view.rerender(
       createAccountDetailContentElement({
         isAccountOnboarding: true,
+        latestPositionValuations: [latestPositionValuation],
         positions: [position],
         transactionHistory: {
           currentPage: 1,
@@ -830,6 +923,78 @@ describe('AccountDetailContent', () => {
       ),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Supports vendus/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('reopens local onboarding guidance after deleting the only buy from a valued position that had completed setup', async () => {
+    await import('./account-detail-content');
+
+    const buyTransaction = createTransaction({
+      amount: '1000.00',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      quantity: '2.00000000',
+    });
+    const position = createPosition({
+      hasHoldingHistory: true,
+      hasLinkedHistory: true,
+      holdingValue: '2.00000000',
+    });
+    const latestPositionValuation = createLatestValuation(position.id);
+    const transactionHistory = {
+      currentPage: 1,
+      filters: createHistoryFilters(),
+      pageCount: 1,
+      totalCount: 1,
+      transactions: [buyTransaction],
+    };
+    const view = renderAccountDetailContent({
+      isAccountOnboarding: false,
+      latestPositionValuations: [latestPositionValuation],
+      positions: [position],
+      transactionHistory,
+    });
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+        isAccountOnboarding: false,
+        latestPositionValuations: [latestPositionValuation],
+        positions: [position],
+        transactionHistory,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Simuler suppression achat' }),
+    );
+    view.rerender(
+      createAccountDetailContentElement({
+        isAccountOnboarding: false,
+        latestPositionValuations: [latestPositionValuation],
+        positions: [position],
+        transactionHistory,
+      }),
+    );
+
+    expect(screen.getByTestId('holding-position-1')).toHaveTextContent(
+      '0.00000000',
+    );
+    expect(screen.getByTestId('holding-history-position-1')).toHaveTextContent(
+      'false',
+    );
+    expect(
+      screen.queryByText(
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('updates a locally created buy holding when the transaction is edited before a refresh', async () => {
@@ -976,6 +1141,7 @@ function renderAccountDetailContent({
   accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
   initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
   isAccountOnboarding = false,
+  latestPositionValuations = [],
   positions,
   showOnboarding = false,
   transactionHistory,
@@ -983,6 +1149,7 @@ function renderAccountDetailContent({
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
   isAccountOnboarding?: boolean;
+  latestPositionValuations?: PortfolioPositionLatestValuationSummary[];
   positions: PortfolioPositionHoldingSummary[];
   showOnboarding?: boolean;
   transactionHistory?: AccountDetailContentPropsForTest['transactionHistory'];
@@ -992,6 +1159,7 @@ function renderAccountDetailContent({
       accountKind,
       initialTab,
       isAccountOnboarding,
+      latestPositionValuations,
       positions,
       showOnboarding,
       transactionHistory,
@@ -1003,6 +1171,7 @@ function createAccountDetailContentElement({
   accountKind = PORTFOLIO_ACCOUNT_KINDS.pea,
   initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
   isAccountOnboarding = false,
+  latestPositionValuations = [],
   positions,
   showOnboarding = false,
   transactionHistory,
@@ -1010,6 +1179,7 @@ function createAccountDetailContentElement({
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
   isAccountOnboarding?: boolean;
+  latestPositionValuations?: PortfolioPositionLatestValuationSummary[];
   positions: PortfolioPositionHoldingSummary[];
   showOnboarding?: boolean;
   transactionHistory?: AccountDetailContentPropsForTest['transactionHistory'];
@@ -1029,7 +1199,7 @@ function createAccountDetailContentElement({
       hasAnyValuationSnapshots
       initialTab={initialTab}
       isAccountOnboarding={isAccountOnboarding}
-      latestPositionValuations={[]}
+      latestPositionValuations={latestPositionValuations}
       positionMetrics={[]}
       positions={positions}
       readOnly={false}
@@ -1098,6 +1268,18 @@ function createTransaction({
     transactionGroupId: null,
     unitPrice: quantity ? '500.00' : null,
     updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+  };
+}
+
+function createLatestValuation(
+  portfolioPositionId: string,
+): PortfolioPositionLatestValuationSummary {
+  const valuedAt = new Date('2026-01-03T00:00:00.000Z');
+
+  return {
+    portfolioPositionId,
+    value: '1000.00',
+    valuedAt,
   };
 }
 

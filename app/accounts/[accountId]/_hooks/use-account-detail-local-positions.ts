@@ -418,7 +418,9 @@ function restoreRevertedPositionHistory({
 
   if (
     Number(position.holdingValue) === 0 &&
-    (isAccountOnboarding || !serverPosition)
+    (isAccountOnboarding ||
+      !serverPosition ||
+      isPositionIncreasingTransactionKind(transaction.kind))
   ) {
     return {
       ...position,
@@ -518,5 +520,13 @@ function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
     kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
+}
+
+function isPositionIncreasingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
   );
 }
