@@ -755,21 +755,21 @@ function getInvalidTransactionAmountMessage(kind: PortfolioTransactionKind) {
     kind === PORTFOLIO_TRANSACTION_KINDS.dividend ||
     kind === PORTFOLIO_TRANSACTION_KINDS.fee
   ) {
-    return 'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.';
+    return 'Ligne invalide : renseignez le montant total dans gross_amount et les frais dans fees. Laissez quantity et unit_price vides pour les opérations sans support.';
   }
 
   if (
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     kind === PORTFOLIO_TRANSACTION_KINDS.sell
   ) {
-    return 'Ligne invalide : pour un achat ou une vente, renseignez soit le montant (gross_amount), soit le couple quantité (quantity) + prix unitaire (unit_price). Les frais vont dans fees.';
+    return 'Ligne invalide : pour un achat ou une vente, renseignez une quantité positive, le montant total dans gross_amount et les frais dans fees.';
   }
 
   if (kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
     return 'Ligne invalide : pour une position initiale, renseignez le montant (gross_amount) et, si le support est suivi en parts, la quantité (quantity).';
   }
 
-  return 'Ligne invalide : vérifiez montant (gross_amount), quantité (quantity), prix unitaire (unit_price) et frais (fees).';
+  return 'Ligne invalide : vérifiez le montant total (gross_amount), la quantité (quantity) et les frais (fees).';
 }
 
 function getTransactionImportApplyErrorMessage(code: string) {
