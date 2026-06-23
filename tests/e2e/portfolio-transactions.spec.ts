@@ -133,7 +133,7 @@ test('authenticated users can add a buy operation from an account detail page', 
   await addOperationDialog
     .getByRole('spinbutton', { name: /Quantité de titres/ })
     .fill('2');
-  await addOperationDialog.getByLabel('Prix unitaire').fill('512.30');
+  await addOperationDialog.getByLabel("Montant de l'ordre").fill('1024.60');
   await addOperationDialog.getByLabel('Frais').fill('1.99');
   await addOperationDialog.getByLabel('Note').fill('Ordre CTO');
   await page.getByRole('button', { name: 'Ajouter' }).click();
@@ -357,7 +357,7 @@ test('authenticated users cannot sell more than the current position quantity', 
     .locator('form')
     .evaluate((form) => form.setAttribute('novalidate', 'true'));
   await quantityInput.fill('3');
-  await sellDialog.getByLabel('Prix unitaire').fill('100');
+  await sellDialog.getByLabel("Montant de l'ordre").fill('300');
 
   await expect(
     sellDialog.getByText('Vente supérieure au support détenu'),

@@ -32,6 +32,7 @@ import {
   calculatePortfolioAccountCashBalance,
   calculatePortfolioPositionHoldings,
 } from '@/lib/portfolio/portfolio-transactions';
+import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import {
   calculatePortfolioAccountTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
@@ -377,7 +378,7 @@ export async function loadAccountSummaryServerData({
     profileId: profile.id,
   });
 
-  if (aggregate) {
+  if (aggregate && isCoherentAccountSummaryAggregate(aggregate)) {
     return createAccountSummaryServerDataFromAggregate(account, aggregate);
   }
 
@@ -448,6 +449,33 @@ function createAccountSummaryServerDataFromAggregate(
   };
 }
 
+/**
+ * Checks the latest account valuation invariant before trusting a materialized
+ * aggregate for above-the-fold account summary cards.
+ *
+ * @param aggregate Materialized account analytics row returned by persistence.
+ * @returns True when the latest total can be displayed consistently.
+ */
+function isCoherentAccountSummaryAggregate(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+) {
+  if (!aggregate.latestTotalValue && !aggregate.latestValuedAt) {
+    return true;
+  }
+
+  if (!aggregate.latestTotalValue || !aggregate.latestValuedAt) {
+    return false;
+  }
+
+  return (
+    aggregate.latestTotalValue ===
+    addMoneyAmounts(
+      aggregate.latestPositionValue ?? '0.00',
+      aggregate.latestCashBalance ?? '0.00',
+    )
+  );
+}
+
 function createAccountUnrealizedGainLossFromAggregate(
   aggregate: PortfolioAccountAnalyticsAggregateSummary,
 ): PortfolioUnrealizedGainLossSummary | null {
@@ -484,7 +512,7 @@ function createLatestAccountValuationFromAggregate(
   }
 
   return {
-    cashBalance: aggregate.cashBalance,
+    cashBalance: aggregate.latestCashBalance ?? '0.00',
     positionValueTotal: aggregate.latestPositionValue ?? '0.00',
     positions: [],
     totalValue: aggregate.latestTotalValue,

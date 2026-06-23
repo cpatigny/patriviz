@@ -49,6 +49,9 @@ Rules:
 - thousands separators are rejected;
 - amounts must be positive;
 - the transaction type defines the direction, for example `RETRAIT;100`;
+- for new buy and sell rows, use `gross_amount` as the order amount and leave
+  `unit_price` empty; `unit_price` is only kept for compatibility with older
+  imports;
 - currency must match the account currency, currently `EUR`.
 
 ## Position Resolution

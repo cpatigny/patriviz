@@ -356,8 +356,12 @@ describe('AccountsPage', () => {
     listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
       [
         {
+          amount: '500.00',
+          executedAt: new Date('2026-05-01T00:00:00.000Z'),
           id: 'transaction-1',
+          kind: 'CASH_DEPOSIT',
           portfolioAccountId: 'account-pea',
+          portfolioPositionId: null,
         },
       ],
     );
@@ -398,6 +402,8 @@ describe('AccountsPage', () => {
     );
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([
       {
+        cashBalance: '500.00',
+        positionValueTotal: '12000.00',
         totalValue: '12500.00',
         valuedAt: new Date('2026-05-02T00:00:00.000Z'),
       },
@@ -421,6 +427,94 @@ describe('AccountsPage', () => {
     expect(screen.getByText('Plus-value latente')).toBeVisible();
     expect(screen.getByText(hasNormalizedText('+1 500,00 €'))).toBeVisible();
     expect(screen.getByText(hasNormalizedText('+13,6 %'))).toBeVisible();
+  });
+
+  it('rebuilds active account card totals with current cash', async () => {
+    const transactions = [
+      {
+        amount: '500.00',
+        executedAt: new Date('2026-06-06T00:00:00.000Z'),
+        id: 'transaction-deposit',
+        kind: 'CASH_DEPOSIT',
+        portfolioAccountId: 'account-life',
+        portfolioPositionId: null,
+      },
+      {
+        amount: '500.00',
+        executedAt: new Date('2026-06-09T00:00:00.000Z'),
+        id: 'transaction-buy',
+        kind: 'BUY',
+        portfolioAccountId: 'account-life',
+        portfolioPositionId: 'position-smh',
+      },
+    ];
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-life', 'Assurance vie', 'LIFE_INSURANCE', false),
+    ]);
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      {
+        id: 'position-smh',
+        isArchived: false,
+        label: 'VanEck Semiconductor ETF',
+        portfolioAccountId: 'account-life',
+        symbol: null,
+      },
+    ]);
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      transactions,
+    );
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          portfolioPositionId: 'position-smh',
+          valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+          value: '1058.84',
+        },
+      ],
+    );
+    calculatePortfolioAccountValuationTimelineMock.mockReturnValue([
+      {
+        cashBalance: '500.00',
+        positionValueTotal: '1058.84',
+        totalValue: '1558.84',
+        valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+      },
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(
+      listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(calculatePortfolioAccountValuationTimelineMock).toHaveBeenCalledWith(
+      transactions,
+      [
+        expect.objectContaining({
+          portfolioAccountId: 'account-life',
+          portfolioPositionId: 'position-smh',
+          value: '1058.84',
+          valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+        }),
+      ],
+      [
+        expect.objectContaining({
+          id: 'position-smh',
+          portfolioAccountId: 'account-life',
+        }),
+      ],
+      'LIFE_INSURANCE',
+      { includeValuationCoverage: false },
+    );
+    expect(screen.getByText(hasNormalizedText('1 058,84 €'))).toBeVisible();
   });
 
   it('uses fresh account analytics aggregates for active account cards without full histories', async () => {

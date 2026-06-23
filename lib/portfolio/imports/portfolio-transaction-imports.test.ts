@@ -165,10 +165,11 @@ describe('portfolio transaction imports', () => {
           expect.objectContaining({
             externalId: 'broker-1',
             normalizedData: expect.objectContaining({
+              amount: '201.00',
               kind: PORTFOLIO_TRANSACTION_KINDS.buy,
               positionId: 'position-1',
               quantity: '2',
-              unitPrice: '100.50',
+              unitPrice: undefined,
             }),
             status: 'READY',
           }),
@@ -315,7 +316,34 @@ describe('portfolio transaction imports', () => {
         rows: [
           expect.objectContaining({
             errorMessage:
-              'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.',
+              'Ligne invalide : renseignez le montant total dans gross_amount et les frais dans fees. Laissez quantity et unit_price vides pour les opérations sans support.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('explains buy and sell amount columns when quantity or amount is invalid', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;ACHAT;ETF World;;CW8;0;;0,00;1,00;EUR;Quantité invalide;buy-invalid-1',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Ligne invalide : pour un achat ou une vente, renseignez une quantité positive, le montant total dans gross_amount et les frais dans fees.',
             status: 'ERROR',
           }),
         ],

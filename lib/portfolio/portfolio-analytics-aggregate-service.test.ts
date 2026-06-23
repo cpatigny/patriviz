@@ -46,6 +46,7 @@ describe('portfolio analytics aggregate service', () => {
       cashBalance: '0.00',
       feesTotal: '0.00',
       incomeTotal: '0.00',
+      latestCashBalance: null,
       latestPositionValue: null,
       latestTotalValue: null,
       latestValuedAt: null,
@@ -135,11 +136,52 @@ describe('portfolio analytics aggregate service', () => {
       cashBalance: '622.00',
       feesTotal: '8.00',
       incomeTotal: '25.00',
+      latestCashBalance: '622.00',
       latestPositionValue: '480.00',
       latestTotalValue: '1102.00',
       latestValuedAt: new Date('2026-03-01T00:00:00.000Z'),
       netCashContributions: '1000.00',
       unrealizedGainLossAmount: '80.00',
+    });
+  });
+
+  it('uses current cash for the latest displayed valuation total', () => {
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        name: 'Assurance-vie',
+      }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition()],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '500.00',
+          executedAt: new Date('2026-06-06T00:00:00.000Z'),
+          id: 'deposit-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+        createTransaction({
+          amount: '500.00',
+          executedAt: new Date('2026-06-09T00:00:00.000Z'),
+          id: 'buy-after-valuation',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+        }),
+      ],
+      valuationSnapshots: [
+        createSnapshot({
+          value: '1058.84',
+          valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(aggregate).toMatchObject({
+      cashBalance: '0.00',
+      latestCashBalance: '0.00',
+      latestPositionValue: '1058.84',
+      latestTotalValue: '1058.84',
     });
   });
 
@@ -290,6 +332,7 @@ describe('portfolio analytics aggregate service', () => {
         totalValue: '1800.00',
       }),
       cashBalance: '1500.00',
+      latestCashBalance: '1500.00',
       latestPositionValue: '300.00',
       latestTotalValue: '1800.00',
       latestValuedAt: new Date('2026-03-01T00:00:00.000Z'),

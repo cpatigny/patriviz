@@ -909,7 +909,7 @@ function createBatchPreview({
       },
       {
         errorMessage:
-          'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.',
+          'Ligne invalide : renseignez le montant total dans gross_amount et les frais dans fees. Laissez quantity et unit_price vides pour les opérations sans support.',
         id: 'row-needs-resolution',
         rawData: {
           currency: 'EUR',

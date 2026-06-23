@@ -8,6 +8,8 @@ import {
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type {
+  PortfolioAccountDetail,
+  PortfolioPositionSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -231,6 +233,7 @@ describe('account detail server data split loaders', () => {
     findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
       cashBalance: '500.00',
       computedAt: new Date('2026-06-01T00:00:00.000Z'),
+      latestCashBalance: '500.00',
       latestPositionValue: '11000.00',
       latestTotalValue: '11500.00',
       latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
@@ -270,6 +273,7 @@ describe('account detail server data split loaders', () => {
       profileId: 'profile-1',
     });
     expect(summary.accountCashBalance).toBe('500.00');
+    expect(summary.latestAccountValuation?.cashBalance).toBe('500.00');
     expect(summary.latestAccountValuation?.totalValue).toBe('11500.00');
     expect(summary.accountUnrealizedGainLoss?.amount).toBe('1500.00');
   });
@@ -317,6 +321,111 @@ describe('account detail server data split loaders', () => {
     expect(summary.accountCashBalance).toBe('1000.00');
     expect(summary.latestAccountValuation?.totalValue).toBe('2250.00');
     expect(summary.latestAccountValuation?.positionValueTotal).toBe('1250.00');
+  });
+
+  it('falls back to histories when a fresh aggregate has inconsistent latest totals', async () => {
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      cashBalance: '0.00',
+      computedAt: new Date('2026-06-07T00:00:00.000Z'),
+      latestCashBalance: '0.00',
+      latestPositionValue: '1058.84',
+      latestTotalValue: '1558.84',
+      latestValuedAt: new Date('2026-06-06T00:00:00.000Z'),
+      portfolioAccountId: 'account-1',
+      taxTrackingSummary: null,
+      unrealizedGainLossAmount: null,
+      unrealizedGainLossRate: null,
+      unrealizedGainTaxTrackingSummary: null,
+    });
+
+    const { loadAccountSummaryServerData } =
+      await import('./account-detail-server-data');
+
+    const summary = await loadAccountSummaryServerData({
+      account: createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        name: 'Assurance-vie',
+      }),
+      dataPromises: {
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: neverResolvingPromise(),
+        positionShells: Promise.resolve([
+          createPosition({
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            label: 'Fonds euros',
+          }),
+        ]),
+        taxLots: Promise.resolve([]),
+        transactionHistoryPresence: neverResolvingPromise(),
+        transactionKindFilterSummaries: neverResolvingPromise(),
+        transactionPage: neverResolvingPromise(),
+        transactions: Promise.resolve([]),
+        valuationHistoryPresence: neverResolvingPromise(),
+        valuationPositionFilterSummaries: neverResolvingPromise(),
+        valuationSnapshotGroupPage: neverResolvingPromise(),
+        valuationSnapshots: Promise.resolve([
+          createValuationSnapshot({
+            positionAssetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            positionLabel: 'Fonds euros',
+            value: '1058.84',
+            valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+          }),
+        ]),
+      },
+      profile: createProfile(),
+    });
+
+    expect(summary.accountCashBalance).toBe('0.00');
+    expect(summary.latestAccountValuation?.positionValueTotal).toBe('1058.84');
+    expect(summary.latestAccountValuation?.totalValue).toBe('1058.84');
+  });
+
+  it('reconstructs aggregate summary valuation with current cash', async () => {
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      cashBalance: '0.00',
+      computedAt: new Date('2026-06-10T00:00:00.000Z'),
+      latestCashBalance: '0.00',
+      latestPositionValue: '1058.84',
+      latestTotalValue: '1058.84',
+      latestValuedAt: new Date('2026-06-06T00:00:00.000Z'),
+      portfolioAccountId: 'account-1',
+      taxTrackingSummary: null,
+      unrealizedGainLossAmount: null,
+      unrealizedGainLossRate: null,
+      unrealizedGainTaxTrackingSummary: null,
+    });
+
+    const { loadAccountSummaryServerData } =
+      await import('./account-detail-server-data');
+
+    const summary = await loadAccountSummaryServerData({
+      account: createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        name: 'Assurance-vie',
+      }),
+      dataPromises: {
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: neverResolvingPromise(),
+        positionShells: neverResolvingPromise(),
+        taxLots: neverResolvingPromise(),
+        transactionHistoryPresence: neverResolvingPromise(),
+        transactionKindFilterSummaries: neverResolvingPromise(),
+        transactionPage: neverResolvingPromise(),
+        transactions: neverResolvingPromise(),
+        valuationHistoryPresence: neverResolvingPromise(),
+        valuationPositionFilterSummaries: neverResolvingPromise(),
+        valuationSnapshotGroupPage: neverResolvingPromise(),
+        valuationSnapshots: neverResolvingPromise(),
+      },
+      profile: createProfile(),
+    });
+
+    expect(summary.accountCashBalance).toBe('0.00');
+    expect(summary.latestAccountValuation).toMatchObject({
+      cashBalance: '0.00',
+      positionValueTotal: '1058.84',
+      totalValue: '1058.84',
+    });
   });
 
   it('prefers materialized account annual performance rows for analysis data', async () => {
@@ -454,7 +563,9 @@ describe('account detail server data split loaders', () => {
   });
 });
 
-function createAccount() {
+function createAccount(
+  overrides: Partial<PortfolioAccountDetail> = {},
+): PortfolioAccountDetail {
   return {
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     currency: 'EUR',
@@ -467,6 +578,7 @@ function createAccount() {
     perContributionDeductibility: null,
     taxExitMode: null,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
   };
 }
 
@@ -529,7 +641,9 @@ function createAnnualPerformance() {
   };
 }
 
-function createPosition() {
+function createPosition(
+  overrides: Partial<PortfolioPositionSummary> = {},
+): PortfolioPositionSummary {
   return {
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -538,6 +652,7 @@ function createPosition() {
     label: 'Air Liquide',
     symbol: 'AI',
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
   };
 }
 

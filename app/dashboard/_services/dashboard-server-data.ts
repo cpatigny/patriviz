@@ -20,7 +20,6 @@ import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
-import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import {
   findUsablePrismaPortfolioProfileAnalyticsAggregate,
   listPrismaActivePortfolioAccountAnalyticsAggregateCoverage,
@@ -63,7 +62,6 @@ import {
   type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
-  listPrismaLatestActivePortfolioAccountValuationsByProfileId,
   listPrismaLatestActivePortfolioPositionValuationsByProfileId,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
   type PortfolioCalculationValuationSnapshotSummaryWithAccountId,
@@ -161,9 +159,6 @@ const listDashboardCalculationTransactions = cache(
 const listDashboardCalculationValuationSnapshots = cache(
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
 );
-const listDashboardLatestAccountValuations = cache(
-  listPrismaLatestActivePortfolioAccountValuationsByProfileId,
-);
 const listDashboardLatestPositionValuations = cache(
   listPrismaLatestActivePortfolioPositionValuationsByProfileId,
 );
@@ -222,11 +217,10 @@ async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
     dataSources.transactionAggregates.map((row) => [row.accountId, row]),
   );
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
-  const wealthTimeline = createDashboardLatestWealthTimeline({
-    accounts: dataSources.accounts,
-    latestAccountValuations: dataSources.latestAccountValuations,
+  const wealthTimeline = createDashboardCurrentWealthTimeline(
+    accountAnalytics,
     transactionAggregatesByAccountId,
-  });
+  );
   const currentSummary = createDashboardCurrentSummary({
     accountAnalytics,
     transactionAggregatesByAccountId,
@@ -359,23 +353,38 @@ export async function loadDashboardAllocationServerData(profileId: string) {
 async function loadUncachedDashboardAllocationServerData(profileId: string) {
   const [
     accounts,
+    allPositions,
     transactionAggregates,
-    latestAccountValuations,
+    allTransactions,
+    latestPositionValuations,
     profileAggregate,
   ] = await Promise.all([
     listDashboardActiveAccounts(profileId),
+    listDashboardPositions(profileId),
     listDashboardTransactionAggregates(profileId),
-    listDashboardLatestAccountValuations(profileId),
+    recoverPortfolioCalculationRows(
+      listDashboardCalculationTransactions(profileId),
+      'dashboard.allocation.transactions',
+    ),
+    listDashboardLatestPositionValuations(profileId),
     findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
   ]);
   const transactionAggregatesByAccountId = new Map(
     transactionAggregates.map((row) => [row.accountId, row]),
   );
-  const wealthTimeline = createDashboardLatestWealthTimeline({
+  const accountAnalytics = createDashboardAccountAnalytics({
     accounts,
-    latestAccountValuations,
-    transactionAggregatesByAccountId,
+    allPositions,
+    allTaxLots: [],
+    allTransactions,
+    allValuationSnapshots: [],
+    latestPositionValuations,
+    transactionAggregates,
   });
+  const wealthTimeline = createDashboardCurrentWealthTimeline(
+    accountAnalytics,
+    transactionAggregatesByAccountId,
+  );
   const assetTypeAllocation = profileAggregate?.assetAllocation
     ? createDashboardAssetTypeAllocationDataFromAggregate(
         profileAggregate.assetAllocation,
@@ -547,7 +556,6 @@ async function loadDashboardDataSources(
     transactionAggregates,
     allTransactions,
     allValuationSnapshots,
-    latestAccountValuations,
     latestPositionValuations,
     allTaxLots,
   ] = await Promise.all([
@@ -564,7 +572,6 @@ async function loadDashboardDataSources(
           listDashboardCalculationValuationSnapshots(profileId),
           'dashboard.valuationSnapshots',
         ),
-    listDashboardLatestAccountValuations(profileId),
     listDashboardLatestPositionValuations(profileId),
     recoverPortfolioCalculationRows(
       listDashboardTaxLots(profileId),
@@ -578,7 +585,6 @@ async function loadDashboardDataSources(
     allTaxLots,
     allTransactions,
     allValuationSnapshots,
-    latestAccountValuations,
     latestPositionValuations,
     transactionAggregates,
   };
@@ -611,10 +617,17 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
     );
     const transactions = transactionsByAccountId.get(account.id) ?? [];
     const activePositionIds = new Set(positions.map((position) => position.id));
-    const valuationSnapshots = filterPortfolioValuationSnapshotsByPositionIds(
-      valuationSnapshotsByAccountId.get(account.id) ?? [],
-      activePositionIds,
-    );
+    const fullValuationSnapshots =
+      filterPortfolioValuationSnapshotsByPositionIds(
+        valuationSnapshotsByAccountId.get(account.id) ?? [],
+        activePositionIds,
+      );
+    const latestValuationSnapshots =
+      latestValuationSnapshotsByAccountId.get(account.id) ?? [];
+    const valuationSnapshots =
+      fullValuationSnapshots.length > 0
+        ? fullValuationSnapshots
+        : latestValuationSnapshots;
 
     return {
       accountId: account.id,
@@ -637,8 +650,7 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
       ),
       transactions,
       valuationSnapshots,
-      latestValuationSnapshots:
-        latestValuationSnapshotsByAccountId.get(account.id) ?? [],
+      latestValuationSnapshots,
     };
   });
 }
@@ -663,6 +675,50 @@ function createDashboardWealthTimeline(
   );
 }
 
+/**
+ * Builds the dashboard current-value timeline from latest valuations and
+ * current cash aggregates.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @param transactionAggregatesByAccountId Current cash aggregates by account.
+ * @returns One-point-per-account wealth timeline sorted by most recent value.
+ */
+function createDashboardCurrentWealthTimeline(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+  transactionAggregatesByAccountId: ReadonlyMap<
+    string,
+    PortfolioDashboardTransactionAggregateRow
+  >,
+) {
+  return calculatePortfolioWealthValuationTimeline(
+    accountAnalytics.map((account) => {
+      const latestPoint = account.timeline[0];
+      const cashBalance = getDashboardTransactionAggregateForAccount(
+        transactionAggregatesByAccountId,
+        account.accountId,
+      ).cashBalance;
+
+      return {
+        accountId: account.accountId,
+        accountKind: account.accountKind,
+        accountName: account.accountName,
+        timeline: latestPoint
+          ? [
+              {
+                ...latestPoint,
+                cashBalance,
+                totalValue: addMoneyAmounts(
+                  latestPoint.positionValueTotal,
+                  cashBalance,
+                ),
+              },
+            ]
+          : [],
+      };
+    }),
+  );
+}
+
 function createDashboardWealthEvolutionTimeline(
   timeline: ReturnType<typeof createDashboardWealthTimeline>,
 ): DashboardWealthEvolutionTimelinePoint[] {
@@ -675,91 +731,6 @@ function createDashboardWealthEvolutionTimeline(
     totalValue: point.totalValue,
     valuedAt: point.valuedAt,
   }));
-}
-
-/**
- * Builds a one-point dashboard wealth timeline from latest account valuation
- * aggregates and cash-balance aggregates. This keeps the initial dashboard off
- * the full valuation history path; long histories are reserved for deferred
- * charts and annual performance.
- *
- * @param input Active accounts, latest valuation totals, and cash aggregates.
- * @returns One latest wealth point, or an empty timeline when no account has a
- * current value.
- */
-function createDashboardLatestWealthTimeline(input: {
-  accounts: DashboardDataSources['accounts'];
-  latestAccountValuations: DashboardDataSources['latestAccountValuations'];
-  transactionAggregatesByAccountId: ReadonlyMap<
-    string,
-    PortfolioDashboardTransactionAggregateRow
-  >;
-}) {
-  const latestAccountValuationsByAccountId = new Map(
-    input.latestAccountValuations.map((valuation) => [
-      valuation.accountId,
-      valuation,
-    ]),
-  );
-  const valuedAt =
-    input.latestAccountValuations.reduce<Date | null>((latestDate, row) => {
-      if (!row.latestValuedAt) {
-        return latestDate;
-      }
-
-      if (!latestDate || row.latestValuedAt > latestDate) {
-        return row.latestValuedAt;
-      }
-
-      return latestDate;
-    }, null) ?? new Date();
-  const accounts = input.accounts.flatMap((account) => {
-    const latestValuation = latestAccountValuationsByAccountId.get(account.id);
-    const cashBalance =
-      input.transactionAggregatesByAccountId.get(account.id)?.cashBalance ??
-      '0.00';
-    const positionValueTotal = latestValuation?.positionValueTotal ?? '0.00';
-    const totalValue = addMoneyAmounts(positionValueTotal, cashBalance);
-
-    if (Number(totalValue) === 0) {
-      return [];
-    }
-
-    const valuationFamily = getPortfolioAccountBehavior(
-      account.kind,
-    ).valuationFamily;
-
-    return [
-      {
-        accountId: account.id,
-        accountKind: account.kind,
-        accountName: account.name,
-        balanceValueTotal: valuationFamily === 'BALANCE' ? totalValue : '0.00',
-        cashBalance: valuationFamily === 'BALANCE' ? '0.00' : cashBalance,
-        positionValueTotal:
-          valuationFamily === 'POSITION' ? positionValueTotal : '0.00',
-        supportValueTotal:
-          valuationFamily === 'SUPPORT' ? positionValueTotal : '0.00',
-        totalValue,
-        valuationFamily,
-      },
-    ];
-  });
-
-  if (accounts.length === 0) {
-    return [];
-  }
-
-  return [
-    {
-      accounts,
-      totalValue: accounts.reduce(
-        (total, account) => addMoneyAmounts(total, account.totalValue),
-        '0.00',
-      ),
-      valuedAt,
-    },
-  ];
 }
 
 /**
@@ -874,15 +845,25 @@ function createDashboardCurrentSummary(input: {
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
-  const latestWealthPoint = wealthTimeline.at(0);
-  const cashBalanceBreakdown = (latestWealthPoint?.accounts ?? [])
-    .filter((account) => Number(account.cashBalance) !== 0)
-    .map((account) =>
+  const cashBalanceBreakdown = accountAnalytics
+    .map((account) => {
+      const aggregate = getDashboardTransactionAggregateForAccount(
+        transactionAggregatesByAccountId,
+        account.accountId,
+      );
+
+      return {
+        account,
+        cashBalance: aggregate.cashBalance,
+      };
+    })
+    .filter(({ cashBalance }) => Number(cashBalance) !== 0)
+    .map(({ account, cashBalance }) =>
       createDashboardAccountMetricBreakdownRow(
         account.accountId,
         account.accountKind,
         account.accountName,
-        account.cashBalance,
+        cashBalance,
       ),
     )
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);

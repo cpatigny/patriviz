@@ -187,7 +187,7 @@ describe('portfolio transaction integration', () => {
           executedAt: '2025-12-08',
           positionId: position.id,
           quantity: '2',
-          unitPrice: '512.30',
+          amount: '1024.60',
           feeAmount: '1.99',
           description: 'Ordre CTO',
         },
@@ -257,7 +257,7 @@ describe('portfolio transaction integration', () => {
           executedAt: '2025-12-08',
           positionId: position.id,
           quantity: '1',
-          unitPrice: '100',
+          amount: '100',
           feeAmount: '0',
         },
         listNoPortfolioTransactions,
@@ -396,7 +396,7 @@ describe('portfolio transaction integration', () => {
         executedAt: '2026-05-01',
         positionId: position.id,
         quantity: '10',
-        unitPrice: '100',
+        amount: '1000',
       },
       listTransactions,
     );
@@ -409,7 +409,7 @@ describe('portfolio transaction integration', () => {
       executedAt: '2026-05-02',
       positionId: position.id,
       quantity: '7',
-      unitPrice: '100',
+      amount: '700',
     };
     const results = await Promise.all([
       createPortfolioTransaction(

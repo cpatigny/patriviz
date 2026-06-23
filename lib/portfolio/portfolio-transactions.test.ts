@@ -711,7 +711,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '512.30',
+          amount: '1024.60',
           feeAmount: '1.999',
         },
         listNoPortfolioTransactions,
@@ -722,7 +722,7 @@ describe('portfolio transaction services', () => {
     });
   });
 
-  it('rejects an invalid unit price for a security trade', async () => {
+  it('rejects an invalid gross amount for a security trade', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const findAccessiblePortfolioPosition =
@@ -743,13 +743,13 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '0',
+          amount: '0',
         },
         listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
     });
   });
 
@@ -796,7 +796,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '3',
-          unitPrice: '512.30',
+          amount: '1536.90',
         },
         listAccessiblePortfolioTransactions,
       ),
@@ -855,7 +855,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '3',
-          unitPrice: '512.30',
+          amount: '1536.90',
         },
         listAccessiblePortfolioTransactions,
       ),
@@ -1147,7 +1147,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '4',
-          unitPrice: '512.30',
+          amount: '2049.20',
         },
         listAccessiblePortfolioTransactions,
       ),
@@ -1282,7 +1282,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '512.30',
+          amount: '1024.60',
           feeAmount: '1.99',
           description: '  Ordre PEA  ',
         },
@@ -1350,7 +1350,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '10',
+          amount: '20.00',
           feeAmount: '20.01',
         },
         listNoPortfolioTransactions,
@@ -1752,7 +1752,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '4',
-          unitPrice: '1135',
+          amount: '4540',
           feeAmount: '12.50',
           description: '  Souscription SCPI  ',
         },
@@ -2436,7 +2436,12 @@ describe('portfolio transaction services', () => {
         'PEA',
         positions,
         [],
-        [{ portfolioPositionId: 'position-1' }],
+        [
+          {
+            portfolioPositionId: 'position-1',
+            valuedAt: new Date('2026-01-31T00:00:00.000Z'),
+          },
+        ],
       ),
     ).toEqual([
       expect.objectContaining({
@@ -2445,6 +2450,75 @@ describe('portfolio transaction services', () => {
         hasLinkedHistory: true,
         holdingMetric: 'QUANTITY',
         holdingValue: '0.00000000',
+      }),
+    ]);
+  });
+
+  it('flags valuations recorded before the first known holding transaction', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransactionSummary({
+        executedAt: new Date('2026-06-09T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '1.00000000',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, transactions, [
+        {
+          portfolioPositionId: 'position-1',
+          valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+        },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        hasHoldingHistory: true,
+        valuationBeforeFirstHoldingTransaction: true,
+      }),
+    ]);
+  });
+
+  it('does not flag onboarding valuations without a known holding transaction', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings(
+        'PEA',
+        positions,
+        [],
+        [
+          {
+            portfolioPositionId: 'position-1',
+            valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+          },
+        ],
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        hasHoldingHistory: false,
+        valuationBeforeFirstHoldingTransaction: false,
       }),
     ]);
   });

@@ -97,7 +97,7 @@ describe('portfolio transaction form validation', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '2');
-    formData.set('unitPrice', '512,3');
+    formData.set('amount', '1024,6');
     formData.set('feeAmount', '1,99');
     formData.set('description', '  Ordre PEA  ');
 
@@ -109,7 +109,7 @@ describe('portfolio transaction form validation', () => {
         executedAt: '2025-12-08',
         positionId: 'position-1',
         quantity: '2',
-        unitPrice: '512.3',
+        amount: '1024.6',
         feeAmount: '1.99',
         description: 'Ordre PEA',
       },
@@ -242,7 +242,7 @@ describe('portfolio transaction form validation', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '4');
-    formData.set('unitPrice', '1135');
+    formData.set('amount', '4540');
     formData.set('feeAmount', '12,50');
 
     expect(
@@ -255,7 +255,7 @@ describe('portfolio transaction form validation', () => {
         executedAt: '2025-12-08',
         positionId: 'position-1',
         quantity: '4',
-        unitPrice: '1135',
+        amount: '4540',
         feeAmount: '12.50',
         description: undefined,
       },

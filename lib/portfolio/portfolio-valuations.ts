@@ -617,6 +617,32 @@ export function calculatePortfolioAccountValuationTimeline(
   return timeline.reverse();
 }
 
+/**
+ * Builds the latest displayable account valuation with the current cash
+ * balance, while preserving the latest valued support or position amounts.
+ *
+ * @param latestValuation Latest account valuation timeline point.
+ * @param cashBalance Current account cash balance from the transaction ledger.
+ * @returns A current valuation point, or null when the account has no valuation.
+ */
+export function createPortfolioCurrentAccountValuationPoint(
+  latestValuation: PortfolioAccountValuationTimelinePoint | null | undefined,
+  cashBalance: string,
+): PortfolioAccountValuationTimelinePoint | null {
+  if (!latestValuation) {
+    return null;
+  }
+
+  return {
+    ...latestValuation,
+    cashBalance,
+    totalValue: addMoneyAmounts(
+      latestValuation.positionValueTotal,
+      cashBalance,
+    ),
+  };
+}
+
 function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCoverage {
   return {
     isComplete: true,

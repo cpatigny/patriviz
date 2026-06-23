@@ -188,7 +188,7 @@ const positionTradePortfolioTransactionFieldsSchemas = {
     executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     quantity: positiveIntegerQuantitySchema,
-    unitPrice: positiveMoneyAmountSchema,
+    amount: positiveMoneyAmountSchema,
     feeAmount: optionalFeeAmountSchema,
     description: optionalDescriptionSchema,
   }),
