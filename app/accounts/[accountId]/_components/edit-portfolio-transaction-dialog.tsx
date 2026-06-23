@@ -89,7 +89,6 @@ export function EditPortfolioTransactionDialog({
             accountOpenedAt={accountOpenedAt}
             initialValues={createInitialTransactionFormValues(
               accountId,
-              accountKind,
               transaction,
             )}
             accountKind={accountKind}
@@ -117,12 +116,11 @@ export function EditPortfolioTransactionDialog({
  */
 function createInitialTransactionFormValues(
   accountId: string,
-  accountKind: PortfolioAccountKind,
   transaction: PortfolioTransactionSummary,
 ): PortfolioTransactionFormValues {
   return {
     accountId,
-    amount: getEditableTransactionAmount(accountKind, transaction),
+    amount: getEditableTransactionAmount(transaction),
     description: transaction.description ?? '',
     executedAt: format(transaction.executedAt, 'yyyy-MM-dd'),
     feeAmount: transaction.feeAmount ?? '',

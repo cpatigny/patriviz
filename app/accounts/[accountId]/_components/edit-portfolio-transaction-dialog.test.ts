@@ -7,7 +7,6 @@ describe('getEditableTransactionAmount', () => {
   it('shows crypto buy order amount before fees in the edit form', () => {
     expect(
       getEditableTransactionAmount(
-        'CRYPTO',
         createTransaction({
           amount: '375.94',
           feeAmount: '0.94',
@@ -20,7 +19,6 @@ describe('getEditableTransactionAmount', () => {
   it('shows crypto sell order amount before fees in the edit form', () => {
     expect(
       getEditableTransactionAmount(
-        'CRYPTO',
         createTransaction({
           amount: '374.06',
           feeAmount: '0.94',
@@ -28,6 +26,23 @@ describe('getEditableTransactionAmount', () => {
         }),
       ),
     ).toBe('375.00');
+  });
+
+  it('shows security buy order amount before fees in the edit form', () => {
+    expect(
+      getEditableTransactionAmount(
+        createTransaction({
+          amount: '95.23',
+          assetLabel: 'iShares MSCI World Swap PEA UCITS ETF',
+          assetSymbol: null,
+          assetType: 'ETF',
+          feeAmount: '1.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          quantity: '16.00000000',
+          unitPrice: '5.88937500',
+        }),
+      ),
+    ).toBe('94.23');
   });
 });
 
