@@ -55,43 +55,69 @@ export function calculatePortfolioAccountPositionCostBasis(
   const costBasisByPositionId = new Map<string, PortfolioPositionCostBasis>();
 
   for (const transaction of [...transactions].sort(compareTransactions)) {
-    const portfolioPositionId = transaction.portfolioPositionId;
-
-    if (!portfolioPositionId || !positionIds.has(portfolioPositionId)) {
-      continue;
-    }
-
-    const linkedTransaction = {
-      ...transaction,
-      portfolioPositionId,
-    };
-    const position = positionsById.get(portfolioPositionId);
-
-    if (!position) {
-      continue;
-    }
-
-    const capabilities = getPortfolioPositionCapabilities(
+    applyCostBasisTransaction({
       accountKind,
-      position.assetType,
-    );
-
-    if (
-      capabilities.costBasisMethod === 'NONE' ||
-      capabilities.tradeInputMode ===
-        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-    ) {
-      applyAmountOnlyCostBasisTransaction(
-        costBasisByPositionId,
-        linkedTransaction,
-      );
-      continue;
-    }
-
-    applyQuantityCostBasisTransaction(costBasisByPositionId, linkedTransaction);
+      costBasisByPositionId,
+      positionIds,
+      positionsById,
+      transaction,
+    });
   }
 
   return costBasisByPositionId;
+}
+
+/**
+ * Calculates position cost basis snapshots for selected historical dates in
+ * one chronological pass over the transaction ledger.
+ *
+ * @param accountKind Portfolio account kind owning the positions.
+ * @param positions Position metadata needed to choose the cost-basis method.
+ * @param transactions Account transactions sorted internally by execution date.
+ * @param dayKeys ISO date keys (`YYYY-MM-DD`) to snapshot.
+ * @returns Cost-basis maps keyed by each requested day key.
+ */
+export function calculatePortfolioAccountPositionCostBasisByDay(
+  accountKind: PortfolioAccountKind,
+  positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
+  transactions: readonly PortfolioTransactionSummary[],
+  dayKeys: readonly string[],
+): Map<string, Map<string, PortfolioPositionCostBasis>> {
+  const positionsById = new Map(
+    positions.map((position) => [position.id, position]),
+  );
+  const positionIds = getInvestablePositionIds(positions);
+  const costBasisByPositionId = new Map<string, PortfolioPositionCostBasis>();
+  const sortedTransactions = [...transactions].sort(compareTransactions);
+  const costBasisByDay = new Map<
+    string,
+    Map<string, PortfolioPositionCostBasis>
+  >();
+  const sortedDayKeys = [...new Set(dayKeys)].sort();
+  let transactionCursor = 0;
+
+  for (const dayKey of sortedDayKeys) {
+    while (
+      transactionCursor < sortedTransactions.length &&
+      getDayKey(sortedTransactions[transactionCursor]!.executedAt) <= dayKey
+    ) {
+      applyCostBasisTransaction({
+        accountKind,
+        costBasisByPositionId,
+        positionIds,
+        positionsById,
+        transaction: sortedTransactions[transactionCursor]!,
+      });
+      transactionCursor += 1;
+    }
+
+    costBasisByDay.set(
+      dayKey,
+      cloneCostBasisByPositionId(costBasisByPositionId),
+    );
+  }
+
+  return costBasisByDay;
 }
 
 /**
@@ -235,6 +261,66 @@ function applyQuantityCostBasisTransaction(
   });
 }
 
+function applyCostBasisTransaction(input: {
+  accountKind: PortfolioAccountKind;
+  costBasisByPositionId: Map<string, PortfolioPositionCostBasis>;
+  positionIds: ReadonlySet<string>;
+  positionsById: ReadonlyMap<
+    string,
+    Pick<PortfolioPositionSummary, 'assetType' | 'id'>
+  >;
+  transaction: PortfolioTransactionSummary;
+}) {
+  const portfolioPositionId = input.transaction.portfolioPositionId;
+
+  if (!portfolioPositionId || !input.positionIds.has(portfolioPositionId)) {
+    return;
+  }
+
+  const linkedTransaction = {
+    ...input.transaction,
+    portfolioPositionId,
+  };
+  const position = input.positionsById.get(portfolioPositionId);
+
+  if (!position) {
+    return;
+  }
+
+  const capabilities = getPortfolioPositionCapabilities(
+    input.accountKind,
+    position.assetType,
+  );
+
+  if (
+    capabilities.costBasisMethod === 'NONE' ||
+    capabilities.tradeInputMode ===
+      PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+  ) {
+    applyAmountOnlyCostBasisTransaction(
+      input.costBasisByPositionId,
+      linkedTransaction,
+    );
+    return;
+  }
+
+  applyQuantityCostBasisTransaction(
+    input.costBasisByPositionId,
+    linkedTransaction,
+  );
+}
+
+function cloneCostBasisByPositionId(
+  costBasisByPositionId: ReadonlyMap<string, PortfolioPositionCostBasis>,
+) {
+  return new Map(
+    [...costBasisByPositionId.entries()].map(([positionId, costBasis]) => [
+      positionId,
+      { ...costBasis },
+    ]),
+  );
+}
+
 function markPositionCostBasisUnmeasurable(
   costBasisByPositionId: Map<string, PortfolioPositionCostBasis>,
   positionId: string,
@@ -301,6 +387,10 @@ function scaledDecimalToBigInt(value: string, scale: number) {
     BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
     BigInt(normalizedDecimalPart || '0')
   );
+}
+
+function getDayKey(date: Date) {
+  return date.toISOString().slice(0, 10);
 }
 
 function compareTransactions(

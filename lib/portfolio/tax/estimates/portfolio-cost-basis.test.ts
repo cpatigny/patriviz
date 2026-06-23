@@ -12,6 +12,7 @@ import {
 
 import {
   calculatePortfolioAccountPositionCostBasis,
+  calculatePortfolioAccountPositionCostBasisByDay,
   isCoherentValuedCostBasis,
   isHeldCostBasis,
 } from './portfolio-cost-basis';
@@ -170,6 +171,62 @@ describe('portfolio cost basis', () => {
       quantity: null,
     });
     expect(costBasis ? isHeldCostBasis(costBasis) : false).toBe(true);
+  });
+
+  it('matches point-in-time cost basis snapshots from repeated full calculations', () => {
+    const positions = [
+      createPosition({ id: 'position-1' }),
+      createPosition({ id: 'position-2' }),
+    ];
+    const transactions = [
+      createTransaction({
+        amount: '1000.00',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        executedAt: new Date('2026-01-01T00:00:00.000Z'),
+        id: 'buy-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '10.00000000',
+      }),
+      createTransaction({
+        amount: '500.00',
+        createdAt: new Date('2026-01-03T00:00:00.000Z'),
+        executedAt: new Date('2026-01-03T00:00:00.000Z'),
+        id: 'buy-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-2',
+        quantity: '5.00000000',
+      }),
+      createTransaction({
+        amount: '250.00',
+        createdAt: new Date('2026-01-05T00:00:00.000Z'),
+        executedAt: new Date('2026-01-05T00:00:00.000Z'),
+        id: 'sell-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'position-1',
+        quantity: '2.50000000',
+      }),
+    ];
+    const dayKeys = ['2026-01-06', '2026-01-02', '2026-01-04'];
+    const costBasisByDay = calculatePortfolioAccountPositionCostBasisByDay(
+      PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      positions,
+      transactions,
+      dayKeys,
+    );
+
+    for (const dayKey of dayKeys) {
+      const expected = calculatePortfolioAccountPositionCostBasis(
+        PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        positions,
+        transactions.filter(
+          (transaction) =>
+            transaction.executedAt.toISOString().slice(0, 10) <= dayKey,
+        ),
+      );
+
+      expect(costBasisByDay.get(dayKey)).toEqual(expected);
+    }
   });
 
   it('clamps amount-only cost basis at zero after an oversized withdrawal', () => {
