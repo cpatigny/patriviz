@@ -186,12 +186,12 @@ export const importKindCopy = {
       {
         column: 'unit_price',
         description:
-          'Prix unitaire si vous ne renseignez pas le montant total.',
+          'Ancien format accepté pour compatibilité. Laissez vide dans les nouveaux fichiers.',
         required: false,
       },
       {
         column: 'gross_amount',
-        description: 'Montant total positif de l’opération.',
+        description: 'Montant total positif de l’opération, hors frais.',
         required: false,
       },
       {

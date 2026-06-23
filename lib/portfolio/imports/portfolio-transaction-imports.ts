@@ -18,6 +18,10 @@ import type {
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
+import {
+  decimalProductToSafeNumberCents,
+  minorUnitsToMoneyAmount,
+} from '@/lib/portfolio/money';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
@@ -463,18 +467,74 @@ function getTradeTransactionImportValues(
   },
   kind: PortfolioTransactionKind,
 ) {
-  if (!values.grossAmount && (!values.quantity || !values.unitPrice)) {
+  const amount = getImportedTradeGrossAmount(values);
+
+  if (!amount) {
     return getInvalidTransactionAmountResult(kind);
   }
 
   return {
     data: {
-      amount: values.grossAmount ?? undefined,
+      amount,
       feeAmount: values.fees,
       quantity: values.grossAmount ? undefined : values.quantity,
-      unitPrice: values.grossAmount ? undefined : values.unitPrice,
+      unitPrice: undefined,
     },
     ok: true as const,
+  };
+}
+
+/**
+ * Computes a gross order amount from CSV quantity and unit price inputs while
+ * preserving the historical import format that allowed those two columns to
+ * replace `gross_amount`.
+ *
+ * @param quantity Positive imported quantity.
+ * @param unitPrice Positive imported unit price.
+ * @returns Decimal money amount rounded to cents.
+ */
+function calculateImportedGrossAmount(quantity: string, unitPrice: string) {
+  return minorUnitsToMoneyAmount(
+    decimalProductToSafeNumberCents(quantity, unitPrice),
+  );
+}
+
+function getImportedTradeGrossAmount(values: {
+  grossAmount: string | null;
+  quantity: string | null;
+  unitPrice: string | null;
+}) {
+  if (values.grossAmount) {
+    return values.grossAmount;
+  }
+
+  if (!values.quantity || !values.unitPrice) {
+    return null;
+  }
+
+  return calculateImportedGrossAmount(values.quantity, values.unitPrice);
+}
+
+/**
+ * Backfills the gross order amount for staged transaction rows created from
+ * the historical `quantity + unit_price` import shape.
+ *
+ * @param data Parsed transaction import payload.
+ * @returns Payload accepted by the transaction service.
+ */
+function buildTransactionServiceInputFromImport(
+  data: z.infer<typeof transactionImportNormalizedDataSchema>,
+): CreatePortfolioTransactionInput {
+  const amount =
+    data.amount ??
+    (data.quantity && data.unitPrice
+      ? calculateImportedGrossAmount(data.quantity, data.unitPrice)
+      : null);
+
+  return {
+    ...data,
+    amount: amount ?? undefined,
+    unitPrice: undefined,
   };
 }
 
@@ -564,7 +624,7 @@ async function applyTransactionImportRows(input: {
           input.transaction,
           transactionInput,
         ),
-      normalizedData.data,
+      buildTransactionServiceInputFromImport(normalizedData.data),
       (profileId, accountId) =>
         listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction(
           input.transaction,
@@ -695,21 +755,21 @@ function getInvalidTransactionAmountMessage(kind: PortfolioTransactionKind) {
     kind === PORTFOLIO_TRANSACTION_KINDS.dividend ||
     kind === PORTFOLIO_TRANSACTION_KINDS.fee
   ) {
-    return 'Ligne invalide : renseignez le montant (gross_amount), puis les frais (fees). Laissez quantité (quantity) et prix unitaire (unit_price) vides.';
+    return 'Ligne invalide : renseignez le montant total dans gross_amount et les frais dans fees. Laissez quantity et unit_price vides pour les opérations sans support.';
   }
 
   if (
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     kind === PORTFOLIO_TRANSACTION_KINDS.sell
   ) {
-    return 'Ligne invalide : pour un achat ou une vente, renseignez soit le montant (gross_amount), soit le couple quantité (quantity) + prix unitaire (unit_price). Les frais vont dans fees.';
+    return 'Ligne invalide : pour un achat ou une vente, renseignez une quantité positive, le montant total dans gross_amount et les frais dans fees.';
   }
 
   if (kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
     return 'Ligne invalide : pour une position initiale, renseignez le montant (gross_amount) et, si le support est suivi en parts, la quantité (quantity).';
   }
 
-  return 'Ligne invalide : vérifiez montant (gross_amount), quantité (quantity), prix unitaire (unit_price) et frais (fees).';
+  return 'Ligne invalide : vérifiez le montant total (gross_amount), la quantité (quantity) et les frais (fees).';
 }
 
 function getTransactionImportApplyErrorMessage(code: string) {

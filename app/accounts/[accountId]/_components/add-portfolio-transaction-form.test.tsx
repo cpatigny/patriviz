@@ -336,16 +336,17 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     const quantityInput = screen.getByRole('spinbutton', { name: /Quantité/i });
-    const unitPriceInput = screen.getByRole('spinbutton', {
-      name: /Prix unitaire/i,
+    const amountInput = screen.getByRole('spinbutton', {
+      name: /Montant de l'ordre/i,
     });
 
     expect(quantityInput).toHaveAttribute('min', '1');
     expect(quantityInput).toHaveAttribute('step', '1');
     expect(quantityInput).toHaveAttribute('placeholder', '2');
-    expect(unitPriceInput).toHaveAttribute('min', '0.01');
-    expect(unitPriceInput).toHaveAttribute('step', '0.01');
-    expect(unitPriceInput).toHaveAttribute('placeholder', '512.30');
+    expect(amountInput).toHaveAttribute('min', '0.01');
+    expect(amountInput).toHaveAttribute('step', '0.01');
+    expect(amountInput).toHaveAttribute('placeholder', '1024.60');
+    expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
   });
 
   it('uses amount controls for PEA fund trades', () => {
@@ -401,17 +402,17 @@ describe('AddPortfolioTransactionForm', () => {
     const quantityInput = screen.getByRole('spinbutton', {
       name: /Nombre de parts/i,
     });
-    const unitPriceInput = screen.getByRole('spinbutton', {
-      name: /Prix par part/i,
+    const amountInput = screen.getByRole('spinbutton', {
+      name: /Montant de l'ordre/i,
     });
 
     expect(quantityInput).toHaveAttribute('min', '1');
     expect(quantityInput).toHaveAttribute('step', '1');
     expect(quantityInput).toHaveAttribute('placeholder', '5');
-    expect(unitPriceInput).toHaveAttribute('min', '0.01');
-    expect(unitPriceInput).toHaveAttribute('step', '0.01');
-    expect(unitPriceInput).toHaveAttribute('placeholder', '1135.00');
-    expect(screen.queryByRole('spinbutton', { name: /^Montant$/i })).toBeNull();
+    expect(amountInput).toHaveAttribute('min', '0.01');
+    expect(amountInput).toHaveAttribute('step', '0.01');
+    expect(amountInput).toHaveAttribute('placeholder', '5675');
+    expect(screen.queryByLabelText('Prix par part')).toBeNull();
   });
 
   it('uses obligation controls for PEA bond trades', () => {
@@ -440,8 +441,9 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByRole('spinbutton', { name: /Nombre d'obligations/i }),
     ).toHaveAttribute('placeholder', '3');
     expect(
-      screen.getByRole('spinbutton', { name: /Prix par obligation/i }),
-    ).toHaveAttribute('placeholder', '1000.00');
+      screen.getByRole('spinbutton', { name: /Montant de l'ordre/i }),
+    ).toHaveAttribute('placeholder', '2500');
+    expect(screen.queryByLabelText('Prix par obligation')).toBeNull();
   });
 
   it('limits sell quantity to the selected current holding', () => {
@@ -735,13 +737,13 @@ describe('AddPortfolioTransactionForm', () => {
         accountKind="PEA"
         initialValues={{
           ...initialValues,
+          amount: '3405.00',
           kind: 'BUY',
           positionAssetType: 'SCPI',
           positionId: 'archived-position-1',
           positionLabel: 'SCPI Corum Origin',
           quantity: '3',
           transactionId: 'transaction-1',
-          unitPrice: '1135.00',
         }}
         positions={[]}
         submitLabel="Enregistrer"
@@ -759,9 +761,9 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByRole('spinbutton', { name: /Nombre de parts/i }),
     ).toHaveValue(3);
     expect(
-      screen.getByRole('spinbutton', { name: /Prix par part/i }),
-    ).toHaveValue(1135);
-    expect(screen.queryByRole('spinbutton', { name: /^Montant$/i })).toBeNull();
+      screen.getByRole('spinbutton', { name: /Montant de l'ordre/i }),
+    ).toHaveValue(3405);
+    expect(screen.queryByLabelText('Prix par part')).toBeNull();
   });
 
   it('keeps amount-based edit fields from the transaction snapshot when the position is no longer active', () => {
