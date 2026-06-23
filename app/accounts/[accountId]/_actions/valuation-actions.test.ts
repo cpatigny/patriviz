@@ -90,6 +90,7 @@ const invalidatePortfolioCachesForAccountMock =
 const recomputePortfolioAnalyticsForTouchedAccountsMock =
   jest.fn<() => Promise<unknown>>();
 const assertCanCreateValuationsMock = jest.fn();
+const writeServerLogMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -114,6 +115,10 @@ jest.mock('@/lib/billing/billing-usage', () => ({
     _profileId: string,
     operation: () => Promise<unknown>,
   ) => operation(),
+}));
+
+jest.mock('@/lib/observability/server-logger', () => ({
+  writeServerLog: writeServerLogMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -168,6 +173,7 @@ describe('portfolio valuation actions', () => {
     assertCanCreateValuationsMock.mockReset();
     assertCanCreateValuationsMock.mockResolvedValue({ ok: true } as never);
     revalidatePathMock.mockReset();
+    writeServerLogMock.mockReset();
     recomputePortfolioAnalyticsForTouchedAccountsMock.mockReset();
     recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
       ok: true,
@@ -281,6 +287,77 @@ describe('portfolio valuation actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(writeServerLogMock).not.toHaveBeenCalled();
+  });
+
+  it('writes a privacy-safe slow log for long valuation creation actions', async () => {
+    let currentNow = 0;
+    const performanceNowSpy = jest
+      .spyOn(performance, 'now')
+      .mockImplementation(() => currentNow);
+
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: 'ETF',
+      id: 'position-1',
+      isin: null,
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+    });
+    upsertPrismaPortfolioValuationSnapshotsMock.mockResolvedValue([
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        value: '650.25',
+      }),
+    ]);
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockImplementation(
+      async () => {
+        currentNow += 3_100;
+        return { ok: true };
+      },
+    );
+
+    try {
+      const { createPortfolioValuationSnapshotAction } =
+        await import('./valuation-actions');
+      const formData = createValuationFormData();
+
+      await expect(
+        createPortfolioValuationSnapshotAction(initialFormState, formData),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          status: 'success',
+        }),
+      );
+    } finally {
+      performanceNowSpy.mockRestore();
+    }
+
+    expect(writeServerLogMock).toHaveBeenCalledWith({
+      event: 'portfolio_valuation.create.slow',
+      fields: {
+        analyticsRecomputeMs: 3100,
+        assertQuotaMs: 0,
+        authRateLimitMs: 0,
+        billingQuotaLockMs: 0,
+        createSnapshotsMs: 0,
+        entryCount: 1,
+        loadAccountMs: 0,
+        parseFormMs: 0,
+        revalidateMs: 0,
+        snapshotCount: 1,
+        status: 'success',
+        totalMs: 3100,
+      },
+      level: 'warn',
+    });
   });
 
   it('blocks valuation creation when the current plan quota is reached', async () => {
