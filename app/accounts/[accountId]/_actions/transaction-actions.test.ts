@@ -411,7 +411,7 @@ describe('portfolio transaction actions', () => {
     formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
     formData.set('executedAt', '2025-12-08');
     formData.set('quantity', '2');
-    formData.set('unitPrice', '512.30');
+    formData.set('amount', '1024.60');
 
     await expect(
       createPortfolioTransactionAction(initialFormState, formData),
@@ -452,7 +452,7 @@ describe('portfolio transaction actions', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '2');
-    formData.set('unitPrice', '512.30');
+    formData.set('amount', '1024.60');
     formData.set('feeAmount', '1.999');
 
     await expect(
@@ -465,7 +465,7 @@ describe('portfolio transaction actions', () => {
     });
   });
 
-  it('returns a validation error when the unit price is invalid', async () => {
+  it('returns a validation error when the trade amount is invalid', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
@@ -494,14 +494,15 @@ describe('portfolio transaction actions', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '2');
-    formData.set('unitPrice', '0');
+    formData.set('amount', '0');
 
     await expect(
       createPortfolioTransactionAction(initialFormState, formData),
     ).resolves.toEqual({
-      amountError: null,
-      focusField: 'unitPrice',
-      message: 'Le prix unitaire doit être supérieur à 0',
+      amountError:
+        'Le montant doit être supérieur à 0 avec 2 décimales maximum',
+      focusField: 'amount',
+      message: 'Le montant doit être supérieur à 0 avec 2 décimales maximum',
       status: 'error',
     });
   });
@@ -757,7 +758,7 @@ describe('portfolio transaction actions', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '2');
-    formData.set('unitPrice', '512.30');
+    formData.set('amount', '1024.60');
     formData.set('feeAmount', '1.99');
     formData.set('description', 'Ordre PEA');
 
@@ -1083,7 +1084,7 @@ describe('portfolio transaction actions', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '2');
-    formData.set('unitPrice', '512.30');
+    formData.set('amount', '1024.60');
 
     await expect(
       createPortfolioTransactionAction(initialFormState, formData),
@@ -1165,7 +1166,7 @@ describe('portfolio transaction actions', () => {
     formData.set('executedAt', '2025-12-08');
     formData.set('positionId', 'position-1');
     formData.set('quantity', '0.1');
-    formData.set('unitPrice', '512.30');
+    formData.set('amount', '1024.60');
 
     await expect(
       createPortfolioTransactionAction(initialFormState, formData),
@@ -1393,7 +1394,7 @@ describe('portfolio transaction actions', () => {
     formData.set('executedAt', '2025-12-07');
     formData.set('positionId', 'archived-position-1');
     formData.set('quantity', '4');
-    formData.set('unitPrice', '1135');
+    formData.set('amount', '4540');
     formData.set('description', 'Souscription ajustée');
 
     await expect(

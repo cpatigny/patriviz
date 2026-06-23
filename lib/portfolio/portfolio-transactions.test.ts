@@ -711,7 +711,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '512.30',
+          amount: '1024.60',
           feeAmount: '1.999',
         },
         listNoPortfolioTransactions,
@@ -722,7 +722,7 @@ describe('portfolio transaction services', () => {
     });
   });
 
-  it('rejects an invalid unit price for a security trade', async () => {
+  it('rejects an invalid gross amount for a security trade', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const findAccessiblePortfolioPosition =
@@ -743,13 +743,13 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '0',
+          amount: '0',
         },
         listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
     });
   });
 
@@ -796,7 +796,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '3',
-          unitPrice: '512.30',
+          amount: '1536.90',
         },
         listAccessiblePortfolioTransactions,
       ),
@@ -855,7 +855,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '3',
-          unitPrice: '512.30',
+          amount: '1536.90',
         },
         listAccessiblePortfolioTransactions,
       ),
@@ -1147,7 +1147,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '4',
-          unitPrice: '512.30',
+          amount: '2049.20',
         },
         listAccessiblePortfolioTransactions,
       ),
@@ -1282,7 +1282,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '512.30',
+          amount: '1024.60',
           feeAmount: '1.99',
           description: '  Ordre PEA  ',
         },
@@ -1350,7 +1350,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '2',
-          unitPrice: '10',
+          amount: '20.00',
           feeAmount: '20.01',
         },
         listNoPortfolioTransactions,
@@ -1752,7 +1752,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-08',
           positionId: 'position-1',
           quantity: '4',
-          unitPrice: '1135',
+          amount: '4540',
           feeAmount: '12.50',
           description: '  Souscription SCPI  ',
         },

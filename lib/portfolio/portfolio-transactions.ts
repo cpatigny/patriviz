@@ -1100,10 +1100,25 @@ function normalizeQuantityTradeTransactionPayload(
     };
   }
 
-  const normalizedUnitPrice =
+  const normalizedGrossAmount =
     tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
-      ? normalizeSecurityUnitPrice(input.unitPrice)
-      : normalizeScaledTradeUnitPrice(input, normalizedQuantity);
+      ? normalizeMoneyAmount(input.amount)
+      : null;
+
+  if (
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity &&
+    !normalizedGrossAmount
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    };
+  }
+
+  const normalizedUnitPrice = normalizeScaledTradeUnitPrice(
+    input,
+    normalizedQuantity,
+  );
 
   if (!normalizedUnitPrice) {
     const code =
@@ -1124,12 +1139,19 @@ function normalizeQuantityTradeTransactionPayload(
     };
   }
 
-  const tradeAmount = calculateTradeTransactionAmount(
-    input.kind as PositionTradeTransactionKind,
-    normalizedQuantity,
-    normalizedUnitPrice,
-    normalizedFeeAmount,
-  );
+  const tradeAmount =
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
+      ? calculateSecurityTradeTransactionAmount(
+          input.kind as PositionTradeTransactionKind,
+          normalizedGrossAmount,
+          normalizedFeeAmount,
+        )
+      : calculateTradeTransactionAmount(
+          input.kind as PositionTradeTransactionKind,
+          normalizedQuantity,
+          normalizedUnitPrice,
+          normalizedFeeAmount,
+        );
 
   if (!tradeAmount) {
     return {
@@ -1225,15 +1247,6 @@ function normalizeSecurityQuantity(value?: string | null) {
 }
 
 /**
- * Normalizes one unit price for integer-quantity securities.
- */
-function normalizeSecurityUnitPrice(value?: string | null) {
-  const normalizedValue = normalizeMoneyAmount(value);
-
-  return normalizedValue ? normalizeScaledDecimal(normalizedValue, 8) : null;
-}
-
-/**
  * Validates one optional fee amount while preserving the distinction between
  * empty, invalid, and positive values.
  */
@@ -1319,6 +1332,20 @@ function calculateTradeTransactionAmount(
   }
 
   return minorUnitsToMoneyAmount(netMinorUnits);
+}
+
+function calculateSecurityTradeTransactionAmount(
+  kind: PositionTradeTransactionKind,
+  grossAmount: string | null,
+  feeAmount: string | null,
+) {
+  return grossAmount
+    ? calculateTradeTransactionAmountFromGrossAmount(
+        kind,
+        grossAmount,
+        feeAmount,
+      )
+    : null;
 }
 
 function calculateUnitPriceFromGrossAmount(amount: string, quantity: string) {

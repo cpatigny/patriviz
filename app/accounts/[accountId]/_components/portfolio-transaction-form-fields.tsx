@@ -291,7 +291,10 @@ export function PortfolioTransactionPrimaryFields({
             min="0.01"
             max={getAmountInputMax(kind, selectedPosition)}
             step="0.01"
-            placeholder={positionCapabilities.inputPlaceholder}
+            placeholder={getAmountInputPlaceholder(
+              positionCapabilities,
+              usesSplitAmountAndQuantityRow,
+            )}
             required
             value={amount}
             onChange={(event) => onAmountChange(event.target.value)}
@@ -584,14 +587,22 @@ function getPortfolioTransactionAmountLabel(
   }
 
   if (
-    accountKind === 'CRYPTO' &&
-    (kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-      kind === PORTFOLIO_TRANSACTION_KINDS.sell)
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell
   ) {
     return "Montant de l'ordre";
   }
 
   return 'Montant';
+}
+
+function getAmountInputPlaceholder(
+  positionCapabilities: PortfolioPositionCapabilities,
+  usesSplitAmountAndQuantityRow: boolean,
+) {
+  return usesSplitAmountAndQuantityRow
+    ? positionCapabilities.valuationPlaceholder
+    : positionCapabilities.inputPlaceholder;
 }
 
 function getSellHoldingWarningTitle(
@@ -644,9 +655,7 @@ export function getPortfolioTransactionUiState(
   const isPositionLinkedOperation =
     isPositionOpeningOperation || isTradeOperation || isPositionAmountOperation;
   const showsTradeAmountInput =
-    isTradeOperation &&
-    (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly ||
-      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity);
+    isTradeOperation && usesTradeAmountInput(tradeInputMode);
   const showsOpeningAmountInput =
     isPositionOpeningOperation &&
     tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
@@ -671,6 +680,14 @@ export function getPortfolioTransactionUiState(
     ),
     showsTradeAmountInput,
   };
+}
+
+function usesTradeAmountInput(tradeInputMode: PortfolioAccountTradeInputMode) {
+  return (
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity ||
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly ||
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity
+  );
 }
 
 /**
