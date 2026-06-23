@@ -6,7 +6,7 @@
  */
 
 import dynamic from 'next/dynamic';
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
@@ -151,17 +151,24 @@ export function AccountDetailContent({
     revertLocalPositionTransaction,
     transactionHistory,
   });
-  const latestPositionValuationsById = new Map(
-    latestPositionValuations.map((valuation) => [
-      valuation.portfolioPositionId,
-      valuation,
-    ]),
-  );
+  const serverValuationSnapshots =
+    getAccountDetailServerValuationSnapshots(valuationHistory);
+  const {
+    handleValuationCreated,
+    handleValuationDeleted,
+    handleValuationUpdated,
+    latestPositionValuationsById,
+    localHasAnyValuationSnapshots,
+    localValuationSnapshots,
+  } = useAccountDetailLocalValuations({
+    serverLatestPositionValuations: latestPositionValuations,
+    serverValuationSnapshots,
+  });
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
   const localIsAccountOnboarding = isAccountOnboardingPending({
-    hasAnyValuationSnapshots,
+    hasAnyValuationSnapshots: localHasAnyValuationSnapshots,
     positions: activePositions,
     readOnly,
   });
@@ -181,7 +188,7 @@ export function AccountDetailContent({
     currency,
     hasFundingTransaction,
     hasAnyTransactions,
-    hasAnyValuationSnapshots,
+    hasAnyValuationSnapshots: localHasAnyValuationSnapshots,
     initialTab,
     isAccountOnboarding: localIsAccountOnboarding,
     latestPositionValuationsById,
@@ -189,6 +196,9 @@ export function AccountDetailContent({
     onTransactionCreated: handleTransactionCreated,
     onTransactionDeleted: handleTransactionDeleted,
     onTransactionUpdated: handleTransactionUpdated,
+    onValuationCreated: handleValuationCreated,
+    onValuationDeleted: handleValuationDeleted,
+    onValuationUpdated: handleValuationUpdated,
     positionLimitReached,
     positionMetricsById,
     readOnly,
@@ -199,6 +209,7 @@ export function AccountDetailContent({
     updateLocalPosition,
     valuationCoverageByDate,
     valuationHistory,
+    valuationSnapshots: localValuationSnapshots,
     valuationLimitReached,
     valuationPositionOptions,
   });
@@ -369,6 +380,250 @@ function findAccountDetailTransactionById({
   );
 }
 
+function getAccountDetailServerValuationSnapshots(
+  valuationHistory: AccountDetailValuationHistoryPage | undefined,
+) {
+  return valuationHistory?.valuationSnapshots ?? [];
+}
+
+function useAccountDetailLocalValuations({
+  serverLatestPositionValuations,
+  serverValuationSnapshots,
+}: {
+  serverLatestPositionValuations: readonly PortfolioPositionLatestValuationSummary[];
+  serverValuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  const [createdSnapshots, setCreatedSnapshots] = useState<
+    PortfolioValuationSnapshotSummary[]
+  >([]);
+  const [snapshotOverrides, setSnapshotOverrides] = useState<
+    PortfolioValuationSnapshotSummary[]
+  >([]);
+  const [deletedSnapshotIds, setDeletedSnapshotIds] = useState<string[]>([]);
+
+  const localValuationSnapshots = useMemo(
+    () =>
+      createLocalValuationSnapshots({
+        createdSnapshots,
+        deletedSnapshotIds,
+        serverValuationSnapshots,
+        snapshotOverrides,
+      }),
+    [
+      createdSnapshots,
+      deletedSnapshotIds,
+      serverValuationSnapshots,
+      snapshotOverrides,
+    ],
+  );
+  const latestPositionValuationsById = useMemo(
+    () =>
+      createLocalLatestPositionValuationsById({
+        createdSnapshots,
+        deletedSnapshotIds,
+        localValuationSnapshots,
+        serverLatestPositionValuations,
+        serverValuationSnapshots,
+        snapshotOverrides,
+      }),
+    [
+      createdSnapshots,
+      deletedSnapshotIds,
+      localValuationSnapshots,
+      serverLatestPositionValuations,
+      serverValuationSnapshots,
+      snapshotOverrides,
+    ],
+  );
+  const handleValuationCreated = useCallback(
+    (snapshots: PortfolioValuationSnapshotSummary[]) => {
+      setCreatedSnapshots((currentSnapshots) => [
+        ...snapshots,
+        ...currentSnapshots.filter(
+          (currentSnapshot) =>
+            !snapshots.some((snapshot) => snapshot.id === currentSnapshot.id),
+        ),
+      ]);
+    },
+    [],
+  );
+  const handleValuationDeleted = useCallback((snapshotId: string) => {
+    setDeletedSnapshotIds((currentIds) =>
+      currentIds.includes(snapshotId)
+        ? currentIds
+        : [...currentIds, snapshotId],
+    );
+    setCreatedSnapshots((currentSnapshots) =>
+      currentSnapshots.filter((snapshot) => snapshot.id !== snapshotId),
+    );
+    setSnapshotOverrides((currentSnapshots) =>
+      currentSnapshots.filter((snapshot) => snapshot.id !== snapshotId),
+    );
+  }, []);
+  const handleValuationUpdated = useCallback(
+    (
+      snapshot: PortfolioValuationSnapshotSummary,
+      deletedSnapshotIds: string[],
+    ) => {
+      setDeletedSnapshotIds((currentIds) => [
+        ...currentIds,
+        ...deletedSnapshotIds.filter(
+          (snapshotId) => !currentIds.includes(snapshotId),
+        ),
+      ]);
+      setSnapshotOverrides((currentSnapshots) => [
+        snapshot,
+        ...currentSnapshots.filter(
+          (currentSnapshot) =>
+            currentSnapshot.id !== snapshot.id &&
+            !deletedSnapshotIds.includes(currentSnapshot.id),
+        ),
+      ]);
+    },
+    [],
+  );
+
+  return {
+    handleValuationCreated,
+    handleValuationDeleted,
+    handleValuationUpdated,
+    latestPositionValuationsById,
+    localHasAnyValuationSnapshots:
+      localValuationSnapshots.length > 0 ||
+      (serverValuationSnapshots.length === 0 &&
+        serverLatestPositionValuations.length > 0),
+    localValuationSnapshots,
+  };
+}
+
+function createLocalValuationSnapshots({
+  createdSnapshots,
+  deletedSnapshotIds,
+  serverValuationSnapshots,
+  snapshotOverrides,
+}: {
+  createdSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  deletedSnapshotIds: readonly string[];
+  serverValuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  snapshotOverrides: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  const deletedIds = new Set(deletedSnapshotIds);
+  const overridesById = new Map(
+    snapshotOverrides.map((snapshot) => [snapshot.id, snapshot]),
+  );
+  const visibleServerSnapshots = serverValuationSnapshots
+    .filter((snapshot) => !deletedIds.has(snapshot.id))
+    .map((snapshot) => overridesById.get(snapshot.id) ?? snapshot);
+  const visibleServerSnapshotIds = new Set(
+    visibleServerSnapshots.map((snapshot) => snapshot.id),
+  );
+  const visibleOverrides = snapshotOverrides.filter(
+    (snapshot) =>
+      !deletedIds.has(snapshot.id) &&
+      !visibleServerSnapshotIds.has(snapshot.id),
+  );
+  const visibleCreatedSnapshots = createdSnapshots.filter(
+    (snapshot) =>
+      !deletedIds.has(snapshot.id) &&
+      !visibleServerSnapshotIds.has(snapshot.id) &&
+      !overridesById.has(snapshot.id),
+  );
+
+  return [
+    ...visibleCreatedSnapshots,
+    ...visibleOverrides,
+    ...visibleServerSnapshots,
+  ];
+}
+
+function createLocalLatestPositionValuationsById({
+  createdSnapshots,
+  deletedSnapshotIds,
+  localValuationSnapshots,
+  serverLatestPositionValuations,
+  serverValuationSnapshots,
+  snapshotOverrides,
+}: {
+  createdSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  deletedSnapshotIds: readonly string[];
+  localValuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  serverLatestPositionValuations: readonly PortfolioPositionLatestValuationSummary[];
+  serverValuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  snapshotOverrides: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  const latestValuationsById = new Map(
+    serverLatestPositionValuations.map((valuation) => [
+      valuation.portfolioPositionId,
+      valuation,
+    ]),
+  );
+  const touchedPositionIds = getTouchedValuationPositionIds({
+    createdSnapshots,
+    deletedSnapshotIds,
+    serverValuationSnapshots,
+    snapshotOverrides,
+  });
+
+  for (const positionId of touchedPositionIds) {
+    latestValuationsById.delete(positionId);
+
+    const latestSnapshot = localValuationSnapshots
+      .filter((snapshot) => snapshot.portfolioPositionId === positionId)
+      .sort(compareValuationSnapshotsNewestFirst)[0];
+
+    if (latestSnapshot) {
+      latestValuationsById.set(positionId, {
+        portfolioPositionId: latestSnapshot.portfolioPositionId,
+        valuedAt: latestSnapshot.valuedAt,
+        value: latestSnapshot.value,
+      });
+    }
+  }
+
+  return latestValuationsById;
+}
+
+function getTouchedValuationPositionIds({
+  createdSnapshots,
+  deletedSnapshotIds,
+  serverValuationSnapshots,
+  snapshotOverrides,
+}: {
+  createdSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  deletedSnapshotIds: readonly string[];
+  serverValuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  snapshotOverrides: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  const touchedPositionIds = new Set<string>();
+
+  for (const snapshot of [...createdSnapshots, ...snapshotOverrides]) {
+    touchedPositionIds.add(snapshot.portfolioPositionId);
+  }
+
+  const deletedIds = new Set(deletedSnapshotIds);
+
+  for (const snapshot of serverValuationSnapshots) {
+    if (deletedIds.has(snapshot.id)) {
+      touchedPositionIds.add(snapshot.portfolioPositionId);
+    }
+  }
+
+  return touchedPositionIds;
+}
+
+function compareValuationSnapshotsNewestFirst(
+  left: PortfolioValuationSnapshotSummary,
+  right: PortfolioValuationSnapshotSummary,
+) {
+  const timeDifference = right.valuedAt.getTime() - left.valuedAt.getTime();
+
+  if (timeDifference !== 0) {
+    return timeDifference;
+  }
+
+  return left.id.localeCompare(right.id);
+}
+
 function useHydrated() {
   return useSyncExternalStore(
     () => () => {},
@@ -400,12 +655,16 @@ function getAccountDetailActivePanel({
   onTransactionCreated,
   onTransactionDeleted,
   onTransactionUpdated,
+  onValuationCreated,
+  onValuationDeleted,
+  onValuationUpdated,
   transactionHistory,
   transactionKindOptions,
   transactionLimitReached,
   updateLocalPosition,
   valuationCoverageByDate,
   valuationHistory,
+  valuationSnapshots,
   valuationPositionOptions,
   valuationLimitReached,
 }: {
@@ -434,6 +693,12 @@ function getAccountDetailActivePanel({
   onTransactionCreated: (transaction: PortfolioTransactionSummary) => void;
   onTransactionDeleted: (transactionId: string) => void;
   onTransactionUpdated: (transaction: PortfolioTransactionSummary) => void;
+  onValuationCreated: (snapshots: PortfolioValuationSnapshotSummary[]) => void;
+  onValuationDeleted: (snapshotId: string) => void;
+  onValuationUpdated: (
+    snapshot: PortfolioValuationSnapshotSummary,
+    deletedSnapshotIds: string[],
+  ) => void;
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
   transactionKindOptions: AccountHistoryFilterOption[];
   transactionLimitReached: boolean;
@@ -442,6 +707,7 @@ function getAccountDetailActivePanel({
     | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
   valuationHistory?: AccountDetailValuationHistoryPage | undefined;
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
   valuationPositionOptions: AccountHistoryFilterOption[];
   valuationLimitReached: boolean;
 }) {
@@ -485,8 +751,11 @@ function getAccountDetailActivePanel({
         serverHistory={valuationHistory}
         valuationCoverageByDate={valuationCoverageByDate}
         valuationPositionOptions={valuationPositionOptions}
-        valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
+        valuationSnapshots={valuationSnapshots}
         valuationLimitReached={valuationLimitReached}
+        onValuationDeleted={onValuationDeleted}
+        onValuationUpdated={onValuationUpdated}
+        onValuationsCreated={onValuationCreated}
       />
     );
   }

@@ -498,6 +498,7 @@ model PortfolioAccountAnalyticsAggregate {
   cashBalance                      Decimal                           @default(0) @db.Decimal(20, 2)
   latestTotalValue                 Decimal?                          @db.Decimal(20, 2)
   latestPositionValue              Decimal?                          @db.Decimal(20, 2)
+  latestCashBalance                Decimal?                          @db.Decimal(20, 2)
   latestValuedAt                   DateTime?
   netCashContributions             Decimal                           @default(0) @db.Decimal(20, 2)
   incomeTotal                      Decimal                           @default(0) @db.Decimal(20, 2)
@@ -529,6 +530,7 @@ model PortfolioProfileAnalyticsAggregate {
   cashBalance                      Decimal                           @default(0) @db.Decimal(20, 2)
   latestTotalValue                 Decimal?                          @db.Decimal(20, 2)
   latestPositionValue              Decimal?                          @db.Decimal(20, 2)
+  latestCashBalance                Decimal?                          @db.Decimal(20, 2)
   latestValuedAt                   DateTime?
   netCashContributions             Decimal                           @default(0) @db.Decimal(20, 2)
   incomeTotal                      Decimal                           @default(0) @db.Decimal(20, 2)

@@ -21,15 +21,14 @@ import {
   type PortfolioPositionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-position-repository';
 import {
-  listPrismaPortfolioCalculationTransactionsByProfileId,
-  listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
-} from '@/lib/portfolio/portfolio-transaction-repository';
+  calculatePortfolioAccountCashBalance,
+  addMoneyAmounts,
+} from '@/lib/portfolio/portfolio-ledger';
+import { listPrismaPortfolioCalculationTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
-  listPrismaLatestActivePortfolioAccountValuationsByProfileId,
   listPrismaLatestActivePortfolioPositionValuationsByProfileId,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
 } from '@/lib/portfolio/portfolio-valuation-repository';
-import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountCategory,
@@ -222,33 +221,18 @@ async function getActiveAccountCardMetrics(
     return aggregateMetrics;
   }
 
-  const [
-    positions,
-    transactions,
-    transactionAggregates,
-    latestAccountValuations,
-    latestPositionValuations,
-  ] = await Promise.all([
-    listPrismaPortfolioPositionsByProfileId(profileId),
-    recoverPortfolioCalculationRows(
-      listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
-      'accounts-list.active.transactions',
-    ),
-    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
-    listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
-    listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
-  ]);
+  const [positions, transactions, latestPositionValuations] = await Promise.all(
+    [
+      listPrismaPortfolioPositionsByProfileId(profileId),
+      recoverPortfolioCalculationRows(
+        listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+        'accounts-list.active.transactions',
+      ),
+      listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
+    ],
+  );
   const positionsByAccountId = groupRecordsByAccountId(positions);
   const transactionsByAccountId = groupRecordsByAccountId(transactions);
-  const transactionAggregatesByAccountId = new Map(
-    transactionAggregates.map((aggregate) => [aggregate.accountId, aggregate]),
-  );
-  const latestAccountValuationsByAccountId = new Map(
-    latestAccountValuations.map((valuation) => [
-      valuation.accountId,
-      valuation,
-    ]),
-  );
   const latestValuationSnapshotsByAccountId =
     groupLatestValuationSnapshotsByAccountId(
       positions,
@@ -256,29 +240,15 @@ async function getActiveAccountCardMetrics(
     );
 
   return new Map(
-    accounts.map((account) => {
-      const aggregate = transactionAggregatesByAccountId.get(account.id);
-      const latestAccountValuation = latestAccountValuationsByAccountId.get(
-        account.id,
-      );
-
-      return [
-        account.id,
-        createAccountCardMetrics(account, {
-          latestTotalValue: latestAccountValuation
-            ? addMoneyAmounts(
-                latestAccountValuation.positionValueTotal,
-                aggregate?.cashBalance ?? '0.00',
-              )
-            : null,
-          latestValuedAt: latestAccountValuation?.latestValuedAt ?? null,
-          positions: positionsByAccountId.get(account.id) ?? [],
-          transactions: transactionsByAccountId.get(account.id) ?? [],
-          valuationSnapshots:
-            latestValuationSnapshotsByAccountId.get(account.id) ?? [],
-        }),
-      ];
-    }),
+    accounts.map((account) => [
+      account.id,
+      createAccountCardMetrics(account, {
+        positions: positionsByAccountId.get(account.id) ?? [],
+        transactions: transactionsByAccountId.get(account.id) ?? [],
+        valuationSnapshots:
+          latestValuationSnapshotsByAccountId.get(account.id) ?? [],
+      }),
+    ]),
   );
 }
 
@@ -427,9 +397,14 @@ function resolveAccountCardLatestValuation(
     account.kind,
     { includeValuationCoverage: false },
   )[0];
+  const cashBalance = calculatePortfolioAccountCashBalance(
+    records.transactions,
+  );
 
   return {
-    totalValue: latestAccountValuation?.totalValue ?? null,
+    totalValue: latestAccountValuation
+      ? addMoneyAmounts(latestAccountValuation.positionValueTotal, cashBalance)
+      : null,
     valuedAt: latestAccountValuation?.valuedAt ?? null,
   };
 }

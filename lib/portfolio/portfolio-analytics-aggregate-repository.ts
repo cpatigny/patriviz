@@ -46,6 +46,7 @@ type PersistPortfolioAnalyticsAggregateData = {
   cashBalance?: string;
   feesTotal?: string;
   incomeTotal?: string;
+  latestCashBalance?: string | null;
   latestPositionValue?: string | null;
   latestTotalValue?: string | null;
   latestValuedAt?: Date | null;
@@ -65,6 +66,7 @@ export type PortfolioAnalyticsAggregateSummary = {
   id: string;
   incomeTotal: string;
   lastError: string | null;
+  latestCashBalance: string | null;
   latestPositionValue: string | null;
   latestTotalValue: string | null;
   latestValuedAt: Date | null;
@@ -548,6 +550,7 @@ function mapAggregateRecord(
     id: aggregate.id,
     incomeTotal: formatDecimalString(aggregate.incomeTotal),
     lastError: aggregate.lastError,
+    latestCashBalance: formatNullableDecimalString(aggregate.latestCashBalance),
     latestPositionValue: formatNullableDecimalString(
       aggregate.latestPositionValue,
     ),
@@ -599,6 +602,7 @@ type PortfolioAnalyticsAggregateRecord = {
   id: string;
   incomeTotal: DecimalLike;
   lastError: string | null;
+  latestCashBalance: DecimalLike | null;
   latestPositionValue: DecimalLike | null;
   latestTotalValue: DecimalLike | null;
   latestValuedAt: Date | null;

@@ -16,7 +16,11 @@ import {
   calculatePortfolioInvestmentValueTimeline,
   type PortfolioInvestmentValueTimelinePoint,
 } from '@/lib/portfolio/portfolio-performance';
-import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
+import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-ledger';
+import {
+  calculatePortfolioAccountValuationTimeline,
+  createPortfolioCurrentAccountValuationPoint,
+} from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -57,6 +61,10 @@ export function buildAccountDetailPerformanceData({
     positions,
     accountKind,
   );
+  const latestAccountValuation = createPortfolioCurrentAccountValuationPoint(
+    accountValuationTimeline[0],
+    calculatePortfolioAccountCashBalance(transactions),
+  );
   const annualPerformanceInput = selectPortfolioAnnualPerformanceInput(
     accountValuationTimeline,
     transactions,
@@ -78,7 +86,7 @@ export function buildAccountDetailPerformanceData({
         },
       ),
     ),
-    latestAccountValuation: accountValuationTimeline[0] ?? null,
+    latestAccountValuation,
   };
 }
 

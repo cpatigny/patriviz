@@ -12,6 +12,7 @@ import type {
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import type { AccountDetailContent as AccountDetailContentComponent } from './account-detail-content';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
@@ -243,7 +244,21 @@ jest.mock('./transactions-section', () => ({
   ),
 }));
 jest.mock('./valuations-section', () => ({
-  ValuationHistorySection: () => <section>Valorisations</section>,
+  ValuationHistorySection: ({
+    onValuationDeleted,
+    valuationSnapshots,
+  }: {
+    onValuationDeleted?: (snapshotId: string) => void;
+    valuationSnapshots: PortfolioValuationSnapshotSummary[];
+  }) => (
+    <section>
+      <h2>Valorisations</h2>
+      <p data-testid="valuation-count">{valuationSnapshots.length}</p>
+      <button type="button" onClick={() => onValuationDeleted?.('snapshot-1')}>
+        Simuler suppression valorisation
+      </button>
+    </section>
+  ),
 }));
 
 function MockPositionArticle({
@@ -275,6 +290,10 @@ function MockPositionArticle({
       />
       <MockValuationOnlyWarning
         isAccountOnboarding={isAccountOnboarding}
+        position={position}
+      />
+      <MockChronologyWarning
+        latestPositionValuations={latestPositionValuations}
         position={position}
       />
     </article>
@@ -347,6 +366,31 @@ function MockValuationOnlyWarning({
 
   return (
     <p>Ce support a une valorisation, mais aucune détention enregistrée.</p>
+  );
+}
+
+function MockChronologyWarning({
+  latestPositionValuations,
+  position,
+}: {
+  latestPositionValuations:
+    | ReadonlyMap<string, PortfolioPositionLatestValuationSummary>
+    | undefined;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  if (
+    position.hasHoldingHistory !== true ||
+    position.valuationBeforeFirstHoldingTransaction !== true ||
+    latestPositionValuations?.has(position.id) !== true
+  ) {
+    return null;
+  }
+
+  return (
+    <p>
+      Une valorisation existe avant le premier achat enregistre pour ce support.
+      {" Verifiez les dates ou ajoutez l'achat manquant."}
+    </p>
   );
 }
 
@@ -1102,6 +1146,60 @@ describe('AccountDetailContent', () => {
       screen.queryByText('Supports vendus ou soldés'),
     ).not.toBeInTheDocument();
   });
+  it('hides the chronology warning immediately after deleting the related valuation before a refresh', async () => {
+    await import('./account-detail-content');
+
+    const position = createPosition({
+      hasHoldingHistory: true,
+      hasLinkedHistory: true,
+      holdingValue: '2.00000000',
+      valuationBeforeFirstHoldingTransaction: true,
+    });
+    const valuationSnapshot = createValuationSnapshot({
+      id: 'snapshot-1',
+      portfolioPositionId: position.id,
+    });
+    const latestPositionValuation = createLatestValuation(position.id);
+    const valuationHistory = createValuationHistory([valuationSnapshot]);
+    const view = renderAccountDetailContent({
+      latestPositionValuations: [latestPositionValuation],
+      positions: [position],
+      valuationHistory,
+    });
+
+    expect(
+      screen.getByText(/Une valorisation existe avant le premier achat/),
+    ).toBeInTheDocument();
+
+    view.rerender(
+      createAccountDetailContentElement({
+        initialTab: ACCOUNT_DETAIL_TAB_VALUES.valuations,
+        latestPositionValuations: [latestPositionValuation],
+        positions: [position],
+        valuationHistory,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Simuler suppression valorisation',
+      }),
+    );
+
+    expect(screen.getByTestId('valuation-count')).toHaveTextContent('0');
+
+    view.rerender(
+      createAccountDetailContentElement({
+        latestPositionValuations: [latestPositionValuation],
+        positions: [position],
+        valuationHistory,
+      }),
+    );
+
+    expect(
+      screen.queryByText(/Une valorisation existe avant le premier achat/),
+    ).not.toBeInTheDocument();
+  });
+
   it.each(POSITION_HOLDING_TRANSACTION_SCENARIOS)(
     'updates a quantity holding immediately after adding a $kind movement',
     async ({ expectedHoldingValue, label }) => {
@@ -1145,6 +1243,7 @@ function renderAccountDetailContent({
   positions,
   showOnboarding = false,
   transactionHistory,
+  valuationHistory,
 }: {
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
@@ -1153,6 +1252,7 @@ function renderAccountDetailContent({
   positions: PortfolioPositionHoldingSummary[];
   showOnboarding?: boolean;
   transactionHistory?: AccountDetailContentPropsForTest['transactionHistory'];
+  valuationHistory?: AccountDetailContentPropsForTest['valuationHistory'];
 }) {
   return render(
     createAccountDetailContentElement({
@@ -1163,6 +1263,7 @@ function renderAccountDetailContent({
       positions,
       showOnboarding,
       transactionHistory,
+      valuationHistory,
     }),
   );
 }
@@ -1175,6 +1276,7 @@ function createAccountDetailContentElement({
   positions,
   showOnboarding = false,
   transactionHistory,
+  valuationHistory,
 }: {
   accountKind?: PortfolioAccountKind;
   initialTab?: (typeof ACCOUNT_DETAIL_TAB_VALUES)[keyof typeof ACCOUNT_DETAIL_TAB_VALUES];
@@ -1183,6 +1285,7 @@ function createAccountDetailContentElement({
   positions: PortfolioPositionHoldingSummary[];
   showOnboarding?: boolean;
   transactionHistory?: AccountDetailContentPropsForTest['transactionHistory'];
+  valuationHistory?: AccountDetailContentPropsForTest['valuationHistory'];
 }) {
   const { AccountDetailContent } = jest.requireActual<{
     AccountDetailContent: typeof AccountDetailContentComponent;
@@ -1207,6 +1310,7 @@ function createAccountDetailContentElement({
       transactionKindOptions={[]}
       transactionHistory={transactionHistory}
       valuationCoverageByDate={undefined}
+      valuationHistory={valuationHistory}
       valuationPositionOptions={[]}
     />
   );
@@ -1222,6 +1326,7 @@ function createPosition({
   hasLinkedHistory = true,
   holdingMetric = 'QUANTITY',
   holdingValue = '10.00000000',
+  valuationBeforeFirstHoldingTransaction = false,
 }: Partial<PortfolioPositionHoldingSummary> = {}): PortfolioPositionHoldingSummary {
   return {
     assetType,
@@ -1236,6 +1341,7 @@ function createPosition({
     label: 'Amundi MSCI World',
     symbol: 'CW8',
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    valuationBeforeFirstHoldingTransaction,
   };
 }
 
@@ -1280,6 +1386,41 @@ function createLatestValuation(
     portfolioPositionId,
     value: '1000.00',
     valuedAt,
+  };
+}
+
+function createValuationSnapshot({
+  id = 'snapshot-1',
+  portfolioPositionId = 'position-1',
+}: {
+  id?: string;
+  portfolioPositionId?: string;
+} = {}): PortfolioValuationSnapshotSummary {
+  const valuedAt = new Date('2026-01-03T00:00:00.000Z');
+
+  return {
+    createdAt: valuedAt,
+    id,
+    portfolioPositionId,
+    positionAssetType: 'ETF',
+    positionLabel: 'Amundi MSCI World',
+    positionSymbol: 'CW8',
+    source: 'MANUAL',
+    updatedAt: valuedAt,
+    value: '1000.00',
+    valuedAt,
+  };
+}
+
+function createValuationHistory(
+  valuationSnapshots: PortfolioValuationSnapshotSummary[],
+): NonNullable<AccountDetailContentPropsForTest['valuationHistory']> {
+  return {
+    currentPage: 1,
+    filters: createHistoryFilters(),
+    pageCount: 1,
+    totalCount: valuationSnapshots.length,
+    valuationSnapshots,
   };
 }
 

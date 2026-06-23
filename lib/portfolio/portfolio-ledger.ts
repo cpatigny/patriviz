@@ -297,7 +297,7 @@ export function calculatePortfolioPositionHoldings(
   transactions: readonly PortfolioTransactionSummary[],
   valuationSnapshots: readonly Pick<
     PortfolioValuationSnapshotSummary,
-    'portfolioPositionId'
+    'portfolioPositionId' | 'valuedAt'
   >[] = [],
 ): PortfolioPositionHoldingSummary[] {
   const positionsById = new Map(
@@ -305,9 +305,12 @@ export function calculatePortfolioPositionHoldings(
   );
   const holdingsByPositionId = new Map<string, string>();
   const holdingHistoryPositionIds = new Set<string>();
+  const firstHoldingTransactionAtByPositionId = new Map<string, Date>();
   const linkedHistoryPositionIds = new Set(
     valuationSnapshots.map((snapshot) => snapshot.portfolioPositionId),
   );
+  const firstValuationAtByPositionId =
+    getFirstValuationAtByPositionId(valuationSnapshots);
 
   for (const transaction of transactions) {
     if (transaction.portfolioPositionId) {
@@ -325,6 +328,11 @@ export function calculatePortfolioPositionHoldings(
     }
 
     holdingHistoryPositionIds.add(portfolioPositionId);
+    rememberFirstHoldingTransactionAt(
+      firstHoldingTransactionAtByPositionId,
+      portfolioPositionId,
+      transaction.executedAt,
+    );
 
     const linkedTransaction: PortfolioTransactionSummary & {
       portfolioPositionId: string;
@@ -360,6 +368,13 @@ export function calculatePortfolioPositionHoldings(
       holdingValue:
         holdingsByPositionId.get(position.id) ??
         getInitialHoldingValue(capabilities.tradeInputMode),
+      valuationBeforeFirstHoldingTransaction:
+        hasValuationBeforeFirstHoldingTransaction({
+          firstHoldingTransactionAt:
+            firstHoldingTransactionAtByPositionId.get(position.id) ?? null,
+          firstValuationAt:
+            firstValuationAtByPositionId.get(position.id) ?? null,
+        }),
     };
   });
 }
@@ -478,6 +493,72 @@ function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
     kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
     kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
     kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
+}
+
+/**
+ * Indexes the first known valuation date for each position.
+ *
+ * @param valuationSnapshots Valuation snapshots linked to tracked positions.
+ * @returns Earliest valuation date keyed by position id.
+ */
+function getFirstValuationAtByPositionId(
+  valuationSnapshots: readonly Pick<
+    PortfolioValuationSnapshotSummary,
+    'portfolioPositionId' | 'valuedAt'
+  >[],
+) {
+  const firstValuationAtByPositionId = new Map<string, Date>();
+
+  for (const snapshot of valuationSnapshots) {
+    const existingDate = firstValuationAtByPositionId.get(
+      snapshot.portfolioPositionId,
+    );
+
+    if (!existingDate || snapshot.valuedAt < existingDate) {
+      firstValuationAtByPositionId.set(
+        snapshot.portfolioPositionId,
+        snapshot.valuedAt,
+      );
+    }
+  }
+
+  return firstValuationAtByPositionId;
+}
+
+/**
+ * Stores the first known transaction date that established a holding.
+ *
+ * @param firstHoldingTransactionAtByPositionId Mutable index to update.
+ * @param positionId Position whose holding history is being tracked.
+ * @param executedAt Transaction business date.
+ */
+function rememberFirstHoldingTransactionAt(
+  firstHoldingTransactionAtByPositionId: Map<string, Date>,
+  positionId: string,
+  executedAt: Date,
+) {
+  const existingDate = firstHoldingTransactionAtByPositionId.get(positionId);
+
+  if (!existingDate || executedAt < existingDate) {
+    firstHoldingTransactionAtByPositionId.set(positionId, executedAt);
+  }
+}
+
+/**
+ * Detects valuations dated before the first known buy or inbound transfer.
+ *
+ * @param input First valuation and holding transaction dates for one position.
+ * @returns True when the valuation chronology needs a user-facing info hint.
+ */
+function hasValuationBeforeFirstHoldingTransaction(input: {
+  firstHoldingTransactionAt: Date | null;
+  firstValuationAt: Date | null;
+}) {
+  return Boolean(
+    input.firstHoldingTransactionAt &&
+    input.firstValuationAt &&
+    input.firstValuationAt < input.firstHoldingTransactionAt,
   );
 }
 
