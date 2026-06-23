@@ -165,10 +165,11 @@ describe('portfolio transaction imports', () => {
           expect.objectContaining({
             externalId: 'broker-1',
             normalizedData: expect.objectContaining({
+              amount: '201.00',
               kind: PORTFOLIO_TRANSACTION_KINDS.buy,
               positionId: 'position-1',
               quantity: '2',
-              unitPrice: '100.50',
+              unitPrice: undefined,
             }),
             status: 'READY',
           }),
