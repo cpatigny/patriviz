@@ -87,7 +87,7 @@ export function usePortfolioImportWizard({
     dismissedBatchId: importActions.dismissedBatchId,
     selectedKind: draftState.selectedKind,
   });
-  const isResultBatch = currentBatch?.status === 'APPLIED';
+  const isResultBatch = isAppliedPortfolioImportResultBatch(currentBatch);
   const canApply = canApplyPortfolioImportBatch(currentBatch);
   const canStage = canStagePortfolioImportCsv({
     csvKindMismatch,
@@ -139,9 +139,24 @@ export function usePortfolioImportWizard({
   }
 
   function resetImportDraft(batchId: string) {
+    refreshAppliedImportResultIfNeeded({
+      batch: currentBatch,
+      routerRefresh: importActions.routerRefresh,
+    });
     importActions.setDismissedBatchId(batchId);
     importActions.setLastActionSource('stage');
     draftState.resetImportDraftFields();
+  }
+
+  function closeImportDialog(nextOpen: boolean) {
+    if (!nextOpen) {
+      refreshAppliedImportResultIfNeeded({
+        batch: currentBatch,
+        routerRefresh: importActions.routerRefresh,
+      });
+    }
+
+    setOpen(nextOpen);
   }
 
   return {
@@ -171,7 +186,7 @@ export function usePortfolioImportWizard({
     resetImportDraft,
     selectedFileName: draftState.selectedFileName,
     selectedKind: draftState.selectedKind,
-    setOpen,
+    setOpen: closeImportDialog,
     stageAction: importActions.stageAction,
     stagePending: importActions.stagePending,
     templateDownloadHref,
@@ -181,6 +196,27 @@ export function usePortfolioImportWizard({
     setUpgradeDialogOpen: importActions.setUpgradeDialogOpen,
     resetUpgradeDialogDismissal: importActions.resetUpgradeDialogDismissal,
   };
+}
+
+function isAppliedPortfolioImportResultBatch(
+  batch: PortfolioImportBatchPreview | null,
+): batch is PortfolioImportBatchPreview {
+  return batch?.status === 'APPLIED' || batch?.status === 'FAILED';
+}
+
+function refreshAppliedImportResultIfNeeded(input: {
+  batch: PortfolioImportBatchPreview | null;
+  routerRefresh: () => void;
+}) {
+  if (!isAppliedPortfolioImportResultBatch(input.batch)) {
+    return;
+  }
+
+  if (input.batch.rowStatusCounts.APPLIED === 0) {
+    return;
+  }
+
+  input.routerRefresh();
 }
 
 function canApplyPortfolioImportBatch(
@@ -318,13 +354,7 @@ function usePortfolioImportServerActions({
     applyAndMarkAction,
     INITIAL_IMPORT_STATE,
   );
-  useActionStateFeedback(applyState, {
-    onSuccess: () => {
-      if (applyState.batch?.status === 'APPLIED') {
-        router.refresh();
-      }
-    },
-  });
+  useActionStateFeedback(applyState);
 
   const rejectAndResetAction = useCallback(
     async (
@@ -365,6 +395,7 @@ function usePortfolioImportServerActions({
     rejectAction,
     rejectPending,
     rejectState,
+    routerRefresh: router.refresh,
     setDismissedBatchId,
     setLastActionSource,
     setUpgradeDialogOpen: quotaDialog.onOpenChange,

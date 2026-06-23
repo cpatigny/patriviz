@@ -721,7 +721,7 @@ function ImportBatchReviewSlot({
     return null;
   }
 
-  if (batch.status === 'APPLIED') {
+  if (isAppliedPortfolioImportResultBatch(batch)) {
     return (
       <ImportResult
         batch={batch}
@@ -778,6 +778,12 @@ function ImportBatchReviewSlot({
       ) : null}
     </>
   );
+}
+
+function isAppliedPortfolioImportResultBatch(
+  batch: PortfolioImportBatchPreview,
+) {
+  return batch.status === 'APPLIED' || batch.status === 'FAILED';
 }
 
 function TemplatePanel({
