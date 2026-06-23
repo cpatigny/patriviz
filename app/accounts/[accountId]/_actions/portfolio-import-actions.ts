@@ -5,8 +5,6 @@
  * account-scoped portfolio CSV imports.
  */
 
-import { revalidatePath } from 'next/cache';
-
 import {
   actionErrorState,
   actionIdleState,
@@ -26,7 +24,7 @@ import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_IMPORT_ROW_STATUSES,
 } from '@/lib/constants/portfolio';
-import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import { getAccountRoute } from '@/lib/constants/routes';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { writeServerLog } from '@/lib/observability/server-logger';
 import {
@@ -427,7 +425,7 @@ async function handlePortfolioImportApplyResult(input: {
   }
 
   await recomputePortfolioAnalyticsAfterImportMutation(profile.id, accountId);
-  await revalidatePortfolioImportMutationPaths(accountId, profile);
+  await invalidatePortfolioCachesForAccount({ accountId, profile });
 
   const preview = await loadPortfolioImportBatchPreview({
     batchId,
@@ -764,16 +762,6 @@ function createImportRateLimitScope(
   kind: PortfolioImportKind | null,
 ) {
   return [accountId, kind].filter(Boolean).join(':') || undefined;
-}
-
-async function revalidatePortfolioImportMutationPaths(
-  accountId: string,
-  profile: ProfileSummary,
-) {
-  await invalidatePortfolioCachesForAccount({ accountId, profile });
-  revalidatePath(getAccountRoute(accountId));
-  revalidatePath(APP_ROUTES.dashboard);
-  revalidatePath(APP_ROUTES.accounts);
 }
 
 async function recomputePortfolioAnalyticsAfterImportMutation(
