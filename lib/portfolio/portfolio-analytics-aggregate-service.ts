@@ -19,6 +19,7 @@ import {
 import {
   calculatePortfolioAccountValuationTimeline,
   calculatePortfolioWealthValuationTimeline,
+  createPortfolioCurrentAccountValuationPoint,
 } from './portfolio-valuations';
 import {
   calculatePortfolioAssetAllocation,
@@ -82,6 +83,14 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     { includeValuationCoverage: false },
   );
   const cashBalance = calculatePortfolioAccountCashBalance(transactions);
+  const currentLatestAccountValuation =
+    createPortfolioCurrentAccountValuationPoint(
+      latestAccountValuation[0],
+      cashBalance,
+    );
+  const latestValuationSummary = createLatestAccountAggregateValuationSummary(
+    currentLatestAccountValuation,
+  );
   const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
@@ -97,7 +106,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     account,
     activePositions,
     estimatedAt,
-    latestTotalValue: latestAccountValuation[0]?.totalValue ?? null,
+    latestTotalValue: latestValuationSummary.latestTotalValue,
     taxLots,
     taxProfile,
     transactions,
@@ -136,15 +145,45 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     cashBalance,
     feesTotal: incomeAndFees.feesTotal,
     incomeTotal: incomeAndFees.incomeTotal,
-    latestPositionValue: latestAccountValuation[0]?.positionValueTotal ?? null,
-    latestTotalValue: latestAccountValuation[0]?.totalValue ?? null,
-    latestValuedAt: latestAccountValuation[0]?.valuedAt ?? null,
+    latestCashBalance: latestValuationSummary.latestCashBalance,
+    latestPositionValue: latestValuationSummary.latestPositionValue,
+    latestTotalValue: latestValuationSummary.latestTotalValue,
+    latestValuedAt: latestValuationSummary.latestValuedAt,
     netCashContributions: calculatePortfolioNetCashContributions(transactions),
     portfolioAccountId: account.id,
     taxTrackingSummary,
     unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
     unrealizedGainLossRate: formatNullableRate(unrealizedGainLoss?.rate),
     unrealizedGainTaxTrackingSummary,
+  };
+}
+
+/**
+ * Extracts nullable latest valuation fields persisted on account aggregates.
+ *
+ * @param latestValuation Newest calculated account timeline point.
+ * @returns Latest valuation fields, or nulls when the account has no valuation.
+ */
+function createLatestAccountAggregateValuationSummary(
+  latestValuation:
+    | ReturnType<typeof calculatePortfolioAccountValuationTimeline>[number]
+    | null
+    | undefined,
+) {
+  if (!latestValuation) {
+    return {
+      latestCashBalance: null,
+      latestPositionValue: null,
+      latestTotalValue: null,
+      latestValuedAt: null,
+    };
+  }
+
+  return {
+    latestCashBalance: latestValuation.cashBalance,
+    latestPositionValue: latestValuation.positionValueTotal,
+    latestTotalValue: latestValuation.totalValue,
+    latestValuedAt: latestValuation.valuedAt,
   };
 }
 
@@ -198,6 +237,9 @@ export function calculatePortfolioProfileAnalyticsAggregate({
     latestPositionValue: nullableAggregateMoneySum(
       accountAggregates.map((aggregate) => aggregate.latestPositionValue),
     ),
+    latestCashBalance: nullableAggregateMoneySum(
+      accountAggregates.map((aggregate) => aggregate.latestCashBalance),
+    ),
     latestTotalValue: nullableAggregateMoneySum(
       accountAggregates.map((aggregate) => aggregate.latestTotalValue),
     ),
@@ -248,7 +290,7 @@ export function createPortfolioAggregateCurrentWealthTimeline(
         accountName: account.name,
         timeline: [
           {
-            cashBalance: aggregate.cashBalance,
+            cashBalance: aggregate.latestCashBalance ?? '0.00',
             positionValueTotal: aggregate.latestPositionValue ?? '0.00',
             positions: [],
             totalValue: aggregate.latestTotalValue,

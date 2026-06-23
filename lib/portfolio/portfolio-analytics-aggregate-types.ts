@@ -16,6 +16,7 @@ export type PortfolioAnalyticsAggregateCalculation = {
   cashBalance: string;
   feesTotal: string;
   incomeTotal: string;
+  latestCashBalance: string | null;
   latestPositionValue: string | null;
   latestTotalValue: string | null;
   latestValuedAt: Date | null;

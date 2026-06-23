@@ -137,6 +137,7 @@ export type PortfolioPositionHoldingSummary = PortfolioPositionSummary & {
   hasLinkedHistory: boolean;
   holdingMetric: PortfolioPositionHoldingMetric;
   holdingValue: string;
+  valuationBeforeFirstHoldingTransaction?: boolean;
 };
 
 export type PortfolioTransactionSummary = {

@@ -443,6 +443,7 @@ function createBaseAggregateRow(): TestAggregateRow {
     id: 'aggregate-1',
     incomeTotal: createDecimal('0.00'),
     lastError: null,
+    latestCashBalance: null,
     latestPositionValue: null,
     latestTotalValue: null,
     latestValuedAt: null,
@@ -473,6 +474,7 @@ type TestAggregateRow = {
   id: string;
   incomeTotal: ReturnType<typeof createDecimal>;
   lastError: string | null;
+  latestCashBalance: ReturnType<typeof createDecimal> | null;
   latestPositionValue: ReturnType<typeof createDecimal> | null;
   latestTotalValue: ReturnType<typeof createDecimal> | null;
   latestValuedAt: Date | null;

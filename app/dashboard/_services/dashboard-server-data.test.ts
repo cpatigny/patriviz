@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type { ProfileSummary } from '@/lib/auth/profile';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 
 const listPrismaActivePortfolioAccountsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
@@ -322,6 +323,65 @@ describe('dashboard server data split loaders', () => {
     expect(kpiData.unrealizedGainLoss?.amount).toBe('1500.00');
   });
 
+  it('uses current cash in KPI fallback current wealth', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-life', 'Assurance vie', 'LIFE_INSURANCE'),
+    ]);
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [
+        createAggregate('account-life', {
+          cashBalance: '0.00',
+          netCashContributions: '500.00',
+        }),
+      ],
+    );
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          amount: '500.00',
+          executedAt: new Date('2026-06-06T00:00:00.000Z'),
+          id: 'transaction-deposit',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioAccountId: 'account-life',
+          portfolioPositionId: null,
+        },
+        {
+          amount: '500.00',
+          executedAt: new Date('2026-06-09T00:00:00.000Z'),
+          id: 'transaction-buy',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioAccountId: 'account-life',
+          portfolioPositionId: 'position-smh',
+          quantity: '1.00000000',
+          unitPrice: '500.00000000',
+        },
+      ],
+    );
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition({
+        id: 'position-smh',
+        portfolioAccountId: 'account-life',
+      }),
+    ]);
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          portfolioPositionId: 'position-smh',
+          valuedAt: new Date('2026-06-06T00:00:00.000Z'),
+          value: '1058.84',
+        },
+      ],
+    );
+
+    const { loadDashboardKpiServerData } =
+      await import('./dashboard-server-data');
+
+    const kpiData = await loadDashboardKpiServerData(createProfile());
+
+    expect(kpiData.currentWealth?.totalValue).toBe('1058.84');
+    expect(kpiData.cashBalanceBreakdown).toEqual([]);
+  });
+
   it('loads secondary annual performance from materialized aggregates without full histories', async () => {
     const annualPerformance = createAnnualPerformance();
 
@@ -424,7 +484,7 @@ describe('dashboard server data split loaders', () => {
     ).toHaveBeenCalledWith('profile-1');
   });
 
-  it('loads asset allocation from fresh profile aggregate without support valuation reads', async () => {
+  it('loads asset allocation from fresh profile aggregate while rebuilding account allocation', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA Core', 'PEA'),
     ]);
@@ -484,10 +544,12 @@ describe('dashboard server data split loaders', () => {
     expect(
       findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
     ).toHaveBeenCalledWith({ profileId: 'profile-1' });
-    expect(listPrismaPortfolioPositionsByProfileIdMock).not.toHaveBeenCalled();
+    expect(listPrismaPortfolioPositionsByProfileIdMock).toHaveBeenCalledWith(
+      'profile-1',
+    );
     expect(
       listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalledWith('profile-1');
     expect(data.assetTypeAllocation).toMatchObject({
       families: [
         expect.objectContaining({
@@ -577,6 +639,12 @@ function createAccount(id: string, name: string, kind: string) {
     id,
     kind,
     name,
+    openedAt: new Date('2021-04-12T00:00:00.000Z'),
+    perAnnuityStartAge: null,
+    perAnnuityType: null,
+    perContributionDeductibility: null,
+    perDeductedContributionShareBps: null,
+    taxExitMode: null,
   };
 }
 
@@ -647,6 +715,7 @@ function createAnalyticsAggregate(
     annualPerformance: unknown;
     assetAllocation: unknown;
     cashBalance: string;
+    latestCashBalance: string | null;
     computedAt: Date;
     latestPositionValue: string | null;
     latestTotalValue: string | null;
@@ -657,28 +726,42 @@ function createAnalyticsAggregate(
   }> = {},
 ) {
   return {
-    annualPerformance: values.annualPerformance ?? null,
-    assetAllocation: values.assetAllocation ?? null,
-    cashBalance: values.cashBalance ?? '0.00',
-    computedAt: values.computedAt ?? new Date('2026-06-01T00:00:00.000Z'),
+    annualPerformance: valueOrDefault(values.annualPerformance, null),
+    assetAllocation: valueOrDefault(values.assetAllocation, null),
+    cashBalance: valueOrDefault(values.cashBalance, '0.00'),
+    computedAt: valueOrDefault(
+      values.computedAt,
+      new Date('2026-06-01T00:00:00.000Z'),
+    ),
     feesTotal: '0.00',
     id: 'aggregate-1',
     incomeTotal: '0.00',
     lastError: null,
-    latestPositionValue: values.latestPositionValue ?? null,
-    latestTotalValue: values.latestTotalValue ?? null,
-    latestValuedAt: values.latestValuedAt ?? null,
+    latestPositionValue: valueOrDefault(values.latestPositionValue, null),
+    latestCashBalance: valueOrDefault(values.latestCashBalance, null),
+    latestTotalValue: valueOrDefault(values.latestTotalValue, null),
+    latestValuedAt: valueOrDefault(values.latestValuedAt, null),
     netCashContributions: '0.00',
-    portfolioAccountId: values.portfolioAccountId ?? 'account-pea',
+    portfolioAccountId: valueOrDefault(
+      values.portfolioAccountId,
+      'account-pea',
+    ),
     profileId: 'profile-1',
     staleReason: null,
     status: 'FRESH',
     taxTrackingSummary: null,
-    unrealizedGainLossAmount: values.unrealizedGainLossAmount ?? null,
-    unrealizedGainLossRate: values.unrealizedGainLossRate ?? null,
+    unrealizedGainLossAmount: valueOrDefault(
+      values.unrealizedGainLossAmount,
+      null,
+    ),
+    unrealizedGainLossRate: valueOrDefault(values.unrealizedGainLossRate, null),
     unrealizedGainTaxTrackingSummary: null,
-    version: 2,
+    version: 4,
   };
+}
+
+function valueOrDefault<T>(value: T | undefined, defaultValue: T) {
+  return value === undefined ? defaultValue : value;
 }
 
 function createAnnualPerformance() {

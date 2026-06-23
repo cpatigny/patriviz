@@ -841,6 +841,12 @@ function PositionDesktopRow({
               position={position}
               readOnly={readOnly}
             />
+            <PositionChronologyHint
+              archived={archived}
+              latestValuation={latestValuation}
+              position={position}
+              readOnly={readOnly}
+            />
             <PositionArchiveHint
               archived={archived}
               hasFundingTransaction={hasFundingTransaction}
@@ -1618,6 +1624,12 @@ function PositionMobileHeader({
           position={position}
           readOnly={readOnly}
         />
+        <PositionChronologyHint
+          archived={archived}
+          latestValuation={latestValuation}
+          position={position}
+          readOnly={readOnly}
+        />
         <PositionArchiveHint
           archived={archived}
           hasFundingTransaction={hasFundingTransaction}
@@ -1973,6 +1985,36 @@ function PositionSetupHint({
       description={getPositionSetupHintDescription({
         hasLatestValuation: Boolean(latestValuation),
       })}
+      variant="info"
+    />
+  );
+}
+
+function PositionChronologyHint({
+  archived,
+  latestValuation,
+  position,
+  readOnly,
+}: {
+  archived: boolean;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+}) {
+  if (
+    archived ||
+    readOnly ||
+    !latestValuation ||
+    position.hasHoldingHistory !== true ||
+    position.valuationBeforeFirstHoldingTransaction !== true
+  ) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      className="mt-2 rounded-lg px-2.5 py-2 text-xs"
+      description="Une valorisation existe avant le premier achat enregistré pour ce support. Vérifiez les dates ou ajoutez l’achat manquant."
       variant="info"
     />
   );

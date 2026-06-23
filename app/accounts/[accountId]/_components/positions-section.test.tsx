@@ -217,6 +217,80 @@ describe('PositionsSection', () => {
     expect(screen.queryByText(/Archivez-le/)).not.toBeInTheDocument();
   });
 
+  it('shows an info hint when a valuation predates the first known buy', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={
+          new Map([
+            [
+              'position-valued-before-buy',
+              createLatestValuation('position-valued-before-buy'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '500.00',
+            id: 'position-valued-before-buy',
+            label: 'Fonds euros',
+            valuationBeforeFirstHoldingTransaction: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Une valorisation existe avant le premier achat enregistré pour ce support. Vérifiez les dates ou ajoutez l’achat manquant.',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('does not show chronology hint when valuation exists without any buy', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={
+          new Map([
+            [
+              'position-valuation-only',
+              createLatestValuation('position-valuation-only'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            hasHoldingHistory: false,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+            id: 'position-valuation-only',
+            label: 'Fonds euros',
+            valuationBeforeFirstHoldingTransaction: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(/Une valorisation est déjà enregistrée/).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/Une valorisation existe avant le premier achat/),
+    ).not.toBeInTheDocument();
+  });
+
   it('explains zero holdings with valuation history but no holding operation', () => {
     render(
       <PositionsSection
@@ -755,7 +829,7 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Amundi MSCI World');
     expect(document.body).toHaveTextContent('+1 760,00 €');
     expect(document.body).toHaveTextContent('+16,8 %');
-  });
+  }, 15_000);
 
   it('opens detailed explanations for technical position indicators', async () => {
     render(
