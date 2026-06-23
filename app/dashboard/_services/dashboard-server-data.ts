@@ -923,11 +923,32 @@ function createDashboardUnrealizedGainLossFromAggregate(
     excludedUnmeasurablePositions: [],
     excludedUnmeasurablePositionsCount: 0,
     excludedUnmeasurableValueTotal: '0.00',
-    rate:
-      aggregate.unrealizedGainLossRate === null
-        ? null
-        : Number(aggregate.unrealizedGainLossRate),
+    rate: resolveDashboardUnrealizedGainLossRate({
+      latestPositionValue: aggregate.latestPositionValue,
+      unrealizedGainLossAmount: aggregate.unrealizedGainLossAmount,
+      unrealizedGainLossRate: aggregate.unrealizedGainLossRate,
+    }),
   };
+}
+
+function resolveDashboardUnrealizedGainLossRate(aggregate: {
+  latestPositionValue: PortfolioAccountAnalyticsAggregateSummary['latestPositionValue'];
+  unrealizedGainLossAmount: NonNullable<
+    PortfolioAccountAnalyticsAggregateSummary['unrealizedGainLossAmount']
+  >;
+  unrealizedGainLossRate: PortfolioAccountAnalyticsAggregateSummary['unrealizedGainLossRate'];
+}) {
+  if (aggregate.unrealizedGainLossRate !== null) {
+    return Number(aggregate.unrealizedGainLossRate);
+  }
+
+  const currentValueCents = moneyAmountToCents(
+    aggregate.latestPositionValue ?? '0.00',
+  );
+  const amountCents = moneyAmountToCents(aggregate.unrealizedGainLossAmount);
+  const costBasisCents = currentValueCents - amountCents;
+
+  return costBasisCents > 0 ? amountCents / costBasisCents : null;
 }
 
 function createDashboardUnrealizedGainLossBreakdownFromAccountAggregates(

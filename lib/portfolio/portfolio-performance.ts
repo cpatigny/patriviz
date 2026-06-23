@@ -12,6 +12,7 @@ import type {
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import {
   calculatePortfolioAccountPositionCostBasis,
+  calculatePortfolioAccountPositionCostBasisByDay,
   isCoherentValuedCostBasis,
   isHeldCostBasis,
 } from './tax/estimates/portfolio-cost-basis';
@@ -82,6 +83,18 @@ type PortfolioUnrealizedGainLossTotals = {
   excludedUnmeasurableValueInMinorUnits: number;
 };
 
+type InvestmentTimelineAccountState = {
+  account: PortfolioUnrealizedGainLossAccountInput;
+  costBasisByDay: Map<
+    string,
+    ReturnType<typeof calculatePortfolioAccountPositionCostBasis>
+  >;
+  latestValuationsByDay: Map<
+    string,
+    Map<string, PortfolioValuationSnapshotSummary>
+  >;
+};
+
 /**
  * Calculates the estimated portfolio result from current value and net
  * contributions.
@@ -137,11 +150,15 @@ export function calculatePortfolioInvestmentValueTimeline(
     getSortedValuationDayKeys(investableAccounts),
     options.maxTimelinePoints,
   );
+  const accountStates = createInvestmentTimelineAccountStates(
+    investableAccounts,
+    dayKeys,
+  );
 
   return dayKeys
     .map((dayKey) => {
       const totals = calculateInvestmentValueTimelinePointTotals(
-        investableAccounts,
+        accountStates,
         dayKey,
       );
 
@@ -320,29 +337,18 @@ function getSortedValuationDayKeys(
 }
 
 function calculateInvestmentValueTimelinePointTotals(
-  accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
+  accountStates: readonly InvestmentTimelineAccountState[],
   dayKey: string,
 ) {
   let investedValueInMinorUnits = 0;
   let totalValueInMinorUnits = 0;
 
-  for (const account of accounts) {
-    const snapshotsUpToDay = account.valuationSnapshots.filter(
-      (snapshot) => snapshot.valuedAt.toISOString().slice(0, 10) <= dayKey,
-    );
-    const transactionsUpToDay = account.transactions.filter(
-      (transaction) =>
-        transaction.executedAt.toISOString().slice(0, 10) <= dayKey,
-    );
-    const latestValuationsByPositionId = getLatestValuationsByPositionId(
-      account.positions,
-      snapshotsUpToDay,
-    );
-    const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
-      account.accountKind,
-      account.positions,
-      transactionsUpToDay,
-    );
+  for (const accountState of accountStates) {
+    const { account } = accountState;
+    const latestValuationsByPositionId =
+      accountState.latestValuationsByDay.get(dayKey) ?? new Map();
+    const costBasisByPositionId =
+      accountState.costBasisByDay.get(dayKey) ?? new Map();
 
     for (const position of account.positions) {
       if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
@@ -371,6 +377,63 @@ function calculateInvestmentValueTimelinePointTotals(
     investedValueInMinorUnits,
     totalValueInMinorUnits,
   };
+}
+
+function createInvestmentTimelineAccountStates(
+  accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
+  dayKeys: readonly string[],
+): InvestmentTimelineAccountState[] {
+  return accounts.map((account) => ({
+    account,
+    costBasisByDay: calculatePortfolioAccountPositionCostBasisByDay(
+      account.accountKind,
+      account.positions,
+      account.transactions,
+      dayKeys,
+    ),
+    latestValuationsByDay: getLatestValuationsByDay(account, dayKeys),
+  }));
+}
+
+function getLatestValuationsByDay(
+  account: PortfolioUnrealizedGainLossAccountInput,
+  dayKeys: readonly string[],
+) {
+  const positionIds = getPositionIds(account.positions);
+  const sortedSnapshots = [...account.valuationSnapshots].sort(
+    compareSnapshotsAscending,
+  );
+  const latestValuationsByPositionId = new Map<
+    string,
+    PortfolioValuationSnapshotSummary
+  >();
+  const latestValuationsByDay = new Map<
+    string,
+    Map<string, PortfolioValuationSnapshotSummary>
+  >();
+  let snapshotCursor = 0;
+
+  for (const dayKey of dayKeys) {
+    while (
+      snapshotCursor < sortedSnapshots.length &&
+      getDayKey(sortedSnapshots[snapshotCursor]!.valuedAt) <= dayKey
+    ) {
+      const snapshot = sortedSnapshots[snapshotCursor]!;
+
+      if (positionIds.has(snapshot.portfolioPositionId)) {
+        latestValuationsByPositionId.set(
+          snapshot.portfolioPositionId,
+          snapshot,
+        );
+      }
+
+      snapshotCursor += 1;
+    }
+
+    latestValuationsByDay.set(dayKey, new Map(latestValuationsByPositionId));
+  }
+
+  return latestValuationsByDay;
 }
 
 function isAccountExcludedFromUnrealizedGainLoss(
@@ -413,9 +476,20 @@ function compareSnapshotsDescending(
   left: PortfolioValuationSnapshotSummary,
   right: PortfolioValuationSnapshotSummary,
 ) {
+  return compareSnapshotsAscending(right, left);
+}
+
+function compareSnapshotsAscending(
+  left: PortfolioValuationSnapshotSummary,
+  right: PortfolioValuationSnapshotSummary,
+) {
   return (
-    right.valuedAt.getTime() - left.valuedAt.getTime() ||
-    right.createdAt.getTime() - left.createdAt.getTime() ||
-    right.id.localeCompare(left.id)
+    left.valuedAt.getTime() - right.valuedAt.getTime() ||
+    left.createdAt.getTime() - right.createdAt.getTime() ||
+    left.id.localeCompare(right.id)
   );
+}
+
+function getDayKey(date: Date) {
+  return date.toISOString().slice(0, 10);
 }

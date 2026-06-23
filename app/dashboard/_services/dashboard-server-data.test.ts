@@ -321,6 +321,83 @@ describe('dashboard server data split loaders', () => {
       },
     ]);
     expect(kpiData.unrealizedGainLoss?.amount).toBe('1500.00');
+    expect(kpiData.unrealizedGainLoss?.rate).toBe(0.1364);
+  });
+
+  it('keeps KPI unrealized gain rate empty when aggregate cost basis is zero', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({
+        latestPositionValue: '36738.14',
+        latestTotalValue: '36738.14',
+        latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+        unrealizedGainLossAmount: '36738.14',
+        unrealizedGainLossRate: null,
+      }),
+    );
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: ['account-pea'],
+        aggregates: [
+          createAnalyticsAggregate({
+            latestPositionValue: '36738.14',
+            latestTotalValue: '36738.14',
+            latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+            portfolioAccountId: 'account-pea',
+            unrealizedGainLossAmount: '36738.14',
+            unrealizedGainLossRate: null,
+          }),
+        ],
+      },
+    );
+
+    const { loadDashboardKpiServerData } =
+      await import('./dashboard-server-data');
+
+    const kpiData = await loadDashboardKpiServerData(createProfile());
+
+    expect(kpiData.unrealizedGainLoss?.amount).toBe('36738.14');
+    expect(kpiData.unrealizedGainLoss?.rate).toBeNull();
+  });
+
+  it('derives KPI unrealized gain rate from aggregate value and gain when possible', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({
+        latestPositionValue: '12500.00',
+        latestTotalValue: '12500.00',
+        latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+        unrealizedGainLossAmount: '2500.00',
+        unrealizedGainLossRate: null,
+      }),
+    );
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: ['account-pea'],
+        aggregates: [
+          createAnalyticsAggregate({
+            latestPositionValue: '12500.00',
+            latestTotalValue: '12500.00',
+            latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+            portfolioAccountId: 'account-pea',
+            unrealizedGainLossAmount: '2500.00',
+            unrealizedGainLossRate: null,
+          }),
+        ],
+      },
+    );
+
+    const { loadDashboardKpiServerData } =
+      await import('./dashboard-server-data');
+
+    const kpiData = await loadDashboardKpiServerData(createProfile());
+
+    expect(kpiData.unrealizedGainLoss?.amount).toBe('2500.00');
+    expect(kpiData.unrealizedGainLoss?.rate).toBe(0.25);
   });
 
   it('uses current cash in KPI fallback current wealth', async () => {

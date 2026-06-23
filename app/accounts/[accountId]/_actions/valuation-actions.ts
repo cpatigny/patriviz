@@ -46,6 +46,10 @@ import {
 import { isDateOnlyOnOrAfterDate } from '@/lib/validation/date-only';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
+import {
+  writeServerLog,
+  type ServerLogFields,
+} from '@/lib/observability/server-logger';
 
 import { type PortfolioValuationFormState } from '../_components/portfolio-valuation-form-state';
 
@@ -76,6 +80,7 @@ const INVALID_BATCH_VALUES_MESSAGE =
 const POSITION_NOT_FOUND_MESSAGE =
   'Un des supports sélectionnés est introuvable';
 const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
+const SLOW_CREATE_VALUATION_LOG_THRESHOLD_MS = 3_000;
 const VALUATION_BEFORE_ACCOUNT_OPENED_MESSAGE =
   'La date de valorisation ne peut pas être antérieure à l’ouverture du compte';
 
@@ -94,7 +99,9 @@ export async function createPortfolioValuationSnapshotAction(
   formData: FormData,
 ): Promise<PortfolioValuationFormState> {
   void previousState;
+  const timing = createValuationActionTiming();
 
+  timing.start('authRateLimitMs');
   const currentProfile = await requireCurrentProfile({
     enforceGlobalLegalAcceptance: true,
   });
@@ -104,23 +111,40 @@ export async function createPortfolioValuationSnapshotAction(
     policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
     scope: readValuationScope(formData, 'accountId'),
   });
+  timing.end('authRateLimitMs');
 
   if (!rateLimit.ok) {
+    writeSlowCreateValuationTiming(timing, {
+      status: 'rate_limited',
+    });
     return getPortfolioValuationRateLimitErrorState(rateLimit.message);
   }
 
+  timing.start('parseFormMs');
   const parsedFormData = parseCreatePortfolioValuationFormData(formData);
+  timing.end('parseFormMs');
 
   if (!parsedFormData.ok) {
+    writeSlowCreateValuationTiming(timing, {
+      errorCode: parsedFormData.code,
+      status: 'form_error',
+    });
     return getPortfolioValuationCreateFormErrorState(parsedFormData.code);
   }
 
+  timing.set('entryCount', parsedFormData.data.entries.length);
+  timing.start('loadAccountMs');
   const account = await findPrismaPortfolioAccountByIdForProfile(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
+  timing.end('loadAccountMs');
 
   if (!account) {
+    writeSlowCreateValuationTiming(timing, {
+      errorCode: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
+      status: 'account_not_found',
+    });
     return getPortfolioValuationServiceErrorState(
       CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
     );
@@ -129,22 +153,30 @@ export async function createPortfolioValuationSnapshotAction(
   if (
     !isDateOnlyOnOrAfterDate(parsedFormData.data.valuedAt, account.openedAt)
   ) {
+    writeSlowCreateValuationTiming(timing, {
+      errorCode: 'VALUATION_BEFORE_ACCOUNT_OPENED',
+      status: 'date_error',
+    });
     return getValuationBeforeAccountOpenedState();
   }
 
+  timing.start('billingQuotaLockMs');
   const result = await withBillingQuotaLock(
     currentProfile.profile.id,
     async () => {
+      timing.start('assertQuotaMs');
       const quota = await assertCanCreateValuations(
         currentProfile.profile.id,
         parsedFormData.data.entries.length,
       );
+      timing.end('assertQuotaMs');
 
       if (!quota.ok) {
         return quota;
       }
 
-      return createPortfolioValuationSnapshots(
+      timing.start('createSnapshotsMs');
+      const snapshotsResult = await createPortfolioValuationSnapshots(
         findPrismaPortfolioPositionByIdForProfileAndAccount,
         upsertPrismaPortfolioValuationSnapshots,
         {
@@ -152,10 +184,17 @@ export async function createPortfolioValuationSnapshotAction(
           ...parsedFormData.data,
         },
       );
+      timing.end('createSnapshotsMs');
+
+      return snapshotsResult;
     },
   );
+  timing.end('billingQuotaLockMs');
 
   if (!result.ok && 'message' in result) {
+    writeSlowCreateValuationTiming(timing, {
+      status: 'quota_error',
+    });
     return actionErrorState({
       focusField: null,
       message: result.message,
@@ -164,17 +203,30 @@ export async function createPortfolioValuationSnapshotAction(
   }
 
   if (!result.ok) {
+    writeSlowCreateValuationTiming(timing, {
+      errorCode: result.code,
+      status: 'service_error',
+    });
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
+  timing.start('analyticsRecomputeMs');
   await recomputePortfolioAnalyticsAfterValuationMutation(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
+  timing.end('analyticsRecomputeMs');
+  timing.start('revalidateMs');
   await revalidateValuationMutationPaths(
     parsedFormData.data.accountId,
     currentProfile.profile,
   );
+  timing.end('revalidateMs');
+
+  writeSlowCreateValuationTiming(timing, {
+    snapshotCount: result.snapshots.length,
+    status: 'success',
+  });
 
   return actionSuccessState({
     focusField: null,
@@ -352,6 +404,57 @@ export async function deletePortfolioValuationSnapshotAction(
 
 function readValuationScope(formData: FormData, key: string) {
   return formData.get(key)?.toString().trim() || undefined;
+}
+
+function createValuationActionTiming() {
+  const startedAt = performance.now();
+  const phaseStarts = new Map<string, number>();
+  const fields: Record<string, number | string> = {};
+
+  return {
+    end(fieldName: string) {
+      const phaseStartedAt = phaseStarts.get(fieldName);
+
+      if (phaseStartedAt === undefined) {
+        return;
+      }
+
+      fields[fieldName] = Math.round(performance.now() - phaseStartedAt);
+      phaseStarts.delete(fieldName);
+    },
+    getFields() {
+      return {
+        ...fields,
+        totalMs: Math.round(performance.now() - startedAt),
+      };
+    },
+    set(fieldName: string, value: number | string) {
+      fields[fieldName] = value;
+    },
+    start(fieldName: string) {
+      phaseStarts.set(fieldName, performance.now());
+    },
+  };
+}
+
+function writeSlowCreateValuationTiming(
+  timing: ReturnType<typeof createValuationActionTiming>,
+  fields: ServerLogFields,
+) {
+  const timingFields = timing.getFields();
+
+  if (timingFields.totalMs < SLOW_CREATE_VALUATION_LOG_THRESHOLD_MS) {
+    return;
+  }
+
+  writeServerLog({
+    event: 'portfolio_valuation.create.slow',
+    fields: {
+      ...timingFields,
+      ...fields,
+    },
+    level: 'warn',
+  });
 }
 
 async function recomputePortfolioAnalyticsAfterValuationMutation(

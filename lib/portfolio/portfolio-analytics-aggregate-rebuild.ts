@@ -367,6 +367,15 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
           profileId: input.profileId,
         }),
       ]);
+    const activePositions = positions.filter(
+      (position) => !position.isArchived,
+    );
+    const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
+      transactions,
+      valuationSnapshots,
+      activePositions,
+      account.kind,
+    );
     const aggregate = calculatePortfolioAccountAnalyticsAggregate({
       account,
       estimatedAt: new Date(),
@@ -374,6 +383,7 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
       profileTaxSettings,
       taxLots,
       transactions,
+      valuationTimeline: accountValuationTimeline,
       valuationSnapshots,
     });
     const persisted = await upsertFreshPrismaPortfolioAccountAnalyticsAggregate(
@@ -387,6 +397,7 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
 
     await replaceFreshPortfolioAccountTimelineAggregates({
       account,
+      accountValuationTimeline,
       positions,
       profileId: input.profileId,
       transactions,
@@ -615,6 +626,9 @@ function getPortfolioAnalyticsRebuildErrorMessage(error: unknown) {
 
 async function replaceFreshPortfolioAccountTimelineAggregates(input: {
   account: Awaited<ReturnType<typeof findPrismaPortfolioAccountByIdForProfile>>;
+  accountValuationTimeline: ReturnType<
+    typeof calculatePortfolioAccountValuationTimeline
+  >;
   positions: Awaited<
     ReturnType<typeof listPrismaPortfolioPositionsByAccountIdForProfile>
   >;
@@ -637,12 +651,6 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
   const activePositions = input.positions.filter(
     (position) => !position.isArchived,
   );
-  const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
-    input.transactions,
-    input.valuationSnapshots,
-    activePositions,
-    input.account.kind,
-  );
   const investmentValueTimeline = calculatePortfolioInvestmentValueTimeline(
     [
       {
@@ -662,7 +670,7 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
       granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
       kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
       points: createAccountWealthTimelineAggregatePoints(
-        accountValuationTimeline,
+        input.accountValuationTimeline,
       ),
       portfolioAccountId: input.account.id,
       profileId: input.profileId,

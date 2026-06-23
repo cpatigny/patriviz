@@ -5,6 +5,7 @@
 
 import type { ProfileSummary } from '@/lib/auth/profile';
 import type {
+  PortfolioAccountValuationTimelinePoint,
   PortfolioAccountSummary,
   PortfolioPositionSummary,
   PortfolioTaxLotSummary,
@@ -47,6 +48,7 @@ export type CalculatePortfolioAccountAnalyticsAggregateInput = {
   account: PortfolioAccountSummary;
   estimatedAt: Date;
   positions: readonly PortfolioPositionSummary[];
+  valuationTimeline?: readonly PortfolioAccountValuationTimelinePoint[];
   profileTaxSettings?: PortfolioAnalyticsAggregateTaxProfileSettings;
   taxLots: readonly PortfolioTaxLotSummary[];
   transactions: readonly PortfolioTransactionSummary[];
@@ -72,16 +74,19 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   profileTaxSettings,
   taxLots,
   transactions,
+  valuationTimeline,
   valuationSnapshots,
 }: CalculatePortfolioAccountAnalyticsAggregateInput): PortfolioAccountAnalyticsAggregateCalculation {
   const activePositions = positions.filter((position) => !position.isArchived);
-  const latestAccountValuation = calculatePortfolioAccountValuationTimeline(
-    transactions,
-    valuationSnapshots,
-    activePositions,
-    account.kind,
-    { includeValuationCoverage: false },
-  );
+  const latestAccountValuation =
+    valuationTimeline ??
+    calculatePortfolioAccountValuationTimeline(
+      transactions,
+      valuationSnapshots,
+      activePositions,
+      account.kind,
+      { includeValuationCoverage: false },
+    );
   const cashBalance = calculatePortfolioAccountCashBalance(transactions);
   const currentLatestAccountValuation =
     createPortfolioCurrentAccountValuationPoint(
