@@ -297,6 +297,36 @@ describe('portfolio transaction imports', () => {
     );
   });
 
+  it('blocks transaction rows matching an existing account transaction during preview', async () => {
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValueOnce(
+      [createTransaction()],
+    );
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;ACHAT;ETF World;;CW8;2;;201,00;1,00;EUR;Achat mensuel;broker-1',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Cette opération correspond déjà à une opération présente sur ce compte.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('explains cash transaction amount columns when the amount is misaligned', async () => {
     const { stagePortfolioTransactionsCsv } =
       await import('./portfolio-transaction-imports');

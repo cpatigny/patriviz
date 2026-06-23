@@ -19,8 +19,10 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 import {
+  addMoneyAmounts,
   decimalProductToSafeNumberCents,
   minorUnitsToMoneyAmount,
+  subtractMoneyAmounts,
 } from '@/lib/portfolio/money';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
@@ -111,11 +113,14 @@ export async function stagePortfolioTransactionsCsv(
     portfolioAccountId: input.portfolioAccountId,
     profileId: input.profileId,
   });
+  const existingTransactionDuplicateScope =
+    createExistingTransactionDuplicateScope(existingTransactions);
   const rows = parsePortfolioImportCsvRecords(input.text).map((record, index) =>
     parseTransactionImportRow({
       account,
       appliedImportRowKeys,
       existingTransactions,
+      existingTransactionDuplicateScope,
       positions,
       profileId: input.profileId,
       record,
@@ -197,6 +202,7 @@ function parseTransactionImportRow({
   account,
   appliedImportRowKeys,
   existingTransactions,
+  existingTransactionDuplicateScope,
   positions,
   profileId,
   record,
@@ -205,6 +211,7 @@ function parseTransactionImportRow({
   account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
   appliedImportRowKeys: PortfolioAppliedImportRowKeys;
   existingTransactions: readonly PortfolioTransactionSummary[];
+  existingTransactionDuplicateScope: TransactionDuplicateScope;
   positions: readonly PortfolioPositionSummary[];
   profileId: string;
   record: PortfolioImportCsvRecord;
@@ -248,6 +255,24 @@ function parseTransactionImportRow({
     };
   }
 
+  const existingTransactionDuplicateMessage =
+    getExistingTransactionDuplicateMessage(
+      existingTransactionDuplicateScope,
+      normalizedData.data,
+    );
+
+  if (existingTransactionDuplicateMessage) {
+    return {
+      errorMessage: existingTransactionDuplicateMessage,
+      externalId: normalizedData.data.externalId,
+      normalizedData: normalizedData.data,
+      rawData: record,
+      rowHash,
+      rowIndex,
+      status: 'ERROR',
+    };
+  }
+
   return {
     externalId: normalizedData.data.externalId,
     normalizedData: normalizedData.data,
@@ -277,6 +302,125 @@ function getAppliedTransactionImportDuplicateMessage(
   }
 
   return null;
+}
+
+type TransactionDuplicateScope = {
+  businessKeys: Set<string>;
+};
+
+function createExistingTransactionDuplicateScope(
+  transactions: readonly PortfolioTransactionSummary[],
+): TransactionDuplicateScope {
+  return {
+    businessKeys: new Set(
+      transactions.map((transaction) =>
+        getPersistedTransactionDuplicateKey({
+          amount: transaction.amount,
+          description: transaction.description,
+          executedAt: formatTransactionDuplicateDate(transaction.executedAt),
+          feeAmount: transaction.feeAmount,
+          kind: transaction.kind,
+          positionId: transaction.portfolioPositionId,
+          quantity: transaction.quantity,
+        }),
+      ),
+    ),
+  };
+}
+
+function getExistingTransactionDuplicateMessage(
+  scope: TransactionDuplicateScope,
+  transaction: PortfolioTransactionImportNormalizedData,
+) {
+  const key = getImportedTransactionDuplicateKey(transaction);
+
+  if (scope.businessKeys.has(key)) {
+    return 'Cette opération correspond déjà à une opération présente sur ce compte.';
+  }
+
+  scope.businessKeys.add(key);
+
+  return null;
+}
+
+function getImportedTransactionDuplicateKey(
+  transaction: PortfolioTransactionImportNormalizedData,
+) {
+  return getPersistedTransactionDuplicateKey({
+    amount: getImportedPersistedTransactionAmount(transaction),
+    description: transaction.description,
+    executedAt: transaction.executedAt,
+    feeAmount: transaction.feeAmount ?? null,
+    kind: transaction.kind,
+    positionId: transaction.positionId,
+    quantity: transaction.quantity ?? null,
+  });
+}
+
+function getImportedPersistedTransactionAmount(
+  transaction: PortfolioTransactionImportNormalizedData,
+) {
+  if (
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy &&
+    transaction.amount
+  ) {
+    return addMoneyAmounts(transaction.amount, transaction.feeAmount ?? '0.00');
+  }
+
+  if (
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell &&
+    transaction.amount
+  ) {
+    return subtractMoneyAmounts(
+      transaction.amount,
+      transaction.feeAmount ?? '0.00',
+    );
+  }
+
+  return transaction.amount ?? '0.00';
+}
+
+function getPersistedTransactionDuplicateKey(input: {
+  amount: string;
+  description: string | null;
+  executedAt: string;
+  feeAmount: string | null;
+  kind: PortfolioTransactionKind;
+  positionId: string | null;
+  quantity: string | null;
+}) {
+  return [
+    input.executedAt,
+    input.kind,
+    input.positionId ?? '',
+    normalizeDuplicateDecimal(input.amount, 2),
+    normalizeDuplicateDecimal(input.feeAmount, 2),
+    normalizeDuplicateDecimal(input.quantity, 8),
+    normalizePortfolioImportCsvToken(input.description ?? ''),
+  ].join('|');
+}
+
+function normalizeDuplicateDecimal(
+  value: string | null,
+  fractionDigits: number,
+) {
+  const normalizedValue = value?.trim() ?? '';
+
+  if (!normalizedValue) {
+    return '';
+  }
+
+  const [integerPart = '0', decimalPart = ''] = normalizedValue.split('.');
+
+  return `${integerPart}.${decimalPart.padEnd(fractionDigits, '0').slice(0, fractionDigits)}`;
+}
+
+function formatTransactionDuplicateDate(date: Date) {
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, '0'),
+    String(date.getUTCDate()).padStart(2, '0'),
+  ].join('-');
 }
 
 function getTransactionImportNormalizedData(input: {
@@ -477,7 +621,7 @@ function getTradeTransactionImportValues(
     data: {
       amount,
       feeAmount: values.fees,
-      quantity: values.grossAmount ? undefined : values.quantity,
+      quantity: values.quantity,
       unitPrice: undefined,
     },
     ok: true as const,

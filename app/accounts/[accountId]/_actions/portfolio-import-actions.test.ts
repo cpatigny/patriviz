@@ -69,7 +69,7 @@ const captureServerErrorMock = jest.fn();
 const revalidatePathMock = jest.fn();
 const writeServerLogMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
-  jest.fn<() => Promise<number>>();
+  jest.fn<(input: unknown) => Promise<number>>();
 const recomputePortfolioAnalyticsForTouchedAccountsMock =
   jest.fn<() => Promise<unknown>>();
 const assertCanCreateValuationsMock = jest.fn<
@@ -282,7 +282,7 @@ describe('portfolio import actions', () => {
     expect(stagePortfolioValuationsCsvMock).not.toHaveBeenCalled();
   });
 
-  it('applies a staged valuation import and revalidates account surfaces', async () => {
+  it('applies a staged valuation import without refreshing account surfaces immediately', async () => {
     applyPortfolioValuationsImportBatchMock.mockResolvedValue({
       appliedRows: 2,
       batchId: 'batch-1',
@@ -312,9 +312,11 @@ describe('portfolio import actions', () => {
       profileId: 'profile-1',
     });
     expect(assertCanCreateValuationsMock).toHaveBeenCalledWith('profile-1', 1);
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(invalidatePortfolioCachesForAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('rejects a staged valuation import when ready rows exceed the plan quota', async () => {

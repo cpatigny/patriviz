@@ -87,6 +87,8 @@ describe('PortfolioImportDialog', () => {
         'ETF World;ETF;CW8;LU1681043599',
       ].join('\n'),
       kind: PORTFOLIO_IMPORT_KINDS.positionsCsv,
+      resultButtonLabel: 'Voir les supports',
+      resultSummary: '3 supports créés.',
       triggerLabel: 'Importer des supports',
     },
     {
@@ -95,6 +97,8 @@ describe('PortfolioImportDialog', () => {
         '2026-05-12;ACHAT;ETF World;LU1681043599;CW8;2;500;1000;0;EUR;Achat importé;buy-1',
       ].join('\n'),
       kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+      resultButtonLabel: 'Voir les opérations',
+      resultSummary: '3 opérations créées.',
       triggerLabel: 'Importer des opérations',
     },
     {
@@ -103,11 +107,19 @@ describe('PortfolioImportDialog', () => {
         '2026-05-12;ETF World;LU1681043599;CW8;12345,67;EUR',
       ].join('\n'),
       kind: PORTFOLIO_IMPORT_KINDS.valuationsCsv,
+      resultButtonLabel: 'Voir les valorisations',
+      resultSummary: '3 valorisations ajoutées ou mises à jour.',
       triggerLabel: 'Importer des valorisations',
     },
   ])(
-    'refreshes account data after applying a $kind import',
-    async ({ csvText, kind, triggerLabel }) => {
+    'shows success feedback before refreshing after applying a $kind import',
+    async ({
+      csvText,
+      kind,
+      resultButtonLabel,
+      resultSummary,
+      triggerLabel,
+    }) => {
       stagePortfolioImportCsvActionMock.mockImplementationOnce(
         async (): Promise<PortfolioImportActionState> => ({
           batch: createBatchPreview({ kind }),
@@ -159,8 +171,19 @@ describe('PortfolioImportDialog', () => {
         expect(applyPortfolioImportBatchActionMock).toHaveBeenCalled();
       });
       await waitFor(() => {
-        expect(refreshMock).toHaveBeenCalledTimes(1);
+        expect(successToastSpy).toHaveBeenCalledWith(
+          '1 ligne(s) appliquée(s).',
+        );
       });
+      expect(refreshMock).not.toHaveBeenCalled();
+      expect(await within(dialog).findByText('Import terminé')).toBeVisible();
+      expect(within(dialog).getByText(resultSummary)).toBeVisible();
+
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: resultButtonLabel }),
+      );
+
+      expect(refreshMock).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -648,6 +671,14 @@ describe('PortfolioImportDialog', () => {
   });
 
   it('shows staged row statuses and submits the selected batch for application', async () => {
+    applyPortfolioImportBatchActionMock.mockImplementationOnce(
+      async (): Promise<PortfolioImportActionState> => ({
+        batch: createBatchPreview({ status: 'FAILED' }),
+        focusField: null,
+        message: '1 ligne(s) appliquée(s).',
+        status: 'success',
+      }),
+    );
     const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
     render(
       <PortfolioImportDialog
@@ -696,6 +727,7 @@ describe('PortfolioImportDialog', () => {
     await waitFor(() => {
       expect(successToastSpy).toHaveBeenCalledWith('1 ligne(s) appliquée(s).');
     });
+    expect(refreshMock).not.toHaveBeenCalled();
     const appliedFormData =
       applyPortfolioImportBatchActionMock.mock.calls[0]?.[1];
     expect(appliedFormData?.get('accountId')).toBe('account-1');
@@ -720,6 +752,7 @@ describe('PortfolioImportDialog', () => {
       }),
     );
 
+    expect(refreshMock).toHaveBeenCalledTimes(1);
     expect(
       within(dialog).getByLabelText(
         /Contenu CSV à prévisualiser/,
@@ -852,9 +885,12 @@ function createBatchPreview({
   status = 'STAGED',
 }: {
   kind?: string;
-  status?: 'APPLIED' | 'STAGED';
+  status?: 'APPLIED' | 'FAILED' | 'STAGED';
 } = {}): NonNullable<PortfolioImportActionState['batch']> {
   let rows;
+  const isResultStatus = status !== 'STAGED';
+  const hasUnresolvedRows = status !== 'APPLIED';
+  const appliedRows = status === 'APPLIED' ? 3 : isResultStatus ? 1 : 0;
 
   if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
     rows = [
@@ -979,13 +1015,19 @@ function createBatchPreview({
     kind: kind as NonNullable<PortfolioImportActionState['batch']>['kind'],
     rowCount: 3,
     rowStatusCounts: {
-      APPLIED: status === 'APPLIED' ? 1 : 0,
-      ERROR: status === 'STAGED' ? 1 : 0,
+      APPLIED: appliedRows,
+      ERROR: hasUnresolvedRows ? 1 : 0,
       IGNORED: 0,
-      NEEDS_RESOLUTION: status === 'STAGED' ? 1 : 0,
+      NEEDS_RESOLUTION: hasUnresolvedRows ? 1 : 0,
       READY: status === 'STAGED' ? 1 : 0,
     },
-    rows,
+    rows: isResultStatus
+      ? rows.map((row) =>
+          status === 'APPLIED' || row.id === 'row-ready'
+            ? { ...row, status: PORTFOLIO_IMPORT_ROW_STATUSES.applied }
+            : row,
+        )
+      : rows,
     status,
   };
 }
