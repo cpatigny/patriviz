@@ -143,18 +143,25 @@ export function DashboardKpiDetailsCard({
             <dl className="grid gap-2 text-sm">
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-muted-foreground">Brut</dt>
-                <dd
-                  className={cn(
-                    'font-medium text-white',
-                    unrealizedGainLoss?.amount == null
-                      ? null
-                      : 'font-mono tabular-nums',
-                  )}
-                >
+                <dd className="flex flex-wrap items-baseline justify-end gap-x-2 gap-y-1 text-right">
                   {unrealizedGainLoss?.amount == null ? (
                     <DashboardEmptyValue />
                   ) : (
-                    formatMoneyCurrency(unrealizedGainLoss.amount, currency)
+                    <>
+                      <span className="font-mono font-medium text-white tabular-nums">
+                        {formatMoneyCurrency(
+                          unrealizedGainLoss.amount,
+                          currency,
+                        )}
+                      </span>
+                      {unrealizedGainLoss.rate === null ? null : (
+                        <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+                          {formatUnrealizedGainLossRate(
+                            unrealizedGainLoss.rate,
+                          )}
+                        </span>
+                      )}
+                    </>
                   )}
                 </dd>
               </div>
@@ -173,6 +180,17 @@ export function DashboardKpiDetailsCard({
       </div>
     </Card>
   );
+}
+
+const UNREALIZED_GAIN_LOSS_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
+
+function formatUnrealizedGainLossRate(rate: number) {
+  return UNREALIZED_GAIN_LOSS_RATE_FORMATTER.format(rate);
 }
 
 function DashboardKpiDetailPanel({

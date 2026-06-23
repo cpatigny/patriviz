@@ -121,6 +121,7 @@ describe('DashboardKpiDetailsCard', () => {
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
     expect(screen.getByText('350,00 €')).toBeInTheDocument();
     expect(screen.getByText('Brut')).toBeInTheDocument();
+    expect(screen.getByText('+50 %')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Détail du patrimoine' }),
