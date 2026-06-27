@@ -110,7 +110,7 @@ describe('server env validation', () => {
         REDIS_URL: '',
       }),
     ).toThrow(
-      'Invalid server environment configuration: APP_ALLOWED_HOSTS, CRON_SECRET, LEGAL_AUDIT_SECRET, REDIS_URL, STRIPE_ESSENTIAL_PRICE_ID, STRIPE_PRO_PRICE_ID, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET',
+      'Invalid server environment configuration: APP_ALLOWED_HOSTS, CRON_SECRET, LEGAL_AUDIT_SECRET, REDIS_URL, STRIPE_ESSENTIAL_ANNUAL_PRICE_ID, STRIPE_ESSENTIAL_PRICE_ID, STRIPE_PRO_ANNUAL_PRICE_ID, STRIPE_PRO_PRICE_ID, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET',
     );
   });
 
@@ -127,7 +127,9 @@ describe('server env validation', () => {
         LEGAL_AUDIT_SECRET: 'test-legal-secret-with-at-least-32-chars',
         NODE_ENV: 'production',
         REDIS_URL: 'redis://127.0.0.1:6379',
+        STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: 'price_essential_annual',
         STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+        STRIPE_PRO_ANNUAL_PRICE_ID: 'price_pro_annual',
         STRIPE_PRO_PRICE_ID: 'price_pro',
         STRIPE_SECRET_KEY: 'sk_live_test',
         STRIPE_WEBHOOK_SECRET: 'whsec_test',

@@ -308,11 +308,14 @@ describe('AddPortfolioValuationForm', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('link', { name: /Choisir Essentiel/i }),
-      ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+      ).toHaveAttribute(
+        'href',
+        '/checkout/plan?plan=ESSENTIAL&interval=annual',
+      );
     });
     expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
       'href',
-      '/checkout/plan?plan=PRO',
+      '/checkout/plan?plan=PRO&interval=annual',
     );
     expect(
       screen.queryByText(BILLING_QUOTA_ERROR_MESSAGES.valuations),

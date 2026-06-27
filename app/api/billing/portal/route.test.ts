@@ -28,7 +28,9 @@ jest.mock('@/lib/billing/stripe', () => ({
 jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: () => ({
     LEGAL_AUDIT_SECRET: 'test-legal-audit-secret-with-enough-length',
+    STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: 'price_essential_annual',
     STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+    STRIPE_PRO_ANNUAL_PRICE_ID: 'price_pro_annual',
     STRIPE_PRO_PRICE_ID: 'price_pro',
   }),
 }));

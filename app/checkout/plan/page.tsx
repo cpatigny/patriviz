@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { CircleCheck, CreditCard } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -14,12 +13,17 @@ import { CardLabel } from '@/components/ui/card-label';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
+  BILLING_INTERVALS,
+  BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
   formatBillingLimitNumber,
+  formatBillingPrice,
+  isBillingInterval,
   isPaidBillingPlan,
+  type BillingInterval,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -30,6 +34,7 @@ import { CheckoutPlanSelector } from './checkout-plan-selector';
 
 type CheckoutPlanPageProps = {
   searchParams?: Promise<{
+    interval?: string | string[];
     plan?: string | string[];
   }>;
 };
@@ -53,6 +58,7 @@ export default async function CheckoutPlanPage({
 }: CheckoutPlanPageProps = {}) {
   const params = await searchParams;
   const selectedPlan = getSelectedPaidPlan(params.plan);
+  const selectedInterval = getSelectedBillingInterval(params.interval);
 
   if (!selectedPlan) {
     redirect(APP_ROUTES.settingsBilling);
@@ -90,48 +96,62 @@ export default async function CheckoutPlanPage({
         </header>
 
         <section className="space-y-4">
-          <CheckoutPlanSelector selectedPlan={selectedPlan} />
+          <CheckoutPlanSelector
+            selectedInterval={selectedInterval}
+            selectedPlan={selectedPlan}
+          />
 
           <Card>
             <CardHeader className="border-b border-border px-6 py-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-3">
-                  <CardLabel>Plan sélectionné</CardLabel>
+              <div className="space-y-4">
+                <CardLabel>Récapitulatif</CardLabel>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-2">
                     <CardTitle size="xl">{planCopy.title}</CardTitle>
-                    <CardDescription className="max-w-2xl">
-                      {planCopy.description}
+                    <CardDescription>
+                      {getBillingIntervalTitle(selectedInterval)}
                     </CardDescription>
                   </div>
+
+                  <div className="space-y-1 sm:text-right">
+                    <p className="flex items-baseline gap-2 sm:justify-end">
+                      <span className="text-4xl font-semibold tracking-tight text-white">
+                        {getSelectedPlanPriceLabel(
+                          selectedPlan,
+                          selectedInterval,
+                        )}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {selectedInterval === BILLING_INTERVALS.annual
+                          ? '/ an'
+                          : '/ mois'}
+                      </span>
+                    </p>
+                    {selectedInterval === BILLING_INTERVALS.annual ? (
+                      <p className="text-sm text-muted-foreground">
+                        {getAnnualEquivalentMonthlyLabel(selectedPlan)}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-                <CreditCard
-                  aria-hidden="true"
-                  className="mt-1 h-5 w-5 shrink-0 text-accent"
-                />
               </div>
             </CardHeader>
 
             <div className="space-y-6 px-6 py-6">
-              <p className="flex items-baseline gap-2">
-                <span className="text-4xl font-semibold tracking-tight text-white">
-                  {BILLING_PLAN_MONTHLY_PRICES[selectedPlan]} €
-                </span>
-                <span className="text-sm text-muted-foreground">/ mois</span>
+              <div className="rounded-[0.875rem] border border-border bg-muted/30 px-4 py-3">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                  Inclus avec {planCopy.title}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-foreground">
+                  {planCopy.quotaSummary}
+                </p>
+              </div>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {getBillingIntervalDescription(selectedInterval)}
               </p>
 
-              <ul className="grid gap-3">
-                {planCopy.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-sm">
-                    <CircleCheck
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                    />
-                    <span className="text-foreground">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
               <CheckoutPlanActions
+                billingInterval={selectedInterval}
                 plan={selectedPlan}
                 requiresLegalAcceptance={!legalAcceptance}
               />
@@ -155,33 +175,63 @@ function getSelectedPaidPlan(
   return isPaidBillingPlan(plan) ? plan : null;
 }
 
+function getSelectedBillingInterval(
+  value: string | string[] | undefined,
+): BillingInterval {
+  const interval = Array.isArray(value) ? value[0] : value;
+  return isBillingInterval(interval) ? interval : BILLING_INTERVALS.monthly;
+}
+
+function getSelectedPlanPriceLabel(
+  plan: PaidBillingPlan,
+  interval: BillingInterval,
+) {
+  const price =
+    interval === BILLING_INTERVALS.annual
+      ? BILLING_PLAN_ANNUAL_PRICES[plan]
+      : BILLING_PLAN_MONTHLY_PRICES[plan];
+
+  return `${formatBillingPrice(price)} €`;
+}
+
+function getAnnualEquivalentMonthlyLabel(plan: PaidBillingPlan) {
+  return `soit ${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
+}
+
+function getBillingIntervalTitle(interval: BillingInterval) {
+  return interval === BILLING_INTERVALS.annual
+    ? 'Facturation annuelle'
+    : 'Facturation mensuelle';
+}
+
+function getBillingIntervalDescription(interval: BillingInterval) {
+  return interval === BILLING_INTERVALS.annual
+    ? 'Renouvellement automatique annuel. Résiliable à tout moment depuis les paramètres.'
+    : 'Facturation chaque mois. Résiliable à tout moment depuis les paramètres.';
+}
+
 function getCheckoutPlanCopy(plan: PaidBillingPlan) {
   if (plan === BILLING_PLANS.essential) {
     return {
-      description:
-        'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
-      features: [
-        `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
-        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
-        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
-        `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
-        'Imports CSV portefeuille et fiscaux inclus',
-      ],
+      quotaSummary: getPlanQuotaSummary(BILLING_PLANS.essential),
       title: BILLING_PLAN_LABELS[BILLING_PLANS.essential],
     };
   }
 
   return {
-    description: 'Pour les patrimoines étendus et les historiques denses.',
-    features: [
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
-      'Imports CSV portefeuille et fiscaux inclus',
-    ],
+    quotaSummary: getPlanQuotaSummary(BILLING_PLANS.pro),
     title: BILLING_PLAN_LABELS[BILLING_PLANS.pro],
   };
+}
+
+function getPlanQuotaSummary(plan: PaidBillingPlan) {
+  const quotas = BILLING_PLAN_QUOTAS[plan];
+
+  return [
+    `${formatBillingLimitNumber(quotas.portfolioAccountLimit)} comptes`,
+    `${formatBillingLimitNumber(quotas.positionLimit)} supports`,
+    `${formatBillingLimitNumber(quotas.transactionLimit)} opérations`,
+    `${formatBillingLimitNumber(quotas.valuationLimit)} valorisations`,
+    `${formatBillingLimitNumber(quotas.taxHistoryEntryLimit)} données fiscales`,
+  ].join(' · ');
 }

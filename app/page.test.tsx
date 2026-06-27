@@ -87,8 +87,12 @@ describe('HomePage', () => {
     ).toBeVisible();
     expect(screen.getAllByText('Tarifs').length).toBeGreaterThan(0);
     expect(screen.getByText('Essentiel')).toBeVisible();
-    expect(screen.getByText('6 €')).toBeVisible();
-    expect(screen.getByText('9 €')).toBeVisible();
+    expect(screen.getByText('4,99 €')).toBeVisible();
+    expect(screen.getByText('6,99 €')).toBeVisible();
+    expect(screen.getByText('ou 48 € / an')).toBeVisible();
+    expect(screen.getByText('soit 4 € / mois')).toBeVisible();
+    expect(screen.getByText('ou 69 € / an')).toBeVisible();
+    expect(screen.getByText('soit 5,75 € / mois')).toBeVisible();
     expect(screen.getByText('10 valorisations')).toBeVisible();
     expect(screen.getByText('10 supports')).toBeVisible();
     expect(screen.getByText('50 opérations')).toBeVisible();
@@ -99,10 +103,13 @@ describe('HomePage', () => {
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Choisir Essentiel' }),
-    ).toHaveAttribute('href', '/login?next=%2Fcheckout%2Fplan&plan=ESSENTIAL');
+    ).toHaveAttribute(
+      'href',
+      '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=ESSENTIAL',
+    );
     expect(screen.getByRole('link', { name: 'Choisir Pro' })).toHaveAttribute(
       'href',
-      '/login?next=%2Fcheckout%2Fplan&plan=PRO',
+      '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=PRO',
     );
     expect(
       screen.getByText(

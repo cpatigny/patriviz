@@ -31,13 +31,17 @@ describe('BillingPlanCards', () => {
       screen
         .getByRole('link', { name: 'Choisir Essentiel' })
         .getAttribute('href'),
-    ).toBe('/checkout/plan?plan=ESSENTIAL');
+    ).toBe('/checkout/plan?plan=ESSENTIAL&interval=annual');
     expect(
       screen.getByRole('link', { name: 'Choisir Pro' }).getAttribute('href'),
-    ).toBe('/checkout/plan?plan=PRO');
+    ).toBe('/checkout/plan?plan=PRO&interval=annual');
     expect(
       screen.getAllByText(/Jusqu’à 5\s?000 supports/u).length,
     ).toBeGreaterThan(0);
+    expect(screen.getByText('ou 48 € / an')).toBeTruthy();
+    expect(screen.getByText('soit 4 € / mois')).toBeTruthy();
+    expect(screen.getByText('ou 69 € / an')).toBeTruthy();
+    expect(screen.getByText('soit 5,75 € / mois')).toBeTruthy();
     expect(screen.getByText('Jusqu’à 100 comptes suivis')).toBeTruthy();
     expect(
       screen.queryByText(new RegExp(['illi', 'mit'].join(''), 'i')),
@@ -57,7 +61,7 @@ describe('BillingPlanCards', () => {
       screen
         .getByRole('link', { name: 'Choisir Essentiel' })
         .getAttribute('href'),
-    ).toBe('/checkout/plan?plan=ESSENTIAL');
+    ).toBe('/checkout/plan?plan=ESSENTIAL&interval=annual');
     expect(
       screen.queryByRole('button', { name: 'Changer dans Stripe' }),
     ).toBeNull();

@@ -106,14 +106,17 @@ configuration:
 STRIPE_SECRET_KEY=...
 STRIPE_WEBHOOK_SECRET=...
 STRIPE_ESSENTIAL_PRICE_ID=...
+STRIPE_ESSENTIAL_ANNUAL_PRICE_ID=...
 STRIPE_PRO_PRICE_ID=...
+STRIPE_PRO_ANNUAL_PRICE_ID=...
 STRIPE_FREE_FOREVER_COUPON_ID=...
 ```
 
 The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout only accepts a
-plan enum from the browser; Stripe Price IDs are mapped on the server from the
-allowlist above. The Checkout `success_url` is feedback only and never grants
-paid access. Local rights are synchronized only from Stripe webhooks.
+plan enum and billing interval from the browser; Stripe Price IDs are mapped on
+the server from the allowlist above. The Checkout `success_url` is feedback only
+and never grants paid access. Local rights are synchronized only from Stripe
+webhooks.
 
 `STRIPE_FREE_FOREVER_COUPON_ID` is optional and used only by owner-only admin
 tools to grant a permanent 100% discounted subscription to a known Patriviz
@@ -128,7 +131,8 @@ dedicated strategy.
 
 Configure Stripe Customer Portal in the Stripe dashboard so subscription
 updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
-`STRIPE_PRO_PRICE_ID`. Point the webhook endpoint to
+`STRIPE_ESSENTIAL_ANNUAL_PRICE_ID`, `STRIPE_PRO_PRICE_ID`, and
+`STRIPE_PRO_ANNUAL_PRICE_ID`. Point the webhook endpoint to
 `/api/billing/webhook` and send these events:
 
 - `checkout.session.completed`

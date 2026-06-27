@@ -15,8 +15,10 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
+  BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
+  formatBillingPrice,
   formatBillingLimitNumber,
   type BillingPlan,
 } from '@/lib/billing/billing-plans';
@@ -158,8 +160,8 @@ export default async function BillingSettingsPage({
 
             <div className="border-b border-border px-6 py-5">
               <BillingMetric
-                label="Prix mensuel"
-                value={`${BILLING_PLAN_MONTHLY_PRICES[entitlements.accessPlan]} €`}
+                label="Tarif public"
+                value={getBillingPlanPriceSummary(entitlements.accessPlan)}
               />
             </div>
 
@@ -333,6 +335,16 @@ function formatBillingLimit(
   }
 
   return `${formatBillingLimitNumber(limit)} ${limit > 1 ? pluralLabel : singularLabel}`;
+}
+
+function getBillingPlanPriceSummary(plan: BillingPlan) {
+  const monthlyPrice = `${formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} € / mois`;
+
+  if (BILLING_PLAN_ANNUAL_PRICES[plan] === 0) {
+    return monthlyPrice;
+  }
+
+  return `${monthlyPrice} ou ${BILLING_PLAN_ANNUAL_PRICES[plan]} € / an`;
 }
 
 function BillingMetric({ label, value }: { label: string; value: string }) {

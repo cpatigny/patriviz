@@ -34,22 +34,32 @@ jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
 
 jest.mock('./checkout-plan-actions', () => ({
   CheckoutPlanActions: ({
+    billingInterval,
     plan,
     requiresLegalAcceptance,
   }: {
+    billingInterval: string;
     plan: string;
     requiresLegalAcceptance: boolean;
   }) => (
     <div>
-      Confirmer le plan {plan}{' '}
-      {requiresLegalAcceptance ? 'avec acceptation' : 'déjà accepté'}
+      Confirmer le plan {plan} {billingInterval}{' '}
+      {requiresLegalAcceptance ? 'avec acceptation' : 'deja accepte'}
     </div>
   ),
 }));
 
 jest.mock('./checkout-plan-selector', () => ({
-  CheckoutPlanSelector: ({ selectedPlan }: { selectedPlan: string }) => (
-    <div>Sélection du plan {selectedPlan}</div>
+  CheckoutPlanSelector: ({
+    selectedInterval,
+    selectedPlan,
+  }: {
+    selectedInterval: string;
+    selectedPlan: string;
+  }) => (
+    <div>
+      Selection du plan {selectedPlan} {selectedInterval}
+    </div>
   ),
 }));
 
@@ -68,7 +78,7 @@ describe('CheckoutPlanPage', () => {
     mockFindCurrentLegalAcceptance.mockResolvedValue(null);
   });
 
-  it('renders the selected essential checkout plan', async () => {
+  it('renders the selected essential checkout plan with monthly billing by default', async () => {
     const { default: CheckoutPlanPage } = await import('./page');
 
     render(
@@ -80,40 +90,57 @@ describe('CheckoutPlanPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Finaliser Essentiel' }),
     ).toBeVisible();
-    expect(screen.getByText('6 €')).toBeVisible();
-    expect(screen.getByText('5 comptes suivis')).toBeVisible();
-    expect(screen.getByText(/10\s?000 valorisations/u)).toBeVisible();
-    expect(screen.getByText(/Jusqu’à 500 supports/u)).toBeVisible();
-    expect(screen.getByText(/Jusqu’à 5\s?000 opérations/u)).toBeVisible();
+    expect(screen.getByText('Récapitulatif')).toBeVisible();
+    expect(screen.getByText('Facturation mensuelle')).toBeVisible();
+    expect(screen.getByText('4,99 €')).toBeVisible();
     expect(
-      screen.getByText('Imports CSV portefeuille et fiscaux inclus'),
+      screen.getByText(
+        /5 comptes · 500 supports · 5\s?000 opérations · 10\s?000 valorisations · 1\s?000 données fiscales/u,
+      ),
     ).toBeVisible();
-    expect(screen.getByText('Sélection du plan ESSENTIAL')).toBeVisible();
     expect(
-      screen.getByText('Confirmer le plan ESSENTIAL avec acceptation'),
+      screen.getByText(
+        'Facturation chaque mois. Résiliable à tout moment depuis les paramètres.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Imports CSV portefeuille et fiscaux inclus'),
+    ).toBeNull();
+    expect(
+      screen.getByText('Selection du plan ESSENTIAL monthly'),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Confirmer le plan ESSENTIAL monthly avec acceptation'),
     ).toBeVisible();
   });
 
-  it('renders the selected pro checkout plan', async () => {
+  it('renders the selected pro checkout plan with annual billing', async () => {
     const { default: CheckoutPlanPage } = await import('./page');
 
     render(
       await CheckoutPlanPage({
-        searchParams: Promise.resolve({ plan: 'PRO' }),
+        searchParams: Promise.resolve({ interval: 'annual', plan: 'PRO' }),
       }),
     );
 
     expect(
       screen.getByRole('heading', { name: 'Finaliser Pro' }),
     ).toBeVisible();
-    expect(screen.getByText('9 €')).toBeVisible();
-    expect(screen.getByText('Jusqu’à 100 comptes suivis')).toBeVisible();
-    expect(screen.getByText(/Jusqu’à 100\s?000 valorisations/u)).toBeVisible();
+    expect(screen.getByText('Facturation annuelle')).toBeVisible();
+    expect(screen.getByText('69 €')).toBeVisible();
+    expect(screen.getByText('soit 5,75 € / mois')).toBeVisible();
     expect(
-      screen.getByText(/Jusqu’à 5\s?000 données fiscales manuelles/u),
+      screen.getByText(
+        /100 comptes · 5\s?000 supports · 50\s?000 opérations · 100\s?000 valorisations · 5\s?000 données fiscales/u,
+      ),
     ).toBeVisible();
     expect(
-      screen.getByText('Confirmer le plan PRO avec acceptation'),
+      screen.getByText(
+        'Renouvellement automatique annuel. Résiliable à tout moment depuis les paramètres.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Confirmer le plan PRO annual avec acceptation'),
     ).toBeVisible();
   });
 
@@ -131,7 +158,7 @@ describe('CheckoutPlanPage', () => {
     );
 
     expect(
-      screen.getByText('Confirmer le plan ESSENTIAL déjà accepté'),
+      screen.getByText('Confirmer le plan ESSENTIAL monthly deja accepte'),
     ).toBeVisible();
   });
 

@@ -54,11 +54,19 @@ const serverEnvSchema = z.object({
     emptyStringToUndefined,
     z.url().optional(),
   ),
+  STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
   STRIPE_ESSENTIAL_PRICE_ID: z.preprocess(
     emptyStringToUndefined,
     z.string().trim().min(1).optional(),
   ),
   STRIPE_FREE_FOREVER_COUPON_ID: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
+  STRIPE_PRO_ANNUAL_PRICE_ID: z.preprocess(
     emptyStringToUndefined,
     z.string().trim().min(1).optional(),
   ),
@@ -83,7 +91,9 @@ const REQUIRED_PRODUCTION_ENV_KEYS = [
   'CRON_SECRET',
   'LEGAL_AUDIT_SECRET',
   'REDIS_URL',
+  'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID',
   'STRIPE_ESSENTIAL_PRICE_ID',
+  'STRIPE_PRO_ANNUAL_PRICE_ID',
   'STRIPE_PRO_PRICE_ID',
   'STRIPE_SECRET_KEY',
   'STRIPE_WEBHOOK_SECRET',

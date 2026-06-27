@@ -112,6 +112,7 @@ describe('LoginPage', () => {
     render(
       await LoginPage({
         searchParams: Promise.resolve({
+          interval: 'annual',
           next: '/checkout/plan',
           plan: 'ESSENTIAL',
         }),
@@ -122,6 +123,6 @@ describe('LoginPage', () => {
       screen
         .getByRole('button', { name: 'Continuer avec Google' })
         .getAttribute('data-redirect-to'),
-    ).toBe('/checkout/plan?plan=ESSENTIAL');
+    ).toBe('/checkout/plan?interval=annual&plan=ESSENTIAL');
   });
 });
