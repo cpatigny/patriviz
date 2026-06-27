@@ -44,6 +44,8 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
       STRIPE_ESSENTIAL_PRICE_ID: price_test_essential
       STRIPE_PRO_PRICE_ID: price_test_pro
+      STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: price_test_essential_annual
+      STRIPE_PRO_ANNUAL_PRICE_ID: price_test_pro_annual
       STRIPE_SECRET_KEY: sk_test_ci_placeholder
       STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
 
@@ -131,6 +133,8 @@ jobs:
       REDIS_URL: redis://127.0.0.1:6379
       STRIPE_ESSENTIAL_PRICE_ID: price_test_essential
       STRIPE_PRO_PRICE_ID: price_test_pro
+      STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: price_test_essential_annual
+      STRIPE_PRO_ANNUAL_PRICE_ID: price_test_pro_annual
       STRIPE_SECRET_KEY: sk_test_ci_placeholder
       STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
 
