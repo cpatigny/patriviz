@@ -1,6 +1,10 @@
 import {
+  BILLING_INTERVALS,
+  BILLING_PLAN_ANNUAL_PRICES,
+  BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
+  formatBillingPrice,
   getPlanForStripePriceId,
   getStripePriceIdForPlan,
   isPaidBillingPlan,
@@ -8,7 +12,9 @@ import {
 import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
 
 const env = {
+  STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: 'price_essential_annual',
   STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+  STRIPE_PRO_ANNUAL_PRICE_ID: 'price_pro_annual',
   STRIPE_PRO_PRICE_ID: 'price_pro',
 };
 
@@ -18,13 +24,43 @@ describe('billing plans', () => {
       'price_essential',
     );
     expect(getStripePriceIdForPlan(BILLING_PLANS.pro, env)).toBe('price_pro');
+    expect(
+      getStripePriceIdForPlan(
+        BILLING_PLANS.essential,
+        env,
+        BILLING_INTERVALS.annual,
+      ),
+    ).toBe('price_essential_annual');
+    expect(
+      getStripePriceIdForPlan(BILLING_PLANS.pro, env, BILLING_INTERVALS.annual),
+    ).toBe('price_pro_annual');
   });
 
   it('maps allowed Stripe Price IDs back to local plans', () => {
     expect(getPlanForStripePriceId('price_essential', env)).toBe(
       BILLING_PLANS.essential,
     );
+    expect(getPlanForStripePriceId('price_essential_annual', env)).toBe(
+      BILLING_PLANS.essential,
+    );
     expect(getPlanForStripePriceId('price_pro', env)).toBe(BILLING_PLANS.pro);
+    expect(getPlanForStripePriceId('price_pro_annual', env)).toBe(
+      BILLING_PLANS.pro,
+    );
+  });
+
+  it('defines monthly and annual public prices for each plan', () => {
+    expect(BILLING_PLAN_MONTHLY_PRICES).toEqual({
+      FREE: 0,
+      ESSENTIAL: 4.99,
+      PRO: 6.99,
+    });
+    expect(BILLING_PLAN_ANNUAL_PRICES).toEqual({
+      FREE: 0,
+      ESSENTIAL: 48,
+      PRO: 69,
+    });
+    expect(formatBillingPrice(4.99)).toBe('4,99');
   });
 
   it('rejects arbitrary Stripe Price IDs and non-paid client values', () => {

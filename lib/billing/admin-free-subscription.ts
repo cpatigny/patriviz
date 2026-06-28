@@ -186,7 +186,13 @@ async function findGrantableBillingTarget(userId: string) {
 
 function getGrantFreeSubscriptionPriceId(
   plan: PaidBillingPlan,
-  env: Pick<ServerEnv, 'STRIPE_ESSENTIAL_PRICE_ID' | 'STRIPE_PRO_PRICE_ID'>,
+  env: Pick<
+    ServerEnv,
+    | 'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID'
+    | 'STRIPE_ESSENTIAL_PRICE_ID'
+    | 'STRIPE_PRO_ANNUAL_PRICE_ID'
+    | 'STRIPE_PRO_PRICE_ID'
+  >,
 ) {
   try {
     return getStripePriceIdForPlan(plan, env);

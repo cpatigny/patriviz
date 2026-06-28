@@ -21,10 +21,14 @@ import {
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import {
+  BILLING_INTERVALS,
+  BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
   formatBillingLimitNumber,
+  formatBillingPrice,
+  type BillingInterval,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { LOGIN_COPY } from '@/lib/constants/login';
@@ -115,15 +119,22 @@ const trustHighlights = [
 ] as const;
 
 const formatMonthlyPrice = (plan: keyof typeof BILLING_PLAN_MONTHLY_PRICES) =>
-  `${BILLING_PLAN_MONTHLY_PRICES[plan]} €`;
+  `${formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €`;
 
-const getPricingCtaHref = (plan?: PaidBillingPlan) => {
+const formatAnnualEquivalentMonthlyPrice = (plan: PaidBillingPlan) =>
+  `${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
+
+const getPricingCtaHref = (
+  plan?: PaidBillingPlan,
+  interval: BillingInterval = BILLING_INTERVALS.annual,
+) => {
   if (!plan) {
     return APP_ROUTES.login;
   }
 
   const loginUrl = new URL(APP_ROUTES.login, 'https://patriviz.local');
   loginUrl.searchParams.set('next', APP_ROUTES.checkoutPlan);
+  loginUrl.searchParams.set('interval', interval);
   loginUrl.searchParams.set('plan', plan);
 
   return `${loginUrl.pathname}${loginUrl.search}`;
@@ -131,6 +142,8 @@ const getPricingCtaHref = (plan?: PaidBillingPlan) => {
 
 const pricingPlans = [
   {
+    annualPrice: null,
+    annualEquivalentMonthlyPrice: null,
     ctaLabel: 'Commencer gratuitement',
     description: 'Pour tester le suivi manuel avec un premier compte suivi.',
     features: [
@@ -147,6 +160,10 @@ const pricingPlans = [
     selectedPlan: null,
   },
   {
+    annualPrice: `${BILLING_PLAN_ANNUAL_PRICES[BILLING_PLANS.essential]} €`,
+    annualEquivalentMonthlyPrice: formatAnnualEquivalentMonthlyPrice(
+      BILLING_PLANS.essential,
+    ),
     ctaLabel: 'Choisir Essentiel',
     description:
       'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
@@ -164,6 +181,10 @@ const pricingPlans = [
     selectedPlan: BILLING_PLANS.essential,
   },
   {
+    annualPrice: `${BILLING_PLAN_ANNUAL_PRICES[BILLING_PLANS.pro]} €`,
+    annualEquivalentMonthlyPrice: formatAnnualEquivalentMonthlyPrice(
+      BILLING_PLANS.pro,
+    ),
     ctaLabel: 'Choisir Pro',
     description: 'Pour les patrimoines étendus et les historiques denses.',
     features: [
@@ -666,6 +687,12 @@ function PricingSection() {
                       / mois
                     </span>
                   </p>
+                  {plan.annualPrice ? (
+                    <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
+                      <p>ou {plan.annualPrice} / an</p>
+                      <p>soit {plan.annualEquivalentMonthlyPrice}</p>
+                    </div>
+                  ) : null}
                 </div>
                 {plan.highlighted ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">

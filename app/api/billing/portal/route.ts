@@ -28,9 +28,9 @@ const portalBodySchema = z
  * Creates a Stripe Customer Portal session for subscription management.
  *
  * Stripe Customer Portal must be configured in Stripe to allow subscription
- * updates between STRIPE_ESSENTIAL_PRICE_ID and STRIPE_PRO_PRICE_ID. When a
- * paid plan is provided, the session deep-links to the subscription update
- * flow so Stripe displays the allowed plan choices directly.
+ * updates between the monthly and annual Essentiel/Pro Price IDs. When a paid
+ * plan is provided, the session deep-links to the subscription update flow so
+ * Stripe displays the allowed plan choices directly.
  *
  * @param request Incoming same-origin request.
  * @returns Portal redirect URL, or a response-safe error.

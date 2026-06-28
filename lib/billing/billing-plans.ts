@@ -21,6 +21,14 @@ export const PAID_BILLING_PLANS = [
   BILLING_PLANS.pro,
 ] as const satisfies readonly PaidBillingPlan[];
 
+export const BILLING_INTERVALS = {
+  annual: 'annual',
+  monthly: 'monthly',
+} as const;
+
+export type BillingInterval =
+  (typeof BILLING_INTERVALS)[keyof typeof BILLING_INTERVALS];
+
 export const BILLING_PLAN_LABELS = {
   [BILLING_PLANS.free]: 'Gratuit',
   [BILLING_PLANS.essential]: 'Essentiel',
@@ -29,11 +37,21 @@ export const BILLING_PLAN_LABELS = {
 
 export const BILLING_PLAN_MONTHLY_PRICES = {
   [BILLING_PLANS.free]: 0,
-  [BILLING_PLANS.essential]: 6,
-  [BILLING_PLANS.pro]: 9,
+  [BILLING_PLANS.essential]: 4.99,
+  [BILLING_PLANS.pro]: 6.99,
+} as const satisfies Record<BillingPlan, number>;
+
+export const BILLING_PLAN_ANNUAL_PRICES = {
+  [BILLING_PLANS.free]: 0,
+  [BILLING_PLANS.essential]: 48,
+  [BILLING_PLANS.pro]: 69,
 } as const satisfies Record<BillingPlan, number>;
 
 const BILLING_LIMIT_NUMBER_FORMATTER = new Intl.NumberFormat('fr-FR');
+const BILLING_PRICE_NUMBER_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 0,
+});
 
 export type BillingPlanQuota = {
   portfolioImportsIncluded: boolean;
@@ -85,15 +103,21 @@ export const BILLING_PLAN_QUOTAS = {
  */
 export function getStripePriceIdForPlan(
   plan: PaidBillingPlan,
-  env: Pick<ServerEnv, 'STRIPE_ESSENTIAL_PRICE_ID' | 'STRIPE_PRO_PRICE_ID'>,
+  env: Pick<
+    ServerEnv,
+    | 'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID'
+    | 'STRIPE_ESSENTIAL_PRICE_ID'
+    | 'STRIPE_PRO_ANNUAL_PRICE_ID'
+    | 'STRIPE_PRO_PRICE_ID'
+  >,
+  interval: BillingInterval = BILLING_INTERVALS.monthly,
 ) {
-  const priceId =
-    plan === BILLING_PLANS.essential
-      ? env.STRIPE_ESSENTIAL_PRICE_ID
-      : env.STRIPE_PRO_PRICE_ID;
+  const priceId = getConfiguredStripePriceId({ env, interval, plan });
 
   if (!priceId) {
-    throw new Error(`Stripe price is not configured for plan ${plan}.`);
+    throw new Error(
+      `Stripe price is not configured for plan ${plan} and interval ${interval}.`,
+    );
   }
 
   return priceId;
@@ -108,17 +132,29 @@ export function getStripePriceIdForPlan(
  */
 export function getPlanForStripePriceId(
   priceId: string | null | undefined,
-  env: Pick<ServerEnv, 'STRIPE_ESSENTIAL_PRICE_ID' | 'STRIPE_PRO_PRICE_ID'>,
+  env: Pick<
+    ServerEnv,
+    | 'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID'
+    | 'STRIPE_ESSENTIAL_PRICE_ID'
+    | 'STRIPE_PRO_ANNUAL_PRICE_ID'
+    | 'STRIPE_PRO_PRICE_ID'
+  >,
 ): PaidBillingPlan | null {
   if (!priceId) {
     return null;
   }
 
-  if (priceId === env.STRIPE_ESSENTIAL_PRICE_ID) {
+  if (
+    priceId === env.STRIPE_ESSENTIAL_PRICE_ID ||
+    priceId === env.STRIPE_ESSENTIAL_ANNUAL_PRICE_ID
+  ) {
     return BILLING_PLANS.essential;
   }
 
-  if (priceId === env.STRIPE_PRO_PRICE_ID) {
+  if (
+    priceId === env.STRIPE_PRO_PRICE_ID ||
+    priceId === env.STRIPE_PRO_ANNUAL_PRICE_ID
+  ) {
     return BILLING_PLANS.pro;
   }
 
@@ -136,6 +172,18 @@ export function isPaidBillingPlan(value: unknown): value is PaidBillingPlan {
 }
 
 /**
+ * Checks whether a client-provided value is an accepted billing interval.
+ *
+ * @param value Unknown client-provided value.
+ * @returns True when the value can be used as a billing interval selector.
+ */
+export function isBillingInterval(value: unknown): value is BillingInterval {
+  return (
+    value === BILLING_INTERVALS.monthly || value === BILLING_INTERVALS.annual
+  );
+}
+
+/**
  * Formats a billing quota number for user-facing French plan copy.
  *
  * @param limit Numeric quota or technical cap.
@@ -143,4 +191,40 @@ export function isPaidBillingPlan(value: unknown): value is PaidBillingPlan {
  */
 export function formatBillingLimitNumber(limit: number) {
   return BILLING_LIMIT_NUMBER_FORMATTER.format(limit);
+}
+
+/**
+ * Formats a plan price for user-facing French billing copy.
+ *
+ * @param price Numeric euro price.
+ * @returns Locale-formatted euro amount without the currency symbol.
+ */
+export function formatBillingPrice(price: number) {
+  return BILLING_PRICE_NUMBER_FORMATTER.format(price);
+}
+
+function getConfiguredStripePriceId({
+  env,
+  interval,
+  plan,
+}: {
+  env: Pick<
+    ServerEnv,
+    | 'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID'
+    | 'STRIPE_ESSENTIAL_PRICE_ID'
+    | 'STRIPE_PRO_ANNUAL_PRICE_ID'
+    | 'STRIPE_PRO_PRICE_ID'
+  >;
+  interval: BillingInterval;
+  plan: PaidBillingPlan;
+}) {
+  if (plan === BILLING_PLANS.essential) {
+    return interval === BILLING_INTERVALS.annual
+      ? env.STRIPE_ESSENTIAL_ANNUAL_PRICE_ID
+      : env.STRIPE_ESSENTIAL_PRICE_ID;
+  }
+
+  return interval === BILLING_INTERVALS.annual
+    ? env.STRIPE_PRO_ANNUAL_PRICE_ID
+    : env.STRIPE_PRO_PRICE_ID;
 }

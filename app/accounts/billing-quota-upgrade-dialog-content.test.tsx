@@ -21,11 +21,16 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
-    ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+    ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL&interval=annual');
+    expect(screen.getByText('ou 48 € / an')).toBeVisible();
+    expect(screen.getByText('soit 4 € / mois')).toBeVisible();
     expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
       'href',
-      '/checkout/plan?plan=PRO',
+      '/checkout/plan?plan=PRO&interval=annual',
     );
+    expect(screen.getByText('ou 69 € / an')).toBeVisible();
+    expect(screen.getByText('soit 5,75 € / mois')).toBeVisible();
+    expect(screen.queryByText(/Économisez/u)).toBeNull();
   });
 
   it('only shows Pro when an Essential account reaches a quota', () => {
@@ -36,7 +41,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     ).toBeNull();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
       'href',
-      '/checkout/plan?plan=PRO',
+      '/checkout/plan?plan=PRO&interval=annual',
     );
     expect(
       screen.getByRole('heading', { name: 'Limite de valorisations atteinte' }),
@@ -55,7 +60,7 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(screen.getByText(/davantage de comptes suivis/i)).toBeVisible();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
       'href',
-      '/checkout/plan?plan=PRO',
+      '/checkout/plan?plan=PRO&interval=annual',
     );
     expect(
       screen.queryByRole('link', { name: /Choisir Essentiel/i }),

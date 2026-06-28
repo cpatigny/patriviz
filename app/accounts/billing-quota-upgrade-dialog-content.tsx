@@ -6,11 +6,14 @@ import { ActionLink } from '@/components/ui/action';
 import { CardLabel } from '@/components/ui/card-label';
 import { DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
+  BILLING_INTERVALS,
+  BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
   formatBillingLimitNumber,
+  formatBillingPrice,
   type BillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
@@ -208,10 +211,14 @@ function BillingQuotaUpgradePlanCard({
         </p>
         <p className="flex items-baseline gap-1.5">
           <span className="text-2xl font-semibold tracking-tight text-white">
-            {BILLING_PLAN_MONTHLY_PRICES[plan]} €
+            {formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €
           </span>
           <span className="text-xs text-muted-foreground">/ mois</span>
         </p>
+        <div className="space-y-0.5 text-sm text-muted-foreground">
+          <p>ou {BILLING_PLAN_ANNUAL_PRICES[plan]} € / an</p>
+          <p>soit {getAnnualEquivalentMonthlyLabel(plan)}</p>
+        </div>
       </div>
 
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -232,7 +239,7 @@ function BillingQuotaUpgradePlanCard({
 
       <ActionLink
         className="mt-5 w-full"
-        href={`${APP_ROUTES.checkoutPlan}?plan=${plan}`}
+        href={`${APP_ROUTES.checkoutPlan}?plan=${plan}&interval=${BILLING_INTERVALS.annual}`}
         iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
         variant="primary"
       >
@@ -241,4 +248,8 @@ function BillingQuotaUpgradePlanCard({
       </ActionLink>
     </article>
   );
+}
+
+function getAnnualEquivalentMonthlyLabel(plan: PaidBillingPlan) {
+  return `${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
 }

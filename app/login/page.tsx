@@ -15,6 +15,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 type LoginPageProps = {
   searchParams: Promise<{
     error?: string | string[];
+    interval?: string | string[];
     next?: string | string[];
     plan?: string | string[];
   }>;
@@ -100,9 +101,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 }
 
 function getLoginRedirectTarget(params: {
+  interval?: string | string[] | undefined;
   next?: string | string[] | undefined;
   plan?: string | string[] | undefined;
 }) {
+  const interval = getBillingIntervalIntent(
+    getSingleSearchParamValue(params.interval),
+  );
   const next = getSafeInternalPath(getSingleSearchParamValue(params.next));
   const plan = getBillingPlanIntent(getSingleSearchParamValue(params.plan));
 
@@ -115,6 +120,9 @@ function getLoginRedirectTarget(params: {
     plan
   ) {
     const target = new URL(next, 'https://patriviz.local');
+    if (interval) {
+      target.searchParams.set('interval', interval);
+    }
     target.searchParams.set('plan', plan);
 
     if (next === APP_ROUTES.settingsBilling) {
@@ -141,4 +149,8 @@ function getSafeInternalPath(value: string | undefined) {
 
 function getBillingPlanIntent(value: string | undefined) {
   return value === 'ESSENTIAL' || value === 'PRO' ? value : null;
+}
+
+function getBillingIntervalIntent(value: string | undefined) {
+  return value === 'annual' || value === 'monthly' ? value : null;
 }
