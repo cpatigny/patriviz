@@ -96,6 +96,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     createPortfolioCurrentAccountValuationPoint(
       latestAccountValuation[0],
       cashBalance,
+      account.kind,
     );
   const latestValuationSummary = createLatestAccountAggregateValuationSummary(
     currentLatestAccountValuation,

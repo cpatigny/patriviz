@@ -38,7 +38,6 @@ import {
   type SerializedPortfolioWealthTimelinePoint,
 } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
-import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import {
   calculatePortfolioAnnualPerformance,
@@ -82,6 +81,7 @@ import {
   calculateCurrentPortfolioWealthValue,
   calculatePortfolioAccountValuationTimeline,
   calculatePortfolioWealthValuationTimeline,
+  createPortfolioCurrentAccountValuationPoint,
 } from '@/lib/portfolio/portfolio-valuations';
 
 import type { DashboardAccountMetricBreakdownRow } from '../_components/account-metric-breakdown';
@@ -702,18 +702,13 @@ function createDashboardCurrentWealthTimeline(
         accountId: account.accountId,
         accountKind: account.accountKind,
         accountName: account.accountName,
-        timeline: latestPoint
-          ? [
-              {
-                ...latestPoint,
-                cashBalance,
-                totalValue: addMoneyAmounts(
-                  latestPoint.positionValueTotal,
-                  cashBalance,
-                ),
-              },
-            ]
-          : [],
+        timeline: [
+          createPortfolioCurrentAccountValuationPoint(
+            latestPoint,
+            cashBalance,
+            account.accountKind,
+          ),
+        ].filter((point) => point !== null),
       };
     }),
   );

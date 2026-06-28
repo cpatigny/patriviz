@@ -18,6 +18,7 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -163,6 +164,13 @@ export function AddPortfolioValuationForm({
           onChange={setValuedAt}
         />
 
+        <StatusAlert
+          className="rounded-xl"
+          description={getPortfolioValuationImpactDescription(accountKind)}
+          title="Impact de la valorisation"
+          variant="info"
+        />
+
         <PortfolioValuationPositionFields
           accountKind={accountKind}
           isAccountOnboarding={isAccountOnboarding}
@@ -199,4 +207,21 @@ export function AddPortfolioValuationForm({
       </Dialog>
     </>
   );
+}
+
+function getPortfolioValuationImpactDescription(
+  accountKind: PortfolioAccountKind,
+) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'Cette valorisation met à jour le solde relevé utilisé dans le dashboard. Elle ne crée aucun versement, retrait ou intérêt.';
+  }
+
+  if (presentationFamily === 'support') {
+    return 'Cette valorisation met à jour la valeur des supports à cette date. Elle ne modifie pas vos opérations, vos liquidités ni le montant investi.';
+  }
+
+  return 'Cette valorisation met à jour la valeur de vos supports à cette date. Elle ne modifie pas vos opérations, vos liquidités ni votre prix de revient.';
 }

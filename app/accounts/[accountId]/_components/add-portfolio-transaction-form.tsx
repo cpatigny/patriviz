@@ -20,7 +20,10 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -55,6 +58,66 @@ import {
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
 const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
   'La date ne peut pas être antérieure à l’ouverture du compte.';
+const BALANCE_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Sert de point de départ pour suivre les mouvements, sans ressaisir tout l’historique.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Augmente le solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Réduit le solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Ajoute un intérêt au solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]:
+    'Met à jour le suivi des mouvements de ce compte.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
+const SUPPORT_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Sert de point de départ pour suivre le support, sans ressaisir tout l’historique.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Augmente le montant suivi sur ce support et met à jour le montant investi.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Réduit le montant suivi sur ce support et ajuste les liquidités du plan.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Enregistre une distribution liée au support, sans modifier sa valeur actuelle.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Augmente les liquidités disponibles du plan.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Réduit les liquidités disponibles du plan.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Augmente le montant suivi sur ce support et met à jour le montant investi.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Réduit le montant suivi sur ce support et ajuste les liquidités du plan.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]:
+    'Enregistre des frais du plan et réduit les liquidités suivies.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
+const POSITION_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Sert de point de départ pour suivre la détention, sans ressaisir tout l’historique.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Augmente la détention, diminue les liquidités et met à jour le prix de revient.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Réduit la détention et augmente les liquidités suivies.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Ajoute un revenu aux liquidités, sans modifier la quantité détenue.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Augmente les liquidités disponibles du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Réduit les liquidités disponibles du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Augmente la détention, diminue les liquidités et met à jour le prix de revient.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Réduit la détention et augmente les liquidités suivies.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]:
+    'Réduit les liquidités et enregistre des frais.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
 
 const INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE: PortfolioTransactionFormState =
   {
@@ -332,6 +395,16 @@ function PortfolioTransactionFormFields({
         onValueChange={formFields.setters.setKind}
       />
 
+      <StatusAlert
+        className="rounded-xl"
+        description={getPortfolioTransactionImpactDescription(
+          accountKind,
+          formFields.values.kind,
+        )}
+        title="Impact de l’opération"
+        variant="info"
+      />
+
       <PortfolioTransactionPrimaryFields
         accountKind={accountKind}
         alertId={alertId}
@@ -407,6 +480,24 @@ function PortfolioTransactionFormFields({
       />
     </>
   );
+}
+
+function getPortfolioTransactionImpactDescription(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return BALANCE_TRANSACTION_IMPACT_COPY[kind];
+  }
+
+  if (presentationFamily === 'support') {
+    return SUPPORT_TRANSACTION_IMPACT_COPY[kind];
+  }
+
+  return POSITION_TRANSACTION_IMPACT_COPY[kind];
 }
 
 function PortfolioTransactionKindField({

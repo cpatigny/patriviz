@@ -211,7 +211,7 @@ test('PEL and CEL account details estimate tax from opening-date regimes', async
     await seedPortfolioValuationSnapshot({
       positionId: position.id,
       valuedAt: new Date('2026-02-01T00:00:00.000Z'),
-      value: '200.00',
+      value: '1200.00',
     });
   }
 

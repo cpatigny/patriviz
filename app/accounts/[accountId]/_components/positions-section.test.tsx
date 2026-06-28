@@ -1286,8 +1286,8 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('region', { name: 'Solde du compte' }),
     ).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('Mouvements nets');
-    expect(document.body).toHaveTextContent('Solde valorisé');
+    expect(document.body).toHaveTextContent('Solde estimé');
+    expect(document.body).toHaveTextContent('Solde relevé');
     expect(
       screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();

@@ -65,6 +65,7 @@ export function buildAccountDetailPerformanceData({
   const latestAccountValuation = createPortfolioCurrentAccountValuationPoint(
     accountValuationTimeline[0],
     calculatePortfolioAccountCashBalance(accountKind, transactions),
+    accountKind,
   );
   const annualPerformanceInput = selectPortfolioAnnualPerformanceInput(
     accountValuationTimeline,

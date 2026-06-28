@@ -116,7 +116,14 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Valoriser seulement' }),
+      screen.getByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /N’ajoute pas d’achat, de versement ni de prix de revient/u,
+      ),
     ).toBeVisible();
     expect(
       screen.getByText(/Ajoutez une position initiale pour démarrer vite/u),
@@ -214,7 +221,9 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Ajouter un achat historique' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
     expect(
-      screen.queryByRole('button', { name: 'Valoriser seulement' }),
+      screen.queryByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
     ).not.toBeInTheDocument();
   });
 
@@ -260,7 +269,9 @@ describe('AccountOnboardingCard', () => {
       screen.queryByRole('button', { name: 'Ajouter un versement' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Valoriser seulement' }),
+      screen.queryByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
     ).not.toBeInTheDocument();
   });
 

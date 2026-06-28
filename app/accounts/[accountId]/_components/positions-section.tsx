@@ -1759,10 +1759,10 @@ function getMobilePositionMetricCopy(
   if (singleBalance) {
     return {
       followedHelp:
-        'Solde calculé depuis les versements, retraits et intérêts saisis.',
-      followedLabel: 'Mouvements nets',
-      valuedHelp: 'Dernier solde saisi manuellement pour ce compte.',
-      valuedLabel: 'Solde valorisé',
+        'Solde estimé depuis les versements, retraits et intérêts saisis.',
+      followedLabel: 'Solde estimé',
+      valuedHelp: 'Dernier solde relevé saisi pour ce compte.',
+      valuedLabel: 'Solde relevé',
     };
   }
 

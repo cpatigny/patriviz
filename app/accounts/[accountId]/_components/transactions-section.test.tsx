@@ -25,6 +25,39 @@ jest.mock('./portfolio-transaction-row-actions', () => ({
 }));
 
 describe('TransactionsSection', () => {
+  it('explains how operations feed account calculations', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '500.00',
+            id: 'transaction-cash-deposit',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Opérations' })).toBeVisible();
+    expect(screen.getByText(/prix de revient/i)).toBeVisible();
+  });
+
+  it('uses balance wording in the empty operation guidance', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        positions={[]}
+        transactions={[]}
+      />,
+    );
+
+    expect(screen.getByText(/mouvements du compte/i)).toBeVisible();
+  });
+
   it('uses full-width mobile actions when the operation history is empty', () => {
     render(
       <TransactionsSection

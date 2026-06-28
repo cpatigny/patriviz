@@ -608,7 +608,11 @@ export function calculatePortfolioAccountValuationTimeline(
       valuedAt,
       cashBalance,
       positionValueTotal,
-      totalValue: addMoneyAmounts(positionValueTotal, cashBalance),
+      totalValue: getAccountValuationTotalValue(
+        resolvedAccountKind,
+        positionValueTotal,
+        cashBalance,
+      ),
       valuationCoverage,
       positions: carriedSnapshots.map((snapshot) => ({
         portfolioPositionId: snapshot.portfolioPositionId,
@@ -628,11 +632,14 @@ export function calculatePortfolioAccountValuationTimeline(
  *
  * @param latestValuation Latest account valuation timeline point.
  * @param cashBalance Current account cash balance from the transaction ledger.
+ * @param accountKind Account kind used to decide whether cash is part of the
+ * displayed value or only a movement-control balance.
  * @returns A current valuation point, or null when the account has no valuation.
  */
 export function createPortfolioCurrentAccountValuationPoint(
   latestValuation: PortfolioAccountValuationTimelinePoint | null | undefined,
   cashBalance: string,
+  accountKind: PortfolioAccountKind = PORTFOLIO_ACCOUNT_KINDS.brokerage,
 ): PortfolioAccountValuationTimelinePoint | null {
   if (!latestValuation) {
     return null;
@@ -641,11 +648,24 @@ export function createPortfolioCurrentAccountValuationPoint(
   return {
     ...latestValuation,
     cashBalance,
-    totalValue: addMoneyAmounts(
+    totalValue: getAccountValuationTotalValue(
+      accountKind,
       latestValuation.positionValueTotal,
       cashBalance,
     ),
   };
+}
+
+function getAccountValuationTotalValue(
+  accountKind: PortfolioAccountKind,
+  positionValueTotal: string,
+  cashBalance: string,
+) {
+  if (getPortfolioAccountBehavior(accountKind).valuationFamily === 'BALANCE') {
+    return positionValueTotal;
+  }
+
+  return addMoneyAmounts(positionValueTotal, cashBalance);
 }
 
 function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCoverage {
@@ -869,7 +889,7 @@ function getWealthAccountValueBreakdown(
 
   if (valuationFamily === 'BALANCE') {
     return {
-      balanceValueTotal: point.totalValue,
+      balanceValueTotal: point.positionValueTotal,
       cashBalance: '0.00',
       positionValueTotal: '0.00',
       supportValueTotal: '0.00',
