@@ -1298,6 +1298,40 @@ describe('PositionsSection', () => {
       screen.queryByRole('button', { name: 'Archiver' }),
     ).not.toBeInTheDocument();
   });
+
+  it('uses balance setup guidance for bank savings onboarding', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            hasHoldingHistory: false,
+            hasLinkedHistory: false,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+            id: 'position-balance',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Ajoutez un solde initial, une opération ou une valorisation pour commencer le suivi de ce solde.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+  });
 });
 
 function normalizeRenderedText(value: string) {

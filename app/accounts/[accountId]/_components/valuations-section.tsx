@@ -506,8 +506,28 @@ function getValuationCreationAction({
   valuationLimitReached: boolean;
   mobileLayout?: 'fullWidth' | 'inline';
 }) {
-  if (readOnly || singleBalance) {
+  if (readOnly) {
     return null;
+  }
+
+  if (singleBalance) {
+    if (!canCreateValuations) {
+      return null;
+    }
+
+    return (
+      <AddPortfolioValuationDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
+        currentPlan={currentPlan}
+        isAccountOnboarding={isAccountOnboarding}
+        onValuationsCreated={onValuationsCreated}
+        positions={positions}
+        triggerClassName="w-full sm:w-auto"
+        valuationLimitReached={valuationLimitReached}
+      />
+    );
   }
 
   if (!canCreateValuations) {

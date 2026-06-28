@@ -20,6 +20,7 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -130,7 +131,14 @@ export function AddPortfolioTransactionForm({
   const positionInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
-  const formFields = usePortfolioTransactionFormValues(initialValues);
+  const defaultPositionId = getDefaultTransactionPositionId(
+    accountKind,
+    positions,
+  );
+  const formFields = usePortfolioTransactionFormValues(
+    initialValues,
+    defaultPositionId,
+  );
   const [state, formAction, pending] = useActionState(
     useCallback(
       async (
@@ -355,6 +363,7 @@ function PortfolioTransactionFormFields({
       />
 
       <PortfolioTransactionPositionField
+        accountKind={accountKind}
         alertId={alertId}
         disabled={disabled}
         fieldCopy={fieldCopy}
@@ -430,6 +439,7 @@ function PortfolioTransactionKindField({
 }
 
 function PortfolioTransactionPositionField({
+  accountKind,
   alertId,
   disabled,
   fieldCopy,
@@ -441,6 +451,7 @@ function PortfolioTransactionPositionField({
   showAlertDescription,
   onValueChange,
 }: {
+  accountKind: PortfolioAccountKind;
   alertId: string;
   disabled: boolean;
   fieldCopy: AccountDetailSubjectCopy;
@@ -454,6 +465,12 @@ function PortfolioTransactionPositionField({
 }) {
   if (!isVisible) {
     return null;
+  }
+
+  if (
+    shouldUseHiddenPositionField(accountKind, positions, selectedPositionId)
+  ) {
+    return <input type="hidden" name="positionId" value={positions[0]!.id} />;
   }
 
   return (
@@ -593,6 +610,7 @@ function usePortfolioTransactionErrorFocus(
 
 function usePortfolioTransactionFormValues(
   initialValues: PortfolioTransactionFormValues,
+  defaultPositionId: string,
 ) {
   const [kind, setKind] = useState<PortfolioTransactionKind>(
     initialValues.kind,
@@ -603,7 +621,7 @@ function usePortfolioTransactionFormValues(
   const [feeAmount, setFeeAmount] = useState(initialValues.feeAmount);
   const [quantity, setQuantity] = useState(initialValues.quantity);
   const [selectedPositionId, setSelectedPositionId] = useState(
-    initialValues.positionId,
+    initialValues.positionId || defaultPositionId,
   );
   const [unitPrice, setUnitPrice] = useState(initialValues.unitPrice);
 
@@ -614,7 +632,7 @@ function usePortfolioTransactionFormValues(
       setDescription('');
       setFeeAmount('');
       setQuantity('');
-      setSelectedPositionId('');
+      setSelectedPositionId(defaultPositionId);
       setUnitPrice('');
     },
     setters: {
@@ -638,6 +656,28 @@ function usePortfolioTransactionFormValues(
       unitPrice,
     },
   };
+}
+
+function getDefaultTransactionPositionId(
+  accountKind: PortfolioAccountKind,
+  positions: PortfolioPositionHoldingSummary[],
+) {
+  return isSingleBalancePortfolioAccountKind(accountKind) &&
+    shouldUseHiddenPositionField(accountKind, positions, '')
+    ? positions[0]!.id
+    : '';
+}
+
+function shouldUseHiddenPositionField(
+  accountKind: PortfolioAccountKind,
+  positions: PortfolioPositionHoldingSummary[],
+  selectedPositionId: string,
+) {
+  return (
+    isSingleBalancePortfolioAccountKind(accountKind) &&
+    positions.length === 1 &&
+    (!selectedPositionId || selectedPositionId === positions[0]!.id)
+  );
 }
 
 function usePortfolioTransactionDerivedState({
