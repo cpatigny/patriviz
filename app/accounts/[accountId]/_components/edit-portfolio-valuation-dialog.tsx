@@ -92,14 +92,14 @@ export function EditPortfolioValuationDialog({
             }}
             onCancel={() => setDialogOpen(false)}
             onSuccess={(state) => {
-              if (state.snapshot) {
-                onValuationUpdated?.(
-                  state.snapshot,
-                  state.deletedSnapshotIds ?? [],
-                );
-              }
-
-              closeAndRefresh();
+              closeAndRefresh(() => {
+                if (state.snapshot) {
+                  onValuationUpdated?.(
+                    state.snapshot,
+                    state.deletedSnapshotIds ?? [],
+                  );
+                }
+              });
             }}
           />
         </div>

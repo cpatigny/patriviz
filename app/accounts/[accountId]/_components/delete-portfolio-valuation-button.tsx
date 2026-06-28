@@ -5,7 +5,7 @@
  * valuation snapshot.
  */
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 
@@ -55,6 +55,7 @@ export function DeletePortfolioValuationButton({
   snapshotLabel,
 }: DeletePortfolioValuationButtonProps) {
   const { refresh } = useRouter();
+  const [, startTransition] = useTransition();
   const [internalOpen, setInternalOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     deletePortfolioValuationSnapshotAction,
@@ -67,11 +68,14 @@ export function DeletePortfolioValuationButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      if (state.deletedSnapshotId) {
-        onValuationDeleted?.(state.deletedSnapshotId);
-      }
+      setRequestedOpen(false);
+      startTransition(() => {
+        if (state.deletedSnapshotId) {
+          onValuationDeleted?.(state.deletedSnapshotId);
+        }
 
-      refresh();
+        refresh();
+      });
     },
     showErrorToast: true,
   });
