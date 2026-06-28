@@ -6,11 +6,15 @@ import { CreditCard } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { PaidBillingPlan } from '@/lib/billing/billing-plans';
+import type {
+  BillingInterval,
+  PaidBillingPlan,
+} from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
 type CheckoutPlanActionsProps = {
+  billingInterval: BillingInterval;
   plan: PaidBillingPlan;
   requiresLegalAcceptance: boolean;
 };
@@ -22,6 +26,7 @@ type CheckoutPlanActionsProps = {
  * @returns Terms acceptance and Stripe Checkout action.
  */
 export function CheckoutPlanActions({
+  billingInterval,
   plan,
   requiresLegalAcceptance,
 }: CheckoutPlanActionsProps) {
@@ -37,6 +42,7 @@ export function CheckoutPlanActions({
       const response = await fetch('/api/billing/checkout', {
         body: JSON.stringify({
           ...(requiresLegalAcceptance ? { acceptedTerms } : {}),
+          billingInterval,
           plan,
         }),
         headers: {

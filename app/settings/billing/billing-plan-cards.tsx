@@ -5,11 +5,14 @@ import { CheckCircle2, CreditCard, ExternalLink } from 'lucide-react';
 
 import { ActionButton, ActionLink } from '@/components/ui/action';
 import {
+  BILLING_INTERVALS,
+  BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
   formatBillingLimitNumber,
+  formatBillingPrice,
   type BillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
@@ -173,10 +176,16 @@ function BillingPlanCard({
           </p>
           <p className="flex items-baseline gap-1.5">
             <span className="text-3xl font-semibold tracking-tight text-white">
-              {BILLING_PLAN_MONTHLY_PRICES[plan]} €
+              {formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €
             </span>
             <span className="text-xs text-muted-foreground">/ mois</span>
           </p>
+          {isPaidPlan ? (
+            <div className="space-y-0.5 text-sm text-muted-foreground">
+              <p>ou {BILLING_PLAN_ANNUAL_PRICES[plan]} € / an</p>
+              <p>{getAnnualEquivalentMonthlyLabel(plan)}</p>
+            </div>
+          ) : null}
         </div>
         {isCurrent ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-2.5 py-1 text-xs font-medium text-accent">
@@ -216,6 +225,10 @@ function BillingPlanCard({
       </div>
     </article>
   );
+}
+
+function getAnnualEquivalentMonthlyLabel(plan: PaidBillingPlan) {
+  return `soit ${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
 }
 
 function BillingPlanCardAction({
@@ -299,7 +312,7 @@ function BillingPlanCardAction({
   return (
     <ActionLink
       className="w-full"
-      href={`${APP_ROUTES.checkoutPlan}?plan=${plan as PaidBillingPlan}`}
+      href={`${APP_ROUTES.checkoutPlan}?plan=${plan as PaidBillingPlan}&interval=${BILLING_INTERVALS.annual}`}
       iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
       variant="primary"
     >

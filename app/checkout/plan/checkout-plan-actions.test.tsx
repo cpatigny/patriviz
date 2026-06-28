@@ -14,7 +14,11 @@ describe('CheckoutPlanActions', () => {
 
   it('requires legal acceptance before checkout when current versions are missing', async () => {
     render(
-      <CheckoutPlanActions plan="ESSENTIAL" requiresLegalAcceptance={true} />,
+      <CheckoutPlanActions
+        billingInterval="monthly"
+        plan="ESSENTIAL"
+        requiresLegalAcceptance={true}
+      />,
     );
 
     const checkoutButton = screen.getByRole('button', {
@@ -41,7 +45,13 @@ describe('CheckoutPlanActions', () => {
       createJsonResponse({ message: 'Test response' }),
     );
 
-    render(<CheckoutPlanActions plan="PRO" requiresLegalAcceptance={true} />);
+    render(
+      <CheckoutPlanActions
+        billingInterval="annual"
+        plan="PRO"
+        requiresLegalAcceptance={true}
+      />,
+    );
 
     fireEvent.click(
       screen.getByRole('checkbox', {
@@ -56,7 +66,11 @@ describe('CheckoutPlanActions', () => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/billing/checkout',
         expect.objectContaining({
-          body: JSON.stringify({ acceptedTerms: true, plan: 'PRO' }),
+          body: JSON.stringify({
+            acceptedTerms: true,
+            billingInterval: 'annual',
+            plan: 'PRO',
+          }),
         }),
       );
     });
@@ -68,7 +82,11 @@ describe('CheckoutPlanActions', () => {
     );
 
     render(
-      <CheckoutPlanActions plan="ESSENTIAL" requiresLegalAcceptance={false} />,
+      <CheckoutPlanActions
+        billingInterval="monthly"
+        plan="ESSENTIAL"
+        requiresLegalAcceptance={false}
+      />,
     );
 
     fireEvent.click(
@@ -79,7 +97,10 @@ describe('CheckoutPlanActions', () => {
       expect(fetchMock).toHaveBeenCalledWith(
         '/api/billing/checkout',
         expect.objectContaining({
-          body: JSON.stringify({ plan: 'ESSENTIAL' }),
+          body: JSON.stringify({
+            billingInterval: 'monthly',
+            plan: 'ESSENTIAL',
+          }),
         }),
       );
     });

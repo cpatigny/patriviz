@@ -100,7 +100,7 @@ describe('billing settings page', () => {
     ).toHaveBeenCalledWith('profile-1');
     expect(screen.getByRole('heading', { name: 'Abonnement' })).toBeTruthy();
     expect(screen.getAllByText('Gratuit')[0]).toBeTruthy();
-    expect(screen.getByText('0 €')).toBeTruthy();
+    expect(screen.getByText('0 € / mois')).toBeTruthy();
     expect(screen.getByText('0 / 1')).toBeTruthy();
     expect(screen.getByText('9 / 10')).toBeTruthy();
     expect(screen.getByText('0 / 10')).toBeTruthy();

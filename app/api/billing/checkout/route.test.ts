@@ -49,7 +49,9 @@ jest.mock('@/lib/legal/legal-acceptance-evidence', () => ({
 jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: () => ({
     LEGAL_AUDIT_SECRET: 'test-legal-audit-secret-with-enough-length',
+    STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: 'price_essential_annual',
     STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+    STRIPE_PRO_ANNUAL_PRICE_ID: 'price_pro_annual',
     STRIPE_PRO_PRICE_ID: 'price_pro',
   }),
 }));
@@ -149,6 +151,7 @@ describe('billing checkout route', () => {
         customer: 'cus_123',
         line_items: [{ price: 'price_pro', quantity: 1 }],
         metadata: {
+          billingInterval: 'monthly',
           profileId: 'profile-1',
           selectedPlan: 'PRO',
           userId: 'user-1',
@@ -168,6 +171,35 @@ describe('billing checkout route', () => {
         profileId: 'profile-1',
         stripeCustomerId: 'cus_123',
         subscriptionStatus: 'NONE',
+      }),
+    );
+  });
+
+  it('creates annual checkout with the annual server allowlisted price', async () => {
+    const { POST } = await import('./route');
+
+    const response = await POST(
+      createRequest({
+        acceptedTerms: true,
+        billingInterval: 'annual',
+        plan: 'ESSENTIAL',
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        line_items: [{ price: 'price_essential_annual', quantity: 1 }],
+        metadata: expect.objectContaining({
+          billingInterval: 'annual',
+          selectedPlan: 'ESSENTIAL',
+        }),
+        subscription_data: expect.objectContaining({
+          metadata: expect.objectContaining({
+            billingInterval: 'annual',
+            selectedPlan: 'ESSENTIAL',
+          }),
+        }),
       }),
     );
   });

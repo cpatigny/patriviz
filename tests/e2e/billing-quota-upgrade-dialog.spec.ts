@@ -47,10 +47,10 @@ test('free users see Essentiel and Pro when their portfolio account limit is rea
   await expect(dialog.getByText('Votre plan gratuit inclut')).toBeVisible();
   await expect(
     dialog.getByRole('link', { name: 'Choisir Essentiel' }),
-  ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+  ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL&interval=annual');
   await expect(
     dialog.getByRole('link', { name: 'Choisir Pro' }),
-  ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+  ).toHaveAttribute('href', '/checkout/plan?plan=PRO&interval=annual');
 });
 
 test('essential users only see Pro when their portfolio account limit is reached', async ({
@@ -83,7 +83,7 @@ test('essential users only see Pro when their portfolio account limit is reached
   ).toBeVisible();
   await expect(
     dialog.getByRole('link', { name: 'Passer à Pro' }),
-  ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+  ).toHaveAttribute('href', '/checkout/plan?plan=PRO&interval=annual');
   await expect(
     dialog.getByRole('link', { name: 'Choisir Essentiel' }),
   ).toHaveCount(0);
@@ -145,10 +145,10 @@ test('free users see an upgrade dialog when their support limit is reached', asy
   await expect(dialog.getByLabel('Nom du support')).toHaveCount(0);
   await expect(
     dialog.getByRole('link', { name: 'Choisir Essentiel' }),
-  ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+  ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL&interval=annual');
   await expect(
     dialog.getByRole('link', { name: 'Choisir Pro' }),
-  ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+  ).toHaveAttribute('href', '/checkout/plan?plan=PRO&interval=annual');
   await expectQuotaDialogClosesOnOutsideClick(page, dialog);
 });
 

@@ -7,8 +7,10 @@ import { z } from 'zod';
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
+  BILLING_INTERVALS,
   BILLING_PLANS,
   getStripePriceIdForPlan,
+  isBillingInterval,
   isPaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import {
@@ -39,6 +41,9 @@ import { createRateLimitResponse } from '@/lib/rate-limit/responses';
 const checkoutBodySchema = z
   .object({
     acceptedTerms: z.literal(true).optional(),
+    billingInterval: z
+      .enum([BILLING_INTERVALS.monthly, BILLING_INTERVALS.annual])
+      .optional(),
     plan: z.enum([BILLING_PLANS.essential, BILLING_PLANS.pro]),
   })
   .strict();
@@ -46,7 +51,7 @@ const checkoutBodySchema = z
 /**
  * Creates a Stripe Checkout Session for an authenticated profile.
  *
- * @param request Incoming JSON request containing only a paid plan enum.
+ * @param request Incoming JSON request containing a paid plan and interval.
  * @returns Checkout redirect URL, or a response-safe error.
  */
 export async function POST(request: Request): Promise<NextResponse> {
@@ -108,7 +113,8 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const env = getServerEnv();
-    const priceId = getStripePriceIdForPlan(body.plan, env);
+    const billingInterval = body.billingInterval ?? BILLING_INTERVALS.monthly;
+    const priceId = getStripePriceIdForPlan(body.plan, env, billingInterval);
     const stripe = getStripeClient();
     const subscription = await findBillingSubscriptionByProfileId(
       currentProfile.profile.id,
@@ -158,6 +164,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         },
       ],
       metadata: {
+        billingInterval,
         profileId: currentProfile.profile.id,
         selectedPlan: body.plan,
         userId: currentProfile.userId,
@@ -169,6 +176,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       ).toString(),
       subscription_data: {
         metadata: {
+          billingInterval,
           profileId: currentProfile.profile.id,
           selectedPlan: body.plan,
           userId: currentProfile.userId,
@@ -196,7 +204,11 @@ async function parseCheckoutRequestBody(request: Request) {
     await request.json().catch(() => null),
   );
 
-  return body.success && isPaidBillingPlan(body.data.plan) ? body.data : null;
+  return body.success &&
+    isPaidBillingPlan(body.data.plan) &&
+    (!body.data.billingInterval || isBillingInterval(body.data.billingInterval))
+    ? body.data
+    : null;
 }
 
 async function findExistingStripeSubscriptionForCheckout(input: {
