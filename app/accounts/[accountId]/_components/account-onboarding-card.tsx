@@ -312,7 +312,7 @@ function AccountOnboardingActions({
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">
-                Démarrer avec une position initiale
+                {nextStep.quickStartTitle}
               </h3>
               <Badge size="status" variant="accent">
                 Recommandé
@@ -494,6 +494,9 @@ function getAccountOnboardingNextStep({
       operationActionLabel: singleBalance
         ? 'Ajouter un solde'
         : 'Ajouter un support',
+      quickStartTitle: singleBalance
+        ? 'Démarrer avec un solde'
+        : 'Démarrer avec un support',
       title: singleBalance ? 'Ajouter le solde' : 'Ajouter la première ligne',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
       valuationActionLabel: 'Valoriser seulement',
@@ -520,6 +523,7 @@ function getAccountOnboardingNextStep({
       'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
     layout: 'valuation' as const,
     operationActionLabel: 'Ajouter une opération',
+    quickStartTitle: 'Démarrer avec une opération',
     title: 'Valoriser le compte',
     transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
     valuationActionLabel: 'Ajouter une valorisation',
@@ -548,6 +552,7 @@ function getHoldingHistoryOnboardingNextStep({
         : 'Compléter l’historique',
       historicalSectionDescription: operationCopy.historicalSectionDescription,
       layout: 'historical-continuation' as const,
+      quickStartTitle: operationCopy.quickStartTitle,
       title: operationCopy.afterFundingTitle,
       transactionKind: operationCopy.afterFundingTransactionKind,
       valuationActionLabel: 'Valoriser seulement',
@@ -562,6 +567,7 @@ function getHoldingHistoryOnboardingNextStep({
       historicalOperationActions: operationCopy.historicalOperationActions,
       historicalSectionDescription: operationCopy.historicalSectionDescription,
       layout: 'initial-options' as const,
+      quickStartTitle: operationCopy.quickStartTitle,
       title: operationCopy.afterValuationTitle,
       transactionKind: operationCopy.transactionKind,
       valuationActionLabel: 'Valoriser seulement',
@@ -575,6 +581,7 @@ function getHoldingHistoryOnboardingNextStep({
     historicalOperationActions: operationCopy.historicalOperationActions,
     historicalSectionDescription: operationCopy.historicalSectionDescription,
     layout: 'initial-options' as const,
+    quickStartTitle: operationCopy.quickStartTitle,
     title: operationCopy.title,
     transactionKind: operationCopy.transactionKind,
     valuationActionLabel: 'Valoriser seulement',
@@ -587,7 +594,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
 
   if (presentationFamily === 'balance') {
     return {
-      actionLabel: 'Ajouter une position initiale',
+      actionLabel: 'Ajouter un solde initial',
       afterFundingActionLabel: 'Ajouter un versement',
       afterFundingDescription:
         'Un premier versement est enregistré. Ajoutez un autre mouvement si vous voulez compléter l’historique de ce solde.',
@@ -599,16 +606,17 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       afterValuationDescription:
         'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre les mouvements passés.',
       afterValuationDetail:
-        'La position initiale évite de recréer tous les mouvements passés. Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
+        'Le solde initial évite de recréer tous les mouvements passés. Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
       afterValuationTitle: 'Historique du solde à compléter',
       description:
-        'Ajoutez la position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre l’historique du livret.',
+        'Ajoutez le solde initial pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre l’historique du livret.',
       detail:
         'Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
       historicalOperationActions: createBalanceHistoricalOperationActions(),
       historicalSectionDescription:
         'Ajoutez les versements, retraits et intérêts passés pour reconstituer le solde.',
-      title: 'Ajouter la position initiale',
+      quickStartTitle: 'Démarrer avec un solde initial',
+      title: 'Ajouter le solde initial',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     };
   }
@@ -636,6 +644,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       historicalOperationActions: createHistoricalOperationActions(),
       historicalSectionDescription:
         'Ajoutez les versements puis les investissements correspondants pour garder les mouvements cohérents.',
+      quickStartTitle: 'Démarrer avec une position initiale',
       title: 'Ajouter la position initiale',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     };
@@ -663,6 +672,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     historicalOperationActions: createHistoricalOperationActions(),
     historicalSectionDescription:
       'Ajoutez les versements puis les achats correspondants pour garder des liquidités cohérentes.',
+    quickStartTitle: 'Démarrer avec une position initiale',
     title: 'Ajouter la position initiale',
     transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
   };

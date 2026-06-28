@@ -267,10 +267,13 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.queryByText('Compte')).toBeNull();
     expect(screen.getByText('Solde')).toBeVisible();
-    expect(screen.getAllByText('Position initiale')).not.toHaveLength(0);
+    expect(screen.getAllByText('Solde initial')).not.toHaveLength(0);
     expect(screen.getByText('Versement')).toBeVisible();
     expect(screen.getByText('Retrait')).toBeVisible();
     expect(screen.getByText('Intérêt')).toBeVisible();
+    expect(
+      screen.getByPlaceholderText('Solde initial avant le début du suivi...'),
+    ).toBeVisible();
   });
 
   it('shows an amount-based buy form for assurance-vie accounts', () => {

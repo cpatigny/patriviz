@@ -28,7 +28,7 @@ describe('portfolio position transaction rules', () => {
         PORTFOLIO_POSITION_ASSET_TYPES.cash,
         PORTFOLIO_ACCOUNT_KINDS.livretA,
       ),
-    ).toBe('Position initiale');
+    ).toBe('Solde initial');
     expect(
       getPortfolioTransactionKindDisplayLabel(
         PORTFOLIO_TRANSACTION_KINDS.sell,
