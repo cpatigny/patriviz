@@ -158,9 +158,9 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Ajouter la position initiale')).toBeVisible();
+    expect(screen.getByText('Ajouter le solde initial')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
+      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
       screen.getByRole('button', { name: 'Ajouter un versement' }),
@@ -177,6 +177,9 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Démarrer avec un solde initial' }),
+    ).toBeVisible();
     expect(
       screen.getByText(/Ajoutez les versements, retraits et intérêts passés/u),
     ).toBeVisible();

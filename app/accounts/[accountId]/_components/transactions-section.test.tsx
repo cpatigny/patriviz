@@ -271,6 +271,37 @@ describe('TransactionsSection', () => {
     expect(document.body).not.toHaveTextContent('-250,00');
   });
 
+  it('shows single-balance savings opening operations as initial balances', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        positions={[
+          createPosition({
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1200.00',
+            id: 'position-livret-a',
+            label: 'Solde Livret A',
+          }),
+        ]}
+        transactions={[
+          createTransaction({
+            amount: '1200.00',
+            assetLabel: 'Solde Livret A',
+            assetType: 'CASH',
+            id: 'transaction-livret-a-opening',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            portfolioPositionId: 'position-livret-a',
+          }),
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Solde initial');
+    expect(document.body).not.toHaveTextContent('Position initiale');
+  });
+
   it('hides actions and flags transactions linked to archived positions', () => {
     render(
       <TransactionsSection

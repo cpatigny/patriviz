@@ -954,6 +954,12 @@ function getIncomePlaceholder(
 }
 
 function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
+  if (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance'
+  ) {
+    return 'Solde initial avant le début du suivi...';
+  }
+
   if (accountKind === 'LIFE_INSURANCE') {
     return 'Position initiale du support avant le début du suivi...';
   }
