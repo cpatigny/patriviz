@@ -10,7 +10,9 @@ import { getServerEnv } from '@/lib/config/server-env';
 
 import {
   BILLING_PLANS,
+  getIntervalForStripePriceId,
   getPlanForStripePriceId,
+  type BillingInterval,
   type BillingPlan,
 } from './billing-plans';
 import { findBillingSubscriptionByProfileId } from './billing-repository';
@@ -19,8 +21,10 @@ import { findLatestOpenStripeSubscriptionForCustomer } from './stripe-subscripti
 import { syncBillingSubscriptionFromStripeSubscription } from './stripe-sync';
 
 export type ScheduledBillingPlanChange = {
+  currentInterval: BillingInterval | null;
   currentPlan: BillingPlan;
   effectiveAt: Date;
+  targetInterval: BillingInterval | null;
   targetPlan: BillingPlan;
 };
 
@@ -75,6 +79,10 @@ export async function refreshBillingSubscriptionFromStripeForProfile(
     return {
       refreshed: true,
       scheduledPlanChange: await findScheduledPlanChange({
+        currentInterval: getIntervalForStripePriceId(
+          subscription.priceId,
+          getServerEnv(),
+        ),
         currentPlan: subscription.plan,
         schedule: stripeSubscription.schedule,
         stripe,
@@ -86,10 +94,12 @@ export async function refreshBillingSubscriptionFromStripeForProfile(
 }
 
 async function findScheduledPlanChange({
+  currentInterval,
   currentPlan,
   schedule,
   stripe,
 }: {
+  currentInterval: BillingInterval | null;
   currentPlan: BillingPlan;
   schedule: Stripe.SubscriptionSchedule | string | null;
   stripe: Stripe;
@@ -122,14 +132,23 @@ async function findScheduledPlanChange({
     getSchedulePhasePriceId(nextPhase),
     getServerEnv(),
   );
+  const targetInterval = getIntervalForStripePriceId(
+    getSchedulePhasePriceId(nextPhase),
+    getServerEnv(),
+  );
 
-  if (!targetPlan || targetPlan === currentPlan) {
+  if (
+    !targetPlan ||
+    (targetPlan === currentPlan && targetInterval === currentInterval)
+  ) {
     return null;
   }
 
   return {
+    currentInterval,
     currentPlan,
     effectiveAt: new Date(currentPhaseEnd * 1000),
+    targetInterval,
     targetPlan,
   };
 }

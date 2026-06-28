@@ -13,6 +13,7 @@ import {
   BILLING_PLANS,
   formatBillingLimitNumber,
   formatBillingPrice,
+  type BillingInterval,
   type BillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
@@ -21,6 +22,7 @@ import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
 type BillingPlanCardsProps = {
   currentPlan: BillingPlan;
+  currentPlanInterval?: BillingInterval | null;
   hasPaidAccess: boolean;
   hasStripeCustomer: boolean;
   isCheckoutActivationPending?: boolean;
@@ -75,6 +77,7 @@ const BILLING_PLAN_CARD_DATA = [
  */
 export function BillingPlanCards({
   currentPlan,
+  currentPlanInterval = null,
   hasPaidAccess,
   hasStripeCustomer,
   isCheckoutActivationPending = false,
@@ -120,6 +123,7 @@ export function BillingPlanCards({
           <BillingPlanCard
             key={plan}
             currentPlan={currentPlan}
+            currentPlanInterval={currentPlanInterval}
             description={description}
             features={features}
             hasPaidAccess={hasPaidAccess}
@@ -139,6 +143,7 @@ export function BillingPlanCards({
 
 function BillingPlanCard({
   currentPlan,
+  currentPlanInterval,
   description,
   features,
   hasStripeCustomer,
@@ -149,6 +154,7 @@ function BillingPlanCard({
   plan,
 }: {
   currentPlan: BillingPlan;
+  currentPlanInterval: BillingInterval | null;
   description: string;
   features: readonly string[];
   hasStripeCustomer: boolean;
@@ -160,6 +166,12 @@ function BillingPlanCard({
 }) {
   const isCurrent = currentPlan === plan;
   const isPaidPlan = plan !== BILLING_PLANS.free;
+  const priceDisplay = getPlanPriceDisplay({
+    interval: isCurrent ? currentPlanInterval : null,
+    isCurrent,
+    isPaidPlan,
+    plan,
+  });
 
   return (
     <article
@@ -169,29 +181,32 @@ function BillingPlanCard({
           : 'border-border'
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-2">
+      <div className="space-y-2">
+        <div className="flex min-w-0 items-start justify-between gap-3">
           <p className="text-sm font-semibold text-foreground">
             {BILLING_PLAN_LABELS[plan]}
           </p>
-          <p className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-semibold tracking-tight text-white">
-              {formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €
+          {isCurrent ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-2.5 py-1 text-xs font-medium text-accent">
+              <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
+              {getCurrentPlanBadgeLabel(currentPlanInterval)}
             </span>
-            <span className="text-xs text-muted-foreground">/ mois</span>
-          </p>
-          {isPaidPlan ? (
-            <div className="space-y-0.5 text-sm text-muted-foreground">
-              <p>ou {BILLING_PLAN_ANNUAL_PRICES[plan]} € / an</p>
-              <p>{getAnnualEquivalentMonthlyLabel(plan)}</p>
-            </div>
           ) : null}
         </div>
-        {isCurrent ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-2.5 py-1 text-xs font-medium text-accent">
-            <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
-            Actuel
+        <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+          <span className="whitespace-nowrap text-3xl font-semibold tracking-tight text-white">
+            {priceDisplay.primary}
           </span>
+          <span className="whitespace-nowrap text-xs text-muted-foreground">
+            {priceDisplay.primarySuffix}
+          </span>
+        </p>
+        {priceDisplay.secondary.length > 0 ? (
+          <div className="space-y-0.5 text-sm text-muted-foreground">
+            {priceDisplay.secondary.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
         ) : null}
       </div>
 
@@ -229,6 +244,57 @@ function BillingPlanCard({
 
 function getAnnualEquivalentMonthlyLabel(plan: PaidBillingPlan) {
   return `soit ${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
+}
+
+function getCurrentPlanBadgeLabel(interval: BillingInterval | null) {
+  if (interval === BILLING_INTERVALS.annual) {
+    return 'Actuel · Annuel';
+  }
+
+  if (interval === BILLING_INTERVALS.monthly) {
+    return 'Actuel · Mensuel';
+  }
+
+  return 'Actuel';
+}
+
+function getPlanPriceDisplay({
+  interval,
+  isCurrent,
+  isPaidPlan,
+  plan,
+}: {
+  interval: BillingInterval | null;
+  isCurrent: boolean;
+  isPaidPlan: boolean;
+  plan: BillingPlan;
+}) {
+  if (
+    isCurrent &&
+    isPaidPlan &&
+    interval === BILLING_INTERVALS.annual &&
+    plan !== BILLING_PLANS.free
+  ) {
+    return {
+      primary: `${BILLING_PLAN_ANNUAL_PRICES[plan]} €`,
+      primarySuffix: '/ an',
+      secondary: [getAnnualEquivalentMonthlyLabel(plan)],
+    };
+  }
+
+  const secondary =
+    isPaidPlan && plan !== BILLING_PLANS.free
+      ? [
+          `ou ${BILLING_PLAN_ANNUAL_PRICES[plan]} € / an`,
+          getAnnualEquivalentMonthlyLabel(plan),
+        ]
+      : [];
+
+  return {
+    primary: `${formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €`,
+    primarySuffix: '/ mois',
+    secondary,
+  };
 }
 
 function BillingPlanCardAction({
