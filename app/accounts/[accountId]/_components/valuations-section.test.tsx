@@ -309,6 +309,28 @@ describe('ValuationHistorySection', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('offers valuation creation for bank savings with an existing balance', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        currency="EUR"
+        positions={[singleBalancePositionFixture]}
+        valuationSnapshots={[]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Ajouter des valorisations' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Importer des valorisations' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un support' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('uses balance wording for bank-savings valuation history', () => {
     render(
       <ValuationHistorySection

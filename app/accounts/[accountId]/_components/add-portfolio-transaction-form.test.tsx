@@ -238,8 +238,8 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Déblocage')).toBeVisible();
   });
 
-  it('uses balance wording and hides account-level choices for bank savings operations', () => {
-    render(
+  it('uses balance wording and hides the target field for bank savings operations', () => {
+    const { container } = render(
       <AddPortfolioTransactionForm
         action={noopAction}
         accountKind="LIVRET_A"
@@ -274,6 +274,43 @@ describe('AddPortfolioTransactionForm', () => {
     expect(
       screen.getByPlaceholderText('Solde initial avant le début du suivi...'),
     ).toBeVisible();
+    expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
+    expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
+      'value',
+      'position-1',
+    );
+  });
+
+  it('infers the only bank savings balance when no initial target is provided', () => {
+    const { container } = render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIVRET_A"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: '',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1200.00',
+            id: 'position-balance',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
+    expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
+      'value',
+      'position-balance',
+    );
+    expect(screen.getByRole('spinbutton', { name: /Montant/i })).toBeVisible();
   });
 
   it('shows an amount-based buy form for assurance-vie accounts', () => {
