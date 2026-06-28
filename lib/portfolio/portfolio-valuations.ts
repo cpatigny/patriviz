@@ -4,8 +4,8 @@
  */
 
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type {
@@ -22,7 +22,10 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
-import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
+import {
+  calculatePortfolioPositionHoldings,
+  getPortfolioTransactionCashFlowDirection,
+} from './portfolio-ledger';
 import {
   addMoneyAmounts as addMoneyAmountsInternal,
   minorUnitsToMoneyAmount,
@@ -540,6 +543,7 @@ export function calculatePortfolioAccountValuationTimeline(
     return [];
   }
 
+  const resolvedAccountKind = accountKind ?? PORTFOLIO_ACCOUNT_KINDS.brokerage;
   const includeValuationCoverage = options.includeValuationCoverage ?? true;
   const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
@@ -569,6 +573,7 @@ export function calculatePortfolioAccountValuationTimeline(
         valuedAtKey
     ) {
       cashBalanceInMinorUnits = applyTransactionToCashBalance(
+        resolvedAccountKind,
         cashBalanceInMinorUnits,
         sortedTransactions[transactionCursor]!,
       );
@@ -652,10 +657,14 @@ function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCover
 }
 
 function applyTransactionToCashBalance(
+  accountKind: PortfolioAccountKind,
   currentBalanceInMinorUnits: bigint,
   transaction: Pick<PortfolioTransactionSummary, 'amount' | 'kind'>,
 ) {
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+  const direction = getPortfolioTransactionCashFlowDirection(
+    accountKind,
+    transaction.kind,
+  );
 
   if (direction === 'neutral') {
     return currentBalanceInMinorUnits;

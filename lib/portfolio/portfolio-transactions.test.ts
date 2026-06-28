@@ -1869,6 +1869,25 @@ describe('portfolio transaction services', () => {
     ).toBe('215.00');
   });
 
+  it('derives single-balance account cash from balance movements', () => {
+    expect(
+      calculatePortfolioAccountCashBalance('LIVRET_A', [
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          amount: '1000.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          amount: '500.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '10.00',
+        },
+      ]),
+    ).toBe('510.00');
+  });
+
   it('ignores neutral transactions when deriving cash', () => {
     expect(
       calculatePortfolioAccountCashBalance([
@@ -1905,6 +1924,25 @@ describe('portfolio transaction services', () => {
         },
       ]),
     ).toBe('1250.00');
+  });
+
+  it('derives single-balance net contributions from deposits and withdrawals', () => {
+    expect(
+      calculatePortfolioNetCashContributions('LIVRET_A', [
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          amount: '1000.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          amount: '500.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '10.00',
+        },
+      ]),
+    ).toBe('500.00');
   });
 
   it('allows net cash contributions to be negative after withdrawals', () => {

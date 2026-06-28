@@ -209,6 +209,68 @@ describe('TransactionsSection', () => {
     expect(document.body).not.toHaveTextContent('Dividende');
   });
 
+  it('shows single-balance savings withdrawals as negative movements', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        positions={[
+          createPosition({
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1200.00',
+            id: 'position-livret-a',
+            label: 'Solde Livret A',
+          }),
+        ]}
+        transactions={[
+          createTransaction({
+            amount: '500.00',
+            assetLabel: 'Solde Livret A',
+            assetType: 'CASH',
+            id: 'transaction-livret-a-withdrawal',
+            kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+            portfolioPositionId: 'position-livret-a',
+          }),
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('-500,00');
+    expect(document.body).not.toHaveTextContent('+500,00');
+  });
+
+  it('shows single-balance savings deposits as positive movements', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        positions={[
+          createPosition({
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1200.00',
+            id: 'position-livret-a',
+            label: 'Solde Livret A',
+          }),
+        ]}
+        transactions={[
+          createTransaction({
+            amount: '250.00',
+            assetLabel: 'Solde Livret A',
+            assetType: 'CASH',
+            id: 'transaction-livret-a-deposit',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-livret-a',
+          }),
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('+250,00');
+    expect(document.body).not.toHaveTextContent('-250,00');
+  });
+
   it('hides actions and flags transactions linked to archived positions', () => {
     render(
       <TransactionsSection

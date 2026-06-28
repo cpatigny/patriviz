@@ -15,6 +15,7 @@ import type {
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
   calculatePortfolioMaterializedAnnualPerformance,
+  getPortfolioAccountAnnualPerformanceFlowKind,
   type PortfolioMaterializedAnnualPerformance,
 } from './portfolio-annual-performance';
 import {
@@ -87,7 +88,10 @@ export function calculatePortfolioAccountAnalyticsAggregate({
       account.kind,
       { includeValuationCoverage: false },
     );
-  const cashBalance = calculatePortfolioAccountCashBalance(transactions);
+  const cashBalance = calculatePortfolioAccountCashBalance(
+    account.kind,
+    transactions,
+  );
   const currentLatestAccountValuation =
     createPortfolioCurrentAccountValuationPoint(
       latestAccountValuation[0],
@@ -132,6 +136,16 @@ export function calculatePortfolioAccountAnalyticsAggregate({
       transactions,
       {
         asOf: estimatedAt,
+        flowKindResolver: (transaction) =>
+          getPortfolioAccountAnnualPerformanceFlowKind(
+            account.kind,
+            transaction,
+          ),
+        netCashContributionFlowKindResolver: (transaction) =>
+          getPortfolioAccountAnnualPerformanceFlowKind(
+            account.kind,
+            transaction,
+          ),
         scope: 'account',
       },
     ),
@@ -154,7 +168,10 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     latestPositionValue: latestValuationSummary.latestPositionValue,
     latestTotalValue: latestValuationSummary.latestTotalValue,
     latestValuedAt: latestValuationSummary.latestValuedAt,
-    netCashContributions: calculatePortfolioNetCashContributions(transactions),
+    netCashContributions: calculatePortfolioNetCashContributions(
+      account.kind,
+      transactions,
+    ),
     portfolioAccountId: account.id,
     taxTrackingSummary,
     unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,

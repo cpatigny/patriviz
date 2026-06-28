@@ -185,6 +185,46 @@ describe('portfolio analytics aggregate service', () => {
     });
   });
 
+  it('uses balance movement signs for single-balance savings aggregates', () => {
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+        name: 'Livret A',
+      }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash }),
+      ],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          id: 'deposit-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+        }),
+        createTransaction({
+          amount: '500.00',
+          id: 'withdrawal-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-1',
+        }),
+        createTransaction({
+          amount: '10.00',
+          id: 'interest-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          portfolioPositionId: 'position-1',
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(aggregate).toMatchObject({
+      cashBalance: '510.00',
+      netCashContributions: '500.00',
+    });
+  });
+
   it('materializes account annual performance with an explicit Modified Dietz method', () => {
     const aggregate = calculatePortfolioAccountAnalyticsAggregate({
       account: createAccount(),
