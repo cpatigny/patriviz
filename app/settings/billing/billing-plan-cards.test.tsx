@@ -1,7 +1,7 @@
 import { beforeEach, jest } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { BILLING_PLANS } from '@/lib/billing/billing-plans';
+import { BILLING_INTERVALS, BILLING_PLANS } from '@/lib/billing/billing-plans';
 
 import { BillingPlanCards } from './billing-plan-cards';
 
@@ -116,6 +116,37 @@ describe('BillingPlanCards', () => {
         'Votre abonnement reste actif jusqu’à la fin de la période déjà payée.',
       ),
     ).toBeTruthy();
+  });
+
+  it('shows the current annual interval and annual price on the active plan', () => {
+    render(
+      <BillingPlanCards
+        currentPlan={BILLING_PLANS.pro}
+        currentPlanInterval={BILLING_INTERVALS.annual}
+        hasPaidAccess={true}
+        hasStripeCustomer={true}
+      />,
+    );
+
+    expect(screen.getByText('Actuel · Annuel')).toBeTruthy();
+    expect(screen.getByText('69 €')).toBeTruthy();
+    expect(screen.getByText('/ an')).toBeTruthy();
+    expect(screen.getByText('soit 5,75 € / mois')).toBeTruthy();
+  });
+
+  it('shows the current monthly interval on monthly paid subscriptions', () => {
+    render(
+      <BillingPlanCards
+        currentPlan={BILLING_PLANS.pro}
+        currentPlanInterval={BILLING_INTERVALS.monthly}
+        hasPaidAccess={true}
+        hasStripeCustomer={true}
+      />,
+    );
+
+    expect(screen.getByText('Actuel · Mensuel')).toBeTruthy();
+    expect(screen.getByText('6,99 €')).toBeTruthy();
+    expect(screen.getAllByText('/ mois').length).toBeGreaterThan(0);
   });
 
   it('sends the target paid plan when opening the Stripe change flow', async () => {

@@ -34,14 +34,25 @@ jest.mock('@/lib/billing/subscription-refresh', () => ({
     mockRefreshBillingSubscriptionFromStripeForProfile,
 }));
 
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: () => ({
+    STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: 'price_essential_annual',
+    STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+    STRIPE_PRO_ANNUAL_PRICE_ID: 'price_pro_annual',
+    STRIPE_PRO_PRICE_ID: 'price_pro',
+  }),
+}));
+
 jest.mock('./billing-plan-cards', () => ({
   BillingPlanCards: ({
     currentPlan,
+    currentPlanInterval,
     hasPaidAccess,
     hasStripeCustomer,
     isCheckoutActivationPending,
   }: {
     currentPlan: string;
+    currentPlanInterval?: string | null;
     hasPaidAccess: boolean;
     hasStripeCustomer: boolean;
     isCheckoutActivationPending?: boolean;
@@ -49,6 +60,7 @@ jest.mock('./billing-plan-cards', () => ({
     <div>
       Plans disponibles {currentPlan} {hasStripeCustomer ? 'customer' : 'new'}
       {hasPaidAccess ? ' paid' : ' free'}
+      {currentPlanInterval ? ` ${currentPlanInterval}` : ''}
       {isCheckoutActivationPending ? ' pending' : ''}
     </div>
   ),
@@ -127,6 +139,7 @@ describe('billing settings page', () => {
           cancelAtPeriodEnd: false,
           currentPeriodEnd: null,
           plan: 'PRO',
+          priceId: 'price_pro_annual',
           stripeCustomerId: 'cus_123',
           subscriptionStatus: 'ACTIVE',
         },
@@ -170,7 +183,15 @@ describe('billing settings page', () => {
 
     const { rerender } = render(await BillingSettingsPage());
 
-    expect(screen.getByText('Paiement en retard')).toBeTruthy();
+    expect(screen.getAllByText('Paiement en retard').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        'Stripe signale un paiement en retard. Votre accès payant est conservé temporairement, mais vous devez mettre à jour votre moyen de paiement.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByRole('button', { name: 'Gérer mon abonnement' }).length,
+    ).toBeGreaterThan(0);
 
     mockGetProfileBillingUsage.mockResolvedValue(
       createBillingUsage({
@@ -190,6 +211,60 @@ describe('billing settings page', () => {
     expect(
       screen.getByText('Annulation programmée Pro 15/08/2026'),
     ).toBeTruthy();
+  });
+
+  it('renders an unpaid subscription banner when paid access is suspended', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: null,
+          plan: 'PRO',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'UNPAID',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(screen.getByText('Abonnement impayé')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Votre abonnement est impayé. Les limites gratuites s’appliquent jusqu’à régularisation du paiement dans Stripe.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByRole('button', { name: 'Gérer mon abonnement' }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('renders an incomplete payment banner after an unfinished checkout', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: null,
+          plan: 'PRO',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'INCOMPLETE',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(screen.getByText('Paiement incomplet')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Le paiement n’a pas encore été finalisé. Vérifiez votre moyen de paiement ou terminez l’authentification bancaire dans Stripe.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByRole('button', { name: 'Gérer mon abonnement' }).length,
+    ).toBeGreaterThan(0);
   });
 
   it('renders the cancellation banner after the Stripe refresh updates local billing state', async () => {
@@ -240,8 +315,10 @@ describe('billing settings page', () => {
     mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue({
       refreshed: true,
       scheduledPlanChange: {
+        currentInterval: 'annual',
         currentPlan: 'PRO',
         effectiveAt: new Date('2026-06-30T00:00:00.000Z'),
+        targetInterval: 'annual',
         targetPlan: 'ESSENTIAL',
       },
     });
@@ -260,10 +337,44 @@ describe('billing settings page', () => {
 
     render(await BillingSettingsPage());
 
-    expect(screen.getByText('Changement de plan programmé')).toBeTruthy();
+    expect(screen.getByText('Changement d’abonnement programmé')).toBeTruthy();
     expect(
       screen.getByText(
-        'Votre plan Pro reste actif jusqu’au 30/06/2026. Le plan Essentiel prendra effet à cette date.',
+        'Votre formule Pro annuelle reste active jusqu’au 30/06/2026. La formule Essentiel annuelle prendra effet à cette date.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('renders a scheduled billing interval change returned by Stripe refresh', async () => {
+    mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue({
+      refreshed: true,
+      scheduledPlanChange: {
+        currentInterval: 'annual',
+        currentPlan: 'ESSENTIAL',
+        effectiveAt: new Date('2027-06-28T00:00:00.000Z'),
+        targetInterval: 'monthly',
+        targetPlan: 'ESSENTIAL',
+      },
+    });
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: new Date('2027-06-28T00:00:00.000Z'),
+          plan: 'ESSENTIAL',
+          priceId: 'price_essential_annual',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'ACTIVE',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(
+      screen.getByText(
+        'Votre facturation passera en mensuel le 28/06/2027. Votre formule Essentiel annuelle reste active jusque-là.',
       ),
     ).toBeTruthy();
   });
@@ -275,6 +386,7 @@ describe('billing settings page', () => {
           cancelAtPeriodEnd: false,
           currentPeriodEnd: null,
           plan: 'PRO',
+          priceId: 'price_pro_annual',
           stripeCustomerId: 'cus_123',
           subscriptionStatus: 'ACTIVE',
         },
@@ -285,8 +397,9 @@ describe('billing settings page', () => {
     render(await BillingSettingsPage());
 
     expect(
-      screen.getByText('Plans disponibles PRO customer paid'),
+      screen.getByText(/Plans disponibles PRO customer paid\s+annual/u),
     ).toBeTruthy();
+    expect(screen.getByText('69 € / an, soit 5,75 € / mois')).toBeTruthy();
   });
 
   it('confirms checkout success with the active paid plan and real quotas', async () => {
@@ -364,6 +477,7 @@ function createBillingUsage(
       cancelAtPeriodEnd: boolean;
       currentPeriodEnd: Date | null;
       plan: string;
+      priceId: string | null;
       stripeCustomerId: string | null;
       subscriptionStatus: string;
     }>;
@@ -381,6 +495,7 @@ function createBillingUsage(
         cancelAtPeriodEnd: false,
         currentPeriodEnd: null,
         plan: 'FREE',
+        priceId: null,
         stripeCustomerId: null,
         subscriptionStatus: 'NONE',
         ...input.subscription,

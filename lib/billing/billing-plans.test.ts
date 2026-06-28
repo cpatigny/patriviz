@@ -5,6 +5,7 @@ import {
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
   formatBillingPrice,
+  getIntervalForStripePriceId,
   getPlanForStripePriceId,
   getStripePriceIdForPlan,
   isPaidBillingPlan,
@@ -47,6 +48,22 @@ describe('billing plans', () => {
     expect(getPlanForStripePriceId('price_pro_annual', env)).toBe(
       BILLING_PLANS.pro,
     );
+  });
+
+  it('maps allowed Stripe Price IDs back to billing intervals', () => {
+    expect(getIntervalForStripePriceId('price_essential', env)).toBe(
+      BILLING_INTERVALS.monthly,
+    );
+    expect(getIntervalForStripePriceId('price_pro', env)).toBe(
+      BILLING_INTERVALS.monthly,
+    );
+    expect(getIntervalForStripePriceId('price_essential_annual', env)).toBe(
+      BILLING_INTERVALS.annual,
+    );
+    expect(getIntervalForStripePriceId('price_pro_annual', env)).toBe(
+      BILLING_INTERVALS.annual,
+    );
+    expect(getIntervalForStripePriceId('price_attacker', env)).toBeNull();
   });
 
   it('defines monthly and annual public prices for each plan', () => {
