@@ -146,6 +146,7 @@ const pricingPlans = [
     annualEquivalentMonthlyPrice: null,
     ctaLabel: 'Commencer gratuitement',
     description: 'Pour tester le suivi manuel avec un premier compte suivi.',
+    priceDetail: 'Sans carte bancaire',
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte suivi`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].positionLimit} supports`,
@@ -167,6 +168,7 @@ const pricingPlans = [
     ctaLabel: 'Choisir Essentiel',
     description:
       'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
+    priceDetail: null,
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
@@ -187,6 +189,7 @@ const pricingPlans = [
     ),
     ctaLabel: 'Choisir Pro',
     description: 'Pour les patrimoines étendus et les historiques denses.',
+    priceDetail: null,
     features: [
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
       `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
@@ -670,7 +673,7 @@ function PricingSection() {
           {pricingPlans.map((plan) => (
             <article
               key={plan.name}
-              className={`rounded-[1.5rem] border bg-card px-6 py-6 text-card-foreground ${
+              className={`flex h-full flex-col rounded-[1.5rem] border bg-card px-6 py-6 text-card-foreground ${
                 plan.highlighted
                   ? 'border-app-divider-accent-strong shadow-lg shadow-emerald-950/10 dark:shadow-black/30'
                   : 'border-border'
@@ -692,6 +695,10 @@ function PricingSection() {
                       <p>ou {plan.annualPrice} / an</p>
                       <p>soit {plan.annualEquivalentMonthlyPrice}</p>
                     </div>
+                  ) : plan.priceDetail ? (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {plan.priceDetail}
+                    </p>
                   ) : null}
                 </div>
                 {plan.highlighted ? (
@@ -706,7 +713,7 @@ function PricingSection() {
                 {plan.description}
               </p>
 
-              <ul className="mt-5 space-y-3">
+              <ul className="mt-5 flex-1 space-y-3">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-3 text-sm">
                     <CircleCheck
