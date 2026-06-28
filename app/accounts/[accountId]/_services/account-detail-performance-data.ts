@@ -9,6 +9,7 @@ import {
 } from '@/components/portfolio/annual-performance-section-model';
 import {
   calculatePortfolioAnnualPerformance,
+  getPortfolioAccountAnnualPerformanceFlowKind,
   selectPortfolioAnnualPerformanceInput,
 } from '@/lib/portfolio/portfolio-annual-performance';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
@@ -63,12 +64,16 @@ export function buildAccountDetailPerformanceData({
   );
   const latestAccountValuation = createPortfolioCurrentAccountValuationPoint(
     accountValuationTimeline[0],
-    calculatePortfolioAccountCashBalance(transactions),
+    calculatePortfolioAccountCashBalance(accountKind, transactions),
   );
   const annualPerformanceInput = selectPortfolioAnnualPerformanceInput(
     accountValuationTimeline,
     transactions,
     {
+      flowKindResolver: (transaction) =>
+        getPortfolioAccountAnnualPerformanceFlowKind(accountKind, transaction),
+      netCashContributionFlowKindResolver: (transaction) =>
+        getPortfolioAccountAnnualPerformanceFlowKind(accountKind, transaction),
       scope: 'account',
     },
   );
@@ -82,6 +87,16 @@ export function buildAccountDetailPerformanceData({
         annualPerformanceInput.timeline,
         annualPerformanceInput.transactions,
         {
+          flowKindResolver: (transaction) =>
+            getPortfolioAccountAnnualPerformanceFlowKind(
+              accountKind,
+              transaction,
+            ),
+          netCashContributionFlowKindResolver: (transaction) =>
+            getPortfolioAccountAnnualPerformanceFlowKind(
+              accountKind,
+              transaction,
+            ),
           scope: 'account',
         },
       ),
