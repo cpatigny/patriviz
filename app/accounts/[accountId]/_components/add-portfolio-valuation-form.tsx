@@ -220,7 +220,7 @@ function getPortfolioValuationImpactDescription(
   }
 
   if (presentationFamily === 'support') {
-    return 'Cette valorisation met à jour la valeur des supports à cette date. Elle ne modifie pas vos opérations, vos liquidités ni le montant investi.';
+    return 'Cette valorisation met à jour la valeur des supports à cette date. Elle ne modifie pas vos opérations ni le montant investi.';
   }
 
   return 'Cette valorisation met à jour la valeur de vos supports à cette date. Elle ne modifie pas vos opérations, vos liquidités ni votre prix de revient.';

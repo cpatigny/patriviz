@@ -297,14 +297,17 @@ function AccountOnboardingActions({
           </div>
         </section>
 
-        <PortfolioImportDialog
-          accountId={accountId}
-          canUsePortfolioImports={canUsePortfolioImports}
-          currentPlan={currentPlan}
-          triggerClassName="border border-border bg-transparent"
-          triggerLabel="Importer un CSV"
-          triggerVariant="surfaceGhost"
-        />
+        {renderAccountOnboardingSecondaryActions({
+          accountId,
+          accountKind,
+          accountOpenedAt,
+          canUsePortfolioImports,
+          currentPlan,
+          hasAnyValuationSnapshots,
+          onValuationsCreated,
+          positions,
+          valuationLimitReached,
+        })}
       </div>
     );
   }
@@ -490,7 +493,7 @@ function getAccountOnboardingNextStep({
         : `Ajoutez le premier ${subjectLabel} suivi dans ce compte.`,
       detail: singleBalance
         ? 'Le solde sert de base aux graphiques et aux montants affichés sur le tableau de bord.'
-        : 'Un support peut être un titre, une poche crypto ou une ligne de liquidités selon le type de compte.',
+        : getFirstPositionDetail(accountKind),
       historicalOperationActions: [],
       historicalSectionDescription:
         'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
@@ -592,6 +595,17 @@ function getHoldingHistoryOnboardingNextStep({
   };
 }
 
+function getFirstPositionDetail(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'support') {
+    return 'Un support peut être un fonds euros, une unité de compte ou un support d’épargne selon le type de compte.';
+  }
+
+  return 'Un support peut être un titre, une poche crypto ou une ligne de liquidités selon le type de compte.';
+}
+
 function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
@@ -601,7 +615,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       actionLabel: 'Ajouter un solde initial',
       afterFundingActionLabel: 'Ajouter un versement',
       afterFundingDescription:
-        'Un premier versement est enregistré. Ajoutez un autre mouvement si vous voulez compléter l’historique de ce solde.',
+        'Un premier versement est enregistré. Ajoutez un autre mouvement si vous voulez compléter l’historique, ou saisissez seulement le solde actuel.',
       afterFundingDetail:
         'Ajoutez les autres versements, retraits ou intérêts passés si vous voulez reconstituer le solde exact.',
       afterFundingOperationActions: createBalanceHistoricalOperationActions(),
@@ -630,11 +644,11 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       actionLabel: 'Ajouter une position initiale',
       afterFundingActionLabel: 'Ajouter un investissement',
       afterFundingDescription:
-        'Un versement est enregistré. Ajoutez maintenant l’investissement correspondant pour compléter le montant suivi.',
+        'Un versement est enregistré. Ajoutez maintenant l’investissement correspondant, ou saisissez seulement la valeur actuelle si vous ne voulez pas détailler l’historique.',
       afterFundingDetail:
-        'Ajoutez un autre versement seulement si plusieurs apports ont financé ce montant.',
+        'Ajoutez un autre versement seulement si plusieurs apports ont financé cet investissement.',
       afterFundingOperationActions: createAfterFundingOperationActions(),
-      afterFundingTitle: 'Versement enregistré, ajoutez le montant',
+      afterFundingTitle: 'Versement enregistré, ajoutez l’investissement',
       afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
       afterValuationDescription:
         'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre le montant investi et la performance.',
@@ -642,9 +656,9 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
         'La position initiale évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants.',
       afterValuationTitle: 'Historique du montant à compléter',
       description:
-        'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre les liquidités passées.',
+        'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez détailler les versements et arbitrages passés.',
       detail:
-        'Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants. Un investissement seul peut rendre les liquidités négatives.',
+        'Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants. Un investissement seul peut créer un écart dans les mouvements.',
       historicalOperationActions: createHistoricalOperationActions(),
       historicalSectionDescription:
         'Ajoutez les versements puis les investissements correspondants pour garder les mouvements cohérents.',
@@ -658,7 +672,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     actionLabel: 'Ajouter une position initiale',
     afterFundingActionLabel: 'Ajouter un achat historique',
     afterFundingDescription:
-      'Un versement est enregistré. Ajoutez maintenant l’achat du support pour compléter la détention.',
+      'Un versement est enregistré. Ajoutez maintenant l’achat du support, ou saisissez seulement la valeur actuelle si vous ne voulez pas détailler l’historique.',
     afterFundingDetail:
       'Ajoutez un autre versement seulement si plusieurs apports ont financé cet achat.',
     afterFundingOperationActions: createAfterFundingOperationActions(),

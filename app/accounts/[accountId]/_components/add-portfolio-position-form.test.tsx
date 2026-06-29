@@ -312,7 +312,7 @@ describe('AddPortfolioPositionForm', () => {
     expect(screen.getByLabelText(/Échéance/i)).toBeRequired();
   });
 
-  it('marks fund provider as required while keeping share class optional', () => {
+  it('keeps fund provider and share class optional', () => {
     render(
       <AddPortfolioPositionForm
         action={noopAction}
@@ -326,10 +326,15 @@ describe('AddPortfolioPositionForm', () => {
 
     expect(
       screen.getByRole('textbox', { name: /Société de gestion/i }),
-    ).toBeRequired();
+    ).not.toBeRequired();
     expect(
       screen.getByRole('textbox', { name: /Classe \/ support/i }),
     ).not.toBeRequired();
+    expect(
+      screen.getByText(
+        /seulement si ces informations apparaissent dans vos relevés/i,
+      ),
+    ).toBeVisible();
   });
 
   it('uses platform wording for crypto custody metadata', () => {
