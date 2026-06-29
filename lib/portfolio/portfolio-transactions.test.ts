@@ -1,6 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
@@ -1888,9 +1891,37 @@ describe('portfolio transaction services', () => {
     ).toBe('510.00');
   });
 
-  it('ignores neutral transactions when deriving cash', () => {
+  it('counts opening balances as cash for single-balance savings accounts', () => {
     expect(
-      calculatePortfolioAccountCashBalance([
+      calculatePortfolioAccountCashBalance(PORTFOLIO_ACCOUNT_KINDS.livretA, [
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          amount: '1175.43',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          amount: '675.43',
+        },
+      ]),
+    ).toBe('500.00');
+  });
+
+  it('keeps opening positions neutral when deriving investment account cash', () => {
+    expect(
+      calculatePortfolioAccountCashBalance(PORTFOLIO_ACCOUNT_KINDS.pea, [
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          amount: '1000.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '500.00',
+        },
+      ]),
+    ).toBe('500.00');
+
+    expect(
+      calculatePortfolioAccountCashBalance(PORTFOLIO_ACCOUNT_KINDS.brokerage, [
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
           amount: '1000.00',

@@ -198,6 +198,12 @@ describe('portfolio analytics aggregate service', () => {
       taxLots: [],
       transactions: [
         createTransaction({
+          amount: '1175.43',
+          id: 'opening-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+        }),
+        createTransaction({
           amount: '1000.00',
           id: 'deposit-1',
           kind: PORTFOLIO_TRANSACTION_KINDS.buy,
@@ -220,8 +226,41 @@ describe('portfolio analytics aggregate service', () => {
     });
 
     expect(aggregate).toMatchObject({
-      cashBalance: '510.00',
+      cashBalance: '1685.43',
       netCashContributions: '500.00',
+    });
+  });
+
+  it('keeps opening positions neutral for investment account aggregates', () => {
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'PEA',
+      }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf }),
+      ],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '1175.43',
+          id: 'opening-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+        }),
+        createTransaction({
+          amount: '675.43',
+          id: 'deposit-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(aggregate).toMatchObject({
+      cashBalance: '675.43',
+      netCashContributions: '675.43',
     });
   });
 
