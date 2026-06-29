@@ -120,24 +120,10 @@ export function AccountSummaryCards({
       <section className="space-y-4">
         <AccountValuationSummaryCard
           account={account}
+          balanceOperationsDifference={balanceOperationsDifference}
           currency={account.currency}
           latestAccountValuation={latestAccountValuation}
         />
-
-        {balanceOperationsDifference && latestAccountValuation ? (
-          <StatusAlert
-            variant="warning"
-            title="Écart avec les opérations saisies"
-            description={`Vos opérations indiquent ${formatCurrency(
-              accountCashBalance,
-              account.currency,
-            )}. Le dashboard utilise le solde relevé de ${formatCurrency(
-              latestAccountValuation.totalValue,
-              account.currency,
-            )}. Si ce n’est pas voulu, vérifiez les versements, retraits ou intérêts saisis.`}
-            className="rounded-xl"
-          />
-        ) : null}
       </section>
     );
   }
@@ -151,6 +137,7 @@ export function AccountSummaryCards({
     >
       <AccountValuationSummaryCard
         account={account}
+        balanceOperationsDifference={null}
         currency={account.currency}
         latestAccountValuation={latestAccountValuation}
       />
@@ -189,10 +176,12 @@ export function AccountSummaryCards({
 
 function AccountValuationSummaryCard({
   account,
+  balanceOperationsDifference,
   currency,
   latestAccountValuation,
 }: {
   account: PortfolioAccountDetail;
+  balanceOperationsDifference: number | null;
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 }) {
@@ -221,19 +210,46 @@ function AccountValuationSummaryCard({
               subjectPlural: subjectCopy.plural,
             })}
           </CardDescription>
+          {singleBalance ? (
+            <BalanceReconciliationStatus
+              balanceOperationsDifference={balanceOperationsDifference}
+            />
+          ) : null}
         </>
       ) : (
         <>
           <CardTitle size="lg" className="mt-3">
-            Aucune valorisation
+            {singleBalance ? 'Aucun solde relevé' : 'Aucune valorisation'}
           </CardTitle>
           <CardDescription className="mt-3">
-            Ajoutez une première valorisation pour suivre l’évolution de ce
-            compte dans le temps.
+            {singleBalance
+              ? 'Ajoutez un premier solde relevé pour afficher ce compte avec sa valeur actuelle.'
+              : 'Ajoutez une première valorisation pour suivre l’évolution de ce compte dans le temps.'}
           </CardDescription>
         </>
       )}
     </Card>
+  );
+}
+
+function BalanceReconciliationStatus({
+  balanceOperationsDifference,
+}: {
+  balanceOperationsDifference: number | null;
+}) {
+  if (!balanceOperationsDifference) {
+    return (
+      <p className="mt-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm leading-6 text-muted-foreground">
+        Les mouvements servent à expliquer l’évolution du solde relevé.
+      </p>
+    );
+  }
+
+  return (
+    <p className="mt-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm leading-6 text-muted-foreground">
+      Le solde du compte est celui du dernier relevé. Les mouvements saisis
+      aident à suivre les versements, retraits et intérêts.
+    </p>
   );
 }
 
@@ -940,7 +956,7 @@ function getLatestValuationDescription({
   subjectPlural: string;
 }) {
   if (singleBalance) {
-    return `Solde saisi au ${formatDate(latestAccountValuation.valuedAt)}.`;
+    return `Solde relevé au ${formatDate(latestAccountValuation.valuedAt)}.`;
   }
 
   if (presentationFamily === 'support') {

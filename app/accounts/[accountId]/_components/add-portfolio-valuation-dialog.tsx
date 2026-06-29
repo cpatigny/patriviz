@@ -35,6 +35,7 @@ export type AddPortfolioValuationDialogProps = {
   description?: string | undefined;
   initialValuedAt?: string | undefined;
   isAccountOnboarding?: boolean;
+  label?: string | undefined;
   onValuationsCreated?:
     | ((
         snapshots: NonNullable<PortfolioValuationFormState['snapshots']>,
@@ -56,6 +57,7 @@ export function AddPortfolioValuationDialog({
   description,
   initialValuedAt,
   isAccountOnboarding = false,
+  label = 'Valorisations',
   onValuationsCreated,
   positions,
   title = 'Ajouter des valorisations',
@@ -100,7 +102,7 @@ export function AddPortfolioValuationDialog({
         ) : (
           <>
             <DialogFormHeader
-              label="Valorisations"
+              label={label}
               title={title}
               description={
                 description ??

@@ -1,9 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 
-export type AccountDetailTab = 'Opérations' | 'Supports' | 'Valorisations';
+export type AccountDetailTab =
+  | 'Mouvements'
+  | 'Opérations'
+  | 'Soldes'
+  | 'Soldes relevés'
+  | 'Supports'
+  | 'Valorisations';
 
 const ACCOUNT_DETAIL_TAB_VALUES = {
+  Mouvements: 'transactions',
   Opérations: 'transactions',
+  Soldes: 'positions',
+  'Soldes relevés': 'valuations',
   Supports: 'positions',
   Valorisations: 'valuations',
 } as const satisfies Record<AccountDetailTab, string>;

@@ -48,13 +48,18 @@ describe('AccountSummaryCards', () => {
     );
 
     expect(screen.getByText('Dernier solde relevé')).toBeInTheDocument();
-    expect(screen.getByText('Solde saisi au 02/05/2026.')).toBeInTheDocument();
+    expect(screen.getByText('Solde relevé au 02/05/2026.')).toBeInTheDocument();
     expect(
-      screen.getByText('Écart avec les opérations saisies'),
+      screen.getByText(
+        /Les mouvements saisis aident à suivre les versements, retraits et intérêts/i,
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Vos opérations indiquent 1 200,00 €/i),
-    ).toHaveTextContent(/dashboard utilise le solde relevé de 1 000,00 €/i);
+      screen.queryByText('Mouvements à rapprocher'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Écart avec le solde relevé/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText('Solde estimé par opérations'),
     ).not.toBeInTheDocument();
@@ -85,8 +90,11 @@ describe('AccountSummaryCards', () => {
 
     expect(screen.getByText('Dernier solde relevé')).toBeInTheDocument();
     expect(
-      screen.queryByText('Écart avec les opérations saisies'),
+      screen.queryByText('Mouvements à rapprocher'),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Les mouvements servent à expliquer l’évolution/i),
+    ).toBeInTheDocument();
   });
 
   it('keeps position and cash wording for investment accounts', () => {

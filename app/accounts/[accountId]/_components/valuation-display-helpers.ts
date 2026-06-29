@@ -59,7 +59,7 @@ export function getValuationSnapshotMetadata(
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
   if (subjectCopy.singular === 'solde') {
-    return 'Solde saisi';
+    return 'Solde relevé';
   }
 
   return [
@@ -77,7 +77,7 @@ export function getValuationGroupDescription(
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
   if (subjectCopy.singular === 'solde') {
-    return 'Solde valorisé';
+    return 'Solde relevé';
   }
 
   return `${snapshotsCount} ${formatSubjectCount(subjectCopy.singular, snapshotsCount)} ${formatValuedAdjective(subjectCopy.singular, snapshotsCount)}`;

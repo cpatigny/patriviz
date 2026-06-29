@@ -139,7 +139,7 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        /N’ajoute pas d’achat, de versement ni de prix de revient/u,
+        /Aucun achat, versement ni prix de revient n’est ajouté/u,
       ),
     ).toBeVisible();
     expect(
@@ -182,9 +182,8 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Ajouter le solde initial')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
+      screen.getByRole('button', { name: 'Ajouter le solde de départ' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
       screen.getByRole('button', { name: 'Ajouter un versement' }),
@@ -202,11 +201,19 @@ describe('AccountOnboardingCard', () => {
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Démarrer avec un solde initial' }),
+      screen.getByRole('heading', { name: 'Démarrer avec le solde de départ' }),
     ).toBeVisible();
     expect(
-      screen.getByText(/Ajoutez les versements, retraits et intérêts passés/u),
+      screen.getByText(/expliquent l’évolution du solde relevé/u),
     ).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: 'Autres options' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps guiding valuation-only accounts toward their first operation', async () => {

@@ -526,7 +526,7 @@ function AnnualPerformanceDrawerContent() {
           </div>
           <AnnualPerformanceHelpPanel
             title="Quand rester prudent"
-            body="C’est une estimation : elle est adaptée aux valorisations périodiques, mais elle ne remplace pas un TWR exact si vous disposez d’une valorisation fiable à chaque flux. Sur le dashboard consolidé, les virements entre vos comptes peuvent être comptés comme des flux externes."
+            body="C’est une estimation : elle est adaptée aux valorisations périodiques, mais elle ne remplace pas un TWR exact si vous disposez d’une valorisation fiable à chaque flux. Les virements entre vos comptes peuvent être comptés comme des flux externes dans la performance consolidée."
           />
         </div>
         <ScrollBar />
