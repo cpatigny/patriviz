@@ -32,6 +32,10 @@ import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialo
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 
+const VALUATION_ONLY_ACTION_LABEL = 'Saisir uniquement la valeur actuelle';
+const VALUATION_ONLY_HELP =
+  'Utile pour afficher le compte dans le dashboard. N’ajoute pas d’achat, de versement ni de prix de revient.';
+
 type AccountOnboardingCardProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -432,7 +436,7 @@ function renderAccountOnboardingSecondaryActions({
       <div className="max-w-2xl">
         <h3 className="text-sm font-medium text-foreground">Autres options</h3>
         <p className="text-sm leading-6 text-muted-foreground">
-          Valorisation seule ou import CSV.
+          {VALUATION_ONLY_HELP}
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -445,7 +449,7 @@ function renderAccountOnboardingSecondaryActions({
           onValuationsCreated={onValuationsCreated}
           positions={positions}
           title="Ajouter une première valorisation"
-          triggerLabel="Valoriser seulement"
+          triggerLabel={VALUATION_ONLY_ACTION_LABEL}
           triggerVariant="secondary"
           valuationLimitReached={valuationLimitReached}
         />
@@ -499,7 +503,7 @@ function getAccountOnboardingNextStep({
         : 'Démarrer avec un support',
       title: singleBalance ? 'Ajouter le solde' : 'Ajouter la première ligne',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
-      valuationActionLabel: 'Valoriser seulement',
+      valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
     };
   }
 
@@ -555,7 +559,7 @@ function getHoldingHistoryOnboardingNextStep({
       quickStartTitle: operationCopy.quickStartTitle,
       title: operationCopy.afterFundingTitle,
       transactionKind: operationCopy.afterFundingTransactionKind,
-      valuationActionLabel: 'Valoriser seulement',
+      valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
     };
   }
 
@@ -570,7 +574,7 @@ function getHoldingHistoryOnboardingNextStep({
       quickStartTitle: operationCopy.quickStartTitle,
       title: operationCopy.afterValuationTitle,
       transactionKind: operationCopy.transactionKind,
-      valuationActionLabel: 'Valoriser seulement',
+      valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
     };
   }
 
@@ -584,7 +588,7 @@ function getHoldingHistoryOnboardingNextStep({
     quickStartTitle: operationCopy.quickStartTitle,
     title: operationCopy.title,
     transactionKind: operationCopy.transactionKind,
-    valuationActionLabel: 'Valoriser seulement',
+    valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
   };
 }
 

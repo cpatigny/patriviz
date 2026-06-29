@@ -101,45 +101,70 @@ export function AccountSummaryCards({
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
+  const balanceOperationsDifference =
+    singleBalance && latestAccountValuation
+      ? getBalanceOperationsDifference({
+          accountCashBalance,
+          latestAccountValuation,
+        })
+      : null;
+
+  if (singleBalance) {
+    return (
+      <section className="space-y-4">
+        <AccountValuationSummaryCard
+          account={account}
+          currency={account.currency}
+          latestAccountValuation={latestAccountValuation}
+        />
+
+        {balanceOperationsDifference && latestAccountValuation ? (
+          <StatusAlert
+            variant="warning"
+            title="Écart avec les opérations saisies"
+            description={`Vos opérations indiquent ${formatCurrency(
+              accountCashBalance,
+              account.currency,
+            )}. Le dashboard utilise le solde relevé de ${formatCurrency(
+              latestAccountValuation.totalValue,
+              account.currency,
+            )}. Si ce n’est pas voulu, vérifiez les versements, retraits ou intérêts saisis.`}
+            className="rounded-xl"
+          />
+        ) : null}
+      </section>
+    );
+  }
 
   return (
-    <section
-      className={cn(
-        'grid items-stretch gap-4',
-        singleBalance ? 'lg:grid-cols-2' : 'lg:grid-cols-3',
-      )}
-    >
+    <section className="grid items-stretch gap-4 lg:grid-cols-3">
       <AccountValuationSummaryCard
         account={account}
         currency={account.currency}
         latestAccountValuation={latestAccountValuation}
       />
 
-      {singleBalance ? null : (
-        <AccountGainLossSummaryCard
-          accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
-          currency={account.currency}
-          estimatedAt={estimatedAt}
-          taxHistoryDeferred={taxHistoryDeferred}
-          taxLots={taxLots}
-          unrealizedGainLoss={accountUnrealizedGainLoss}
-        />
-      )}
+      <AccountGainLossSummaryCard
+        accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
+        currency={account.currency}
+        estimatedAt={estimatedAt}
+        taxHistoryDeferred={taxHistoryDeferred}
+        taxLots={taxLots}
+        unrealizedGainLoss={accountUnrealizedGainLoss}
+      />
 
       <Card className="h-full px-6 py-6">
-        <CardLabel>{singleBalance ? 'Solde calculé' : 'Liquidités'}</CardLabel>
+        <CardLabel>Liquidités</CardLabel>
         <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
           {formatCurrency(accountCashBalance, account.currency)}
         </CardTitle>
         <CardDescription className="mt-3">
-          {singleBalance
-            ? 'Solde déduit des versements, retraits et intérêts enregistrés sur ce compte.'
-            : 'Solde déduit des opérations déjà enregistrées sur ce compte.'}
+          Solde déduit des opérations déjà enregistrées sur ce compte.
         </CardDescription>
         {hasNegativeCashBalance ? (
           <StatusAlert
             variant="warning"
-            title={singleBalance ? 'Solde négatif' : 'Liquidités négatives'}
+            title="Liquidités négatives"
             description="Certaines opérations ont probablement été saisies avant les versements correspondants."
             className="mt-4 rounded-xl"
           />
@@ -164,7 +189,7 @@ function AccountValuationSummaryCard({
   return (
     <Card className="h-full px-6 py-6">
       <CardLabel>
-        {singleBalance ? 'Dernier solde valorisé' : 'Dernière valorisation'}
+        {singleBalance ? 'Dernier solde relevé' : 'Dernière valorisation'}
       </CardLabel>
       {latestAccountValuation ? (
         <>
@@ -907,6 +932,28 @@ function getLatestValuationDescription({
     currency,
   )} en liquidités.`;
 }
+
+function getBalanceOperationsDifference({
+  accountCashBalance,
+  latestAccountValuation,
+}: {
+  accountCashBalance: string;
+  latestAccountValuation: PortfolioAccountValuationTimelinePoint;
+}) {
+  const operationsBalanceInCents = moneyAmountToCents(accountCashBalance);
+  const statedBalanceInCents = moneyAmountToCents(
+    latestAccountValuation.totalValue,
+  );
+
+  if (operationsBalanceInCents === 0) {
+    return null;
+  }
+
+  return operationsBalanceInCents === statedBalanceInCents
+    ? null
+    : operationsBalanceInCents - statedBalanceInCents;
+}
+
 function formatMethodAmount(cents: number, currency: string) {
   return formatCurrency(centsToMoneyAmount(cents), currency);
 }

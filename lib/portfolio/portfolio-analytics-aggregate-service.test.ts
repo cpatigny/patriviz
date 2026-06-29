@@ -296,7 +296,7 @@ describe('portfolio analytics aggregate service', () => {
           status: 'exempt',
         },
       ],
-      grossTotalValueCents: 200000,
+      grossTotalValueCents: 100000,
     });
     expect(aggregate.unrealizedGainTaxTrackingSummary).toMatchObject({
       accountEstimates: [

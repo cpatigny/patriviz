@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
 import {
+  getAccountCalculationEducationCopy,
   getAccountDetailSubjectCopy,
   getAddPortfolioPositionDialogCopy,
   getPortfolioPositionFormCopy,
@@ -67,5 +68,31 @@ describe('account detail copy policy', () => {
       labelPlaceholder: 'Bitcoin',
       typeField: 'Type de support',
     });
+  });
+
+  it('explains calculations with balance wording for bank savings', () => {
+    const copy = getAccountCalculationEducationCopy(
+      PORTFOLIO_ACCOUNT_KINDS.livretA,
+    );
+
+    expect(copy.operationsTabDescription).toContain('mouvements du compte');
+    expect(copy.valuationsTabDescription).toContain('dashboard');
+  });
+
+  it('explains calculations with support-plan wording for assurance-vie', () => {
+    const copy = getAccountCalculationEducationCopy(
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    );
+
+    expect(copy.operationsTabDescription).toContain('arbitrages');
+    expect(copy.valuationsTabDescription).toContain('valeur des supports');
+  });
+
+  it('explains calculations with crypto quantity wording', () => {
+    const copy = getAccountCalculationEducationCopy(
+      PORTFOLIO_ACCOUNT_KINDS.crypto,
+    );
+
+    expect(copy.operationsTabDescription).toContain('quantités crypto');
   });
 });

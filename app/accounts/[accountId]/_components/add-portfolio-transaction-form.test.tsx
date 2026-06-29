@@ -54,6 +54,10 @@ describe('AddPortfolioTransactionForm', () => {
     });
 
     expect(dateTrigger).toHaveTextContent('29/04/2026');
+    expect(screen.getByText('Impact de l’opération')).toBeVisible();
+    expect(
+      screen.getByText(/Augmente les liquidités disponibles du compte/i),
+    ).toBeVisible();
   });
 
   it('opens the calendar popover when the trigger is clicked', () => {
@@ -114,6 +118,11 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.getByText(/ETF · CW8 · LU1681043599/)).toBeVisible();
     expect(screen.getByRole('spinbutton', { name: /Quantité/i })).toBeVisible();
+    expect(
+      screen.getByText(
+        /Augmente la détention, diminue les liquidités et met à jour le prix de revient/i,
+      ),
+    ).toBeVisible();
   });
 
   it('keeps field ids unique when several transaction forms are mounted', () => {
@@ -274,6 +283,11 @@ describe('AddPortfolioTransactionForm', () => {
     expect(
       screen.getByPlaceholderText('Solde initial avant le début du suivi...'),
     ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Sert de point de départ pour suivre les mouvements, sans ressaisir tout l’historique/i,
+      ),
+    ).toBeVisible();
     expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
     expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
       'value',
@@ -306,6 +320,11 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Augmente le solde estimé par opérations. Ne modifie pas le dernier solde relevé/i,
+      ),
+    ).toBeVisible();
     expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
       'value',
       'position-balance',

@@ -39,6 +39,15 @@ export type AccountDetailSubjectCopy = {
 };
 
 /**
+ * Educational copy that explains how operation and valuation data are used in
+ * account calculations.
+ */
+export type AccountCalculationEducationCopy = {
+  operationsTabDescription: string;
+  valuationsTabDescription: string;
+};
+
+/**
  * Returns the account-detail subject wording for one account kind.
  *
  * @param accountKind Account kind being rendered.
@@ -75,25 +84,47 @@ export function getAccountDetailSubjectCopy(
 }
 
 /**
- * Returns the transaction empty-state description for one account kind.
+ * Returns account-kind-specific guidance for the operation/valuation model.
  *
  * @param accountKind Account kind being rendered.
- * @returns User-facing empty-state copy.
+ * @returns Copy used by the account detail summary and history tabs.
  */
-export function getTransactionsEmptyDescription(
+export function getAccountCalculationEducationCopy(
   accountKind: PortfolioAccountKind,
-) {
+): AccountCalculationEducationCopy {
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {
-    return 'Commencez par enregistrer la position initiale, puis les versements, retraits et intérêts déjà passés sur ce compte.';
+    return {
+      operationsTabDescription:
+        'Saisissez les versements, retraits et intérêts si vous voulez suivre les mouvements du compte.',
+      valuationsTabDescription:
+        'Saisissez le solde réel vu sur votre relevé. C’est cette valeur qui alimente le dashboard.',
+    };
   }
 
   if (behavior.presentationFamily === 'support') {
-    return 'Commencez par enregistrer les versements, arbitrages, déblocages, distributions ou frais déjà passés sur ce plan.';
+    return {
+      operationsTabDescription:
+        'Saisissez les versements, arbitrages, rachats, distributions et frais pour suivre les flux du plan.',
+      valuationsTabDescription:
+        'Saisissez la valeur des supports à une date pour mettre à jour les graphiques et la performance.',
+    };
   }
 
-  return 'Commencez par enregistrer les versements, retraits, revenus de supports ou frais déjà passés sur ce compte.';
+  const quantityLabel =
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+      ? 'les quantités crypto'
+      : 'les quantités détenues';
+  const valuedSubject =
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+      ? 'vos crypto-actifs'
+      : 'vos supports';
+
+  return {
+    operationsTabDescription: `Ajoutez ici vos mouvements : versements, achats, ventes, revenus et frais. Ils expliquent ${quantityLabel}, les liquidités et le prix de revient.`,
+    valuationsTabDescription: `Saisissez la valeur de ${valuedSubject} à une date pour mettre à jour les graphiques et la performance.`,
+  };
 }
 
 /**

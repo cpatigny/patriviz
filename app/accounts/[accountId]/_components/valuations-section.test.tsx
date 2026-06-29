@@ -46,6 +46,37 @@ jest.mock('./portfolio-valuation-row-actions', () => ({
 }));
 
 describe('ValuationHistorySection', () => {
+  it('explains how valuations feed account calculations', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Historique des valorisations' }),
+    ).toBeVisible();
+    expect(screen.getByText(/graphiques et la performance/i)).toBeVisible();
+  });
+
+  it('uses balance wording in the empty valuation guidance', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        currency="EUR"
+        positions={[positionsFixture[0]!]}
+        valuationSnapshots={[]}
+      />,
+    );
+
+    expect(screen.getByText(/alimente le dashboard/i)).toBeVisible();
+  });
+
   it('uses full-width mobile actions when the valuation history is empty', () => {
     render(
       <ValuationHistorySection
