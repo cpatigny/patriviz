@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 type AccountDetailMutationDialogOptions = {
@@ -13,21 +13,27 @@ type AccountDetailMutationDialogOptions = {
  * standard close-preserve-refresh success lifecycle.
  *
  * @param options Optional controlled open state from a parent row action.
- * @returns Dialog open state, open setter, and success finalizer.
+ * @returns Dialog open state, open setter, and success finalizer. The
+ * finalizer closes first, then runs optional follow-up work and refreshes the
+ * route in a transition.
  */
 export function useAccountDetailMutationDialog({
   onOpenChange,
   open,
 }: AccountDetailMutationDialogOptions = {}) {
   const router = useRouter();
+  const [, startTransition] = useTransition();
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined && onOpenChange !== undefined;
   const dialogOpen = controlled ? open : internalOpen;
   const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
 
-  function closeAndRefresh() {
+  function closeAndRefresh(afterClose?: () => void) {
     setDialogOpen(false);
-    router.refresh();
+    startTransition(() => {
+      afterClose?.();
+      router.refresh();
+    });
   }
 
   return {

@@ -98,7 +98,11 @@ function TransactionHistoryMobileGroups({
     <div className="space-y-3 lg:hidden">
       {groups.map(([monthKey, monthlyTransactions]) => (
         <AccountHistoryGroupCard key={monthKey}>
-          <TransactionMonthHeader compact transactions={monthlyTransactions} />
+          <TransactionMonthHeader
+            accountKind={accountKind}
+            compact
+            transactions={monthlyTransactions}
+          />
 
           <Accordion multiple className="gap-2">
             {monthlyTransactions.map((transaction) => (
@@ -140,7 +144,10 @@ function TransactionHistoryDesktopGroups({
       <div className="space-y-4">
         {groups.map(([monthKey, monthlyTransactions]) => (
           <AccountHistoryGroupCard key={monthKey}>
-            <TransactionMonthHeader transactions={monthlyTransactions} />
+            <TransactionMonthHeader
+              accountKind={accountKind}
+              transactions={monthlyTransactions}
+            />
 
             <Table
               className="table-fixed"
@@ -201,9 +208,11 @@ function TransactionHistoryDesktopGroups({
 }
 
 function TransactionMonthHeader({
+  accountKind,
   compact = false,
   transactions,
 }: {
+  accountKind: PortfolioAccountKind;
   compact?: boolean;
   transactions: PortfolioTransactionSummary[];
 }) {
@@ -213,7 +222,7 @@ function TransactionMonthHeader({
       label={formatMonthYear(transactions[0]!.executedAt)}
       description={`${transactions.length} opération${transactions.length > 1 ? 's' : ''}`}
       total={formatSignedCurrency(
-        getTransactionGroupTotal(transactions),
+        getTransactionGroupTotal(accountKind, transactions),
         transactions[0]!.currency,
       )}
     />
@@ -271,10 +280,11 @@ function TransactionDesktopRow({
       </TableCell>
       <TableCell
         className={`px-4 py-4 text-right font-mono font-medium tabular-nums ${getTransactionAmountTone(
+          accountKind,
           transaction,
         )}`}
       >
-        {formatSignedTransactionAmount(transaction)}
+        {formatSignedTransactionAmount(accountKind, transaction)}
       </TableCell>
       {showsActionsColumn ? (
         <TableCell className={ACCOUNT_TABLE_ACTION_CELL_CLASS}>
@@ -362,10 +372,11 @@ function TransactionMobileAccordionItem({
         <div className="shrink-0">
           <p
             className={`pt-0.5 text-right font-mono text-sm font-medium tabular-nums ${getTransactionAmountTone(
+              accountKind,
               transaction,
             )}`}
           >
-            {formatSignedTransactionAmount(transaction)}
+            {formatSignedTransactionAmount(accountKind, transaction)}
           </p>
         </div>
       </div>

@@ -23,7 +23,11 @@ import {
   PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
 } from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+  type PortfolioAccountPresentationFamily,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { moneyAmountToCents } from '@/lib/portfolio/tax/shared/portfolio-tax-money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
@@ -101,12 +105,48 @@ export function AccountSummaryCards({
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
+  const showCashSummaryCard =
+    getPortfolioAccountBehavior(account.kind).presentationFamily === 'position';
+  const balanceOperationsDifference =
+    singleBalance && latestAccountValuation
+      ? getBalanceOperationsDifference({
+          accountCashBalance,
+          latestAccountValuation,
+        })
+      : null;
+
+  if (singleBalance) {
+    return (
+      <section className="space-y-4">
+        <AccountValuationSummaryCard
+          account={account}
+          currency={account.currency}
+          latestAccountValuation={latestAccountValuation}
+        />
+
+        {balanceOperationsDifference && latestAccountValuation ? (
+          <StatusAlert
+            variant="warning"
+            title="Écart avec les opérations saisies"
+            description={`Vos opérations indiquent ${formatCurrency(
+              accountCashBalance,
+              account.currency,
+            )}. Le dashboard utilise le solde relevé de ${formatCurrency(
+              latestAccountValuation.totalValue,
+              account.currency,
+            )}. Si ce n’est pas voulu, vérifiez les versements, retraits ou intérêts saisis.`}
+            className="rounded-xl"
+          />
+        ) : null}
+      </section>
+    );
+  }
 
   return (
     <section
       className={cn(
         'grid items-stretch gap-4',
-        singleBalance ? 'lg:grid-cols-2' : 'lg:grid-cols-3',
+        showCashSummaryCard ? 'lg:grid-cols-3' : 'lg:grid-cols-2',
       )}
     >
       <AccountValuationSummaryCard
@@ -115,36 +155,34 @@ export function AccountSummaryCards({
         latestAccountValuation={latestAccountValuation}
       />
 
-      {singleBalance ? null : (
-        <AccountGainLossSummaryCard
-          accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
-          currency={account.currency}
-          estimatedAt={estimatedAt}
-          taxHistoryDeferred={taxHistoryDeferred}
-          taxLots={taxLots}
-          unrealizedGainLoss={accountUnrealizedGainLoss}
-        />
-      )}
+      <AccountGainLossSummaryCard
+        accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
+        currency={account.currency}
+        estimatedAt={estimatedAt}
+        taxHistoryDeferred={taxHistoryDeferred}
+        taxLots={taxLots}
+        unrealizedGainLoss={accountUnrealizedGainLoss}
+      />
 
-      <Card className="h-full px-6 py-6">
-        <CardLabel>{singleBalance ? 'Solde calculé' : 'Liquidités'}</CardLabel>
-        <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
-          {formatCurrency(accountCashBalance, account.currency)}
-        </CardTitle>
-        <CardDescription className="mt-3">
-          {singleBalance
-            ? 'Solde déduit des versements, retraits et intérêts enregistrés sur ce compte.'
-            : 'Solde déduit des opérations déjà enregistrées sur ce compte.'}
-        </CardDescription>
-        {hasNegativeCashBalance ? (
-          <StatusAlert
-            variant="warning"
-            title={singleBalance ? 'Solde négatif' : 'Liquidités négatives'}
-            description="Certaines opérations ont probablement été saisies avant les versements correspondants."
-            className="mt-4 rounded-xl"
-          />
-        ) : null}
-      </Card>
+      {showCashSummaryCard ? (
+        <Card className="h-full px-6 py-6">
+          <CardLabel>Liquidités</CardLabel>
+          <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
+            {formatCurrency(accountCashBalance, account.currency)}
+          </CardTitle>
+          <CardDescription className="mt-3">
+            Solde déduit des opérations déjà enregistrées sur ce compte.
+          </CardDescription>
+          {hasNegativeCashBalance ? (
+            <StatusAlert
+              variant="warning"
+              title="Liquidités négatives"
+              description="Certaines opérations ont probablement été saisies avant les versements correspondants."
+              className="mt-4 rounded-xl"
+            />
+          ) : null}
+        </Card>
+      ) : null}
     </section>
   );
 }
@@ -160,11 +198,14 @@ function AccountValuationSummaryCard({
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
   const subjectCopy = getAccountDetailSubjectCopy(account.kind);
+  const presentationFamily = getPortfolioAccountBehavior(
+    account.kind,
+  ).presentationFamily;
 
   return (
     <Card className="h-full px-6 py-6">
       <CardLabel>
-        {singleBalance ? 'Dernier solde valorisé' : 'Dernière valorisation'}
+        {singleBalance ? 'Dernier solde relevé' : 'Dernière valorisation'}
       </CardLabel>
       {latestAccountValuation ? (
         <>
@@ -175,6 +216,7 @@ function AccountValuationSummaryCard({
             {getLatestValuationDescription({
               currency,
               latestAccountValuation,
+              presentationFamily,
               singleBalance,
               subjectPlural: subjectCopy.plural,
             })}
@@ -887,16 +929,25 @@ function formatGainLossRate(rate: number) {
 function getLatestValuationDescription({
   currency,
   latestAccountValuation,
+  presentationFamily,
   singleBalance,
   subjectPlural,
 }: {
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint;
+  presentationFamily: PortfolioAccountPresentationFamily;
   singleBalance: boolean;
   subjectPlural: string;
 }) {
   if (singleBalance) {
     return `Solde saisi au ${formatDate(latestAccountValuation.valuedAt)}.`;
+  }
+
+  if (presentationFamily === 'support') {
+    return `Au ${formatDate(latestAccountValuation.valuedAt)} · ${formatCurrency(
+      latestAccountValuation.positionValueTotal,
+      currency,
+    )} en ${subjectPlural}.`;
   }
 
   return `Au ${formatDate(latestAccountValuation.valuedAt)} · ${formatCurrency(
@@ -907,6 +958,28 @@ function getLatestValuationDescription({
     currency,
   )} en liquidités.`;
 }
+
+function getBalanceOperationsDifference({
+  accountCashBalance,
+  latestAccountValuation,
+}: {
+  accountCashBalance: string;
+  latestAccountValuation: PortfolioAccountValuationTimelinePoint;
+}) {
+  const operationsBalanceInCents = moneyAmountToCents(accountCashBalance);
+  const statedBalanceInCents = moneyAmountToCents(
+    latestAccountValuation.totalValue,
+  );
+
+  if (operationsBalanceInCents === 0) {
+    return null;
+  }
+
+  return operationsBalanceInCents === statedBalanceInCents
+    ? null
+    : operationsBalanceInCents - statedBalanceInCents;
+}
+
 function formatMethodAmount(cents: number, currency: string) {
   return formatCurrency(centsToMoneyAmount(cents), currency);
 }

@@ -114,7 +114,7 @@ export function getValuationHistoryCopy(
     if (subjectCopy.singular === 'support') {
       return {
         emptyDescription:
-          "Enregistrez la valeur d'un support à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du plan.",
+          "Enregistrez la valeur d'un support à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte.",
         emptyTitle: 'Aucune valorisation pour le moment',
       };
     }

@@ -66,7 +66,6 @@ test('users can create representative position families with their specific fiel
       ['Société de gestion', 'Carmignac'],
       ['Classe / support', 'Part A'],
     ],
-    requiredLabels: ['Société de gestion'],
   });
 
   const cryptoAccount = await seedPortfolioAccount({

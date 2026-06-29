@@ -162,6 +162,44 @@ export function getPlanForStripePriceId(
 }
 
 /**
+ * Resolves one Stripe Price ID back to a Patriviz billing interval.
+ *
+ * @param priceId Stripe Price ID received from Stripe.
+ * @param env Validated server environment.
+ * @returns Matching billing interval, or `null` when the Price ID is not allowed.
+ */
+export function getIntervalForStripePriceId(
+  priceId: string | null | undefined,
+  env: Pick<
+    ServerEnv,
+    | 'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID'
+    | 'STRIPE_ESSENTIAL_PRICE_ID'
+    | 'STRIPE_PRO_ANNUAL_PRICE_ID'
+    | 'STRIPE_PRO_PRICE_ID'
+  >,
+): BillingInterval | null {
+  if (!priceId) {
+    return null;
+  }
+
+  if (
+    priceId === env.STRIPE_ESSENTIAL_ANNUAL_PRICE_ID ||
+    priceId === env.STRIPE_PRO_ANNUAL_PRICE_ID
+  ) {
+    return BILLING_INTERVALS.annual;
+  }
+
+  if (
+    priceId === env.STRIPE_ESSENTIAL_PRICE_ID ||
+    priceId === env.STRIPE_PRO_PRICE_ID
+  ) {
+    return BILLING_INTERVALS.monthly;
+  }
+
+  return null;
+}
+
+/**
  * Checks whether a string is a selectable paid plan enum accepted from clients.
  *
  * @param value Unknown client-provided value.

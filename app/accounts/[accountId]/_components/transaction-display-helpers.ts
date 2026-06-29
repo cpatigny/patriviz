@@ -5,8 +5,8 @@
 import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
+import { getPortfolioTransactionCashFlowDirection } from '@/lib/portfolio/portfolio-ledger';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import type {
   PortfolioAccountKind,
@@ -29,20 +29,40 @@ export function groupTransactionsByMonth(
   );
 }
 
+/**
+ * Sums transactions with the sign shown in the account history.
+ *
+ * @param accountKind Account kind that controls product-specific display signs.
+ * @param transactions Account transactions to total.
+ * @returns Signed monthly total as a number.
+ */
 export function getTransactionGroupTotal(
+  accountKind: PortfolioAccountKind,
   transactions: readonly PortfolioTransactionSummary[],
 ) {
   return transactions.reduce(
-    (total, transaction) => total + getTransactionSignedAmount(transaction),
+    (total, transaction) =>
+      total + getTransactionSignedAmount(accountKind, transaction),
     0,
   );
 }
 
+/**
+ * Converts one transaction amount to the signed value shown in history.
+ *
+ * @param accountKind Account kind that controls product-specific display signs.
+ * @param transaction Transaction row to evaluate.
+ * @returns Signed amount as a number.
+ */
 export function getTransactionSignedAmount(
+  accountKind: PortfolioAccountKind,
   transaction: PortfolioTransactionSummary,
 ) {
   const amount = Number(transaction.amount);
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+  const direction = getPortfolioTransactionCashFlowDirection(
+    accountKind,
+    transaction.kind,
+  );
 
   if (direction === 'credit') {
     return amount;
@@ -55,10 +75,21 @@ export function getTransactionSignedAmount(
   return 0;
 }
 
+/**
+ * Formats one transaction amount with the sign shown in history.
+ *
+ * @param accountKind Account kind that controls product-specific display signs.
+ * @param transaction Transaction row to format.
+ * @returns Formatted signed currency, or an em dash for zero neutral rows.
+ */
 export function formatSignedTransactionAmount(
+  accountKind: PortfolioAccountKind,
   transaction: PortfolioTransactionSummary,
 ) {
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+  const direction = getPortfolioTransactionCashFlowDirection(
+    accountKind,
+    transaction.kind,
+  );
 
   if (direction === 'neutral') {
     return transaction.amount === '0.00'
@@ -71,10 +102,21 @@ export function formatSignedTransactionAmount(
   return `${sign}${formatCurrency(transaction.amount, transaction.currency)}`;
 }
 
+/**
+ * Returns the text color class matching the history display sign.
+ *
+ * @param accountKind Account kind that controls product-specific display signs.
+ * @param transaction Transaction row to evaluate.
+ * @returns Tailwind class for positive, negative, or neutral amounts.
+ */
 export function getTransactionAmountTone(
+  accountKind: PortfolioAccountKind,
   transaction: PortfolioTransactionSummary,
 ) {
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+  const direction = getPortfolioTransactionCashFlowDirection(
+    accountKind,
+    transaction.kind,
+  );
 
   if (direction === 'neutral') {
     return 'text-white';

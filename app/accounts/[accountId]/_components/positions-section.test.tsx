@@ -1195,6 +1195,41 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Détails du support');
   });
 
+  it('does not mention liquidity groups for amount-based wrappers', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.other,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '12000.00',
+            id: 'support-other',
+            label: 'Support atypique',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('region', { name: 'Autres supports' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Supports atypiques suivis dans ce compte.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Autres et liquidités' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Liquidités manuelles et supports atypiques.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('uses support wording for zero amount holdings without holding operation', () => {
     render(
       <PositionsSection
@@ -1286,8 +1321,8 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('region', { name: 'Solde du compte' }),
     ).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('Mouvements nets');
-    expect(document.body).toHaveTextContent('Solde valorisé');
+    expect(document.body).toHaveTextContent('Solde estimé');
+    expect(document.body).toHaveTextContent('Solde relevé');
     expect(
       screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();
@@ -1296,6 +1331,40 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Archiver' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('uses balance setup guidance for bank savings onboarding', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            hasHoldingHistory: false,
+            hasLinkedHistory: false,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+            id: 'position-balance',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Ajoutez un solde initial, une opération ou une valorisation pour commencer le suivi de ce solde.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
     ).not.toBeInTheDocument();
   });
 });

@@ -15,16 +15,21 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
+  BILLING_INTERVALS,
   BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
+  BILLING_PLANS,
   formatBillingPrice,
   formatBillingLimitNumber,
+  getIntervalForStripePriceId,
+  type BillingInterval,
   type BillingPlan,
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { refreshBillingSubscriptionFromStripeForProfile } from '@/lib/billing/subscription-refresh';
+import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { BillingCancellationBanner } from './billing-cancellation-banner';
@@ -67,6 +72,8 @@ export default async function BillingSettingsPage({
     checkoutReturnState === 'success' && !entitlements.hasPaidAccess;
   const status = getBillingStatusCopy(subscription);
   const scheduledCancellation = getScheduledBillingCancellation(subscription);
+  const paymentIssue = getBillingPaymentIssue(subscription);
+  const billingInterval = getCurrentBillingInterval(subscription);
 
   return (
     <AppShell user={user}>
@@ -115,6 +122,7 @@ export default async function BillingSettingsPage({
             valuationLimit={entitlements.valuationLimit}
           />
         ) : null}
+        <BillingPaymentIssueAlert paymentIssue={paymentIssue} />
         {scheduledCancellation ? (
           <BillingCancellationBanner
             expiresOnLabel={scheduledCancellation.expiresOnLabel}
@@ -123,8 +131,10 @@ export default async function BillingSettingsPage({
         ) : null}
         {billingRefresh.scheduledPlanChange ? (
           <BillingScheduledPlanChangeBanner
+            currentInterval={billingRefresh.scheduledPlanChange.currentInterval}
             currentPlan={billingRefresh.scheduledPlanChange.currentPlan}
             effectiveAt={billingRefresh.scheduledPlanChange.effectiveAt}
+            targetInterval={billingRefresh.scheduledPlanChange.targetInterval}
             targetPlan={billingRefresh.scheduledPlanChange.targetPlan}
           />
         ) : null}
@@ -160,8 +170,11 @@ export default async function BillingSettingsPage({
 
             <div className="border-b border-border px-6 py-5">
               <BillingMetric
-                label="Tarif public"
-                value={getBillingPlanPriceSummary(entitlements.accessPlan)}
+                label="Tarif actuel"
+                value={getBillingPlanPriceSummary(
+                  entitlements.accessPlan,
+                  billingInterval,
+                )}
               />
             </div>
 
@@ -215,6 +228,7 @@ export default async function BillingSettingsPage({
               </div>
               <BillingPlanCards
                 currentPlan={entitlements.accessPlan}
+                currentPlanInterval={billingInterval}
                 hasPaidAccess={entitlements.hasPaidAccess}
                 hasStripeCustomer={Boolean(subscription?.stripeCustomerId)}
                 isCheckoutActivationPending={isCheckoutActivationPending}
@@ -276,21 +290,132 @@ function BillingCheckoutReturnBanner({
 }
 
 function BillingScheduledPlanChangeBanner({
+  currentInterval,
   currentPlan,
   effectiveAt,
+  targetInterval,
   targetPlan,
 }: {
+  currentInterval: BillingInterval | null;
   currentPlan: BillingPlan;
   effectiveAt: Date;
+  targetInterval: BillingInterval | null;
   targetPlan: BillingPlan;
 }) {
   return (
     <StatusAlert
-      description={`Votre plan ${BILLING_PLAN_LABELS[currentPlan]} reste actif jusqu’au ${effectiveAt.toLocaleDateString('fr-FR')}. Le plan ${BILLING_PLAN_LABELS[targetPlan]} prendra effet à cette date.`}
-      title="Changement de plan programmé"
+      description={getScheduledBillingChangeDescription({
+        currentInterval,
+        currentPlan,
+        effectiveAt,
+        targetInterval,
+        targetPlan,
+      })}
+      title="Changement d’abonnement programmé"
       variant="notice"
     />
   );
+}
+
+function BillingPaymentIssueAlert({
+  paymentIssue,
+}: {
+  paymentIssue: ReturnType<typeof getBillingPaymentIssue>;
+}) {
+  if (!paymentIssue) {
+    return null;
+  }
+
+  return (
+    <BillingPaymentIssueBanner
+      description={paymentIssue.description}
+      title={paymentIssue.title}
+      variant={paymentIssue.variant}
+    />
+  );
+}
+
+function BillingPaymentIssueBanner({
+  description,
+  title,
+  variant,
+}: {
+  description: string;
+  title: string;
+  variant: 'error' | 'warning';
+}) {
+  return (
+    <StatusAlert
+      action={
+        <BillingPortalButton
+          buttonClassName="w-fit"
+          className="sm:items-start"
+          label="Gérer mon abonnement"
+        />
+      }
+      description={description}
+      title={title}
+      variant={variant}
+    />
+  );
+}
+
+function getScheduledBillingChangeDescription({
+  currentInterval,
+  currentPlan,
+  effectiveAt,
+  targetInterval,
+  targetPlan,
+}: {
+  currentInterval: BillingInterval | null;
+  currentPlan: BillingPlan;
+  effectiveAt: Date;
+  targetInterval: BillingInterval | null;
+  targetPlan: BillingPlan;
+}) {
+  const effectiveDate = effectiveAt.toLocaleDateString('fr-FR');
+  const currentPlanLabel = getBillingPlanWithIntervalLabel({
+    interval: currentInterval,
+    plan: currentPlan,
+  });
+  const targetPlanLabel = getBillingPlanWithIntervalLabel({
+    interval: targetInterval,
+    plan: targetPlan,
+  });
+
+  if (
+    currentPlan === targetPlan &&
+    currentInterval !== targetInterval &&
+    targetInterval
+  ) {
+    return `Votre facturation passera en ${getBillingIntervalLabel(targetInterval)} le ${effectiveDate}. Votre formule ${currentPlanLabel} reste active jusque-là.`;
+  }
+
+  return `Votre formule ${currentPlanLabel} reste active jusqu’au ${effectiveDate}. La formule ${targetPlanLabel} prendra effet à cette date.`;
+}
+
+function getBillingPlanWithIntervalLabel({
+  interval,
+  plan,
+}: {
+  interval: BillingInterval | null;
+  plan: BillingPlan;
+}) {
+  const planLabel = BILLING_PLAN_LABELS[plan];
+
+  if (interval === BILLING_INTERVALS.annual) {
+    return `${planLabel} annuelle`;
+  }
+
+  if (interval === BILLING_INTERVALS.monthly) {
+    return `${planLabel} mensuelle`;
+  }
+
+  return planLabel;
+}
+
+function getBillingIntervalLabel(interval: BillingInterval) {
+  return interval === BILLING_INTERVALS.annual ? 'annuel' : 'mensuel';
 }
 
 function getCheckoutReturnState(checkout: string | string[] | undefined) {
@@ -325,6 +450,51 @@ function getScheduledBillingCancellation(
   };
 }
 
+function getBillingPaymentIssue(
+  subscription: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['subscription'],
+) {
+  if (!subscription || !subscription.stripeCustomerId) {
+    return null;
+  }
+
+  if (
+    subscription.subscriptionStatus === BILLING_SUBSCRIPTION_STATUSES.pastDue
+  ) {
+    return {
+      description:
+        'Stripe signale un paiement en retard. Votre accès payant est conservé temporairement, mais vous devez mettre à jour votre moyen de paiement.',
+      title: 'Paiement en retard',
+      variant: 'warning',
+    } as const;
+  }
+
+  if (
+    subscription.subscriptionStatus === BILLING_SUBSCRIPTION_STATUSES.unpaid
+  ) {
+    return {
+      description:
+        'Votre abonnement est impayé. Les limites gratuites s’appliquent jusqu’à régularisation du paiement dans Stripe.',
+      title: 'Abonnement impayé',
+      variant: 'error',
+    } as const;
+  }
+
+  if (
+    subscription.subscriptionStatus === BILLING_SUBSCRIPTION_STATUSES.incomplete
+  ) {
+    return {
+      description:
+        'Le paiement n’a pas encore été finalisé. Vérifiez votre moyen de paiement ou terminez l’authentification bancaire dans Stripe.',
+      title: 'Paiement incomplet',
+      variant: 'warning',
+    } as const;
+  }
+
+  return null;
+}
+
 function formatBillingLimit(
   singularLabel: string,
   pluralLabel: string,
@@ -337,14 +507,29 @@ function formatBillingLimit(
   return `${formatBillingLimitNumber(limit)} ${limit > 1 ? pluralLabel : singularLabel}`;
 }
 
-function getBillingPlanPriceSummary(plan: BillingPlan) {
+function getBillingPlanPriceSummary(
+  plan: BillingPlan,
+  interval: BillingInterval | null,
+) {
   const monthlyPrice = `${formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} € / mois`;
 
-  if (BILLING_PLAN_ANNUAL_PRICES[plan] === 0) {
+  if (plan === BILLING_PLANS.free || interval !== BILLING_INTERVALS.annual) {
     return monthlyPrice;
   }
 
-  return `${monthlyPrice} ou ${BILLING_PLAN_ANNUAL_PRICES[plan]} € / an`;
+  return `${BILLING_PLAN_ANNUAL_PRICES[plan]} € / an, soit ${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
+}
+
+function getCurrentBillingInterval(
+  subscription: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['subscription'],
+) {
+  if (!subscription?.priceId || subscription.plan === BILLING_PLANS.free) {
+    return null;
+  }
+
+  return getIntervalForStripePriceId(subscription.priceId, getServerEnv());
 }
 
 function BillingMetric({ label, value }: { label: string; value: string }) {

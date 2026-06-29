@@ -6,10 +6,12 @@ import Decimal from 'decimal.js';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
+  PortfolioAccountKind,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 
 /**
  * Quality and calculability state for one annual performance row.
@@ -107,12 +109,13 @@ export type PortfolioMaterializedAnnualPerformance = {
 type PortfolioAnnualPerformanceOptions = {
   asOf?: Date;
   flowKindResolver?: PortfolioAnnualPerformanceFlowKindResolver;
+  netCashContributionFlowKindResolver?: PortfolioAnnualPerformanceFlowKindResolver;
   scope?: 'account' | 'portfolio';
 };
 
-type PortfolioAnnualPerformanceFlowKind = 'contribution' | 'withdrawal';
+export type PortfolioAnnualPerformanceFlowKind = 'contribution' | 'withdrawal';
 
-type PortfolioAnnualPerformanceFlowKindResolver = (
+export type PortfolioAnnualPerformanceFlowKindResolver = (
   transaction: Pick<PortfolioTransactionSummary, 'kind'>,
 ) => PortfolioAnnualPerformanceFlowKind | null;
 
@@ -148,6 +151,9 @@ export function calculatePortfolioAnnualPerformance(
 ): PortfolioAnnualPerformanceSummary[] {
   const asOf = options.asOf ?? new Date();
   const flowKindResolver = getAnnualPerformanceFlowKindResolver(options);
+  const netCashContributionFlowKindResolver =
+    options.netCashContributionFlowKindResolver ??
+    getAccountAnnualPerformanceFlowKind;
   const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
   const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
 
@@ -159,6 +165,7 @@ export function calculatePortfolioAnnualPerformance(
         year,
         asOf,
         flowKindResolver,
+        netCashContributionFlowKindResolver,
       ),
     )
     .reverse();
@@ -339,6 +346,7 @@ function calculatePortfolioAnnualPerformanceForYear(
   year: number,
   asOf: Date,
   flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
+  netCashContributionFlowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
 ): PortfolioAnnualPerformanceSummary {
   const currentYear = asOf.getUTCFullYear();
   const yearStartKey = `${year}-01-01`;
@@ -359,7 +367,7 @@ function calculatePortfolioAnnualPerformanceForYear(
     );
   const netCashContributionsAmount = calculateAnnualPerformanceNetContributions(
     periodTransactions,
-    getAccountAnnualPerformanceFlowKind,
+    netCashContributionFlowKindResolver,
   );
 
   if (!startAnchor) {
@@ -687,6 +695,24 @@ function getAnnualPerformanceFlowKindResolver(
   return options.scope === 'portfolio'
     ? getPortfolioAnnualPerformanceFlowKind
     : getAccountAnnualPerformanceFlowKind;
+}
+
+/**
+ * Returns the annual-performance external flow kind for one account transaction.
+ *
+ * @param accountKind Account wrapper that controls movement semantics.
+ * @param transaction Transaction kind to classify.
+ * @returns Contribution, withdrawal, or null when the row is investment return.
+ */
+export function getPortfolioAccountAnnualPerformanceFlowKind(
+  accountKind: PortfolioAccountKind,
+  transaction: Pick<PortfolioTransactionSummary, 'kind'>,
+): PortfolioAnnualPerformanceFlowKind | null {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return getPositionAnnualPerformanceFlowKind(transaction);
+  }
+
+  return getAccountAnnualPerformanceFlowKind(transaction);
 }
 
 function getPortfolioAnnualPerformanceFlowKind(
