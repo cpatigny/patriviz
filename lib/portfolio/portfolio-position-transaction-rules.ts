@@ -111,7 +111,7 @@ function getSingleBalanceTransactionKindDisplayLabel(
 ) {
   switch (kind) {
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
-      return 'Position initiale';
+      return 'Solde initial';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
     case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
     case PORTFOLIO_TRANSACTION_KINDS.arbitrageIn:

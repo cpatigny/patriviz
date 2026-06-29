@@ -36,7 +36,10 @@ import { AccountTabEmptyState } from './account-detail-section-primitives';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
-import { getAccountDetailSubjectCopy } from './account-detail-copy';
+import {
+  getAccountCalculationEducationCopy,
+  getAccountDetailSubjectCopy,
+} from './account-detail-copy';
 import { ValuationHistoryGroups } from './valuation-history-groups';
 import {
   formatSubjectCount,
@@ -230,6 +233,8 @@ function ValuationHistorySectionView({
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const copy = getValuationHistoryCopy(accountKind, canCreateValuations);
+  const introDescription =
+    getAccountCalculationEducationCopy(accountKind).valuationsTabDescription;
   const creationAction = getValuationCreationAction({
     accountId,
     accountKind,
@@ -261,6 +266,7 @@ function ValuationHistorySectionView({
           displayHasActiveFilters={displayHasActiveFilters}
           displayState={displayState}
           historyHandlers={historyHandlers}
+          introDescription={introDescription}
           onValuationDeleted={onValuationDeleted}
           onValuationUpdated={onValuationUpdated}
           onValuationsCreated={onValuationsCreated}
@@ -273,12 +279,28 @@ function ValuationHistorySectionView({
         <AccountTabEmptyState
           label="Valorisations"
           title={copy.emptyTitle}
-          description={copy.emptyDescription}
+          description={getValuationEmptyDescription({
+            canCreateValuations,
+            fallbackDescription: copy.emptyDescription,
+            introDescription,
+          })}
           action={creationAction}
         />
       )}
     </section>
   );
+}
+
+function getValuationEmptyDescription({
+  canCreateValuations,
+  fallbackDescription,
+  introDescription,
+}: {
+  canCreateValuations: boolean;
+  fallbackDescription: string;
+  introDescription: string;
+}) {
+  return canCreateValuations ? introDescription : fallbackDescription;
 }
 
 function getValuationDisplayState(input: {
@@ -355,6 +377,7 @@ function ValuationHistoryContent({
   displayHasActiveFilters,
   displayState,
   historyHandlers,
+  introDescription,
   onValuationDeleted,
   onValuationUpdated,
   onValuationsCreated,
@@ -372,6 +395,7 @@ function ValuationHistoryContent({
   displayHasActiveFilters: boolean;
   displayState: ValuationDisplayState;
   historyHandlers: ValuationHistoryHandlers;
+  introDescription: string;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   onValuationUpdated?:
     | ((
@@ -390,13 +414,21 @@ function ValuationHistoryContent({
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-white">
-          Historique des valorisations
-        </h3>
-
-        {creationAction ? (
-          <div className="sm:flex sm:justify-end">{creationAction}</div>
-        ) : null}
+        <div className="flex flex-col gap-4 min-[72rem]:flex-row min-[72rem]:items-start min-[72rem]:justify-between">
+          <div className="max-w-3xl space-y-1 min-[72rem]:max-w-xl">
+            <h3 className="text-lg font-semibold text-foreground">
+              Historique des valorisations
+            </h3>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {introDescription}
+            </p>
+          </div>
+          {creationAction ? (
+            <div className="sm:flex sm:justify-start min-[72rem]:justify-end">
+              {creationAction}
+            </div>
+          ) : null}
+        </div>
 
         <AccountHistoryFiltersBar
           filters={displayState.filters}
@@ -506,8 +538,28 @@ function getValuationCreationAction({
   valuationLimitReached: boolean;
   mobileLayout?: 'fullWidth' | 'inline';
 }) {
-  if (readOnly || singleBalance) {
+  if (readOnly) {
     return null;
+  }
+
+  if (singleBalance) {
+    if (!canCreateValuations) {
+      return null;
+    }
+
+    return (
+      <AddPortfolioValuationDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
+        currentPlan={currentPlan}
+        isAccountOnboarding={isAccountOnboarding}
+        onValuationsCreated={onValuationsCreated}
+        positions={positions}
+        triggerClassName="w-full sm:w-auto"
+        valuationLimitReached={valuationLimitReached}
+      />
+    );
   }
 
   if (!canCreateValuations) {
@@ -527,7 +579,7 @@ function getValuationCreationAction({
       className={`gap-2 ${
         mobileLayout === 'fullWidth'
           ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end'
-          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-nowrap sm:items-center sm:justify-end'
       }`}
     >
       <PortfolioImportDialog

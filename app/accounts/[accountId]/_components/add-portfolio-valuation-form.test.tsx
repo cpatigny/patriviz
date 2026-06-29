@@ -59,10 +59,70 @@ describe('AddPortfolioValuationForm', () => {
     expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
     expect(screen.getByText('Air Liquide')).toBeVisible();
     expect(screen.getByText('Valeurs à renseigner')).toBeVisible();
+    expect(screen.getByText('Impact de la valorisation')).toBeVisible();
+    expect(
+      screen.getByText(
+        /ne modifie pas vos opérations, vos liquidités ni votre prix de revient/i,
+      ),
+    ).toBeVisible();
     expect(
       screen.queryByText(/Saisissez les valeurs connues/),
     ).not.toBeInTheDocument();
     expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+  });
+
+  it('explains support valuation impact without cash wording', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="LIFE_INSURANCE"
+        initialValues={initialValues}
+        positions={[
+          {
+            ...seededPositions[0]!,
+            assetType: 'EURO_FUND',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1000.00',
+            label: 'Fonds euros Suravenir',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText(/ne modifie pas vos opérations ni le montant investi/i),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/ne modifie pas vos opérations, vos liquidités/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('explains balance valuation impact for bank savings accounts', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="LIVRET_A"
+        initialValues={initialValues}
+        positions={[
+          {
+            ...seededPositions[0]!,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '500.00',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText(/met à jour le solde relevé utilisé dans le dashboard/i),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/ne crée aucun versement, retrait ou intérêt/i),
+    ).toBeVisible();
   });
 
   it('defaults the valuation date to today when no initial date is provided', () => {

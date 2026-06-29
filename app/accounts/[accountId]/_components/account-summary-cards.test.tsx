@@ -39,16 +39,54 @@ describe('AccountSummaryCards', () => {
         accountUnrealizedGainLoss={null}
         accountUnrealizedGainTaxEstimate={null}
         estimatedAt={estimateDateFixture}
-        latestAccountValuation={accountValuationFixture}
+        latestAccountValuation={{
+          ...accountValuationFixture,
+          cashBalance: '1200.00',
+          totalValue: '1000.00',
+        }}
       />,
     );
 
-    expect(screen.getByText('Solde calculé')).toBeInTheDocument();
-    expect(screen.getByText('Dernier solde valorisé')).toBeInTheDocument();
+    expect(screen.getByText('Dernier solde relevé')).toBeInTheDocument();
     expect(screen.getByText('Solde saisi au 02/05/2026.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Écart avec les opérations saisies'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Vos opérations indiquent 1 200,00 €/i),
+    ).toHaveTextContent(/dashboard utilise le solde relevé de 1 000,00 €/i);
+    expect(
+      screen.queryByText('Solde estimé par opérations'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
     expect(screen.queryByText(/en supports et/i)).not.toBeInTheDocument();
+  });
+
+  it('does not warn on bank-savings accounts without operation tracking', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+          name: 'Livret A',
+        }}
+        accountCashBalance="0.00"
+        accountUnrealizedGainLoss={null}
+        accountUnrealizedGainTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={{
+          ...accountValuationFixture,
+          cashBalance: '0.00',
+          totalValue: '1000.00',
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Dernier solde relevé')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Écart avec les opérations saisies'),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps position and cash wording for investment accounts', () => {
@@ -139,6 +177,32 @@ describe('AccountSummaryCards', () => {
     expect(screen.getAllByText('11/05/2026').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Valeur retenue').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Prix de revient').length).toBeGreaterThan(0);
+  });
+
+  it('hides the cash KPI for amount-based wrapper accounts', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+          name: 'Assurance vie',
+        }}
+        accountCashBalance="200.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getByText('Dernière valorisation')).toBeInTheDocument();
+    expect(screen.getByText(/1 000,00 € en supports/i)).toBeInTheDocument();
+    expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
+    expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
+    expect(screen.queryByText(/en liquidités/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Solde déduit des opérations/i),
+    ).not.toBeInTheDocument();
   });
 
   it('uses the dashboard positive and negative colors for latent gains', () => {

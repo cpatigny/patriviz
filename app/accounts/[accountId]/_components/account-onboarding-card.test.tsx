@@ -68,6 +68,23 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
   });
 
+  it('uses wrapper support examples when onboarding an assurance-vie account', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        hasAnyValuationSnapshots={false}
+        positions={[]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText(/fonds euros, une unité de compte/i)).toBeVisible();
+    expect(screen.queryByText(/ligne de liquidités/i)).not.toBeInTheDocument();
+  });
+
   it('guides accounts with positions toward their first operation and allows valuation-only setup', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
@@ -116,7 +133,14 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Valoriser seulement' }),
+      screen.getByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /N’ajoute pas d’achat, de versement ni de prix de revient/u,
+      ),
     ).toBeVisible();
     expect(
       screen.getByText(/Ajoutez une position initiale pour démarrer vite/u),
@@ -158,9 +182,9 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Ajouter la position initiale')).toBeVisible();
+    expect(screen.getByText('Ajouter le solde initial')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
+      screen.getByRole('button', { name: 'Ajouter un solde initial' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
       screen.getByRole('button', { name: 'Ajouter un versement' }),
@@ -177,6 +201,9 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Démarrer avec un solde initial' }),
+    ).toBeVisible();
     expect(
       screen.getByText(/Ajoutez les versements, retraits et intérêts passés/u),
     ).toBeVisible();
@@ -211,8 +238,43 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Ajouter un achat historique' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
     expect(
-      screen.queryByRole('button', { name: 'Valoriser seulement' }),
+      screen.queryByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
     ).not.toBeInTheDocument();
+  });
+
+  it('lets assurance-vie users exit historical reconstruction with a valuation', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        hasFundingTransaction
+        hasAnyValuationSnapshots={false}
+        positions={[createPosition({ holdingMetric: 'AMOUNT' })]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Versement enregistré, ajoutez l’investissement'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/ou saisissez seulement la valeur actuelle/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un investissement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Importer un CSV' }),
+    ).toBeVisible();
   });
 
   it('guides funded accounts toward the matching historical buy', async () => {
@@ -257,8 +319,10 @@ describe('AccountOnboardingCard', () => {
       screen.queryByRole('button', { name: 'Ajouter un versement' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Valoriser seulement' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
+    ).toBeVisible();
   });
 
   it('keeps funded and valued accounts on historical reconstruction only', async () => {

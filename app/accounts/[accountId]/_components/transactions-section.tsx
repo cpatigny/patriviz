@@ -30,7 +30,7 @@ import {
 } from './account-history-query';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
-import { getTransactionsEmptyDescription } from './account-detail-copy';
+import { getAccountCalculationEducationCopy } from './account-detail-copy';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
@@ -178,6 +178,7 @@ function TransactionsSectionView({
       accountId={accountId}
       accountKind={accountKind}
       accountOpenedAt={accountOpenedAt}
+      align="responsiveEnd"
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       onTransactionCreated={onTransactionCreated}
@@ -203,7 +204,8 @@ function TransactionsSectionView({
     transactionKindOptions ??
     getTransactionKindFilterOptions(accountKind, transactions);
   const showsHistory = hasAnyTransactions ?? transactions.length > 0;
-  const emptyDescription = getTransactionsEmptyDescription(accountKind);
+  const introDescription =
+    getAccountCalculationEducationCopy(accountKind).operationsTabDescription;
 
   return (
     <section className="space-y-4">
@@ -215,6 +217,7 @@ function TransactionsSectionView({
           creationActions={historyCreationActions}
           displayState={displayState}
           historyHandlers={historyHandlers}
+          introDescription={introDescription}
           onTransactionDeleted={onTransactionDeleted}
           onTransactionUpdated={onTransactionUpdated}
           positions={positions}
@@ -226,7 +229,7 @@ function TransactionsSectionView({
         <AccountTabEmptyState
           label="Opérations"
           title="Aucune opération pour le moment"
-          description={emptyDescription}
+          description={introDescription}
           action={emptyStateCreationActions}
         />
       )}
@@ -246,6 +249,7 @@ function TransactionHistoryContent({
   creationActions,
   displayState,
   historyHandlers,
+  introDescription,
   onTransactionDeleted,
   onTransactionUpdated,
   positions,
@@ -259,6 +263,7 @@ function TransactionHistoryContent({
   creationActions: ReactNode;
   displayState: TransactionsDisplayState;
   historyHandlers: TransactionsHistoryHandlers;
+  introDescription: string;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -272,7 +277,15 @@ function TransactionHistoryContent({
 
   return (
     <>
-      {creationActions}
+      <div className="flex flex-col gap-4 min-[72rem]:flex-row min-[72rem]:items-start min-[72rem]:justify-between">
+        <div className="max-w-3xl space-y-1 min-[72rem]:max-w-xl">
+          <h3 className="text-lg font-semibold text-foreground">Opérations</h3>
+          <p className="text-sm leading-6 text-muted-foreground">
+            {introDescription}
+          </p>
+        </div>
+        {creationActions}
+      </div>
 
       <AccountHistoryFiltersBar
         filters={displayState.filters}
@@ -409,7 +422,7 @@ function TransactionCreationActions({
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
-  align?: 'center' | 'end';
+  align?: 'center' | 'end' | 'responsiveEnd';
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
   mobileLayout?: 'fullWidth' | 'inline';
@@ -424,14 +437,12 @@ function TransactionCreationActions({
       className={`gap-2 ${
         mobileLayout === 'fullWidth'
           ? 'flex w-full flex-col items-stretch sm:w-auto sm:flex-row sm:flex-wrap sm:items-center'
-          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-wrap sm:items-center'
+          : 'grid w-full grid-cols-2 items-stretch sm:flex sm:w-auto sm:flex-nowrap sm:items-center'
       } ${
         align === 'center'
-          ? mobileLayout === 'fullWidth'
-            ? 'sm:justify-center'
-            : 'sm:justify-center'
-          : mobileLayout === 'fullWidth'
-            ? 'sm:justify-end'
+          ? 'sm:justify-center'
+          : align === 'responsiveEnd'
+            ? 'sm:justify-start min-[72rem]:justify-end'
             : 'sm:justify-end'
       }`}
     >

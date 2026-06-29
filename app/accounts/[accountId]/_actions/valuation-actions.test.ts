@@ -727,6 +727,67 @@ describe('portfolio valuation actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(writeServerLogMock).not.toHaveBeenCalled();
+  });
+
+  it('writes a privacy-safe slow log for long valuation deletion actions', async () => {
+    let currentNow = 0;
+    const performanceNowSpy = jest
+      .spyOn(performance, 'now')
+      .mockImplementation(() => currentNow);
+
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+      }),
+    );
+    deletePrismaPortfolioValuationSnapshotMock.mockResolvedValue(true);
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockImplementation(
+      async () => {
+        currentNow += 3_100;
+        return { ok: true };
+      },
+    );
+
+    try {
+      const { deletePortfolioValuationSnapshotAction } =
+        await import('./valuation-actions');
+      const formData = new FormData();
+      formData.set('accountId', 'account-1');
+      formData.set('snapshotId', 'snapshot-1');
+
+      await expect(
+        deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
+      ).resolves.toEqual(
+        expect.objectContaining({
+          status: 'success',
+        }),
+      );
+    } finally {
+      performanceNowSpy.mockRestore();
+    }
+
+    expect(writeServerLogMock).toHaveBeenCalledWith({
+      event: 'portfolio_valuation.delete.slow',
+      fields: {
+        analyticsRecomputeMs: 3100,
+        authRateLimitMs: 0,
+        deleteSnapshotMs: 0,
+        loadSnapshotMs: 0,
+        parseFormMs: 0,
+        revalidateMs: 0,
+        status: 'success',
+        totalMs: 3100,
+      },
+      level: 'warn',
+    });
   });
 
   it('returns an error when scoped valuation deletion no longer matches', async () => {

@@ -37,7 +37,10 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 import type {
   PortfolioAccountKind,
@@ -342,7 +345,11 @@ function PositionList({
     );
   }
 
-  const positionGroups = getVisiblePositionGroups(positions, singleBalance);
+  const positionGroups = getVisiblePositionGroups({
+    accountKind,
+    positions,
+    singleBalance,
+  });
   const canCreatePosition = !readOnly && !archived && !singleBalance;
 
   return (
@@ -840,6 +847,7 @@ function PositionDesktopRow({
               latestValuation={latestValuation}
               position={position}
               readOnly={readOnly}
+              subjectCopy={subjectCopy}
             />
             <PositionChronologyHint
               archived={archived}
@@ -1373,10 +1381,15 @@ const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
   },
 ];
 
-function getVisiblePositionGroups(
-  positions: PortfolioPositionHoldingSummary[],
-  singleBalance: boolean,
-) {
+function getVisiblePositionGroups({
+  accountKind,
+  positions,
+  singleBalance,
+}: {
+  accountKind: PortfolioAccountKind;
+  positions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
+}) {
   if (singleBalance) {
     return [
       {
@@ -1390,12 +1403,26 @@ function getVisiblePositionGroups(
     ];
   }
 
-  return POSITION_GROUP_DEFINITIONS.map((group) => ({
-    ...group,
-    positions: positions.filter((position) =>
-      group.assetTypes.includes(position.assetType),
-    ),
-  })).filter((group) => group.positions.length > 0);
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  return POSITION_GROUP_DEFINITIONS.map((group) => {
+    const visibleGroup =
+      presentationFamily === 'support' && group.key === 'other'
+        ? {
+            ...group,
+            description: 'Supports atypiques suivis dans ce compte.',
+            title: 'Autres supports',
+          }
+        : group;
+
+    return {
+      ...visibleGroup,
+      positions: positions.filter((position) =>
+        visibleGroup.assetTypes.includes(position.assetType),
+      ),
+    };
+  }).filter((group) => group.positions.length > 0);
 }
 
 function getPositionsSectionCopy(subject: string) {
@@ -1418,7 +1445,7 @@ function getPositionsSectionCopy(subject: string) {
       activeSectionTitle: 'Supports suivis',
       activeTabLabel: 'Supports',
       emptyActiveDescription:
-        'Ajoutez un premier support pour commencer à suivre le contenu de ce plan.',
+        'Ajoutez un premier support pour commencer à suivre le contenu de ce compte.',
       emptyActiveLabel: 'Supports',
       emptyActiveTitle: 'Aucun support suivi pour le moment',
       emptyArchivedDescription:
@@ -1623,6 +1650,7 @@ function PositionMobileHeader({
           latestValuation={latestValuation}
           position={position}
           readOnly={readOnly}
+          subjectCopy={subjectCopy}
         />
         <PositionChronologyHint
           archived={archived}
@@ -1757,10 +1785,10 @@ function getMobilePositionMetricCopy(
   if (singleBalance) {
     return {
       followedHelp:
-        'Solde calculé depuis les versements, retraits et intérêts saisis.',
-      followedLabel: 'Mouvements nets',
-      valuedHelp: 'Dernier solde saisi manuellement pour ce compte.',
-      valuedLabel: 'Solde valorisé',
+        'Solde estimé depuis les versements, retraits et intérêts saisis.',
+      followedLabel: 'Solde estimé',
+      valuedHelp: 'Dernier solde relevé saisi pour ce compte.',
+      valuedLabel: 'Solde relevé',
     };
   }
 
@@ -1961,11 +1989,13 @@ function PositionSetupHint({
   latestValuation,
   position,
   readOnly,
+  subjectCopy,
 }: {
   archived: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   position: PortfolioPositionHoldingSummary;
   readOnly: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   const isAccountOnboarding = useContext(AccountOnboardingContext);
 
@@ -1984,6 +2014,7 @@ function PositionSetupHint({
       className="mt-2 rounded-lg px-2.5 py-2 text-xs"
       description={getPositionSetupHintDescription({
         hasLatestValuation: Boolean(latestValuation),
+        subject: subjectCopy.singular,
       })}
       variant="info"
     />
@@ -2022,9 +2053,19 @@ function PositionChronologyHint({
 
 function getPositionSetupHintDescription({
   hasLatestValuation,
+  subject,
 }: {
   hasLatestValuation: boolean;
+  subject: string;
 }) {
+  if (subject === 'solde') {
+    if (hasLatestValuation) {
+      return 'Une valorisation est déjà enregistrée. Ajoutez un solde initial ou une opération pour compléter le suivi du solde.';
+    }
+
+    return 'Ajoutez un solde initial, une opération ou une valorisation pour commencer le suivi de ce solde.';
+  }
+
   if (hasLatestValuation) {
     return 'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.';
   }

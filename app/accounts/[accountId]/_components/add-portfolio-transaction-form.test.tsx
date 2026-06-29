@@ -54,6 +54,10 @@ describe('AddPortfolioTransactionForm', () => {
     });
 
     expect(dateTrigger).toHaveTextContent('29/04/2026');
+    expect(screen.getByText('Impact de l’opération')).toBeVisible();
+    expect(
+      screen.getByText(/Ajoute un versement au solde espèces du compte/i),
+    ).toBeVisible();
   });
 
   it('opens the calendar popover when the trigger is clicked', () => {
@@ -114,6 +118,11 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.getByText(/ETF · CW8 · LU1681043599/)).toBeVisible();
     expect(screen.getByRole('spinbutton', { name: /Quantité/i })).toBeVisible();
+    expect(
+      screen.getByText(
+        /Ajoute un achat sur ce support, réduit le solde espèces et met à jour le prix de revient/i,
+      ),
+    ).toBeVisible();
   });
 
   it('keeps field ids unique when several transaction forms are mounted', () => {
@@ -225,7 +234,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Aucun support disponible')).toBeVisible();
     expect(
       screen.getByText(
-        "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.",
+        "Ajoutez d'abord un support dans ce compte pour enregistrer un versement, un arbitrage, un retrait ou une distribution.",
       ),
     ).toBeVisible();
 
@@ -238,8 +247,8 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Déblocage')).toBeVisible();
   });
 
-  it('uses balance wording and hides account-level choices for bank savings operations', () => {
-    render(
+  it('uses balance wording and hides the target field for bank savings operations', () => {
+    const { container } = render(
       <AddPortfolioTransactionForm
         action={noopAction}
         accountKind="LIVRET_A"
@@ -267,10 +276,60 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.queryByText('Compte')).toBeNull();
     expect(screen.getByText('Solde')).toBeVisible();
-    expect(screen.getAllByText('Position initiale')).not.toHaveLength(0);
+    expect(screen.getAllByText('Solde initial')).not.toHaveLength(0);
     expect(screen.getByText('Versement')).toBeVisible();
     expect(screen.getByText('Retrait')).toBeVisible();
     expect(screen.getByText('Intérêt')).toBeVisible();
+    expect(
+      screen.getByPlaceholderText('Solde initial avant le début du suivi...'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Sert de point de départ pour suivre les mouvements, sans ressaisir tout l’historique/i,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
+    expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
+      'value',
+      'position-1',
+    );
+  });
+
+  it('infers the only bank savings balance when no initial target is provided', () => {
+    const { container } = render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIVRET_A"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: '',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1200.00',
+            id: 'position-balance',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Augmente le solde estimé par opérations. Ne modifie pas le dernier solde relevé/i,
+      ),
+    ).toBeVisible();
+    expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
+      'value',
+      'position-balance',
+    );
+    expect(screen.getByRole('spinbutton', { name: /Montant/i })).toBeVisible();
   });
 
   it('shows an amount-based buy form for assurance-vie accounts', () => {
@@ -295,6 +354,47 @@ describe('AddPortfolioTransactionForm', () => {
         'Versement sur fonds euros, investissement sur une UC...',
       ),
     ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Ajoute un investissement sur ce support et met à jour le montant investi/i,
+      ),
+    ).toBeVisible();
+  });
+
+  it('does not preselect a support for generic assurance-vie operations', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIFE_INSURANCE"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: '',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'FUND',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1000.00',
+            label: 'Fonds euros Suravenir',
+            symbol: null,
+          },
+          {
+            ...seededPosition,
+            assetType: 'FUND',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '500.00',
+            id: 'position-2',
+            label: 'UC World',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByLabelText('Support concerné')).toHaveValue('');
+    expect(screen.queryByText('Fonds euros Suravenir')).not.toBeInTheDocument();
   });
 
   it('shows an amount-based opening form for assurance-vie accounts', () => {

@@ -398,6 +398,7 @@ function resolveAccountCardLatestValuation(
     { includeValuationCoverage: false },
   )[0];
   const cashBalance = calculatePortfolioAccountCashBalance(
+    account.kind,
     records.transactions,
   );
 

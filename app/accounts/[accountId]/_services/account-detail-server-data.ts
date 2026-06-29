@@ -401,7 +401,10 @@ export async function loadAccountSummaryServerData({
   });
 
   return {
-    accountCashBalance: calculatePortfolioAccountCashBalance(transactions),
+    accountCashBalance: calculatePortfolioAccountCashBalance(
+      account.kind,
+      transactions,
+    ),
     accountTaxEstimate: calculateAccountTaxEstimateOrNull({
       account,
       estimatedAt,

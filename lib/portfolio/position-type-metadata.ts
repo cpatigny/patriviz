@@ -55,11 +55,11 @@ const REQUIRED_PORTFOLIO_POSITION_METADATA_FIELDS: Record<
 > = {
   [PORTFOLIO_POSITION_ASSET_TYPES.stock]: [],
   [PORTFOLIO_POSITION_ASSET_TYPES.etf]: [],
-  [PORTFOLIO_POSITION_ASSET_TYPES.fund]: ['fundProvider'],
-  [PORTFOLIO_POSITION_ASSET_TYPES.opcvm]: ['fundProvider'],
-  [PORTFOLIO_POSITION_ASSET_TYPES.sicav]: ['fundProvider'],
-  [PORTFOLIO_POSITION_ASSET_TYPES.fcp]: ['fundProvider'],
-  [PORTFOLIO_POSITION_ASSET_TYPES.euroFund]: ['fundProvider'],
+  [PORTFOLIO_POSITION_ASSET_TYPES.fund]: [],
+  [PORTFOLIO_POSITION_ASSET_TYPES.opcvm]: [],
+  [PORTFOLIO_POSITION_ASSET_TYPES.sicav]: [],
+  [PORTFOLIO_POSITION_ASSET_TYPES.fcp]: [],
+  [PORTFOLIO_POSITION_ASSET_TYPES.euroFund]: [],
   [PORTFOLIO_POSITION_ASSET_TYPES.scpi]: [
     'scpiSharePrice',
     'scpiWithdrawalPrice',
@@ -249,7 +249,7 @@ export function isPortfolioPositionMetadataFieldRequired(
  */
 export function getPortfolioPositionAssetTypeHelp(assetType: string) {
   if (isFundLikePortfolioPositionAssetType(assetType)) {
-    return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. La société de gestion est requise pour identifier le support.';
+    return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. La société de gestion aide à identifier le support, mais reste optionnelle.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
@@ -285,7 +285,7 @@ export function getPortfolioPositionSpecificSectionDescription(
   assetType: string,
 ) {
   if (isFundLikePortfolioPositionAssetType(assetType)) {
-    return 'Renseignez la société de gestion. La classe ou le support reste optionnel quand il n’apparaît pas dans vos relevés.';
+    return 'Renseignez la société de gestion ou la classe du support seulement si ces informations apparaissent dans vos relevés.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {

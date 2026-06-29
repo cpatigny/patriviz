@@ -36,11 +36,18 @@ jest.mock('@/lib/hooks/use-action-state-feedback', () => {
 
   return {
     useActionStateFeedback: (
-      state: { status: string },
+      state: { message?: string | null; status: string },
       options: { onSuccess: () => void },
     ) => {
+      const lastHandledStateRef = React.useRef<typeof state | null>(null);
+
       React.useEffect(() => {
+        if (lastHandledStateRef.current === state) {
+          return;
+        }
+
         if (state.status === 'success') {
+          lastHandledStateRef.current = state;
           options.onSuccess();
         }
       }, [state, options]);
@@ -359,12 +366,13 @@ describe('account detail mutation refreshes', () => {
     const { DeletePortfolioValuationButton } =
       await import('./delete-portfolio-valuation-button');
     const onValuationDeleted = jest.fn();
+    const onOpenChange = jest.fn();
 
     render(
       <DeletePortfolioValuationButton
         accountId="account-1"
         hideTrigger
-        onOpenChange={jest.fn()}
+        onOpenChange={onOpenChange}
         onValuationDeleted={onValuationDeleted}
         open
         snapshotId="snapshot-1"
@@ -373,6 +381,7 @@ describe('account detail mutation refreshes', () => {
     );
 
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onValuationDeleted).toHaveBeenCalledWith('snapshot-1');
   });
 

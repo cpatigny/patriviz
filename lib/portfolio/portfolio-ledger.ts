@@ -5,6 +5,7 @@
 
 import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
@@ -22,6 +23,7 @@ import {
   getDefaultPortfolioAccountTradeInputMode,
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
+import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 import {
   addMoneyAmounts as addMoneyAmountsInternal,
   decimalStringToScaledBigInt,
@@ -42,6 +44,8 @@ export type PortfolioIncomeAndFeesSummary = {
   incomeTotal: string;
   otherIncomeTotal: string;
 };
+
+type PortfolioTransactionCashFlowDirection = 'credit' | 'debit' | 'neutral';
 
 /**
  * Derives the current holding for one position before a submitted transaction
@@ -98,11 +102,35 @@ export function calculatePositionHoldingBeforeSubmittedTransaction(
  * @returns Normalized money amount representing available cash.
  */
 export function calculatePortfolioAccountCashBalance(
+  accountKind: PortfolioAccountKind,
   transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+): string;
+export function calculatePortfolioAccountCashBalance(
+  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+): string;
+export function calculatePortfolioAccountCashBalance(
+  accountKindOrTransactions:
+    | PortfolioAccountKind
+    | readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+  maybeTransactions?: readonly Pick<
+    PortfolioTransactionSummary,
+    'amount' | 'kind'
+  >[],
 ) {
+  const accountKind =
+    typeof accountKindOrTransactions === 'string'
+      ? accountKindOrTransactions
+      : PORTFOLIO_ACCOUNT_KINDS.brokerage;
+  const transactions =
+    typeof accountKindOrTransactions === 'string'
+      ? (maybeTransactions ?? [])
+      : accountKindOrTransactions;
   const balanceInMinorUnits = transactions.reduce((total, transaction) => {
     const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-    const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+    const direction = getPortfolioTransactionCashFlowDirection(
+      accountKind,
+      transaction.kind,
+    );
 
     if (direction === 'neutral') {
       return total;
@@ -123,17 +151,38 @@ export function calculatePortfolioAccountCashBalance(
  * @returns Deposits minus withdrawals as a normalized money string.
  */
 export function calculatePortfolioNetCashContributions(
+  accountKind: PortfolioAccountKind,
   transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+): string;
+export function calculatePortfolioNetCashContributions(
+  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+): string;
+export function calculatePortfolioNetCashContributions(
+  accountKindOrTransactions:
+    | PortfolioAccountKind
+    | readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+  maybeTransactions?: readonly Pick<
+    PortfolioTransactionSummary,
+    'amount' | 'kind'
+  >[],
 ) {
+  const accountKind =
+    typeof accountKindOrTransactions === 'string'
+      ? accountKindOrTransactions
+      : PORTFOLIO_ACCOUNT_KINDS.brokerage;
+  const transactions =
+    typeof accountKindOrTransactions === 'string'
+      ? (maybeTransactions ?? [])
+      : accountKindOrTransactions;
   const netContributionsInMinorUnits = transactions.reduce(
     (total, transaction) => {
       const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
 
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+      if (isContributionTransactionKind(accountKind, transaction.kind)) {
         return total + amountInMinorUnits;
       }
 
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal) {
+      if (isWithdrawalTransactionKind(accountKind, transaction.kind)) {
         return total - amountInMinorUnits;
       }
 
@@ -143,6 +192,25 @@ export function calculatePortfolioNetCashContributions(
   );
 
   return minorUnitsToMoneyAmount(netContributionsInMinorUnits);
+}
+
+/**
+ * Returns the account-level cash-flow direction for one transaction kind.
+ *
+ * @param accountKind Account wrapper that controls product-specific movement
+ * semantics.
+ * @param kind Transaction kind to classify.
+ * @returns Cash-flow direction used by account aggregates and history totals.
+ */
+export function getPortfolioTransactionCashFlowDirection(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+): PortfolioTransactionCashFlowDirection {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return getSingleBalanceTransactionCashFlowDirection(kind);
+  }
+
+  return PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[kind];
 }
 
 /**
@@ -279,6 +347,60 @@ function isDistributionAssetType(
     assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
     assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund ||
     assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi
+  );
+}
+
+function getSingleBalanceTransactionCashFlowDirection(
+  kind: PortfolioTransactionKind,
+): PortfolioTransactionCashFlowDirection {
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
+  ) {
+    return 'credit';
+  }
+
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.fee
+  ) {
+    return 'debit';
+  }
+
+  return 'neutral';
+}
+
+function isContributionTransactionKind(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+) {
+  if (kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+    return true;
+  }
+
+  return (
+    isSingleBalancePortfolioAccountKind(accountKind) &&
+    (kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+      kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn)
+  );
+}
+
+function isWithdrawalTransactionKind(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+) {
+  if (kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal) {
+    return true;
+  }
+
+  return (
+    isSingleBalancePortfolioAccountKind(accountKind) &&
+    (kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+      kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut)
   );
 }
 

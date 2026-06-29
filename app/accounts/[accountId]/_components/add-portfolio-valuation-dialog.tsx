@@ -122,11 +122,11 @@ export function AddPortfolioValuationDialog({
                 positions={positions}
                 onCancel={() => setOpen(false)}
                 onSuccess={(state) => {
-                  if (state.snapshots) {
-                    onValuationsCreated?.(state.snapshots);
-                  }
-
-                  closeAndRefresh();
+                  closeAndRefresh(() => {
+                    if (state.snapshots) {
+                      onValuationsCreated?.(state.snapshots);
+                    }
+                  });
                 }}
               />
             </div>

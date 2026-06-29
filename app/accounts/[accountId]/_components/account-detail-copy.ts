@@ -39,6 +39,15 @@ export type AccountDetailSubjectCopy = {
 };
 
 /**
+ * Educational copy that explains how operation and valuation data are used in
+ * account calculations.
+ */
+export type AccountCalculationEducationCopy = {
+  operationsTabDescription: string;
+  valuationsTabDescription: string;
+};
+
+/**
  * Returns the account-detail subject wording for one account kind.
  *
  * @param accountKind Account kind being rendered.
@@ -75,25 +84,47 @@ export function getAccountDetailSubjectCopy(
 }
 
 /**
- * Returns the transaction empty-state description for one account kind.
+ * Returns account-kind-specific guidance for the operation/valuation model.
  *
  * @param accountKind Account kind being rendered.
- * @returns User-facing empty-state copy.
+ * @returns Copy used by the account detail summary and history tabs.
  */
-export function getTransactionsEmptyDescription(
+export function getAccountCalculationEducationCopy(
   accountKind: PortfolioAccountKind,
-) {
+): AccountCalculationEducationCopy {
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {
-    return 'Commencez par enregistrer la position initiale, puis les versements, retraits et intérêts déjà passés sur ce compte.';
+    return {
+      operationsTabDescription:
+        'Saisissez les versements, retraits et intérêts si vous voulez suivre les mouvements du compte.',
+      valuationsTabDescription:
+        'Saisissez le solde réel vu sur votre relevé. C’est cette valeur qui alimente le dashboard.',
+    };
   }
 
   if (behavior.presentationFamily === 'support') {
-    return 'Commencez par enregistrer les versements, arbitrages, déblocages, distributions ou frais déjà passés sur ce plan.';
+    return {
+      operationsTabDescription:
+        'Saisissez les versements, arbitrages, retraits, distributions et frais pour suivre les mouvements du compte.',
+      valuationsTabDescription:
+        'Saisissez la valeur des supports à une date pour mettre à jour les graphiques et la performance.',
+    };
   }
 
-  return 'Commencez par enregistrer les versements, retraits, revenus de supports ou frais déjà passés sur ce compte.';
+  const quantityLabel =
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+      ? 'les quantités crypto'
+      : 'les quantités détenues';
+  const valuedSubject =
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+      ? 'vos crypto-actifs'
+      : 'vos supports';
+
+  return {
+    operationsTabDescription: `Ajoutez ici vos mouvements : versements, achats, ventes, revenus et frais. Ils expliquent ${quantityLabel}, les liquidités et le prix de revient.`,
+    valuationsTabDescription: `Saisissez la valeur de ${valuedSubject} à une date pour mettre à jour les graphiques et la performance.`,
+  };
 }
 
 /**
@@ -112,7 +143,7 @@ export function getMissingTransactionSubjectDescription(
   }
 
   if (behavior.presentationFamily === 'support') {
-    return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
+    return "Ajoutez d'abord un support dans ce compte pour enregistrer un versement, un arbitrage, un retrait ou une distribution.";
   }
 
   return 'Créez d’abord un support dans ce compte pour enregistrer une position initiale, un achat, une vente ou un revenu.';
@@ -132,7 +163,7 @@ export function getAddPortfolioPositionDialogCopy(
   return {
     description:
       behavior.presentationFamily === 'support'
-        ? 'Créez un support du plan pour pouvoir y rattacher ensuite vos versements, arbitrages, déblocages ou distributions.'
+        ? 'Créez un support pour pouvoir y rattacher ensuite vos versements, arbitrages, retraits ou distributions.'
         : "Créez un support pour pouvoir y rattacher ensuite vos opérations de position initiale, d'achat, de vente ou de revenu.",
     title: 'Ajouter un support',
     triggerLabel: 'Ajouter un support',
@@ -153,7 +184,7 @@ export function getPortfolioPositionFormCopy(
   return {
     identificationDescription:
       behavior.presentationFamily === 'support'
-        ? 'Nommez le support tel qu’il apparaît sur votre relevé du plan.'
+        ? 'Nommez le support tel qu’il apparaît sur votre relevé.'
         : 'Nommez le support tel que vous voulez le retrouver dans le compte.',
     labelField: 'Nom du support',
     labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
@@ -192,7 +223,7 @@ export function getPortfolioValuationFormCopy(
   return {
     includeUnheldDescription:
       behavior.presentationFamily === 'support'
-        ? 'Utile pour compléter une ancienne date de valorisation du plan.'
+        ? 'Utile pour compléter une ancienne date de valorisation.'
         : 'Utile pour compléter une ancienne date de valorisation.',
     rowHeaderLabel: 'Support',
     selectionDescription:

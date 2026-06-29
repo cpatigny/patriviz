@@ -4,8 +4,8 @@
  */
 
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type {
@@ -22,7 +22,10 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
-import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
+import {
+  calculatePortfolioPositionHoldings,
+  getPortfolioTransactionCashFlowDirection,
+} from './portfolio-ledger';
 import {
   addMoneyAmounts as addMoneyAmountsInternal,
   minorUnitsToMoneyAmount,
@@ -540,6 +543,7 @@ export function calculatePortfolioAccountValuationTimeline(
     return [];
   }
 
+  const resolvedAccountKind = accountKind ?? PORTFOLIO_ACCOUNT_KINDS.brokerage;
   const includeValuationCoverage = options.includeValuationCoverage ?? true;
   const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
@@ -569,6 +573,7 @@ export function calculatePortfolioAccountValuationTimeline(
         valuedAtKey
     ) {
       cashBalanceInMinorUnits = applyTransactionToCashBalance(
+        resolvedAccountKind,
         cashBalanceInMinorUnits,
         sortedTransactions[transactionCursor]!,
       );
@@ -603,7 +608,11 @@ export function calculatePortfolioAccountValuationTimeline(
       valuedAt,
       cashBalance,
       positionValueTotal,
-      totalValue: addMoneyAmounts(positionValueTotal, cashBalance),
+      totalValue: getAccountValuationTotalValue(
+        resolvedAccountKind,
+        positionValueTotal,
+        cashBalance,
+      ),
       valuationCoverage,
       positions: carriedSnapshots.map((snapshot) => ({
         portfolioPositionId: snapshot.portfolioPositionId,
@@ -623,11 +632,14 @@ export function calculatePortfolioAccountValuationTimeline(
  *
  * @param latestValuation Latest account valuation timeline point.
  * @param cashBalance Current account cash balance from the transaction ledger.
+ * @param accountKind Account kind used to decide whether cash is part of the
+ * displayed value or only a movement-control balance.
  * @returns A current valuation point, or null when the account has no valuation.
  */
 export function createPortfolioCurrentAccountValuationPoint(
   latestValuation: PortfolioAccountValuationTimelinePoint | null | undefined,
   cashBalance: string,
+  accountKind: PortfolioAccountKind = PORTFOLIO_ACCOUNT_KINDS.brokerage,
 ): PortfolioAccountValuationTimelinePoint | null {
   if (!latestValuation) {
     return null;
@@ -636,11 +648,24 @@ export function createPortfolioCurrentAccountValuationPoint(
   return {
     ...latestValuation,
     cashBalance,
-    totalValue: addMoneyAmounts(
+    totalValue: getAccountValuationTotalValue(
+      accountKind,
       latestValuation.positionValueTotal,
       cashBalance,
     ),
   };
+}
+
+function getAccountValuationTotalValue(
+  accountKind: PortfolioAccountKind,
+  positionValueTotal: string,
+  cashBalance: string,
+) {
+  if (getPortfolioAccountBehavior(accountKind).valuationFamily === 'BALANCE') {
+    return positionValueTotal;
+  }
+
+  return addMoneyAmounts(positionValueTotal, cashBalance);
 }
 
 function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCoverage {
@@ -652,10 +677,14 @@ function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCover
 }
 
 function applyTransactionToCashBalance(
+  accountKind: PortfolioAccountKind,
   currentBalanceInMinorUnits: bigint,
   transaction: Pick<PortfolioTransactionSummary, 'amount' | 'kind'>,
 ) {
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+  const direction = getPortfolioTransactionCashFlowDirection(
+    accountKind,
+    transaction.kind,
+  );
 
   if (direction === 'neutral') {
     return currentBalanceInMinorUnits;
@@ -860,7 +889,7 @@ function getWealthAccountValueBreakdown(
 
   if (valuationFamily === 'BALANCE') {
     return {
-      balanceValueTotal: point.totalValue,
+      balanceValueTotal: point.positionValueTotal,
       cashBalance: '0.00',
       positionValueTotal: '0.00',
       supportValueTotal: '0.00',

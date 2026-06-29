@@ -300,15 +300,21 @@ describe('portfolio position form validation', () => {
     });
   });
 
-  it('rejects missing required fund metadata', () => {
+  it('accepts fund asset types without management company metadata', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.opcvm);
     formData.set('label', 'OPCVM flexible');
 
     expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+        isin: undefined,
+        label: 'OPCVM flexible',
+        symbol: undefined,
+      },
     });
   });
 

@@ -20,6 +20,10 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -54,6 +58,65 @@ import {
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
 const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
   'La date ne peut pas être antérieure à l’ouverture du compte.';
+const BALANCE_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Sert de point de départ pour suivre les mouvements, sans ressaisir tout l’historique.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Augmente le solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Réduit le solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Ajoute un intérêt au solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]:
+    'Met à jour le suivi des mouvements de ce compte.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
+const SUPPORT_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Sert de point de départ pour suivre le support, sans ressaisir tout l’historique.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Ajoute un investissement sur ce support et met à jour le montant investi.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Enregistre une sortie de ce support, comme un rachat ou un arbitrage sortant.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Enregistre une distribution liée au support, sans modifier sa valeur actuelle.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Ajoute un versement disponible avant investissement.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Enregistre un retrait ou un rachat depuis ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Ajoute un investissement sur ce support et met à jour le montant investi.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Enregistre une sortie de ce support, comme un rachat ou un arbitrage sortant.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]: 'Enregistre des frais liés à ce compte.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
+const POSITION_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Sert de point de départ pour suivre la détention, sans ressaisir tout l’historique.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Ajoute un achat sur ce support, réduit le solde espèces et met à jour le prix de revient.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Enregistre une vente de ce support et augmente le solde espèces.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Ajoute un revenu au solde espèces, sans modifier la quantité détenue.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Ajoute un versement au solde espèces du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Enregistre un retrait depuis le solde espèces du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Ajoute un achat sur ce support, réduit le solde espèces et met à jour le prix de revient.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Enregistre une vente de ce support et augmente le solde espèces.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]:
+    'Enregistre des frais et réduit le solde espèces.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
 
 const INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE: PortfolioTransactionFormState =
   {
@@ -130,7 +193,14 @@ export function AddPortfolioTransactionForm({
   const positionInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
-  const formFields = usePortfolioTransactionFormValues(initialValues);
+  const defaultPositionId = getDefaultTransactionPositionId(
+    accountKind,
+    positions,
+  );
+  const formFields = usePortfolioTransactionFormValues(
+    initialValues,
+    defaultPositionId,
+  );
   const [state, formAction, pending] = useActionState(
     useCallback(
       async (
@@ -324,6 +394,16 @@ function PortfolioTransactionFormFields({
         onValueChange={formFields.setters.setKind}
       />
 
+      <StatusAlert
+        className="rounded-xl"
+        description={getPortfolioTransactionImpactDescription(
+          accountKind,
+          formFields.values.kind,
+        )}
+        title="Impact de l’opération"
+        variant="info"
+      />
+
       <PortfolioTransactionPrimaryFields
         accountKind={accountKind}
         alertId={alertId}
@@ -355,6 +435,7 @@ function PortfolioTransactionFormFields({
       />
 
       <PortfolioTransactionPositionField
+        accountKind={accountKind}
         alertId={alertId}
         disabled={disabled}
         fieldCopy={fieldCopy}
@@ -400,6 +481,24 @@ function PortfolioTransactionFormFields({
   );
 }
 
+function getPortfolioTransactionImpactDescription(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return BALANCE_TRANSACTION_IMPACT_COPY[kind];
+  }
+
+  if (presentationFamily === 'support') {
+    return SUPPORT_TRANSACTION_IMPACT_COPY[kind];
+  }
+
+  return POSITION_TRANSACTION_IMPACT_COPY[kind];
+}
+
 function PortfolioTransactionKindField({
   accountKind,
   disabled,
@@ -430,6 +529,7 @@ function PortfolioTransactionKindField({
 }
 
 function PortfolioTransactionPositionField({
+  accountKind,
   alertId,
   disabled,
   fieldCopy,
@@ -441,6 +541,7 @@ function PortfolioTransactionPositionField({
   showAlertDescription,
   onValueChange,
 }: {
+  accountKind: PortfolioAccountKind;
   alertId: string;
   disabled: boolean;
   fieldCopy: AccountDetailSubjectCopy;
@@ -454,6 +555,12 @@ function PortfolioTransactionPositionField({
 }) {
   if (!isVisible) {
     return null;
+  }
+
+  if (
+    shouldUseHiddenPositionField(accountKind, positions, selectedPositionId)
+  ) {
+    return <input type="hidden" name="positionId" value={positions[0]!.id} />;
   }
 
   return (
@@ -593,6 +700,7 @@ function usePortfolioTransactionErrorFocus(
 
 function usePortfolioTransactionFormValues(
   initialValues: PortfolioTransactionFormValues,
+  defaultPositionId: string,
 ) {
   const [kind, setKind] = useState<PortfolioTransactionKind>(
     initialValues.kind,
@@ -603,7 +711,7 @@ function usePortfolioTransactionFormValues(
   const [feeAmount, setFeeAmount] = useState(initialValues.feeAmount);
   const [quantity, setQuantity] = useState(initialValues.quantity);
   const [selectedPositionId, setSelectedPositionId] = useState(
-    initialValues.positionId,
+    initialValues.positionId || defaultPositionId,
   );
   const [unitPrice, setUnitPrice] = useState(initialValues.unitPrice);
 
@@ -614,7 +722,7 @@ function usePortfolioTransactionFormValues(
       setDescription('');
       setFeeAmount('');
       setQuantity('');
-      setSelectedPositionId('');
+      setSelectedPositionId(defaultPositionId);
       setUnitPrice('');
     },
     setters: {
@@ -638,6 +746,28 @@ function usePortfolioTransactionFormValues(
       unitPrice,
     },
   };
+}
+
+function getDefaultTransactionPositionId(
+  accountKind: PortfolioAccountKind,
+  positions: PortfolioPositionHoldingSummary[],
+) {
+  return isSingleBalancePortfolioAccountKind(accountKind) &&
+    shouldUseHiddenPositionField(accountKind, positions, '')
+    ? positions[0]!.id
+    : '';
+}
+
+function shouldUseHiddenPositionField(
+  accountKind: PortfolioAccountKind,
+  positions: PortfolioPositionHoldingSummary[],
+  selectedPositionId: string,
+) {
+  return (
+    isSingleBalancePortfolioAccountKind(accountKind) &&
+    positions.length === 1 &&
+    (!selectedPositionId || selectedPositionId === positions[0]!.id)
+  );
 }
 
 function usePortfolioTransactionDerivedState({

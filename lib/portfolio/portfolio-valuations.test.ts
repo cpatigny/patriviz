@@ -5,6 +5,7 @@ import {
   calculateCurrentPortfolioWealthValue,
   calculatePortfolioWealthValuationTimeline,
   calculatePortfolioValuationDateCoverage,
+  createPortfolioCurrentAccountValuationPoint,
   createPortfolioValuationSnapshots,
   getExpectedPortfolioValuationPositionsAtDate,
   updatePortfolioValuationSnapshot,
@@ -338,6 +339,59 @@ describe('portfolio valuations', () => {
         ],
       },
     ]);
+  });
+
+  it('keeps bank-savings valuation totals equal to the stated balance', () => {
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '1000.00',
+        executedAt: new Date('2026-06-01T00:00:00.000Z'),
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'balance-position',
+        positionLabel: 'Solde du compte',
+        valuedAt: new Date('2026-06-28T00:00:00.000Z'),
+        value: '2500.00',
+      }),
+    ];
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'balance-position', label: 'Solde du compte' }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(
+        transactions,
+        snapshots,
+        positions,
+        PORTFOLIO_ACCOUNT_KINDS.livretA,
+      )[0],
+    ).toMatchObject({
+      cashBalance: '1000.00',
+      positionValueTotal: '2500.00',
+      totalValue: '2500.00',
+    });
+  });
+
+  it('keeps current bank-savings values equal to the latest stated balance', () => {
+    expect(
+      createPortfolioCurrentAccountValuationPoint(
+        createAccountTimelinePoint({
+          totalValue: '2500.00',
+          valuedAt: new Date('2026-06-28T00:00:00.000Z'),
+        }),
+        '1000.00',
+        PORTFOLIO_ACCOUNT_KINDS.livretA,
+      ),
+    ).toMatchObject({
+      cashBalance: '1000.00',
+      positionValueTotal: '2500.00',
+      totalValue: '2500.00',
+    });
   });
 
   it('includes same-day transactions in the valuation timeline point', () => {
