@@ -23,7 +23,11 @@ import {
   PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
 } from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+  type PortfolioAccountPresentationFamily,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { moneyAmountToCents } from '@/lib/portfolio/tax/shared/portfolio-tax-money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
@@ -101,6 +105,8 @@ export function AccountSummaryCards({
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
+  const showCashSummaryCard =
+    getPortfolioAccountBehavior(account.kind).presentationFamily === 'position';
   const balanceOperationsDifference =
     singleBalance && latestAccountValuation
       ? getBalanceOperationsDifference({
@@ -137,7 +143,12 @@ export function AccountSummaryCards({
   }
 
   return (
-    <section className="grid items-stretch gap-4 lg:grid-cols-3">
+    <section
+      className={cn(
+        'grid items-stretch gap-4',
+        showCashSummaryCard ? 'lg:grid-cols-3' : 'lg:grid-cols-2',
+      )}
+    >
       <AccountValuationSummaryCard
         account={account}
         currency={account.currency}
@@ -153,23 +164,25 @@ export function AccountSummaryCards({
         unrealizedGainLoss={accountUnrealizedGainLoss}
       />
 
-      <Card className="h-full px-6 py-6">
-        <CardLabel>Liquidités</CardLabel>
-        <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
-          {formatCurrency(accountCashBalance, account.currency)}
-        </CardTitle>
-        <CardDescription className="mt-3">
-          Solde déduit des opérations déjà enregistrées sur ce compte.
-        </CardDescription>
-        {hasNegativeCashBalance ? (
-          <StatusAlert
-            variant="warning"
-            title="Liquidités négatives"
-            description="Certaines opérations ont probablement été saisies avant les versements correspondants."
-            className="mt-4 rounded-xl"
-          />
-        ) : null}
-      </Card>
+      {showCashSummaryCard ? (
+        <Card className="h-full px-6 py-6">
+          <CardLabel>Liquidités</CardLabel>
+          <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
+            {formatCurrency(accountCashBalance, account.currency)}
+          </CardTitle>
+          <CardDescription className="mt-3">
+            Solde déduit des opérations déjà enregistrées sur ce compte.
+          </CardDescription>
+          {hasNegativeCashBalance ? (
+            <StatusAlert
+              variant="warning"
+              title="Liquidités négatives"
+              description="Certaines opérations ont probablement été saisies avant les versements correspondants."
+              className="mt-4 rounded-xl"
+            />
+          ) : null}
+        </Card>
+      ) : null}
     </section>
   );
 }
@@ -185,6 +198,9 @@ function AccountValuationSummaryCard({
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
   const subjectCopy = getAccountDetailSubjectCopy(account.kind);
+  const presentationFamily = getPortfolioAccountBehavior(
+    account.kind,
+  ).presentationFamily;
 
   return (
     <Card className="h-full px-6 py-6">
@@ -200,6 +216,7 @@ function AccountValuationSummaryCard({
             {getLatestValuationDescription({
               currency,
               latestAccountValuation,
+              presentationFamily,
               singleBalance,
               subjectPlural: subjectCopy.plural,
             })}
@@ -912,16 +929,25 @@ function formatGainLossRate(rate: number) {
 function getLatestValuationDescription({
   currency,
   latestAccountValuation,
+  presentationFamily,
   singleBalance,
   subjectPlural,
 }: {
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint;
+  presentationFamily: PortfolioAccountPresentationFamily;
   singleBalance: boolean;
   subjectPlural: string;
 }) {
   if (singleBalance) {
     return `Solde saisi au ${formatDate(latestAccountValuation.valuedAt)}.`;
+  }
+
+  if (presentationFamily === 'support') {
+    return `Au ${formatDate(latestAccountValuation.valuedAt)} · ${formatCurrency(
+      latestAccountValuation.positionValueTotal,
+      currency,
+    )} en ${subjectPlural}.`;
   }
 
   return `Au ${formatDate(latestAccountValuation.valuedAt)} · ${formatCurrency(

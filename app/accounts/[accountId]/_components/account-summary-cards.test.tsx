@@ -179,6 +179,32 @@ describe('AccountSummaryCards', () => {
     expect(screen.getAllByText('Prix de revient').length).toBeGreaterThan(0);
   });
 
+  it('hides the cash KPI for amount-based wrapper accounts', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+          name: 'Assurance vie',
+        }}
+        accountCashBalance="200.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getByText('Dernière valorisation')).toBeInTheDocument();
+    expect(screen.getByText(/1 000,00 € en supports/i)).toBeInTheDocument();
+    expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
+    expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
+    expect(screen.queryByText(/en liquidités/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Solde déduit des opérations/i),
+    ).not.toBeInTheDocument();
+  });
+
   it('uses the dashboard positive and negative colors for latent gains', () => {
     const { rerender } = render(
       <AccountSummaryCards

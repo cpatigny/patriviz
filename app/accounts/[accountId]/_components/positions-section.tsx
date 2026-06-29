@@ -37,7 +37,10 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 import type {
   PortfolioAccountKind,
@@ -342,7 +345,11 @@ function PositionList({
     );
   }
 
-  const positionGroups = getVisiblePositionGroups(positions, singleBalance);
+  const positionGroups = getVisiblePositionGroups({
+    accountKind,
+    positions,
+    singleBalance,
+  });
   const canCreatePosition = !readOnly && !archived && !singleBalance;
 
   return (
@@ -1374,10 +1381,15 @@ const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
   },
 ];
 
-function getVisiblePositionGroups(
-  positions: PortfolioPositionHoldingSummary[],
-  singleBalance: boolean,
-) {
+function getVisiblePositionGroups({
+  accountKind,
+  positions,
+  singleBalance,
+}: {
+  accountKind: PortfolioAccountKind;
+  positions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
+}) {
   if (singleBalance) {
     return [
       {
@@ -1391,12 +1403,26 @@ function getVisiblePositionGroups(
     ];
   }
 
-  return POSITION_GROUP_DEFINITIONS.map((group) => ({
-    ...group,
-    positions: positions.filter((position) =>
-      group.assetTypes.includes(position.assetType),
-    ),
-  })).filter((group) => group.positions.length > 0);
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  return POSITION_GROUP_DEFINITIONS.map((group) => {
+    const visibleGroup =
+      presentationFamily === 'support' && group.key === 'other'
+        ? {
+            ...group,
+            description: 'Supports atypiques suivis dans ce compte.',
+            title: 'Autres supports',
+          }
+        : group;
+
+    return {
+      ...visibleGroup,
+      positions: positions.filter((position) =>
+        visibleGroup.assetTypes.includes(position.assetType),
+      ),
+    };
+  }).filter((group) => group.positions.length > 0);
 }
 
 function getPositionsSectionCopy(subject: string) {
@@ -1419,7 +1445,7 @@ function getPositionsSectionCopy(subject: string) {
       activeSectionTitle: 'Supports suivis',
       activeTabLabel: 'Supports',
       emptyActiveDescription:
-        'Ajoutez un premier support pour commencer à suivre le contenu de ce plan.',
+        'Ajoutez un premier support pour commencer à suivre le contenu de ce compte.',
       emptyActiveLabel: 'Supports',
       emptyActiveTitle: 'Aucun support suivi pour le moment',
       emptyArchivedDescription:

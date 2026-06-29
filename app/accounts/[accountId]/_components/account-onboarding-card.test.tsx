@@ -68,6 +68,23 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
   });
 
+  it('uses wrapper support examples when onboarding an assurance-vie account', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        hasAnyValuationSnapshots={false}
+        positions={[]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText(/fonds euros, une unité de compte/i)).toBeVisible();
+    expect(screen.queryByText(/ligne de liquidités/i)).not.toBeInTheDocument();
+  });
+
   it('guides accounts with positions toward their first operation and allows valuation-only setup', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
@@ -227,6 +244,39 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('lets assurance-vie users exit historical reconstruction with a valuation', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        hasFundingTransaction
+        hasAnyValuationSnapshots={false}
+        positions={[createPosition({ holdingMetric: 'AMOUNT' })]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Versement enregistré, ajoutez l’investissement'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/ou saisissez seulement la valeur actuelle/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un investissement' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    expect(
+      screen.getByRole('button', {
+        name: 'Saisir uniquement la valeur actuelle',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Importer un CSV' }),
+    ).toBeVisible();
+  });
+
   it('guides funded accounts toward the matching historical buy', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
@@ -269,10 +319,10 @@ describe('AccountOnboardingCard', () => {
       screen.queryByRole('button', { name: 'Ajouter un versement' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', {
+      screen.getByRole('button', {
         name: 'Saisir uniquement la valeur actuelle',
       }),
-    ).not.toBeInTheDocument();
+    ).toBeVisible();
   });
 
   it('keeps funded and valued accounts on historical reconstruction only', async () => {

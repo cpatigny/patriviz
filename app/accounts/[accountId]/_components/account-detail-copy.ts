@@ -106,7 +106,7 @@ export function getAccountCalculationEducationCopy(
   if (behavior.presentationFamily === 'support') {
     return {
       operationsTabDescription:
-        'Saisissez les versements, arbitrages, rachats, distributions et frais pour suivre les flux du plan.',
+        'Saisissez les versements, arbitrages, retraits, distributions et frais pour suivre les mouvements du compte.',
       valuationsTabDescription:
         'Saisissez la valeur des supports à une date pour mettre à jour les graphiques et la performance.',
     };
@@ -143,7 +143,7 @@ export function getMissingTransactionSubjectDescription(
   }
 
   if (behavior.presentationFamily === 'support') {
-    return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
+    return "Ajoutez d'abord un support dans ce compte pour enregistrer un versement, un arbitrage, un retrait ou une distribution.";
   }
 
   return 'Créez d’abord un support dans ce compte pour enregistrer une position initiale, un achat, une vente ou un revenu.';
@@ -163,7 +163,7 @@ export function getAddPortfolioPositionDialogCopy(
   return {
     description:
       behavior.presentationFamily === 'support'
-        ? 'Créez un support du plan pour pouvoir y rattacher ensuite vos versements, arbitrages, déblocages ou distributions.'
+        ? 'Créez un support pour pouvoir y rattacher ensuite vos versements, arbitrages, retraits ou distributions.'
         : "Créez un support pour pouvoir y rattacher ensuite vos opérations de position initiale, d'achat, de vente ou de revenu.",
     title: 'Ajouter un support',
     triggerLabel: 'Ajouter un support',
@@ -184,7 +184,7 @@ export function getPortfolioPositionFormCopy(
   return {
     identificationDescription:
       behavior.presentationFamily === 'support'
-        ? 'Nommez le support tel qu’il apparaît sur votre relevé du plan.'
+        ? 'Nommez le support tel qu’il apparaît sur votre relevé.'
         : 'Nommez le support tel que vous voulez le retrouver dans le compte.',
     labelField: 'Nom du support',
     labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
@@ -223,7 +223,7 @@ export function getPortfolioValuationFormCopy(
   return {
     includeUnheldDescription:
       behavior.presentationFamily === 'support'
-        ? 'Utile pour compléter une ancienne date de valorisation du plan.'
+        ? 'Utile pour compléter une ancienne date de valorisation.'
         : 'Utile pour compléter une ancienne date de valorisation.',
     rowHeaderLabel: 'Support',
     selectionDescription:

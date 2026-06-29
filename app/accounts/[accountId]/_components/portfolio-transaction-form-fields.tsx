@@ -96,13 +96,13 @@ function getPortfolioTransactionFieldCopy(
     return {
       emptyHoldingWarningTitle: 'Support non détenu actuellement',
       emptySellHoldingWarning:
-        "Ce support n'a pas de montant suivi actuellement. Vérifiez les opérations existantes avant d'enregistrer un arbitrage sortant ou un déblocage.",
+        "Ce support n'a pas de montant investi actuellement. Vérifiez les opérations existantes avant d'enregistrer un arbitrage sortant ou un retrait.",
       exceedsHoldingWarningTitle: 'Sortie supérieure au support détenu',
-      feeLabel: 'Frais du plan',
+      feeLabel: 'Frais',
       formatExceedsWarning: (holdingLabel, formattedHolding) =>
-        `Vous essayez de sortir plus que le ${holdingLabel} : ${formattedHolding}. Diminuez l'opération ou corrigez les versements, arbitrages et déblocages enregistrés.`,
+        `Vous essayez de sortir plus que le ${holdingLabel} : ${formattedHolding}. Diminuez l'opération ou corrigez les versements, arbitrages et sorties enregistrés.`,
       groupLabel: 'Support',
-      holdingLabel: 'montant actuellement suivi sur ce support',
+      holdingLabel: 'montant investi actuellement sur ce support',
       incomeAmountLabel: 'Montant distribué',
       presentationFamily,
     };

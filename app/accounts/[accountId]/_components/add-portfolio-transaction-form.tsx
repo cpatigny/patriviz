@@ -82,41 +82,40 @@ const SUPPORT_TRANSACTION_IMPACT_COPY = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
     'Sert de point de départ pour suivre le support, sans ressaisir tout l’historique.',
   [PORTFOLIO_TRANSACTION_KINDS.buy]:
-    'Augmente le montant suivi sur ce support et met à jour le montant investi.',
+    'Ajoute un investissement sur ce support et met à jour le montant investi.',
   [PORTFOLIO_TRANSACTION_KINDS.sell]:
-    'Réduit le montant suivi sur ce support et ajuste les liquidités du plan.',
+    'Enregistre une sortie de ce support, comme un rachat ou un arbitrage sortant.',
   [PORTFOLIO_TRANSACTION_KINDS.dividend]:
     'Enregistre une distribution liée au support, sans modifier sa valeur actuelle.',
   [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
-    'Augmente les liquidités disponibles du plan.',
+    'Ajoute un versement disponible avant investissement.',
   [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
-    'Réduit les liquidités disponibles du plan.',
+    'Enregistre un retrait ou un rachat depuis ce compte.',
   [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
-    'Augmente le montant suivi sur ce support et met à jour le montant investi.',
+    'Ajoute un investissement sur ce support et met à jour le montant investi.',
   [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
-    'Réduit le montant suivi sur ce support et ajuste les liquidités du plan.',
-  [PORTFOLIO_TRANSACTION_KINDS.fee]:
-    'Enregistre des frais du plan et réduit les liquidités suivies.',
+    'Enregistre une sortie de ce support, comme un rachat ou un arbitrage sortant.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]: 'Enregistre des frais liés à ce compte.',
 } as const satisfies Record<PortfolioTransactionKind, string>;
 const POSITION_TRANSACTION_IMPACT_COPY = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
     'Sert de point de départ pour suivre la détention, sans ressaisir tout l’historique.',
   [PORTFOLIO_TRANSACTION_KINDS.buy]:
-    'Augmente la détention, diminue les liquidités et met à jour le prix de revient.',
+    'Ajoute un achat sur ce support, réduit le solde espèces et met à jour le prix de revient.',
   [PORTFOLIO_TRANSACTION_KINDS.sell]:
-    'Réduit la détention et augmente les liquidités suivies.',
+    'Enregistre une vente de ce support et augmente le solde espèces.',
   [PORTFOLIO_TRANSACTION_KINDS.dividend]:
-    'Ajoute un revenu aux liquidités, sans modifier la quantité détenue.',
+    'Ajoute un revenu au solde espèces, sans modifier la quantité détenue.',
   [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
-    'Augmente les liquidités disponibles du compte.',
+    'Ajoute un versement au solde espèces du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
-    'Réduit les liquidités disponibles du compte.',
+    'Enregistre un retrait depuis le solde espèces du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
-    'Augmente la détention, diminue les liquidités et met à jour le prix de revient.',
+    'Ajoute un achat sur ce support, réduit le solde espèces et met à jour le prix de revient.',
   [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
-    'Réduit la détention et augmente les liquidités suivies.',
+    'Enregistre une vente de ce support et augmente le solde espèces.',
   [PORTFOLIO_TRANSACTION_KINDS.fee]:
-    'Réduit les liquidités et enregistre des frais.',
+    'Enregistre des frais et réduit le solde espèces.',
 } as const satisfies Record<PortfolioTransactionKind, string>;
 
 const INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE: PortfolioTransactionFormState =
