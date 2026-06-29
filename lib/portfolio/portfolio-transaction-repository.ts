@@ -468,7 +468,7 @@ export async function listPrismaPortfolioDashboardTransactionAggregatesByProfile
       COALESCE(SUM(
         CASE
           WHEN account."kind" IN ('LIVRET_A', 'LDDS', 'LEP', 'PEL', 'CEL', 'TERM_DEPOSIT', 'BANK_SAVINGS_OTHER')
-            AND tx."kind" IN ('CASH_DEPOSIT', 'BUY', 'ARBITRAGE_IN', 'DIVIDEND')
+            AND tx."kind" IN ('CASH_DEPOSIT', 'POSITION_OPENING', 'BUY', 'ARBITRAGE_IN', 'DIVIDEND')
             THEN tx."amount"
           WHEN account."kind" IN ('LIVRET_A', 'LDDS', 'LEP', 'PEL', 'CEL', 'TERM_DEPOSIT', 'BANK_SAVINGS_OTHER')
             AND tx."kind" IN ('CASH_WITHDRAWAL', 'SELL', 'ARBITRAGE_OUT', 'FEE')

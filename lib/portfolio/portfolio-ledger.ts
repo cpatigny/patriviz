@@ -354,6 +354,7 @@ function getSingleBalanceTransactionCashFlowDirection(
   kind: PortfolioTransactionKind,
 ): PortfolioTransactionCashFlowDirection {
   if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
     kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||

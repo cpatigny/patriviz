@@ -5,6 +5,8 @@ import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 jest.mock('server-only', () => ({}));
 
 const queryRawMock = jest.fn<(...input: unknown[]) => Promise<unknown[]>>();
+const prismaQueryRawMock =
+  jest.fn<(...input: unknown[]) => Promise<unknown[]>>();
 const portfolioTransactionCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioTransactionCreateMock =
@@ -26,6 +28,7 @@ const transactionMock = jest.fn<
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: transactionMock,
+    $queryRaw: prismaQueryRawMock,
     portfolioTransaction: {
       count: portfolioTransactionCountMock,
     },
@@ -123,5 +126,37 @@ describe('portfolio transaction repository', () => {
         },
       },
     });
+  });
+
+  it('credits opening balances in single-balance savings dashboard aggregates', async () => {
+    prismaQueryRawMock.mockResolvedValueOnce([
+      {
+        accountId: 'account-1',
+        cashBalance: { toString: () => '500.00' },
+        couponsTotal: { toString: () => '0' },
+        distributionsTotal: { toString: () => '0' },
+        dividendsTotal: { toString: () => '0' },
+        feesTotal: { toString: () => '0' },
+        incomeTotal: { toString: () => '0' },
+        netCashContributions: { toString: () => '0' },
+        otherIncomeTotal: { toString: () => '0' },
+      },
+    ]);
+    const { listPrismaPortfolioDashboardTransactionAggregatesByProfileId } =
+      await import('./portfolio-transaction-repository');
+
+    await expect(
+      listPrismaPortfolioDashboardTransactionAggregatesByProfileId('profile-1'),
+    ).resolves.toMatchObject([
+      {
+        accountId: 'account-1',
+        cashBalance: '500.00',
+      },
+    ]);
+
+    const [sqlParts] = prismaQueryRawMock.mock.calls[0] ?? [];
+    expect(String(sqlParts)).toContain(
+      "'CASH_DEPOSIT', 'POSITION_OPENING', 'BUY', 'ARBITRAGE_IN', 'DIVIDEND'",
+    );
   });
 });
