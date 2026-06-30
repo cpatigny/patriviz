@@ -284,6 +284,36 @@ describe('AccountOnboardingCard', () => {
     ).toBeVisible();
   });
 
+  it('keeps first valuation as the next step after adding another assurance-vie support', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        hasFundingTransaction
+        hasAnyValuationSnapshots={false}
+        positions={[
+          createPosition({ hasHoldingHistory: true, holdingMetric: 'AMOUNT' }),
+          createPosition({
+            holdingMetric: 'AMOUNT',
+            id: 'position-2',
+            label: 'Fonds euros',
+          }),
+        ]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Valoriser le compte')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter une valorisation' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un investissement' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('guides funded accounts toward the matching historical buy', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
