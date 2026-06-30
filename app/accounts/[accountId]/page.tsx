@@ -25,6 +25,7 @@ import {
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
 import { AccountDetailContentSection } from './_components/account-detail-content-section';
+import { AccountDetailFaqSection } from './_components/account-detail-faq-section';
 import { AccountAnalysisSectionServer } from './_components/account-analysis-section-server';
 import { parseAccountHistoryQueryStates } from './_components/account-history-query';
 import { AccountHeaderActionsSection } from './_components/account-header-actions-section';
@@ -256,6 +257,8 @@ export default async function AccountDetailPage({
             taxHistoryLimitReached={taxHistoryLimitReached}
           />
         </Suspense>
+
+        <AccountDetailFaqSection accountKind={account.kind} />
       </AppPage>
     </AppShell>
   );
