@@ -754,7 +754,7 @@ function PositionDesktopTableHeader({
         >
           <div className="flex justify-end">
             <PositionColumnHelp
-              label={singleBalance ? 'Solde valorisé' : 'Valorisation'}
+              label={singleBalance ? 'Solde relevé' : 'Valorisation'}
               description={
                 singleBalance
                   ? 'Dernier solde saisi manuellement pour ce compte.'
@@ -1431,7 +1431,7 @@ function getPositionsSectionCopy(subject: string) {
       activeSectionTitle: 'Solde du compte',
       activeTabLabel: 'Solde',
       emptyActiveDescription:
-        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.',
+        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et soldes relevés.',
       emptyActiveLabel: 'Solde',
       emptyActiveTitle: 'Aucun solde configuré',
       emptyArchivedDescription:
@@ -1477,7 +1477,7 @@ function getActivePositionEmptyState({
   if (singleBalance) {
     return {
       description:
-        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.',
+        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et soldes relevés.',
       title: 'Aucun solde configuré',
     };
   }

@@ -30,7 +30,10 @@ import {
 } from './account-history-query';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
-import { getAccountCalculationEducationCopy } from './account-detail-copy';
+import {
+  getAccountCalculationEducationCopy,
+  getAccountDetailTabCopy,
+} from './account-detail-copy';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
@@ -206,6 +209,7 @@ function TransactionsSectionView({
   const showsHistory = hasAnyTransactions ?? transactions.length > 0;
   const introDescription =
     getAccountCalculationEducationCopy(accountKind).operationsTabDescription;
+  const tabCopy = getAccountDetailTabCopy(accountKind);
 
   return (
     <section className="space-y-4">
@@ -222,13 +226,14 @@ function TransactionsSectionView({
           onTransactionUpdated={onTransactionUpdated}
           positions={positions}
           readOnly={readOnly}
+          tabCopy={tabCopy}
           transactionsByMonth={transactionsByMonth}
           transactionKindOptions={visibleTransactionKindOptions}
         />
       ) : (
         <AccountTabEmptyState
-          label="Opérations"
-          title="Aucune opération pour le moment"
+          label={tabCopy.operations}
+          title={tabCopy.operationsEmptyTitle}
           description={introDescription}
           action={emptyStateCreationActions}
         />
@@ -254,6 +259,7 @@ function TransactionHistoryContent({
   onTransactionUpdated,
   positions,
   readOnly,
+  tabCopy,
   transactionsByMonth,
   transactionKindOptions,
 }: {
@@ -270,6 +276,7 @@ function TransactionHistoryContent({
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  tabCopy: ReturnType<typeof getAccountDetailTabCopy>;
   transactionsByMonth: ReturnType<typeof groupTransactionsByMonth>;
   transactionKindOptions: readonly AccountHistoryFilterOption[];
 }) {
@@ -279,7 +286,9 @@ function TransactionHistoryContent({
     <>
       <div className="flex flex-col gap-4 min-[72rem]:flex-row min-[72rem]:items-start min-[72rem]:justify-between">
         <div className="max-w-3xl space-y-1 min-[72rem]:max-w-xl">
-          <h3 className="text-lg font-semibold text-foreground">Opérations</h3>
+          <h3 className="text-lg font-semibold text-foreground">
+            {tabCopy.operations}
+          </h3>
           <p className="text-sm leading-6 text-muted-foreground">
             {introDescription}
           </p>
@@ -289,8 +298,8 @@ function TransactionHistoryContent({
 
       <AccountHistoryFiltersBar
         filters={displayState.filters}
-        optionLabel="Opération"
-        optionPlaceholder="Toutes les opérations"
+        optionLabel={tabCopy.operation}
+        optionPlaceholder={tabCopy.operationsFilterPlaceholder}
         options={transactionKindOptions}
         searchLabel="Recherche"
         searchPlaceholder="Support, symbole, note..."
@@ -313,8 +322,8 @@ function TransactionHistoryContent({
           />
           <AccountHistoryPaginationFooter
             currentPage={displayState.currentPage}
-            itemLabelPlural="opérations"
-            itemLabelSingular="opération"
+            itemLabelPlural={tabCopy.operations.toLowerCase()}
+            itemLabelSingular={tabCopy.operation}
             pageCount={displayState.pageCount}
             totalCount={displayState.totalCount}
             onPageChange={historyHandlers.setCurrentPage}
@@ -322,14 +331,25 @@ function TransactionHistoryContent({
         </>
       ) : (
         <AccountTabEmptyState
-          label="Opérations"
-          title="Aucune opération ne correspond à votre recherche"
-          description="Modifiez la recherche, la période ou le type d’opération pour retrouver des lignes."
+          label={tabCopy.operations}
+          title={`${tabCopy.operationsEmptyTitle.replace(
+            ' pour le moment',
+            '',
+          )} ne correspond à votre recherche`}
+          description={`Modifiez la recherche, la période ou le ${getOperationTypeFilterLabel(
+            tabCopy.operation,
+          )} pour retrouver des lignes.`}
           action={null}
         />
       )}
     </>
   );
+}
+
+function getOperationTypeFilterLabel(operationLabel: string) {
+  return operationLabel.startsWith('o')
+    ? `type d’${operationLabel}`
+    : `type de ${operationLabel}`;
 }
 
 function getTransactionsDisplayState(input: {

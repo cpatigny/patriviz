@@ -75,8 +75,9 @@ describe('account detail copy policy', () => {
       PORTFOLIO_ACCOUNT_KINDS.livretA,
     );
 
-    expect(copy.operationsTabDescription).toContain('mouvements du compte');
-    expect(copy.valuationsTabDescription).toContain('dashboard');
+    expect(copy.operationsTabDescription).toContain('solde relevé');
+    expect(copy.operationsTabDescription).toContain('expliquent');
+    expect(copy.valuationsTabDescription).toContain('référence du compte');
   });
 
   it('explains calculations with support-account wording for assurance-vie', () => {

@@ -48,6 +48,20 @@ export type AccountCalculationEducationCopy = {
 };
 
 /**
+ * Labels for the account-detail navigation and history sections.
+ */
+export type AccountDetailTabCopy = {
+  operations: string;
+  operation: string;
+  operationsEmptyTitle: string;
+  operationsFilterPlaceholder: string;
+  valuations: string;
+  valuation: string;
+  valuationsEmptyTitle: string;
+  valuationsHistoryTitle: string;
+};
+
+/**
  * Returns the account-detail subject wording for one account kind.
  *
  * @param accountKind Account kind being rendered.
@@ -97,9 +111,9 @@ export function getAccountCalculationEducationCopy(
   if (behavior.presentationFamily === 'balance') {
     return {
       operationsTabDescription:
-        'Saisissez les versements, retraits et intérêts si vous voulez suivre les mouvements du compte.',
+        'Ajoutez les versements, retraits et intérêts qui expliquent l’évolution du solde relevé.',
       valuationsTabDescription:
-        'Saisissez le solde réel vu sur votre relevé. C’est cette valeur qui alimente le dashboard.',
+        'Ajoutez le solde indiqué sur votre relevé bancaire. Ce montant devient la référence du compte.',
     };
   }
 
@@ -124,6 +138,43 @@ export function getAccountCalculationEducationCopy(
   return {
     operationsTabDescription: `Ajoutez ici vos mouvements : versements, achats, ventes, revenus et frais. Ils expliquent ${quantityLabel}, les liquidités et le prix de revient.`,
     valuationsTabDescription: `Saisissez la valeur de ${valuedSubject} à une date pour mettre à jour les graphiques et la performance.`,
+  };
+}
+
+/**
+ * Returns account-kind-specific tab labels without changing the underlying
+ * route values.
+ *
+ * @param accountKind Account kind being rendered.
+ * @returns Navigation and history labels for the account detail tabs.
+ */
+export function getAccountDetailTabCopy(
+  accountKind: PortfolioAccountKind,
+): AccountDetailTabCopy {
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return {
+      operation: 'mouvement',
+      operations: 'Mouvements',
+      operationsEmptyTitle: 'Aucun mouvement pour le moment',
+      operationsFilterPlaceholder: 'Tous les mouvements',
+      valuation: 'solde relevé',
+      valuations: 'Soldes relevés',
+      valuationsEmptyTitle: 'Aucun solde relevé pour le moment',
+      valuationsHistoryTitle: 'Historique des soldes relevés',
+    };
+  }
+
+  return {
+    operation: 'opération',
+    operations: 'Opérations',
+    operationsEmptyTitle: 'Aucune opération pour le moment',
+    operationsFilterPlaceholder: 'Toutes les opérations',
+    valuation: 'valorisation',
+    valuations: 'Valorisations',
+    valuationsEmptyTitle: 'Aucune valorisation pour le moment',
+    valuationsHistoryTitle: 'Historique des valorisations',
   };
 }
 

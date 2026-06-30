@@ -8,6 +8,10 @@ type AccountDetailMutationDialogOptions = {
   open?: boolean | undefined;
 };
 
+type CloseAndRefreshOptions = {
+  beforeRefresh?: (() => void) | undefined;
+};
+
 /**
  * Manages controlled or uncontrolled account-detail mutation dialogs and the
  * standard close-preserve-refresh success lifecycle.
@@ -28,10 +32,14 @@ export function useAccountDetailMutationDialog({
   const dialogOpen = controlled ? open : internalOpen;
   const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
 
-  function closeAndRefresh(afterClose?: () => void) {
+  function closeAndRefresh(
+    afterClose?: () => void,
+    options: CloseAndRefreshOptions = {},
+  ) {
     setDialogOpen(false);
     startTransition(() => {
       afterClose?.();
+      options.beforeRefresh?.();
       router.refresh();
     });
   }

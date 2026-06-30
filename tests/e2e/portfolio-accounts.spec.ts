@@ -205,7 +205,7 @@ test('single-balance bank savings accounts do not expose manual position creatio
     });
 
     await page.goto(getAccountRoute(account.id));
-    await openAccountDetailTab(page, 'Supports');
+    await openAccountDetailTab(page, 'Soldes');
 
     await expect(
       page.locator('[data-account-detail-tab="positions"]'),

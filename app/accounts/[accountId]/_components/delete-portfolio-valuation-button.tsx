@@ -25,6 +25,7 @@ import {
   deletePortfolioValuationSnapshotAction,
   type DeletePortfolioValuationState,
 } from '../_actions/valuation-actions';
+import { useValuationClientSlowTiming } from '../_hooks/use-valuation-client-slow-timing';
 
 const INITIAL_DELETE_PORTFOLIO_VALUATION_STATE: DeletePortfolioValuationState =
   {
@@ -61,6 +62,11 @@ export function DeletePortfolioValuationButton({
     deletePortfolioValuationSnapshotAction,
     INITIAL_DELETE_PORTFOLIO_VALUATION_STATE,
   );
+  const slowTiming = useValuationClientSlowTiming(
+    'delete',
+    pending,
+    state.status,
+  );
   const controlled = open !== undefined && onOpenChange !== undefined;
   const requestedOpen = controlled ? open : internalOpen;
   const setRequestedOpen = controlled ? onOpenChange : setInternalOpen;
@@ -68,12 +74,18 @@ export function DeletePortfolioValuationButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
+      slowTiming.markOnSuccess();
+      slowTiming.markCloseRequested();
       setRequestedOpen(false);
       startTransition(() => {
+        slowTiming.markOptimisticStart();
+
         if (state.deletedSnapshotId) {
           onValuationDeleted?.(state.deletedSnapshotId);
         }
 
+        slowTiming.markOptimisticEnd();
+        slowTiming.markRefreshStarted();
         refresh();
       });
     },
@@ -100,7 +112,7 @@ export function DeletePortfolioValuationButton({
         <AlertDialogFooter>
           <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
 
-          <form action={formAction}>
+          <form action={formAction} onSubmit={slowTiming.markSubmit}>
             <input type="hidden" name="accountId" value={accountId} />
             <input type="hidden" name="snapshotId" value={snapshotId} />
             <ActionButton

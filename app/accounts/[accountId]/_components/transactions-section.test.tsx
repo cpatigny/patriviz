@@ -55,7 +55,9 @@ describe('TransactionsSection', () => {
       />,
     );
 
-    expect(screen.getByText(/mouvements du compte/i)).toBeVisible();
+    expect(
+      screen.getByText(/expliquent l’évolution du solde relevé/i),
+    ).toBeVisible();
   });
 
   it('uses full-width mobile actions when the operation history is empty', () => {

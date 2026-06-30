@@ -118,10 +118,10 @@ describe('AddPortfolioValuationForm', () => {
     );
 
     expect(
-      screen.getByText(/met à jour le solde relevé utilisé dans le dashboard/i),
+      screen.getByText(/Ce solde relevé met à jour la valeur affichée/i),
     ).toBeVisible();
     expect(
-      screen.getByText(/ne crée aucun versement, retrait ou intérêt/i),
+      screen.getByText(/ne crée aucun versement, retrait ni intérêt/i),
     ).toBeVisible();
   });
 

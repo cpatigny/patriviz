@@ -7,7 +7,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
-import { getAccountDetailSubjectCopy } from './account-detail-copy';
+import {
+  getAccountDetailSubjectCopy,
+  getAccountDetailTabCopy,
+} from './account-detail-copy';
 import {
   ACCOUNT_DETAIL_TAB_QUERY_KEY,
   ACCOUNT_DETAIL_TAB_VALUES,
@@ -36,6 +39,7 @@ export function AccountDetailTabs({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const tabCopy = getAccountDetailTabCopy(accountKind);
   const [optimisticTab, setOptimisticTab] = useState({
     baseTab: initialTab,
     value: initialTab,
@@ -97,7 +101,7 @@ export function AccountDetailTabs({
             handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.transactions)
           }
         >
-          Opérations
+          {tabCopy.operations}
         </TabsLink>
         <TabsLink
           href={getTabHref({
@@ -113,7 +117,7 @@ export function AccountDetailTabs({
             handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.valuations)
           }
         >
-          Valorisations
+          {tabCopy.valuations}
         </TabsLink>
       </TabsNavigationList>
 
@@ -121,7 +125,7 @@ export function AccountDetailTabs({
         role="tabpanel"
         data-slot="tabs-content"
         aria-busy={isPanelPending ? 'true' : undefined}
-        aria-label={getPanelLabel(activeTab)}
+        aria-label={getPanelLabel(activeTab, accountKind)}
       >
         {isPanelPending ? (
           <AccountDetailTabPanelSkeleton
@@ -154,7 +158,7 @@ function AccountDetailTabPanelSkeleton({
   return (
     <div
       className="space-y-4"
-      aria-label={`${getPanelLabel(tab)} en chargement`}
+      aria-label={`${getPanelLabel(tab, accountKind)} en chargement`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex gap-2">
@@ -254,14 +258,19 @@ function getTabHref({
   return `${pathname}?${nextSearchParams.toString()}`;
 }
 
-function getPanelLabel(tab: AccountDetailTabValue) {
+function getPanelLabel(
+  tab: AccountDetailTabValue,
+  accountKind: PortfolioAccountKind,
+) {
+  const tabCopy = getAccountDetailTabCopy(accountKind);
+
   if (tab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
-    return 'Opérations';
+    return tabCopy.operations;
   }
 
   if (tab === ACCOUNT_DETAIL_TAB_VALUES.valuations) {
-    return 'Valorisations';
+    return tabCopy.valuations;
   }
 
-  return 'Supports';
+  return getAccountDetailSubjectCopy(accountKind).capitalizedPlural;
 }

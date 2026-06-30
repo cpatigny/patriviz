@@ -120,18 +120,24 @@ jest.mock('./add-portfolio-valuation-form', () => ({
   AddPortfolioValuationForm: ({
     onSuccess,
   }: {
-    onSuccess: (state: {
-      snapshots: PortfolioValuationSnapshotSummary[];
-      status: 'success';
-    }) => void;
+    onSuccess: (
+      state: {
+        snapshots: PortfolioValuationSnapshotSummary[];
+        status: 'success';
+      },
+      timing: ReturnType<typeof createValuationTimingControls>,
+    ) => void;
   }) => (
     <button
       type="button"
       onClick={() =>
-        onSuccess({
-          snapshots: [createValuationSnapshot({ value: '950.00' })],
-          status: 'success',
-        })
+        onSuccess(
+          {
+            snapshots: [createValuationSnapshot({ value: '950.00' })],
+            status: 'success',
+          },
+          createValuationTimingControls(),
+        )
       }
     >
       Confirmer l&apos;ajout de la valorisation
@@ -143,20 +149,26 @@ jest.mock('./edit-portfolio-valuation-form', () => ({
   EditPortfolioValuationForm: ({
     onSuccess,
   }: {
-    onSuccess: (state: {
-      deletedSnapshotIds: string[];
-      snapshot: PortfolioValuationSnapshotSummary;
-      status: 'success';
-    }) => void;
+    onSuccess: (
+      state: {
+        deletedSnapshotIds: string[];
+        snapshot: PortfolioValuationSnapshotSummary;
+        status: 'success';
+      },
+      timing: ReturnType<typeof createValuationTimingControls>,
+    ) => void;
   }) => (
     <button
       type="button"
       onClick={() =>
-        onSuccess({
-          deletedSnapshotIds: [],
-          snapshot: createValuationSnapshot({ value: '750.00' }),
-          status: 'success',
-        })
+        onSuccess(
+          {
+            deletedSnapshotIds: [],
+            snapshot: createValuationSnapshot({ value: '750.00' }),
+            status: 'success',
+          },
+          createValuationTimingControls(),
+        )
       }
     >
       Confirmer la modification de la valorisation
@@ -542,5 +554,16 @@ function createValuationSnapshot({
     updatedAt: new Date('2026-01-05T00:00:00.000Z'),
     valuedAt: new Date('2026-01-05T00:00:00.000Z'),
     value,
+  };
+}
+
+function createValuationTimingControls() {
+  return {
+    markCloseRequested: jest.fn(),
+    markOnSuccess: jest.fn(),
+    markOptimisticEnd: jest.fn(),
+    markOptimisticStart: jest.fn(),
+    markRefreshStarted: jest.fn(),
+    markSubmit: jest.fn(),
   };
 }

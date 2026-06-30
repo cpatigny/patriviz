@@ -34,6 +34,10 @@ import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state
 import { AccountDialogFormActions } from './account-detail-section-primitives';
 import { PortfolioValuationPositionFields } from './portfolio-valuation-position-fields';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
+import {
+  useValuationClientSlowTiming,
+  type ValuationClientSlowTimingControls,
+} from '../_hooks/use-valuation-client-slow-timing';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   focusField: null,
@@ -60,7 +64,10 @@ type AddPortfolioValuationFormProps = {
   initialValues: PortfolioValuationFormValues;
   isAccountOnboarding?: boolean;
   onCancel?: () => void;
-  onSuccess?: (state: PortfolioValuationFormState) => void;
+  onSuccess?: (
+    state: PortfolioValuationFormState,
+    timing: ValuationClientSlowTimingControls,
+  ) => void;
   positions: PortfolioPositionHoldingSummary[];
 };
 
@@ -99,14 +106,20 @@ export function AddPortfolioValuationForm({
     handleFormAction,
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
   );
+  const slowTiming = useValuationClientSlowTiming(
+    'create',
+    pending,
+    state.status,
+  );
   const quotaDialog = useBillingQuotaDialogState(state);
   const dateBoundaryError = isDateInputBeforeMinimum(valuedAt, accountOpenedAt)
     ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
     : null;
   useActionStateFeedback(state, {
     onSuccess: () => {
+      slowTiming.markOnSuccess();
       setValuesByPositionId({});
-      onSuccess?.(state);
+      onSuccess?.(state, slowTiming);
     },
   });
 
@@ -134,6 +147,7 @@ export function AddPortfolioValuationForm({
           quotaDialog.resetDismissal();
 
           if (!dateBoundaryError) {
+            slowTiming.markSubmit();
             return;
           }
 
@@ -193,7 +207,7 @@ export function AddPortfolioValuationForm({
           onCancel={onCancel}
           pending={pending}
           pendingLabel="Enregistrement…"
-          submitLabel="Ajouter les valorisations"
+          submitLabel={getPortfolioValuationSubmitLabel(accountKind)}
         />
       </form>
 
@@ -209,6 +223,17 @@ export function AddPortfolioValuationForm({
   );
 }
 
+function getPortfolioValuationSubmitLabel(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'Ajouter le solde relevé';
+  }
+
+  return 'Ajouter les valorisations';
+}
+
 function getPortfolioValuationImpactDescription(
   accountKind: PortfolioAccountKind,
 ) {
@@ -216,7 +241,7 @@ function getPortfolioValuationImpactDescription(
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
   if (presentationFamily === 'balance') {
-    return 'Cette valorisation met à jour le solde relevé utilisé dans le dashboard. Elle ne crée aucun versement, retrait ou intérêt.';
+    return 'Ce solde relevé met à jour la valeur affichée pour ce compte. Il ne crée aucun versement, retrait ni intérêt.';
   }
 
   if (presentationFamily === 'support') {

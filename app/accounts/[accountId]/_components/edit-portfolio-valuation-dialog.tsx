@@ -91,15 +91,25 @@ export function EditPortfolioValuationDialog({
               valuedAt: format(snapshot.valuedAt, 'yyyy-MM-dd'),
             }}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={(state) => {
-              closeAndRefresh(() => {
-                if (state.snapshot) {
-                  onValuationUpdated?.(
-                    state.snapshot,
-                    state.deletedSnapshotIds ?? [],
-                  );
-                }
-              });
+            onSuccess={(state, timing) => {
+              timing.markCloseRequested();
+              closeAndRefresh(
+                () => {
+                  timing.markOptimisticStart();
+
+                  if (state.snapshot) {
+                    onValuationUpdated?.(
+                      state.snapshot,
+                      state.deletedSnapshotIds ?? [],
+                    );
+                  }
+
+                  timing.markOptimisticEnd();
+                },
+                {
+                  beforeRefresh: timing.markRefreshStarted,
+                },
+              );
             }}
           />
         </div>

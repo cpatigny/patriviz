@@ -284,9 +284,7 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByPlaceholderText('Solde initial avant le début du suivi...'),
     ).toBeVisible();
     expect(
-      screen.getByText(
-        /Sert de point de départ pour suivre les mouvements, sans ressaisir tout l’historique/i,
-      ),
+      screen.getByText(/Définit le solde de départ du suivi/i),
     ).toBeVisible();
     expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
     expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
@@ -321,9 +319,7 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.queryByLabelText('Solde concerné')).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /Augmente le solde estimé par opérations. Ne modifie pas le dernier solde relevé/i,
-      ),
+      screen.getByText(/Ajoute un versement dans les mouvements du compte/i),
     ).toBeVisible();
     expect(container.querySelector('input[name="positionId"]')).toHaveAttribute(
       'value',
