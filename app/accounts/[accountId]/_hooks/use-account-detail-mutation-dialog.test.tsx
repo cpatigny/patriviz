@@ -21,6 +21,9 @@ describe('useAccountDetailMutationDialog', () => {
     const afterClose = jest.fn(() => {
       events.push('afterClose');
     });
+    const beforeRefresh = jest.fn(() => {
+      events.push('beforeRefresh');
+    });
     refreshMock.mockImplementation(() => {
       events.push('refresh');
     });
@@ -28,6 +31,7 @@ describe('useAccountDetailMutationDialog', () => {
     render(
       <ControlledMutationDialogProbe
         afterClose={afterClose}
+        beforeRefresh={beforeRefresh}
         onOpenChange={onOpenChange}
         useMutationDialog={useAccountDetailMutationDialog}
       />,
@@ -38,16 +42,24 @@ describe('useAccountDetailMutationDialog', () => {
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(afterClose).toHaveBeenCalledTimes(1);
-    expect(events).toEqual(['open:false', 'afterClose', 'refresh']);
+    expect(beforeRefresh).toHaveBeenCalledTimes(1);
+    expect(events).toEqual([
+      'open:false',
+      'afterClose',
+      'beforeRefresh',
+      'refresh',
+    ]);
   });
 });
 
 function ControlledMutationDialogProbe({
   afterClose,
+  beforeRefresh,
   onOpenChange,
   useMutationDialog,
 }: {
   afterClose: () => void;
+  beforeRefresh: () => void;
   onOpenChange: (open: boolean) => void;
   useMutationDialog: typeof MutationDialogModule.useAccountDetailMutationDialog;
 }) {
@@ -57,7 +69,10 @@ function ControlledMutationDialogProbe({
   });
 
   return (
-    <button type="button" onClick={() => closeAndRefresh(afterClose)}>
+    <button
+      type="button"
+      onClick={() => closeAndRefresh(afterClose, { beforeRefresh })}
+    >
       success
     </button>
   );

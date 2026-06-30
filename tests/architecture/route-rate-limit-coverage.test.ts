@@ -67,6 +67,10 @@ const routeRateLimitCoverage: Record<string, RouteRateLimitCoverage> = {
     kind: 'exempt',
     marker: 'intentionally exempt from rate limiting',
   },
+  'app/api/observability/valuation-client-slow/route.ts': {
+    kind: 'direct-policy',
+    policyName: 'mutationDefault',
+  },
   'app/settings/account-deletion/verified/route.ts': {
     kind: 'direct-policy',
     policyName: 'sensitiveMutation',

@@ -27,6 +27,10 @@ import {
   PortfolioValuationBasisHelp,
 } from './account-detail-section-primitives';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
+import {
+  useValuationClientSlowTiming,
+  type ValuationClientSlowTimingControls,
+} from '../_hooks/use-valuation-client-slow-timing';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   focusField: null,
@@ -54,7 +58,10 @@ type EditPortfolioValuationFormProps = {
   ) => Promise<PortfolioValuationFormState>;
   initialValues: EditPortfolioValuationFormValues;
   onCancel?: () => void;
-  onSuccess?: (state: PortfolioValuationFormState) => void;
+  onSuccess?: (
+    state: PortfolioValuationFormState,
+    timing: ValuationClientSlowTimingControls,
+  ) => void;
 };
 
 /**
@@ -77,6 +84,11 @@ export function EditPortfolioValuationForm({
     action,
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
   );
+  const slowTiming = useValuationClientSlowTiming(
+    'update',
+    pending,
+    state.status,
+  );
   const positionCapabilities = getPortfolioPositionCapabilities(
     initialValues.accountKind,
     initialValues.positionAssetType,
@@ -92,7 +104,8 @@ export function EditPortfolioValuationForm({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      onSuccess?.(state);
+      slowTiming.markOnSuccess();
+      onSuccess?.(state, slowTiming);
     },
   });
 
@@ -117,6 +130,7 @@ export function EditPortfolioValuationForm({
       className="space-y-4"
       onSubmit={(event) => {
         if (!dateBoundaryError) {
+          slowTiming.markSubmit();
           return;
         }
 
