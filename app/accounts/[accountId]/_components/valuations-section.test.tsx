@@ -74,7 +74,7 @@ describe('ValuationHistorySection', () => {
       />,
     );
 
-    expect(screen.getByText(/alimente le dashboard/i)).toBeVisible();
+    expect(screen.getByText(/devient la référence du compte/i)).toBeVisible();
   });
 
   it('uses full-width mobile actions when the valuation history is empty', () => {
@@ -334,7 +334,9 @@ describe('ValuationHistorySection', () => {
       />,
     );
 
-    expect(screen.getByText('Aucun solde à valoriser')).toBeInTheDocument();
+    expect(
+      screen.getByText('Aucun solde relevé pour le moment'),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();
@@ -352,7 +354,7 @@ describe('ValuationHistorySection', () => {
     );
 
     expect(
-      screen.getByRole('button', { name: 'Ajouter des valorisations' }),
+      screen.getByRole('button', { name: 'Ajouter un solde relevé' }),
     ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Importer des valorisations' }),
@@ -383,8 +385,7 @@ describe('ValuationHistorySection', () => {
       />,
     );
 
-    expect(screen.getAllByText('Solde valorisé').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Solde saisi').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Solde relevé').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Solde').length).toBeGreaterThan(0);
     expect(screen.queryByText(/support valorisé/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Liquidités ·/i)).not.toBeInTheDocument();

@@ -34,7 +34,7 @@ import { PortfolioImportDialog } from './portfolio-import-dialog';
 
 const VALUATION_ONLY_ACTION_LABEL = 'Saisir uniquement la valeur actuelle';
 const VALUATION_ONLY_HELP =
-  'Utile pour afficher le compte dans le dashboard. N’ajoute pas d’achat, de versement ni de prix de revient.';
+  'Utile pour faire apparaître le compte avec sa valeur actuelle. Aucun achat, versement ni prix de revient n’est ajouté.';
 
 type AccountOnboardingCardProps = {
   accountId: string;
@@ -326,8 +326,7 @@ function AccountOnboardingActions({
               </Badge>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
-              À choisir si vous voulez renseigner ce que vous détenez déjà sans
-              ressaisir tous les mouvements passés.
+              {getQuickStartDescription(accountKind)}
             </p>
           </div>
           <AddPortfolioTransactionDialog
@@ -348,7 +347,7 @@ function AccountOnboardingActions({
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">
-                Reconstituer les mouvements
+                {getHistoricalSectionTitle(accountKind)}
               </h3>
               <Badge size="status" variant="surface">
                 Détaillé
@@ -419,6 +418,9 @@ function renderAccountOnboardingSecondaryActions({
   positions: PortfolioPositionHoldingSummary[];
   valuationLimitReached: boolean;
 }) {
+  const isSingleBalance =
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance';
+
   if (hasAnyValuationSnapshots) {
     return (
       <div className="pt-1">
@@ -432,6 +434,10 @@ function renderAccountOnboardingSecondaryActions({
         />
       </div>
     );
+  }
+
+  if (isSingleBalance) {
+    return null;
   }
 
   return (
@@ -537,6 +543,26 @@ function getAccountOnboardingNextStep({
   };
 }
 
+function getQuickStartDescription(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'Renseignez le solde de départ vu sur votre relevé bancaire. Les mouvements pourront ensuite expliquer son évolution.';
+  }
+
+  return 'À choisir si vous voulez renseigner ce que vous détenez déjà sans ressaisir tous les mouvements passés.';
+}
+
+function getHistoricalSectionTitle(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  return presentationFamily === 'balance'
+    ? 'Ajouter les mouvements'
+    : 'Reconstituer les mouvements';
+}
+
 function getHoldingHistoryOnboardingNextStep({
   hasAnyValuationSnapshots,
   hasFundingTransaction,
@@ -612,29 +638,29 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
 
   if (presentationFamily === 'balance') {
     return {
-      actionLabel: 'Ajouter un solde initial',
+      actionLabel: 'Ajouter le solde de départ',
       afterFundingActionLabel: 'Ajouter un versement',
       afterFundingDescription:
-        'Un premier versement est enregistré. Ajoutez un autre mouvement si vous voulez compléter l’historique, ou saisissez seulement le solde actuel.',
+        'Un premier versement est enregistré. Ajoutez le solde relevé pour fixer la référence du compte.',
       afterFundingDetail:
-        'Ajoutez les autres versements, retraits ou intérêts passés si vous voulez reconstituer le solde exact.',
+        'Les autres versements, retraits ou intérêts serviront ensuite à expliquer l’évolution du solde.',
       afterFundingOperationActions: createBalanceHistoricalOperationActions(),
       afterFundingTitle: 'Versement enregistré',
       afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
       afterValuationDescription:
-        'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre les mouvements passés.',
+        'Votre premier solde relevé est enregistré. Ajoutez les mouvements qui expliquent son évolution quand vous voulez détailler l’historique.',
       afterValuationDetail:
-        'Le solde initial évite de recréer tous les mouvements passés. Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
-      afterValuationTitle: 'Historique du solde à compléter',
+        'Versements, retraits et intérêts restent séparés du solde relevé : ils documentent les variations entre deux relevés.',
+      afterValuationTitle: 'Mouvements à ajouter',
       description:
-        'Ajoutez le solde initial pour démarrer vite, ou reconstituez les mouvements si vous voulez suivre l’historique du livret.',
+        'Ajoutez d’abord le solde de départ vu sur votre relevé bancaire.',
       detail:
-        'Pour reconstituer l’historique, ajoutez les versements, retraits et intérêts correspondants.',
+        'Les mouvements ajoutés ensuite expliqueront l’évolution du solde relevé.',
       historicalOperationActions: createBalanceHistoricalOperationActions(),
       historicalSectionDescription:
-        'Ajoutez les versements, retraits et intérêts passés pour reconstituer le solde.',
-      quickStartTitle: 'Démarrer avec un solde initial',
-      title: 'Ajouter le solde initial',
+        'Ajoutez les versements, retraits et intérêts qui expliquent l’évolution du solde relevé.',
+      quickStartTitle: 'Démarrer avec le solde de départ',
+      title: 'Ajouter le solde de départ',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     };
   }

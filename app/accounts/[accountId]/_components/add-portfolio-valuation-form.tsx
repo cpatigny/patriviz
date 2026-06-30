@@ -193,7 +193,7 @@ export function AddPortfolioValuationForm({
           onCancel={onCancel}
           pending={pending}
           pendingLabel="Enregistrement…"
-          submitLabel="Ajouter les valorisations"
+          submitLabel={getPortfolioValuationSubmitLabel(accountKind)}
         />
       </form>
 
@@ -209,6 +209,17 @@ export function AddPortfolioValuationForm({
   );
 }
 
+function getPortfolioValuationSubmitLabel(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'Ajouter le solde relevé';
+  }
+
+  return 'Ajouter les valorisations';
+}
+
 function getPortfolioValuationImpactDescription(
   accountKind: PortfolioAccountKind,
 ) {
@@ -216,7 +227,7 @@ function getPortfolioValuationImpactDescription(
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
   if (presentationFamily === 'balance') {
-    return 'Cette valorisation met à jour le solde relevé utilisé dans le dashboard. Elle ne crée aucun versement, retrait ou intérêt.';
+    return 'Ce solde relevé met à jour la valeur affichée pour ce compte. Il ne crée aucun versement, retrait ni intérêt.';
   }
 
   if (presentationFamily === 'support') {

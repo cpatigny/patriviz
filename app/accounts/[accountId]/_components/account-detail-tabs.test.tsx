@@ -51,6 +51,28 @@ describe('AccountDetailTabs', () => {
     );
   });
 
+  it('uses banking labels for single-balance savings tabs', async () => {
+    const { AccountDetailTabs } = await import('./account-detail-tabs');
+
+    render(
+      <AccountDetailTabs
+        activePanel={<section>Mouvements panel</section>}
+        accountKind="LIVRET_A"
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Soldes' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Mouvements' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tab', { name: 'Soldes relevés' })).toBeVisible();
+    expect(
+      screen.getByRole('tabpanel', { name: 'Mouvements' }),
+    ).toHaveTextContent('Mouvements panel');
+  });
+
   it('marks the clicked tab active while the server navigation is pending', async () => {
     const { AccountDetailTabs } = await import('./account-detail-tabs');
 

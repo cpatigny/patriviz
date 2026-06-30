@@ -39,6 +39,7 @@ import { PortfolioImportDialog } from './portfolio-import-dialog';
 import {
   getAccountCalculationEducationCopy,
   getAccountDetailSubjectCopy,
+  getAccountDetailTabCopy,
 } from './account-detail-copy';
 import { ValuationHistoryGroups } from './valuation-history-groups';
 import {
@@ -232,6 +233,7 @@ function ValuationHistorySectionView({
   const canCreateValuations = positions.length > 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const tabCopy = getAccountDetailTabCopy(accountKind);
   const copy = getValuationHistoryCopy(accountKind, canCreateValuations);
   const introDescription =
     getAccountCalculationEducationCopy(accountKind).valuationsTabDescription;
@@ -272,13 +274,18 @@ function ValuationHistorySectionView({
           onValuationsCreated={onValuationsCreated}
           readOnly={readOnly}
           subjectCopy={subjectCopy}
+          tabCopy={tabCopy}
           valuationLimitReached={valuationLimitReached}
           visibleValuationPositionOptions={visibleValuationPositionOptions}
         />
       ) : (
         <AccountTabEmptyState
-          label="Valorisations"
-          title={copy.emptyTitle}
+          label={tabCopy.valuations}
+          title={getValuationEmptyTitle({
+            fallbackTitle: copy.emptyTitle,
+            singleBalance,
+            tabCopy,
+          })}
           description={getValuationEmptyDescription({
             canCreateValuations,
             fallbackDescription: copy.emptyDescription,
@@ -289,6 +296,18 @@ function ValuationHistorySectionView({
       )}
     </section>
   );
+}
+
+function getValuationEmptyTitle({
+  fallbackTitle,
+  singleBalance,
+  tabCopy,
+}: {
+  fallbackTitle: string;
+  singleBalance: boolean;
+  tabCopy: ReturnType<typeof getAccountDetailTabCopy>;
+}) {
+  return singleBalance ? tabCopy.valuationsEmptyTitle : fallbackTitle;
 }
 
 function getValuationEmptyDescription({
@@ -383,6 +402,7 @@ function ValuationHistoryContent({
   onValuationsCreated,
   readOnly,
   subjectCopy,
+  tabCopy,
   visibleValuationPositionOptions,
   valuationLimitReached,
 }: {
@@ -408,6 +428,7 @@ function ValuationHistoryContent({
     | undefined;
   readOnly: boolean;
   subjectCopy: AccountDetailSubjectCopy;
+  tabCopy: ReturnType<typeof getAccountDetailTabCopy>;
   valuationLimitReached: boolean;
   visibleValuationPositionOptions: readonly AccountHistoryFilterOption[];
 }) {
@@ -417,7 +438,7 @@ function ValuationHistoryContent({
         <div className="flex flex-col gap-4 min-[72rem]:flex-row min-[72rem]:items-start min-[72rem]:justify-between">
           <div className="max-w-3xl space-y-1 min-[72rem]:max-w-xl">
             <h3 className="text-lg font-semibold text-foreground">
-              Historique des valorisations
+              {tabCopy.valuationsHistoryTitle}
             </h3>
             <p className="text-sm leading-6 text-muted-foreground">
               {introDescription}
@@ -459,8 +480,8 @@ function ValuationHistoryContent({
             />
             <AccountHistoryPaginationFooter
               currentPage={displayState.currentPage}
-              itemLabelPlural="valorisations"
-              itemLabelSingular="valorisation"
+              itemLabelPlural={tabCopy.valuations.toLowerCase()}
+              itemLabelSingular={tabCopy.valuation}
               pageCount={displayState.pageCount}
               totalCount={displayState.totalCount}
               onPageChange={historyHandlers.setCurrentPage}
@@ -468,8 +489,11 @@ function ValuationHistoryContent({
           </>
         ) : (
           <AccountTabEmptyState
-            label="Valorisations"
-            title="Aucune valorisation ne correspond à votre recherche"
+            label={tabCopy.valuations}
+            title={`${tabCopy.valuationsEmptyTitle.replace(
+              ' pour le moment',
+              '',
+            )} ne correspond à votre recherche`}
             description={`Modifiez la recherche, la période ou le filtre ${subjectCopy.singular} pour retrouver des lignes.`}
             action={null}
           />
@@ -554,9 +578,13 @@ function getValuationCreationAction({
         accountOpenedAt={accountOpenedAt}
         currentPlan={currentPlan}
         isAccountOnboarding={isAccountOnboarding}
+        label="Soldes relevés"
         onValuationsCreated={onValuationsCreated}
         positions={positions}
+        description="Enregistrez le solde vu sur votre relevé bancaire à une date donnée. Les mouvements restent disponibles pour expliquer son évolution."
+        title="Ajouter un solde relevé"
         triggerClassName="w-full sm:w-auto"
+        triggerLabel="Ajouter un solde relevé"
         valuationLimitReached={valuationLimitReached}
       />
     );

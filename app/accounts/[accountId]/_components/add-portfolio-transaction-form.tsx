@@ -60,13 +60,13 @@ const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
   'La date ne peut pas être antérieure à l’ouverture du compte.';
 const BALANCE_TRANSACTION_IMPACT_COPY = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
-    'Sert de point de départ pour suivre les mouvements, sans ressaisir tout l’historique.',
+    'Définit le solde de départ du suivi. Les prochains mouvements expliqueront son évolution.',
   [PORTFOLIO_TRANSACTION_KINDS.buy]:
-    'Augmente le solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+    'Ajoute un versement dans les mouvements du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.sell]:
-    'Réduit le solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+    'Ajoute un retrait dans les mouvements du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.dividend]:
-    'Ajoute un intérêt au solde estimé par opérations. Ne modifie pas le dernier solde relevé.',
+    'Ajoute un intérêt dans les mouvements du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
     'Met à jour le suivi des mouvements de ce compte.',
   [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
