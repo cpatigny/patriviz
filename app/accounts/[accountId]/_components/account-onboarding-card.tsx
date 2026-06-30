@@ -91,8 +91,15 @@ export function AccountOnboardingCard({
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const hasPositions = positions.length > 0;
-  const firstPositionWithoutHolding =
-    positions.find((position) => position.hasHoldingHistory !== true) ?? null;
+  const hasPositionWithHolding = positions.some(
+    (position) => position.hasHoldingHistory === true,
+  );
+  const shouldPrioritizeFirstValuation =
+    !hasAnyValuationSnapshots && hasPositionWithHolding;
+  const firstPositionWithoutHolding = shouldPrioritizeFirstValuation
+    ? null
+    : (positions.find((position) => position.hasHoldingHistory !== true) ??
+      null);
   const hasPositionsWithoutHolding = Boolean(firstPositionWithoutHolding);
 
   if (
