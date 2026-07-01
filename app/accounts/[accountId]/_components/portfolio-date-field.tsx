@@ -259,6 +259,22 @@ export function isDateInputBeforeMinimum(
     : false;
 }
 
+/**
+ * Returns whether one normalized form date is after an upper date boundary.
+ *
+ * @param value Candidate `yyyy-MM-dd` date value.
+ * @param maximumDate Latest allowed `yyyy-MM-dd` date value.
+ * @returns Whether the candidate is complete and after the boundary.
+ */
+export function isDateInputAfterMaximum(
+  value: string,
+  maximumDate: string | undefined,
+) {
+  return isNormalizedDateInputValue(value) && Boolean(maximumDate)
+    ? value > maximumDate!
+    : false;
+}
+
 function isNormalizedDateInputValue(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }

@@ -26,6 +26,7 @@ import type {
 
 import {
   getTodayDateInputValue,
+  isDateInputAfterMaximum,
   isDateInputBeforeMinimum,
   PortfolioDateField,
 } from './portfolio-date-field';
@@ -47,6 +48,7 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
 };
 const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
   'La date ne peut pas être antérieure à l’ouverture du compte.';
+const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 type PortfolioValuationFormValues = {
   accountId: string;
@@ -112,9 +114,12 @@ export function AddPortfolioValuationForm({
     state.status,
   );
   const quotaDialog = useBillingQuotaDialogState(state);
-  const dateBoundaryError = isDateInputBeforeMinimum(valuedAt, accountOpenedAt)
-    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
-    : null;
+  const todayDateInputValue = getTodayDateInputValue();
+  const dateBoundaryError = getPortfolioHistoryDateBoundaryError({
+    accountOpenedAt,
+    todayDateInputValue,
+    value: valuedAt,
+  });
   useActionStateFeedback(state, {
     onSuccess: () => {
       slowTiming.markOnSuccess();
@@ -175,6 +180,7 @@ export function AddPortfolioValuationForm({
           error={dateBoundaryError ?? undefined}
           hiddenInputName="valuedAt"
           label="Date de valorisation"
+          max={todayDateInputValue}
           value={valuedAt}
           onChange={setValuedAt}
         />
@@ -223,6 +229,26 @@ export function AddPortfolioValuationForm({
       </Dialog>
     </>
   );
+}
+
+function getPortfolioHistoryDateBoundaryError({
+  accountOpenedAt,
+  todayDateInputValue,
+  value,
+}: {
+  accountOpenedAt: string | undefined;
+  todayDateInputValue: string;
+  value: string;
+}) {
+  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
+    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
+  }
+
+  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
+    return FUTURE_HISTORY_DATE_MESSAGE;
+  }
+
+  return null;
 }
 
 function getPortfolioValuationSubmitLabel(accountKind: PortfolioAccountKind) {

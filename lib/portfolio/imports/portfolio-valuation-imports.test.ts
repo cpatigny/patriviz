@@ -195,6 +195,32 @@ describe('portfolio valuation imports', () => {
     );
   });
 
+  it('rejects valuation rows dated in the future during staging', async () => {
+    const { stagePortfolioValuationsCsv } =
+      await import('./portfolio-valuation-imports');
+
+    await stagePortfolioValuationsCsv({
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;position_label;isin;symbol;value;currency',
+        '9999-12-31;ETF World;;;100,50;EUR',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Ligne invalide : la date de valorisation ne peut pas être dans le futur.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('rejects staging when the account is inaccessible', async () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValueOnce(null);
     const { stagePortfolioValuationsCsv } =
@@ -276,6 +302,60 @@ describe('portfolio valuation imports', () => {
       status: 'APPLIED',
     });
     expect(updateBatchStatus).toHaveBeenCalledWith('FAILED');
+  });
+
+  it('rejects normalized valuation rows dated in the future during application', async () => {
+    const batch = createBatchWithRows([
+      {
+        id: 'row-future',
+        normalizedData: {
+          currency: 'EUR',
+          positionId: 'position-1',
+          positionLabel: 'ETF World',
+          value: '100.50',
+          valuedAt: '9999-12-31',
+        },
+        status: 'READY',
+      },
+    ]);
+    const updateRowsStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateRowsStatus']
+    >(async () => 1);
+    const updateBatchStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
+    >(async () => true);
+    const transaction: MockPortfolioImportTransaction = {
+      portfolioPosition: {
+        findFirst: jest.fn(async () => ({ id: 'position-1' })),
+      },
+    };
+    applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
+      async (_input, callback) =>
+        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+    );
+    const { applyPortfolioValuationsImportBatch } =
+      await import('./portfolio-valuation-imports');
+
+    await expect(
+      applyPortfolioValuationsImportBatch({
+        batchId: 'batch-1',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 0,
+      batchId: 'batch-1',
+      failedRows: 1,
+      ok: true,
+    });
+    expect(updateRowsStatus).toHaveBeenCalledWith({
+      errorMessage: 'Donnée de valorisation normalisée invalide.',
+      rowIds: ['row-future'],
+      status: 'ERROR',
+    });
+    expect(
+      upsertPrismaPortfolioValuationSnapshotsInTransactionMock,
+    ).not.toHaveBeenCalled();
   });
 });
 

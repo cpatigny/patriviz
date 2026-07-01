@@ -3,6 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import {
   CREATE_PORTFOLIO_VALUATION_FORM_ERRORS,
   parseCreatePortfolioValuationFormData,
+  parseUpdatePortfolioValuationFormData,
+  UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS,
 } from './portfolio-valuations';
 
 describe('portfolio valuation validation', () => {
@@ -72,6 +74,32 @@ describe('portfolio valuation validation', () => {
     expect(parseCreatePortfolioValuationFormData(formData)).toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt,
+    });
+  });
+
+  it('rejects a future valuation date on creation', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('valuedAt', '9999-12-31');
+    formData.append('positionIds', 'position-1');
+    formData.append('positionValues', '500');
+
+    expect(parseCreatePortfolioValuationFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.futureValuedAt,
+    });
+  });
+
+  it('rejects a future valuation date on update', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('snapshotId', 'snapshot-1');
+    formData.set('valuedAt', '9999-12-31');
+    formData.set('value', '500');
+
+    expect(parseUpdatePortfolioValuationFormData(formData)).toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.futureValuedAt,
     });
   });
 });

@@ -51,6 +51,32 @@ describe('AddPortfolioAccountForm', () => {
     ).toHaveTextContent(label);
   });
 
+  it.each([
+    [PORTFOLIO_ACCOUNT_KINDS.pea, 'PEA'],
+    [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance, 'Assurance-vie'],
+    [PORTFOLIO_ACCOUNT_KINDS.brokerage, 'Compte-titres'],
+    [PORTFOLIO_ACCOUNT_KINDS.crypto, 'Portefeuille crypto'],
+    [PORTFOLIO_ACCOUNT_KINDS.livretA, 'Livret A'],
+  ])(
+    'uses a type-aware account name placeholder for %s',
+    (kind, placeholder) => {
+      render(
+        <AddPortfolioAccountForm
+          action={noopAction}
+          initialValues={{
+            institution: '',
+            kind,
+            name: '',
+          }}
+        />,
+      );
+
+      expect(
+        screen.getByRole('textbox', { name: /Nom du compte/i }),
+      ).toHaveAttribute('placeholder', placeholder);
+    },
+  );
+
   it('locks the account type field when the account already has linked data', () => {
     render(
       <AddPortfolioAccountForm

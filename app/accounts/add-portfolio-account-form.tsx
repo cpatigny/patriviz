@@ -332,6 +332,7 @@ function PortfolioAccountFormView({
           helpId={nameHelpId}
           inputRef={nameInputRef}
           invalid={Boolean(state.nameError)}
+          kind={kind}
           value={name}
           onValueChange={setName}
         />
@@ -409,6 +410,7 @@ function PortfolioAccountNameField({
   helpId,
   inputRef,
   invalid,
+  kind,
   value,
   onValueChange,
 }: {
@@ -417,6 +419,7 @@ function PortfolioAccountNameField({
   helpId: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
   invalid: boolean;
+  kind: string;
   value: string;
   onValueChange: (value: string) => void;
 }) {
@@ -430,7 +433,7 @@ function PortfolioAccountNameField({
         id="portfolio-account-name"
         name="name"
         autoFocus
-        placeholder="PEA principal"
+        placeholder={getPortfolioAccountNamePlaceholder(kind)}
         maxLength={MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH}
         required
         value={value}
@@ -444,6 +447,28 @@ function PortfolioAccountNameField({
       </p>
     </div>
   );
+}
+
+function getPortfolioAccountNamePlaceholder(kind: string) {
+  const placeholders: Record<string, string> = {
+    [PORTFOLIO_ACCOUNT_KINDS.pea]: 'PEA',
+    [PORTFOLIO_ACCOUNT_KINDS.peaPme]: 'PEA-PME',
+    [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: 'Assurance-vie',
+    [PORTFOLIO_ACCOUNT_KINDS.brokerage]: 'Compte-titres',
+    [PORTFOLIO_ACCOUNT_KINDS.per]: 'PER',
+    [PORTFOLIO_ACCOUNT_KINDS.pee]: 'PEE',
+    [PORTFOLIO_ACCOUNT_KINDS.perco]: 'PERCO',
+    [PORTFOLIO_ACCOUNT_KINDS.livretA]: 'Livret A',
+    [PORTFOLIO_ACCOUNT_KINDS.ldds]: 'LDDS',
+    [PORTFOLIO_ACCOUNT_KINDS.lep]: 'LEP',
+    [PORTFOLIO_ACCOUNT_KINDS.pel]: 'PEL',
+    [PORTFOLIO_ACCOUNT_KINDS.cel]: 'CEL',
+    [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: 'Compte à terme',
+    [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: 'Épargne bancaire',
+    [PORTFOLIO_ACCOUNT_KINDS.crypto]: 'Portefeuille crypto',
+  };
+
+  return placeholders[kind] ?? 'Compte patrimonial';
 }
 
 function PortfolioAccountKindField({

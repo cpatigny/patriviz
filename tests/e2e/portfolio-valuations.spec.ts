@@ -51,7 +51,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     timeZone: 'UTC',
   }).format(
     new Date(
-      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 15),
+      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1),
     ),
   );
 
@@ -87,7 +87,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     name: 'Ajouter des valorisations',
   });
   await valuationDialog.locator('[data-slot="popover-trigger"]').click();
-  await page.getByRole('gridcell', { name: '15' }).click();
+  await page.getByRole('gridcell', { name: '1' }).first().click();
   await page
     .getByLabel('Valeur totale de la ligne pour Amundi MSCI World ETF')
     .fill('500');

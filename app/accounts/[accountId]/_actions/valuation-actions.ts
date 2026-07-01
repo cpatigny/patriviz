@@ -70,6 +70,8 @@ const getInitialDeletePortfolioValuationState =
   (): DeletePortfolioValuationState => actionIdleState({ message: null });
 
 const INVALID_VALUED_AT_MESSAGE = 'La date de valorisation est invalide';
+const FUTURE_VALUED_AT_MESSAGE =
+  'La date de valorisation ne peut pas être dans le futur';
 const INVALID_VALUE_MESSAGE =
   'Le montant doit être supérieur à 0 avec 2 décimales maximum';
 const INVALID_BATCH_VALUES_MESSAGE =
@@ -544,6 +546,14 @@ function getPortfolioValuationCreateFormErrorState(
     });
   }
 
+  if (code === CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.futureValuedAt) {
+    return actionErrorState({
+      focusField: 'valuedAt',
+      message: FUTURE_VALUED_AT_MESSAGE,
+      valueError: null,
+    });
+  }
+
   return actionErrorState({
     focusField: 'value',
     message: INVALID_BATCH_VALUES_MESSAGE,
@@ -562,6 +572,14 @@ function getPortfolioValuationUpdateFormErrorState(
     return actionErrorState({
       focusField: 'valuedAt',
       message: INVALID_VALUED_AT_MESSAGE,
+      valueError: null,
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.futureValuedAt) {
+    return actionErrorState({
+      focusField: 'valuedAt',
+      message: FUTURE_VALUED_AT_MESSAGE,
       valueError: null,
     });
   }

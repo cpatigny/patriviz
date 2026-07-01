@@ -24,6 +24,7 @@ import {
   minorUnitsToMoneyAmount,
   subtractMoneyAmounts,
 } from '@/lib/portfolio/money';
+import { isDateOnlyOnOrBeforeToday } from '@/lib/validation/date-only';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
@@ -447,6 +448,15 @@ function getTransactionImportNormalizedData(input: {
     return {
       message:
         'Ligne invalide : renseignez une date, un type supporté et la devise du compte.',
+      ok: false,
+      status: 'ERROR',
+    };
+  }
+
+  if (!isDateOnlyOnOrBeforeToday(executedAt)) {
+    return {
+      message:
+        'Ligne invalide : la date de l’opération ne peut pas être dans le futur.',
       ok: false,
       status: 'ERROR',
     };
@@ -975,7 +985,7 @@ const transactionImportNormalizedDataSchema = z.object({
   accountKind: z.custom<PortfolioAccountKind>(),
   amount: z.string().optional().nullable(),
   description: z.string().nullable(),
-  executedAt: z.string().min(1),
+  executedAt: z.string().min(1).refine(isDateOnlyOnOrBeforeToday),
   externalId: z.string().nullable(),
   feeAmount: z.string().nullable().optional(),
   kind: z.custom<PortfolioTransactionKind>(),
