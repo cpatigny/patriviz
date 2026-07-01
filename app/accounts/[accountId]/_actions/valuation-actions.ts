@@ -5,21 +5,18 @@
  * portfolio valuation snapshots on one account detail page.
  */
 
-import { revalidatePath } from 'next/cache';
-
 import {
   actionErrorState,
   actionIdleState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   assertCanCreateValuations,
   withBillingQuotaLock,
 } from '@/lib/billing/billing-usage';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
-import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   PORTFOLIO_ANALYTICS_REBUILD_REASONS,
@@ -216,12 +213,12 @@ export async function createPortfolioValuationSnapshotAction(
     parsedFormData.data.accountId,
   );
   timing.end('analyticsRecomputeMs');
-  timing.start('revalidateMs');
-  await revalidateValuationMutationPaths(
+  timing.start('cacheInvalidationMs');
+  await invalidateValuationMutationCaches(
     parsedFormData.data.accountId,
     currentProfile.profile,
   );
-  timing.end('revalidateMs');
+  timing.end('cacheInvalidationMs');
 
   writeSlowValuationMutationTiming('create', timing, {
     snapshotCount: result.snapshots.length,
@@ -310,7 +307,7 @@ export async function updatePortfolioValuationSnapshotAction(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
-  await revalidateValuationMutationPaths(
+  await invalidateValuationMutationCaches(
     parsedFormData.data.accountId,
     currentProfile.profile,
   );
@@ -420,9 +417,9 @@ export async function deletePortfolioValuationSnapshotAction(
     accountId,
   );
   timing.end('analyticsRecomputeMs');
-  timing.start('revalidateMs');
-  await revalidateValuationMutationPaths(accountId, currentProfile.profile);
-  timing.end('revalidateMs');
+  timing.start('cacheInvalidationMs');
+  await invalidateValuationMutationCaches(accountId, currentProfile.profile);
+  timing.end('cacheInvalidationMs');
 
   writeSlowValuationMutationTiming('delete', timing, {
     status: 'success',
@@ -520,18 +517,17 @@ function getValuationBeforeAccountOpenedState(): PortfolioValuationFormState {
 }
 
 /**
- * Revalidates account pages that display valuation-derived totals and charts.
+ * Invalidates cached account data that display valuation-derived totals and
+ * charts. The client-side mutation flow owns the visible route refresh.
  *
  * @param accountId Account whose valuation history changed.
+ * @param profile Current profile used to scope portfolio cache entries.
  */
-async function revalidateValuationMutationPaths(
+async function invalidateValuationMutationCaches(
   accountId: string,
   profile: ProfileSummary,
 ) {
   await invalidatePortfolioCachesForAccount({ accountId, profile });
-  revalidatePath(getAccountRoute(accountId));
-  revalidatePath(APP_ROUTES.dashboard);
-  revalidatePath(APP_ROUTES.accounts);
 }
 
 /**

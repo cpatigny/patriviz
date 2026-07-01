@@ -153,6 +153,7 @@ export function EditPortfolioValuationForm({
       <PortfolioDateField
         ariaLabel="Date de valorisation (requis)"
         buttonRef={dateButtonRef}
+        disabled={pending}
         error={dateBoundaryError ?? undefined}
         hiddenInputName="valuedAt"
         label="Date de valorisation"
@@ -179,6 +180,7 @@ export function EditPortfolioValuationForm({
           step="0.01"
           placeholder={positionCapabilities.valuationPlaceholder}
           value={value}
+          disabled={pending}
           onChange={(event) => setValue(event.target.value)}
           aria-invalid={Boolean(state.valueError)}
           aria-describedby={state.valueError ? valueErrorId : undefined}

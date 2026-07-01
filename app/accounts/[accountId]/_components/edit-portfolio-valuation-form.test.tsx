@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { getDuplicateElementIds } from '@/tests/support/dom';
 
@@ -9,6 +9,15 @@ import type { PortfolioValuationFormState } from './portfolio-valuation-form-sta
 const noopAction = async (
   state: PortfolioValuationFormState,
 ): Promise<PortfolioValuationFormState> => state;
+
+function createDeferredActionState() {
+  let resolve!: (state: PortfolioValuationFormState) => void;
+  const promise = new Promise<PortfolioValuationFormState>((resolver) => {
+    resolve = resolver;
+  });
+
+  return { promise, resolve };
+}
 
 describe('EditPortfolioValuationForm', () => {
   it('explains bond valuation semantics when editing one snapshot', () => {
@@ -90,5 +99,41 @@ describe('EditPortfolioValuationForm', () => {
       ),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  });
+
+  it('disables valuation fields while the edit action is pending', async () => {
+    const deferred = createDeferredActionState();
+    const action = async (): Promise<PortfolioValuationFormState> =>
+      deferred.promise;
+
+    render(
+      <EditPortfolioValuationForm
+        action={action}
+        initialValues={{
+          accountId: 'account-1',
+          accountKind: 'PEA',
+          positionAssetType: 'ETF',
+          snapshotId: 'snapshot-1',
+          value: '2500.00',
+          valuedAt: '2026-05-15',
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+      ).toBeDisabled();
+    });
+    expect(screen.getByRole('spinbutton')).toBeDisabled();
+
+    deferred.resolve({
+      focusField: null,
+      message: null,
+      status: 'idle',
+      valueError: null,
+    });
   });
 });

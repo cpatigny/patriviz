@@ -69,6 +69,10 @@ type DeletePrismaPortfolioValuationSnapshotMock = (input: {
 }) => Promise<boolean>;
 
 type RevalidatePathMock = (path: string) => void;
+type InvalidatePortfolioCachesForAccountMock = (input: {
+  accountId: string;
+  profile: { displayName: string | null; id: string };
+}) => Promise<number>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -86,7 +90,7 @@ const deletePrismaPortfolioValuationSnapshotMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioValuationSnapshotMock>;
 const revalidatePathMock = jest.fn() as jest.MockedFunction<RevalidatePathMock>;
 const invalidatePortfolioCachesForAccountMock =
-  jest.fn<() => Promise<number>>();
+  jest.fn() as jest.MockedFunction<InvalidatePortfolioCachesForAccountMock>;
 const recomputePortfolioAnalyticsForTouchedAccountsMock =
   jest.fn<() => Promise<unknown>>();
 const assertCanCreateValuationsMock = jest.fn();
@@ -284,9 +288,11 @@ describe('portfolio valuation actions', () => {
         value: '1250.50',
       },
     ]);
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(invalidatePortfolioCachesForAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
     expect(writeServerLogMock).not.toHaveBeenCalled();
   });
 
@@ -351,7 +357,7 @@ describe('portfolio valuation actions', () => {
         entryCount: 1,
         loadAccountMs: 0,
         parseFormMs: 0,
-        revalidateMs: 0,
+        cacheInvalidationMs: 0,
         snapshotCount: 1,
         status: 'success',
         totalMs: 3100,
@@ -495,9 +501,11 @@ describe('portfolio valuation actions', () => {
       valuedAt: new Date('2026-01-15T00:00:00.000Z'),
       value: '650.25',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(invalidatePortfolioCachesForAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('rejects updating a valuation snapshot before the account opening date', async () => {
@@ -658,9 +666,11 @@ describe('portfolio valuation actions', () => {
       valuedAt: new Date('2025-12-31T00:00:00.000Z'),
       value: '5675',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(invalidatePortfolioCachesForAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('blocks editing a valuation snapshot for an archived account', async () => {
@@ -724,9 +734,11 @@ describe('portfolio valuation actions', () => {
       profileId: 'profile-1',
       snapshotId: 'snapshot-1',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(invalidatePortfolioCachesForAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
     expect(writeServerLogMock).not.toHaveBeenCalled();
   });
 
@@ -782,7 +794,7 @@ describe('portfolio valuation actions', () => {
         deleteSnapshotMs: 0,
         loadSnapshotMs: 0,
         parseFormMs: 0,
-        revalidateMs: 0,
+        cacheInvalidationMs: 0,
         status: 'success',
         totalMs: 3100,
       },
@@ -880,9 +892,11 @@ describe('portfolio valuation actions', () => {
       profileId: 'profile-1',
       snapshotId: 'snapshot-1',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(invalidatePortfolioCachesForAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('blocks deleting a valuation snapshot for an archived account', async () => {
