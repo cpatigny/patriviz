@@ -393,7 +393,7 @@ describe('account detail mutation refreshes', () => {
     );
 
     await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
     expect(onValuationDeleted).toHaveBeenCalledWith('snapshot-1');
   });
 

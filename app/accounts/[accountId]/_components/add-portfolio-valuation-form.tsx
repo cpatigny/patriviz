@@ -171,6 +171,7 @@ export function AddPortfolioValuationForm({
         <PortfolioDateField
           ariaLabel="Date de valorisation (requis)"
           buttonRef={dateButtonRef}
+          disabled={pending}
           error={dateBoundaryError ?? undefined}
           hiddenInputName="valuedAt"
           label="Date de valorisation"
@@ -187,6 +188,7 @@ export function AddPortfolioValuationForm({
 
         <PortfolioValuationPositionFields
           accountKind={accountKind}
+          disabled={pending}
           isAccountOnboarding={isAccountOnboarding}
           onInputRef={(index, element) => {
             valueInputRefs.current[index] = element;

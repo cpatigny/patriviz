@@ -34,6 +34,12 @@ async function selectFilterDateRange(
   await page.getByRole('gridcell', { name: input.toDay }).first().click();
 }
 
+function createCurrentMonthUtcDate(day: number) {
+  const today = new Date();
+
+  return new Date(Date.UTC(today.getFullYear(), today.getMonth(), day));
+}
+
 test('authenticated users can add a valuation snapshot from an account detail page', async ({
   context,
   page,
@@ -349,12 +355,12 @@ test('authenticated users can filter valuations by search, position and period',
   await seedPortfolioValuationSnapshot({
     positionId: etfPosition.id,
     value: '1200.00',
-    valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+    valuedAt: createCurrentMonthUtcDate(1),
   });
   await seedPortfolioValuationSnapshot({
     positionId: stockPosition.id,
     value: '900.00',
-    valuedAt: new Date('2026-06-10T00:00:00.000Z'),
+    valuedAt: createCurrentMonthUtcDate(10),
   });
 
   await page.goto(getAccountRoute(account.id));

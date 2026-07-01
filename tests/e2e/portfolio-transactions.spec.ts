@@ -31,6 +31,12 @@ async function selectFilterDateRange(
   await page.getByRole('gridcell', { name: input.toDay }).first().click();
 }
 
+function createCurrentMonthUtcDate(day: number) {
+  const today = new Date();
+
+  return new Date(Date.UTC(today.getFullYear(), today.getMonth(), day));
+}
+
 test('authenticated users can add a cash movement from an account detail page', async ({
   context,
   page,
@@ -541,7 +547,7 @@ test('authenticated users can filter account operations by search, kind and peri
     kind: PORTFOLIO_TRANSACTION_KINDS.buy,
     amount: '1026.59',
     description: 'Ordre CW8 long terme',
-    executedAt: new Date('2026-06-01T00:00:00.000Z'),
+    executedAt: createCurrentMonthUtcDate(1),
     portfolioPositionId: position.id,
     assetLabel: position.label,
     assetType: position.assetType,
@@ -556,7 +562,7 @@ test('authenticated users can filter account operations by search, kind and peri
     kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
     amount: '500.00',
     description: 'Virement mensuel',
-    executedAt: new Date('2026-06-10T00:00:00.000Z'),
+    executedAt: createCurrentMonthUtcDate(10),
   });
 
   await page.goto(getAccountRoute(account.id));
