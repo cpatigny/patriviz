@@ -37,6 +37,7 @@ import {
 } from './portfolio-transaction-form-fields';
 import {
   getTodayDateInputValue,
+  isDateInputAfterMaximum,
   isDateInputBeforeMinimum,
   PortfolioDateField,
 } from './portfolio-date-field';
@@ -66,6 +67,7 @@ const INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE: PortfolioTransactionFormState = {
 };
 const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
   'La date ne peut pas être antérieure à l’ouverture du compte.';
+const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 /**
  * Renders the arbitrage dialog trigger when the account wrapper supports it.
@@ -203,12 +205,12 @@ function AddPortfolioArbitrageForm({
     PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
     sourcePosition,
   );
-  const dateBoundaryError = isDateInputBeforeMinimum(
+  const todayDateInputValue = getTodayDateInputValue();
+  const dateBoundaryError = getPortfolioHistoryDateBoundaryError(
     executedAt,
     accountOpenedAt,
-  )
-    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
-    : null;
+    todayDateInputValue,
+  );
 
   useActionStateFeedback(state, {
     onSuccess: () => onSuccess(state),
@@ -274,6 +276,7 @@ function AddPortfolioArbitrageForm({
           amountInvalid={Boolean(state.amountError)}
           amountMax={amountMax}
           dateError={dateBoundaryError}
+          dateMax={todayDateInputValue}
           dateButtonRef={dateButtonRef}
           disabled={pending}
           executedAt={executedAt}
@@ -409,6 +412,7 @@ function ArbitragePrimaryFields({
   amountInvalid,
   amountMax,
   dateError,
+  dateMax,
   dateButtonRef,
   disabled,
   executedAt,
@@ -422,6 +426,7 @@ function ArbitragePrimaryFields({
   amountInvalid: boolean;
   amountMax: string | undefined;
   dateError: string | null;
+  dateMax: string;
   dateButtonRef: React.RefObject<HTMLButtonElement | null>;
   disabled: boolean;
   executedAt: string;
@@ -439,6 +444,7 @@ function ArbitragePrimaryFields({
         error={dateError ?? undefined}
         hiddenInputName="executedAt"
         label="Date de l’opération"
+        max={dateMax}
         value={executedAt}
         onChange={onExecutedAtChange}
       />
@@ -523,6 +529,22 @@ function getArbitrageFeeAmountMax(amount: string) {
   }
 
   return formatMoneyInputMinorUnits(minorUnits - 1);
+}
+
+function getPortfolioHistoryDateBoundaryError(
+  value: string,
+  accountOpenedAt: string | undefined,
+  todayDateInputValue: string,
+) {
+  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
+    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
+  }
+
+  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
+    return FUTURE_HISTORY_DATE_MESSAGE;
+  }
+
+  return null;
 }
 
 function parseMoneyInputMinorUnits(value: string) {

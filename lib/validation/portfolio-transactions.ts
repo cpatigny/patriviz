@@ -25,7 +25,10 @@ import {
   isPortfolioAccountLevelTransactionKind,
   isPortfolioPositionLinkedTransactionKind,
 } from '@/lib/portfolio/portfolio-transaction-kind-policy';
-import { isValidDateOnlyString } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  isValidDateOnlyString,
+} from '@/lib/validation/date-only';
 
 export const MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH = 160;
 
@@ -36,6 +39,7 @@ const positionTradePortfolioTransactionKindValues = [
 
 export const CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS = {
   descriptionTooLong: 'DESCRIPTION_TOO_LONG',
+  futureExecutedAt: 'FUTURE_EXECUTED_AT',
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAmount: 'INVALID_AMOUNT',
   invalidExecutedAt: 'INVALID_EXECUTED_AT',
@@ -133,7 +137,11 @@ const positiveIntegerQuantitySchema = z
 
 const requiredPositionIdSchema = z.string().trim().min(1);
 
-const dateOnlySchema = z.string().trim().refine(isValidDateOnlyString);
+const dateOnlySchema = z
+  .string()
+  .trim()
+  .refine(isValidDateOnlyString, 'INVALID_DATE')
+  .refine(isDateOnlyOnOrBeforeToday, 'FUTURE_DATE');
 
 const accountPortfolioTransactionFieldsSchema = z.object({
   kind: z.enum(ACCOUNT_LEVEL_PORTFOLIO_TRANSACTION_KINDS),
@@ -301,7 +309,7 @@ export function parseCreatePortfolioArbitrageFormData(
     .object({
       amount: positiveMoneyAmountSchema,
       description: optionalDescriptionSchema,
-      executedAt: z.string().trim().refine(isValidDateOnlyString),
+      executedAt: dateOnlySchema,
       feeAmount: optionalFeeAmountSchema,
       sourcePositionId: requiredPositionIdSchema,
       targetPositionId: requiredPositionIdSchema,
@@ -449,8 +457,26 @@ function mapCreatePortfolioTransactionFormError(
 
   return {
     ok: false,
-    code:
-      pathToErrorCode[issue?.path[0] as string] ??
-      CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.descriptionTooLong,
+    code: getCreatePortfolioTransactionFormErrorCode(issue, pathToErrorCode),
   };
+}
+
+function getCreatePortfolioTransactionFormErrorCode(
+  issue: z.core.$ZodIssue | undefined,
+  pathToErrorCode: Partial<
+    Record<string, CreatePortfolioTransactionFormErrorCode>
+  >,
+) {
+  if (
+    issue?.path[0] === 'executedAt' &&
+    issue.message !== 'INVALID_DATE' &&
+    issue.message === 'FUTURE_DATE'
+  ) {
+    return CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.futureExecutedAt;
+  }
+
+  return (
+    pathToErrorCode[issue?.path[0] as string] ??
+    CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.descriptionTooLong
+  );
 }

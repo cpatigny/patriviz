@@ -154,6 +154,19 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('returns a future date error when the operation date is after today', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '9999-12-31');
+    formData.set('amount', '500');
+
+    expect(parseCreatePortfolioTransactionFormData(formData, 'PEA')).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.futureExecutedAt,
+    });
+  });
+
   it('returns an invalid position error when a linked operation omits it', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
@@ -388,6 +401,20 @@ describe('portfolio arbitrage form validation', () => {
     expect(parseCreatePortfolioArbitrageFormData(formData)).toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId,
+    });
+  });
+
+  it('rejects a future arbitrage date', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('sourcePositionId', 'source-position');
+    formData.set('targetPositionId', 'target-position');
+    formData.set('executedAt', '9999-12-31');
+    formData.set('amount', '1000');
+
+    expect(parseCreatePortfolioArbitrageFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.futureExecutedAt,
     });
   });
 });
