@@ -418,6 +418,30 @@ describe('portfolio valuation actions', () => {
     expect(upsertPrismaPortfolioValuationSnapshotsMock).not.toHaveBeenCalled();
   });
 
+  it('rejects creating valuation snapshots in the future', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = createValuationFormData();
+    formData.set('valuedAt', '9999-12-31');
+
+    await expect(
+      createPortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'valuedAt',
+      message: 'La date de valorisation ne peut pas être dans le futur',
+      status: 'error',
+      valueError: null,
+    });
+
+    expect(upsertPrismaPortfolioValuationSnapshotsMock).not.toHaveBeenCalled();
+  });
+
   it('blocks creating valuation snapshots for an archived account', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -527,6 +551,31 @@ describe('portfolio valuation actions', () => {
       focusField: 'valuedAt',
       message:
         'La date de valorisation ne peut pas être antérieure à l’ouverture du compte',
+      status: 'error',
+      valueError: null,
+    });
+
+    expect(updatePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects updating a valuation snapshot in the future', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = createValuationFormData();
+    formData.set('snapshotId', 'snapshot-1');
+    formData.set('valuedAt', '9999-12-31');
+
+    await expect(
+      updatePortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'valuedAt',
+      message: 'La date de valorisation ne peut pas être dans le futur',
       status: 'error',
       valueError: null,
     });

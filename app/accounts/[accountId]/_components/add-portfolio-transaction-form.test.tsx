@@ -102,6 +102,29 @@ describe('AddPortfolioTransactionForm', () => {
     );
   });
 
+  it('shows an inline error when the operation date is in the future', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          executedAt: '9999-12-31',
+        }}
+        positions={[]}
+      />,
+    );
+
+    expect(
+      screen.getByText('La date ne peut pas être dans le futur.'),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Date de/i })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+
   it('shows the selected position summary for an achat', () => {
     render(
       <AddPortfolioTransactionForm
@@ -431,9 +454,11 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /Quantité/i });
+    const quantityInput = screen.getByRole('spinbutton', {
+      name: /Quantité/i,
+    });
     const amountInput = screen.getByRole('spinbutton', {
-      name: /Montant de l'ordre/i,
+      name: /Montant total de l'ordre/i,
     });
 
     expect(quantityInput).toHaveAttribute('min', '1');
@@ -499,7 +524,7 @@ describe('AddPortfolioTransactionForm', () => {
       name: /Nombre de parts/i,
     });
     const amountInput = screen.getByRole('spinbutton', {
-      name: /Montant de l'ordre/i,
+      name: /Montant total de l'ordre/i,
     });
 
     expect(quantityInput).toHaveAttribute('min', '1');
@@ -537,7 +562,7 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByRole('spinbutton', { name: /Nombre d'obligations/i }),
     ).toHaveAttribute('placeholder', '3');
     expect(
-      screen.getByRole('spinbutton', { name: /Montant de l'ordre/i }),
+      screen.getByRole('spinbutton', { name: /Montant total de l'ordre/i }),
     ).toHaveAttribute('placeholder', '2500');
     expect(screen.queryByLabelText('Prix par obligation')).toBeNull();
   });
@@ -635,7 +660,9 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    const quantityInput = screen.getByRole('spinbutton', { name: /Quantité/i });
+    const quantityInput = screen.getByRole('spinbutton', {
+      name: /Quantité/i,
+    });
     const amountInput = screen.getByRole('spinbutton', { name: /Montant/i });
 
     expect(amountInput).toHaveAttribute('min', '0.01');
@@ -857,7 +884,7 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByRole('spinbutton', { name: /Nombre de parts/i }),
     ).toHaveValue(3);
     expect(
-      screen.getByRole('spinbutton', { name: /Montant de l'ordre/i }),
+      screen.getByRole('spinbutton', { name: /Montant total de l'ordre/i }),
     ).toHaveValue(3405);
     expect(screen.queryByLabelText('Prix par part')).toBeNull();
   });

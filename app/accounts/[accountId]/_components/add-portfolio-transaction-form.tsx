@@ -41,7 +41,11 @@ import {
 import { AccountDialogFormActions } from './account-detail-section-primitives';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
-import { isDateInputBeforeMinimum } from './portfolio-date-field';
+import {
+  getTodayDateInputValue,
+  isDateInputAfterMaximum,
+  isDateInputBeforeMinimum,
+} from './portfolio-date-field';
 import {
   OperationKindField,
   PortfolioTransactionDescriptionField,
@@ -58,6 +62,7 @@ import {
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
 const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
   'La date ne peut pas être antérieure à l’ouverture du compte.';
+const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 const BALANCE_TRANSACTION_IMPACT_COPY = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
     'Définit le solde de départ du suivi. Les prochains mouvements expliqueront son évolution.',
@@ -224,9 +229,11 @@ export function AddPortfolioTransactionForm({
     selectedPositionId: formFields.values.selectedPositionId,
     unitPrice: formFields.values.unitPrice,
   });
+  const todayDateInputValue = getTodayDateInputValue();
   const dateBoundaryError = getAccountHistoryDateBoundaryError(
     formFields.values.executedAt,
     accountOpenedAt,
+    todayDateInputValue,
   );
 
   useActionStateFeedback(state, {
@@ -293,6 +300,7 @@ export function AddPortfolioTransactionForm({
           dateButtonRef={dateButtonRef}
           disabled={pending}
           dateError={dateBoundaryError}
+          dateMax={todayDateInputValue}
           feeAmountInputRef={feeAmountInputRef}
           fieldCopy={linkedResourceCopy}
           formFields={formFields}
@@ -352,6 +360,7 @@ function PortfolioTransactionFormFields({
   dateButtonRef,
   disabled,
   dateError,
+  dateMax,
   feeAmountInputRef,
   fieldCopy,
   formFields,
@@ -370,6 +379,7 @@ function PortfolioTransactionFormFields({
   dateButtonRef: React.RefObject<HTMLButtonElement | null>;
   disabled: boolean;
   dateError: string | null;
+  dateMax: string;
   feeAmountInputRef: React.RefObject<HTMLInputElement | null>;
   fieldCopy: AccountDetailSubjectCopy;
   formFields: PortfolioTransactionFormFieldsState;
@@ -413,6 +423,7 @@ function PortfolioTransactionFormFields({
         buttonRef={dateButtonRef}
         disabled={disabled}
         dateError={dateError}
+        dateMax={dateMax}
         executedAt={formFields.values.executedAt}
         kind={formFields.values.kind}
         positionCapabilities={transactionFormState.selectedPositionCapabilities}
@@ -965,8 +976,15 @@ function getMissingInitialPositionLabel(
 function getAccountHistoryDateBoundaryError(
   value: string,
   accountOpenedAt: string | undefined,
+  todayDateInputValue: string,
 ) {
-  return isDateInputBeforeMinimum(value, accountOpenedAt)
-    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
-    : null;
+  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
+    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
+  }
+
+  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
+    return FUTURE_HISTORY_DATE_MESSAGE;
+  }
+
+  return null;
 }

@@ -2,7 +2,10 @@
  * @fileoverview User-input normalization helpers for portfolio valuations.
  */
 
-import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  parseDateOnlyToUtcDate,
+} from '@/lib/validation/date-only';
 
 /**
  * Parses a form date into the UTC day used by valuation snapshots.
@@ -11,7 +14,13 @@ import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
  * @returns UTC date at midnight, or null when invalid.
  */
 export function normalizeValuationDate(value?: string | null) {
-  return parseDateOnlyToUtcDate(value);
+  const normalizedValue = value?.trim() ?? '';
+
+  if (!isDateOnlyOnOrBeforeToday(normalizedValue)) {
+    return null;
+  }
+
+  return parseDateOnlyToUtcDate(normalizedValue);
 }
 
 /**

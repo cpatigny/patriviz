@@ -181,6 +181,33 @@ describe('portfolio transaction imports', () => {
     );
   });
 
+  it('rejects transaction rows dated in the future during staging', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '9999-12-31;VERSEMENT;;;;;;15000,00;0;EUR;Versement futur;cash-future',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Ligne invalide : la date de l’opération ne peut pas être dans le futur.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('applies ready transaction rows through the transaction service', async () => {
     const batch = createBatchWithRows([
       {
@@ -264,6 +291,77 @@ describe('portfolio transaction imports', () => {
         unitPrice: '100.50000000',
       }),
     );
+  });
+
+  it('rejects normalized transaction rows dated in the future during application', async () => {
+    const batch = createBatchWithRows([
+      {
+        id: 'row-future',
+        normalizedData: {
+          accountId: 'account-1',
+          accountKind: 'PEA',
+          amount: '15000.00',
+          description: 'Versement futur',
+          executedAt: '9999-12-31',
+          externalId: 'cash-future',
+          feeAmount: null,
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          positionAssetType: null,
+          positionId: null,
+          profileId: 'profile-1',
+          quantity: null,
+          unitPrice: null,
+        },
+        status: 'READY',
+      },
+    ]);
+    const updateRowsStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateRowsStatus']
+    >(async () => 1);
+    const updateBatchStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
+    >(async () => true);
+    const transaction: MockPortfolioImportTransaction = {
+      portfolioAccount: {
+        findFirst: jest.fn(async () => ({
+          id: 'account-1',
+          kind: 'PEA' as const,
+        })),
+      },
+      portfolioPosition: {
+        findFirst: jest.fn(async () => null),
+      },
+      portfolioTransaction: {
+        findMany: jest.fn(async () => [] as []),
+      },
+    };
+    applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
+      async (_input, callback) =>
+        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+    );
+    const { applyPortfolioTransactionsImportBatch } =
+      await import('./portfolio-transaction-imports');
+
+    await expect(
+      applyPortfolioTransactionsImportBatch({
+        batchId: 'batch-1',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 0,
+      batchId: 'batch-1',
+      failedRows: 1,
+      ok: true,
+    });
+    expect(updateRowsStatus).toHaveBeenCalledWith({
+      errorMessage: 'Donnée d’opération normalisée invalide.',
+      rowIds: ['row-future'],
+      status: 'ERROR',
+    });
+    expect(
+      createPrismaPortfolioTransactionInTransactionMock,
+    ).not.toHaveBeenCalled();
   });
 
   it('blocks transaction rows already applied with the same external id', async () => {

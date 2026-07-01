@@ -17,7 +17,10 @@ import type {
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
-import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  parseDateOnlyToUtcDate,
+} from '@/lib/validation/date-only';
 import {
   calculatePortfolioAccountCashBalance,
   calculatePortfolioIncomeAndFees,
@@ -1297,7 +1300,13 @@ function normalizeScaledDecimal(
  * Parses one `YYYY-MM-DD` string into a UTC date anchored at midnight.
  */
 function normalizeDateOnly(value?: string | null) {
-  return parseDateOnlyToUtcDate(value);
+  const normalizedValue = value?.trim() ?? '';
+
+  if (!isDateOnlyOnOrBeforeToday(normalizedValue)) {
+    return null;
+  }
+
+  return parseDateOnlyToUtcDate(normalizedValue);
 }
 
 /**

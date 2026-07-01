@@ -183,6 +183,35 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('rejects a future execution date', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '500',
+          executedAt: '9999-12-31',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt,
+    });
+  });
+
   it('rejects an inaccessible account', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;

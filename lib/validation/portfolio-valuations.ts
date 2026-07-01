@@ -5,15 +5,20 @@
 
 import { z } from 'zod';
 
-import { isValidDateOnlyString } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  isValidDateOnlyString,
+} from '@/lib/validation/date-only';
 
 export const CREATE_PORTFOLIO_VALUATION_FORM_ERRORS = {
+  futureValuedAt: 'FUTURE_VALUED_AT',
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidEntries: 'INVALID_ENTRIES',
   invalidValuedAt: 'INVALID_VALUED_AT',
 } as const;
 
 export const UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS = {
+  futureValuedAt: 'FUTURE_VALUED_AT',
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidSnapshotId: 'INVALID_SNAPSHOT_ID',
   invalidValuedAt: 'INVALID_VALUED_AT',
@@ -47,7 +52,8 @@ export type UpdatePortfolioValuationFormData = {
 const createPortfolioValuationDateSchema = z
   .string()
   .trim()
-  .refine(isValidDateOnlyString);
+  .refine(isValidDateOnlyString, 'INVALID_DATE')
+  .refine(isDateOnlyOnOrBeforeToday, 'FUTURE_DATE');
 
 const createPortfolioValuationValueSchema = z
   .string()
@@ -84,7 +90,7 @@ export function parseCreatePortfolioValuationFormData(
   if (!valuedAtResult.success) {
     return {
       ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt,
+      code: getCreatePortfolioValuationDateErrorCode(valuedAtResult.error),
     };
   }
 
@@ -173,7 +179,7 @@ export function parseUpdatePortfolioValuationFormData(
   if (!valuedAtResult.success) {
     return {
       ok: false,
-      code: UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt,
+      code: getUpdatePortfolioValuationDateErrorCode(valuedAtResult.error),
     };
   }
 
@@ -197,4 +203,24 @@ export function parseUpdatePortfolioValuationFormData(
       value: valueResult.data,
     },
   };
+}
+
+function getCreatePortfolioValuationDateErrorCode(error: z.ZodError) {
+  if (error.issues.some((issue) => issue.message === 'INVALID_DATE')) {
+    return CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt;
+  }
+
+  return error.issues.some((issue) => issue.message === 'FUTURE_DATE')
+    ? CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.futureValuedAt
+    : CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt;
+}
+
+function getUpdatePortfolioValuationDateErrorCode(error: z.ZodError) {
+  if (error.issues.some((issue) => issue.message === 'INVALID_DATE')) {
+    return UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt;
+  }
+
+  return error.issues.some((issue) => issue.message === 'FUTURE_DATE')
+    ? UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.futureValuedAt
+    : UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt;
 }

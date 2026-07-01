@@ -77,6 +77,8 @@ const getInitialDeletePortfolioTransactionState =
 
 const INVALID_TRANSACTION_KIND_MESSAGE = 'Le type d’opération est invalide';
 const INVALID_EXECUTED_AT_MESSAGE = 'La date de l’opération est invalide';
+const FUTURE_EXECUTED_AT_MESSAGE =
+  'La date de l’opération ne peut pas être dans le futur';
 const SELECT_POSITION_MESSAGE = 'Sélectionnez un support';
 const INVALID_AMOUNT_MESSAGE =
   'Le montant doit être supérieur à 0 avec 2 décimales maximum';
@@ -798,6 +800,14 @@ function getPortfolioTransactionFormErrorState(
       amountError: null,
       focusField: 'executedAt',
       message: INVALID_EXECUTED_AT_MESSAGE,
+    });
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.futureExecutedAt) {
+    return actionErrorState({
+      amountError: null,
+      focusField: 'executedAt',
+      message: FUTURE_EXECUTED_AT_MESSAGE,
     });
   }
 
