@@ -256,6 +256,7 @@ describe('admin billing workflow', () => {
   });
 
   it('keeps the operation failed when refund creation fails', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-16T00:00:00.000Z'));
     stripeMock.refunds.create.mockRejectedValue(new Error('refund failed'));
     const { cancelAdminBillingSubscriptionForProfile } =
       await import('./admin-billing-workflow');

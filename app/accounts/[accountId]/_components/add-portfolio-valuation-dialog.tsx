@@ -72,6 +72,12 @@ export function AddPortfolioValuationDialog({
     setDialogOpen: setOpen,
   } = useAccountDetailMutationDialog();
   const disabled = positions.length === 0;
+  const formKey = createValuationFormKey({
+    accountId,
+    initialValuedAt,
+    open,
+    positions,
+  });
   const triggerContent = (
     <>
       <Plus aria-hidden="true" className="h-4 w-4" />
@@ -112,6 +118,7 @@ export function AddPortfolioValuationDialog({
 
             <div className="mt-6">
               <AddPortfolioValuationForm
+                key={formKey}
                 action={createPortfolioValuationSnapshotAction}
                 accountKind={accountKind}
                 accountOpenedAt={accountOpenedAt}
@@ -206,6 +213,25 @@ function AddPortfolioValuationDialogTrigger({
       {children}
     </DialogTrigger>
   );
+}
+
+function createValuationFormKey({
+  accountId,
+  initialValuedAt,
+  open,
+  positions,
+}: {
+  accountId: string;
+  initialValuedAt: string | undefined;
+  open: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  return [
+    open ? 'open' : 'closed',
+    accountId,
+    initialValuedAt ?? 'today',
+    positions.map((position) => position.id).join(':'),
+  ].join(':');
 }
 
 function getWarningValuationTriggerClassName() {

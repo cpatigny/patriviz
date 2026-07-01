@@ -45,6 +45,15 @@ const noopAction = async (
   state: PortfolioValuationFormState,
 ): Promise<PortfolioValuationFormState> => state;
 
+function createDeferredActionState() {
+  let resolve!: (state: PortfolioValuationFormState) => void;
+  const promise = new Promise<PortfolioValuationFormState>((resolver) => {
+    resolve = resolver;
+  });
+
+  return { promise, resolve };
+}
+
 describe('AddPortfolioValuationForm', () => {
   it('renders one valuation input row per position', () => {
     render(
@@ -344,6 +353,41 @@ describe('AddPortfolioValuationForm', () => {
       screen.getByText('Liquidités déjà suivies par le solde espèces'),
     ).toBeVisible();
   });
+  it('disables valuation fields while the submit action is pending', async () => {
+    const deferred = createDeferredActionState();
+    const action = async (): Promise<PortfolioValuationFormState> =>
+      deferred.promise;
+
+    render(
+      <AddPortfolioValuationForm
+        action={action}
+        accountKind="PEA"
+        initialValues={initialValues}
+        positions={seededPositions}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ajouter les valorisations' }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+      ).toBeDisabled();
+    });
+    for (const input of screen.getAllByRole('spinbutton')) {
+      expect(input).toBeDisabled();
+    }
+
+    deferred.resolve({
+      focusField: null,
+      message: null,
+      status: 'idle',
+      valueError: null,
+    });
+  });
+
   it('opens upgrade choices for quota errors', async () => {
     const action = async (): Promise<PortfolioValuationFormState> => ({
       focusField: null,

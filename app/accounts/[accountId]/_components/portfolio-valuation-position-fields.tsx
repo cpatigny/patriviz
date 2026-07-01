@@ -29,6 +29,7 @@ import {
 
 type PortfolioValuationPositionFieldsProps = {
   accountKind: PortfolioAccountKind;
+  disabled?: boolean | undefined;
   isAccountOnboarding?: boolean;
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
@@ -45,6 +46,7 @@ type PortfolioValuationPositionFieldsProps = {
  */
 export function PortfolioValuationPositionFields({
   accountKind,
+  disabled = false,
   isAccountOnboarding = false,
   onInputRef,
   onValueChange,
@@ -143,6 +145,7 @@ export function PortfolioValuationPositionFields({
           <Checkbox
             id={includeUnheldPositionsId}
             checked={includeUnheldPositions}
+            disabled={disabled}
             onCheckedChange={(checked) =>
               setIncludeUnheldPositions(checked === true)
             }
@@ -162,6 +165,7 @@ export function PortfolioValuationPositionFields({
       ) : null}
 
       <PortfolioValuationPositionRowsTable
+        disabled={disabled}
         onInputRef={onInputRef}
         onValueChange={onValueChange}
         positions={positionRows}
@@ -194,6 +198,7 @@ type PortfolioValuationPositionRowData = {
 };
 
 function PortfolioValuationPositionRowsTable({
+  disabled,
   onInputRef,
   onValueChange,
   positions,
@@ -201,6 +206,7 @@ function PortfolioValuationPositionRowsTable({
   valueError,
   valuesByPositionId,
 }: {
+  disabled: boolean;
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
   positions: PortfolioValuationPositionRowData[];
@@ -222,6 +228,7 @@ function PortfolioValuationPositionRowsTable({
       <div className="divide-y divide-border">
         {positions.map((position, index) => (
           <PortfolioValuationPositionRow
+            disabled={disabled}
             index={index}
             key={position.id}
             onInputRef={onInputRef}
@@ -237,6 +244,7 @@ function PortfolioValuationPositionRowsTable({
 }
 
 function PortfolioValuationPositionRow({
+  disabled,
   index,
   onInputRef,
   onValueChange,
@@ -244,6 +252,7 @@ function PortfolioValuationPositionRow({
   value,
   valueError,
 }: {
+  disabled: boolean;
   index: number;
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
@@ -291,6 +300,7 @@ function PortfolioValuationPositionRow({
           step="0.01"
           placeholder={position.valuationPlaceholder}
           value={value}
+          disabled={disabled}
           onChange={(event) => onValueChange(position.id, event.target.value)}
           aria-invalid={Boolean(valueError)}
           aria-describedby={
