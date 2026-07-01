@@ -181,6 +181,30 @@ describe('AddPortfolioValuationForm', () => {
     ).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('shows an inline error when the valuation date is in the future', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          valuedAt: '9999-12-31',
+        }}
+        positions={seededPositions}
+      />,
+    );
+
+    expect(
+      screen.getByText('La date ne peut pas être dans le futur.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter les valorisations' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+    ).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('hides positions without current holding until requested', () => {
     render(
       <AddPortfolioValuationForm

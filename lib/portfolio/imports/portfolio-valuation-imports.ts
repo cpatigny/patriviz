@@ -10,7 +10,10 @@ import {
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
-import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  parseDateOnlyToUtcDate,
+} from '@/lib/validation/date-only';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
@@ -196,6 +199,16 @@ function parseValuationImportRow({
     };
   }
 
+  if (!isDateOnlyOnOrBeforeToday(valuedAt)) {
+    return {
+      errorMessage:
+        'Ligne invalide : la date de valorisation ne peut pas être dans le futur.',
+      rawData: record,
+      rowIndex,
+      status: 'ERROR',
+    };
+  }
+
   const positionResolution = resolveImportedPosition({
     isin: readPortfolioImportCsvValue(record, 'isin'),
     label: readPortfolioImportCsvValue(record, 'position_label'),
@@ -290,9 +303,9 @@ async function getValuationImportRowsToApply(input: {
 
     const valuedAt = parseDateOnlyToUtcDate(normalizedData.data.valuedAt);
 
-    if (!valuedAt) {
+    if (!valuedAt || !isDateOnlyOnOrBeforeToday(normalizedData.data.valuedAt)) {
       invalidRows.push({
-        errorMessage: 'Date de valorisation invalide.',
+        errorMessage: 'Date de valorisation invalide ou située dans le futur.',
         rowId: row.id,
       });
       failedRows += 1;
@@ -376,7 +389,8 @@ const valuationImportNormalizedDataSchema = z.object({
   value: z.string().regex(/^\d+(\.\d{2})$/),
   valuedAt: z
     .string()
-    .refine((value) => parseDateOnlyToUtcDate(value) !== null),
+    .refine((value) => parseDateOnlyToUtcDate(value) !== null)
+    .refine(isDateOnlyOnOrBeforeToday),
 });
 
 export type PortfolioValuationImportNormalizedData = z.infer<

@@ -221,6 +221,7 @@ export function PortfolioTransactionPrimaryFields({
   amountInvalid,
   buttonRef,
   dateError,
+  dateMax,
   disabled,
   executedAt,
   kind,
@@ -243,6 +244,7 @@ export function PortfolioTransactionPrimaryFields({
   amountInvalid: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;
   dateError?: string | null | undefined;
+  dateMax: string;
   disabled: boolean;
   executedAt: string;
   kind: PortfolioTransactionKind;
@@ -271,6 +273,7 @@ export function PortfolioTransactionPrimaryFields({
           alertId={alertId}
           buttonRef={buttonRef}
           dateError={dateError}
+          dateMax={dateMax}
           disabled={disabled}
           executedAt={executedAt}
           onChange={onExecutedAtChange}
@@ -537,6 +540,7 @@ type PortfolioTransactionDateFieldProps = {
   alertId: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
   dateError?: string | null | undefined;
+  dateMax: string;
   disabled: boolean;
   executedAt: string;
   onChange: (nextValue: string) => void;
@@ -547,6 +551,7 @@ function PortfolioTransactionDateField({
   alertId,
   buttonRef,
   dateError,
+  dateMax,
   disabled,
   executedAt,
   onChange,
@@ -561,6 +566,7 @@ function PortfolioTransactionDateField({
       error={dateError ?? undefined}
       hiddenInputName="executedAt"
       label="Date de l’opération"
+      max={dateMax}
       value={executedAt}
       onChange={onChange}
     />
@@ -590,7 +596,7 @@ function getPortfolioTransactionAmountLabel(
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     kind === PORTFOLIO_TRANSACTION_KINDS.sell
   ) {
-    return "Montant de l'ordre";
+    return "Montant total de l'ordre";
   }
 
   return 'Montant';
