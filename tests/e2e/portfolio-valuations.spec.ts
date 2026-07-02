@@ -103,6 +103,13 @@ test('authenticated users can add a valuation snapshot from an account detail pa
 
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
   const valuationChart = getAccountValuationChart(page);
+  await page.evaluate(() => {
+    const analysisHeading = Array.from(document.querySelectorAll('h2')).find(
+      (heading) => heading.textContent?.includes('Analyse en cours'),
+    );
+
+    analysisHeading?.scrollIntoView({ block: 'center' });
+  });
   await expect(valuationChart).toBeVisible({ timeout: 20_000 });
   await expect(valuationChart.locator('[data-chart]')).toBeVisible({
     timeout: 20_000,
