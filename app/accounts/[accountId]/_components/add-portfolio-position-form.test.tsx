@@ -90,13 +90,13 @@ describe('AddPortfolioPositionForm', () => {
     ],
     [
       PORTFOLIO_ACCOUNT_KINDS.pee,
-      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
-      'Fonds euros',
+      PORTFOLIO_POSITION_ASSET_TYPES.fund,
+      'FCPE / fonds d’épargne salariale',
     ],
     [
       PORTFOLIO_ACCOUNT_KINDS.perco,
-      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
-      'Fonds euros',
+      PORTFOLIO_POSITION_ASSET_TYPES.fund,
+      'FCPE / fonds d’épargne salariale',
     ],
     [
       PORTFOLIO_ACCOUNT_KINDS.livretA,
@@ -285,6 +285,32 @@ describe('AddPortfolioPositionForm', () => {
     expect(
       screen.getByRole('spinbutton', { name: /Prix de retrait/i }),
     ).toBeRequired();
+  });
+
+  it('keeps SCPI prices optional inside amount-based envelopes', () => {
+    render(
+      <AddPortfolioPositionForm
+        action={noopAction}
+        initialValues={{
+          ...initialValues,
+          accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+          assetType: 'SCPI',
+          label: 'SCPI en UC',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'Une SCPI en enveloppe est suivie en montant comme les autres supports. Les prix de part restent optionnels si votre relevé ne les détaille pas.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', { name: /Prix de souscription/i }),
+    ).not.toBeRequired();
+    expect(
+      screen.getByRole('spinbutton', { name: /Prix de retrait/i }),
+    ).not.toBeRequired();
   });
 
   it('explains bond-specific fields', () => {

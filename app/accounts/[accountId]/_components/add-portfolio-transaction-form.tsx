@@ -577,6 +577,7 @@ function PortfolioTransactionPositionField({
   return (
     <PortfolioPositionComboboxField
       ref={inputRef}
+      accountKind={accountKind}
       alertId={alertId}
       ariaLabel={fieldCopy.fieldLabel}
       id={id}

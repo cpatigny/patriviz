@@ -257,6 +257,7 @@ function AddPortfolioArbitrageForm({
         <ArbitrageFormErrorAlert alertId={alertId} state={state} />
 
         <ArbitragePositionFields
+          accountKind={accountKind}
           alertId={alertId}
           disabled={pending}
           positions={positions}
@@ -346,6 +347,7 @@ function ArbitrageFormErrorAlert({
 }
 
 function ArbitragePositionFields({
+  accountKind,
   alertId,
   disabled,
   positions,
@@ -357,6 +359,7 @@ function ArbitragePositionFields({
   onSourcePositionChange,
   onTargetPositionChange,
 }: {
+  accountKind: PortfolioAccountKind;
   alertId: string;
   disabled: boolean;
   positions: PortfolioPositionHoldingSummary[];
@@ -372,6 +375,7 @@ function ArbitragePositionFields({
     <>
       <PortfolioPositionComboboxField
         ref={sourcePositionInputRef}
+        accountKind={accountKind}
         alertId={alertId}
         ariaLabel="Support source"
         id="portfolio-arbitrage-source-position"
@@ -387,6 +391,7 @@ function ArbitragePositionFields({
 
       <PortfolioPositionComboboxField
         ref={targetPositionInputRef}
+        accountKind={accountKind}
         alertId={alertId}
         ariaLabel="Support cible"
         id="portfolio-arbitrage-target-position"

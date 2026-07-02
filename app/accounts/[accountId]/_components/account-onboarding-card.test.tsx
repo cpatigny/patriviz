@@ -216,6 +216,28 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows an explicit warning when a single-balance account has no balance line', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        hasAnyValuationSnapshots={false}
+        positions={[]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Solde indisponible')).toBeVisible();
+    expect(
+      screen.getByText(/doit être initialisé avec un solde unique/i),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un support' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps guiding valuation-only accounts toward their first operation', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 

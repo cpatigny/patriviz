@@ -21,8 +21,11 @@ import {
   ComboboxTrigger,
 } from '@/components/ui/combobox';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
-import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import { getPortfolioPositionAssetTypeLabel } from '@/lib/portfolio/position-type-metadata';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+} from '@/lib/types/portfolio';
 
 type PositionComboboxOption = {
   description: string;
@@ -33,6 +36,7 @@ type PositionComboboxOption = {
 
 type PortfolioPositionComboboxFieldProps = {
   alertId?: string;
+  accountKind?: PortfolioAccountKind | undefined;
   ariaLabel: string;
   describedBy?: string;
   disabled?: boolean;
@@ -58,6 +62,7 @@ const EMPTY_POSITION_EMPTY_STATE = 'Aucun support disponible';
  * transaction and valuation forms.
  */
 export function PortfolioPositionComboboxField({
+  accountKind,
   alertId,
   ariaLabel,
   describedBy,
@@ -75,8 +80,8 @@ export function PortfolioPositionComboboxField({
   onValueChange,
 }: PortfolioPositionComboboxFieldProps) {
   const positionOptions = React.useMemo(
-    () => buildPositionComboboxOptions(positions),
-    [positions],
+    () => buildPositionComboboxOptions(positions, accountKind),
+    [accountKind, positions],
   );
   const selectedPosition = React.useMemo(
     () =>
@@ -161,25 +166,31 @@ export function PortfolioPositionComboboxField({
   );
 }
 
-function buildPositionComboboxOptions(positions: PortfolioPositionSummary[]) {
+function buildPositionComboboxOptions(
+  positions: PortfolioPositionSummary[],
+  accountKind: PortfolioAccountKind | undefined,
+) {
   return positions.map((position) => ({
-    description: formatPositionSummary(position),
+    description: formatPositionSummary(position, accountKind),
     id: position.id,
     label: position.label,
     searchText: [
       position.label,
       position.symbol,
       position.isin,
-      PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
+      getPortfolioPositionAssetTypeLabel(position.assetType, accountKind),
     ]
       .filter(Boolean)
       .join(' '),
   }));
 }
 
-function formatPositionSummary(position: PortfolioPositionSummary) {
+function formatPositionSummary(
+  position: PortfolioPositionSummary,
+  accountKind: PortfolioAccountKind | undefined,
+) {
   return [
-    PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
+    getPortfolioPositionAssetTypeLabel(position.assetType, accountKind),
     position.symbol,
     position.isin,
   ]

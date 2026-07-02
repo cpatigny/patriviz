@@ -206,7 +206,7 @@ export async function createPortfolioPosition(
   persistPortfolioPosition: PersistPortfolioPosition,
   input: CreatePortfolioPositionInput,
 ): Promise<CreatePortfolioPositionResult> {
-  const validatedInput = validatePortfolioPositionInput(input);
+  const validatedInput = validateBasicPortfolioPositionInput(input);
 
   if (!validatedInput.ok) {
     return {
@@ -243,6 +243,19 @@ export async function createPortfolioPosition(
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionAlreadyExists,
+    };
+  }
+
+  if (
+    !hasRequiredPositionMetadata(
+      accessibleAccount.kind,
+      validatedInput.assetType,
+      input,
+    )
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
     };
   }
 
@@ -295,7 +308,7 @@ export async function updatePortfolioPosition(
   persistPortfolioPosition: UpdatePersistPortfolioPosition,
   input: UpdatePortfolioPositionInput,
 ): Promise<UpdatePortfolioPositionResult> {
-  const validatedInput = validatePortfolioPositionInput(input);
+  const validatedInput = validateBasicPortfolioPositionInput(input);
 
   if (!validatedInput.ok) {
     return {
@@ -326,6 +339,19 @@ export async function updatePortfolioPosition(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount,
+    };
+  }
+
+  if (
+    !hasRequiredPositionMetadata(
+      accessiblePosition.accountKind,
+      validatedInput.assetType,
+      input,
+    )
+  ) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
     };
   }
 
@@ -599,15 +625,19 @@ function normalizePositionMetadata(input: CreatePortfolioPositionInput) {
 }
 
 function hasRequiredPositionMetadata(
+  accountKind: PortfolioAccountKind,
   assetType: PortfolioPositionAssetType,
   input: CreatePortfolioPositionInput,
 ) {
-  return getRequiredPortfolioPositionMetadataFields(assetType).every((field) =>
-    Boolean(normalizeOptionalText(input[field])),
-  );
+  return getRequiredPortfolioPositionMetadataFields(
+    assetType,
+    accountKind,
+  ).every((field) => Boolean(normalizeOptionalText(input[field])));
 }
 
-function validatePortfolioPositionInput(input: CreatePortfolioPositionInput):
+function validateBasicPortfolioPositionInput(
+  input: CreatePortfolioPositionInput,
+):
   | {
       assetType: PortfolioPositionAssetType;
       normalizedLabel: string;
@@ -627,10 +657,7 @@ function validatePortfolioPositionInput(input: CreatePortfolioPositionInput):
     return { code: 'invalidAssetType', ok: false };
   }
 
-  if (
-    !hasRequiredPositionMetadata(input.assetType, input) ||
-    hasInvalidOptionalPositionDate(input)
-  ) {
+  if (hasInvalidOptionalPositionDate(input)) {
     return { code: 'invalidMetadata', ok: false };
   }
 

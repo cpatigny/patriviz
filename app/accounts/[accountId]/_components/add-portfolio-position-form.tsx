@@ -22,12 +22,13 @@ import {
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
-import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import {
   getDefaultPortfolioPositionAssetTypeForAccountKind,
   getPortfolioAccountAllowedPositionAssetTypes,
 } from '@/lib/portfolio/portfolio-position-capabilities';
 import {
+  getPortfolioPositionAssetTypeLabel,
   getPortfolioPositionAssetTypeHelp,
   getPortfolioPositionIsinPlaceholder,
   getPortfolioPositionMetadataFieldDefinitions,
@@ -44,7 +45,10 @@ import {
   PORTFOLIO_POSITION_ISIN_LENGTH,
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 import {
@@ -378,7 +382,10 @@ function PortfolioPositionFormView({
   submitLabel,
   symbol,
 }: PortfolioPositionFormViewProps) {
-  const selectedAssetTypeHelp = getPortfolioPositionAssetTypeHelp(assetType);
+  const selectedAssetTypeHelp = getPortfolioPositionAssetTypeHelp(
+    assetType,
+    accountKind,
+  );
   const portfolioPositionTypeOptions =
     getPortfolioAccountAllowedPositionAssetTypes(accountKind);
   const copy = getPortfolioPositionFormCopy(accountKind);
@@ -412,6 +419,7 @@ function PortfolioPositionFormView({
       />
 
       <PositionTrackingSection
+        accountKind={accountKind}
         assetType={assetType}
         assetTypeHelp={selectedAssetTypeHelp}
         assetTypeLocked={assetTypeLocked}
@@ -422,6 +430,7 @@ function PortfolioPositionFormView({
       />
 
       <PositionMetadataSection
+        accountKind={accountKind}
         assetType={assetType}
         bondCouponRate={bondCouponRate}
         bondIssuer={bondIssuer}
@@ -467,8 +476,6 @@ function defaultPortfolioPositionTypeOption(
 type PortfolioPositionFormCopy = ReturnType<
   typeof getPortfolioPositionFormCopy
 >;
-type PortfolioPositionAssetTypeOption =
-  keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS;
 
 function PositionFormHiddenInputs({
   accountId,
@@ -601,6 +608,7 @@ function PositionIdentificationSection({
 }
 
 function PositionTrackingSection({
+  accountKind,
   assetType,
   assetTypeHelp,
   assetTypeLocked,
@@ -609,12 +617,13 @@ function PositionTrackingSection({
   options,
   setAssetType,
 }: {
+  accountKind: PortfolioAccountKind;
   assetType: string;
   assetTypeHelp: string;
   assetTypeLocked: boolean;
   copy: PortfolioPositionFormCopy;
   disabled: boolean;
-  options: readonly PortfolioPositionAssetTypeOption[];
+  options: readonly PortfolioPositionAssetType[];
   setAssetType: React.Dispatch<React.SetStateAction<string>>;
 }) {
   return (
@@ -635,15 +644,13 @@ function PositionTrackingSection({
             disabled={disabled || assetTypeLocked}
           >
             <SelectValue placeholder="Sélectionnez un type">
-              {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
-                assetType as keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS
-              ] ?? 'Sélectionnez un type'}
+              {getPortfolioPositionTypeOptionLabel(accountKind, assetType)}
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-xl border-border bg-card text-white">
             {options.map((option) => (
               <SelectItem key={option} value={option} size="lg">
-                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[option]}
+                {getPortfolioPositionTypeOptionLabel(accountKind, option)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -658,7 +665,25 @@ function PositionTrackingSection({
   );
 }
 
+function getPortfolioPositionTypeOptionLabel(
+  accountKind: PortfolioAccountKind,
+  assetType: string,
+) {
+  return isPortfolioPositionAssetTypeOption(assetType)
+    ? getPortfolioPositionAssetTypeLabel(assetType, accountKind)
+    : 'Sélectionnez un type';
+}
+
+function isPortfolioPositionAssetTypeOption(
+  assetType: string,
+): assetType is PortfolioPositionAssetType {
+  return Object.values(PORTFOLIO_POSITION_ASSET_TYPES).includes(
+    assetType as PortfolioPositionAssetType,
+  );
+}
+
 function PositionMetadataSection({
+  accountKind,
   assetType,
   fieldDefinitions,
   ...fieldProps
@@ -670,9 +695,13 @@ function PositionMetadataSection({
   return (
     <PositionFormSection
       title="Spécificités"
-      description={getPortfolioPositionSpecificSectionDescription(assetType)}
+      description={getPortfolioPositionSpecificSectionDescription(
+        assetType,
+        accountKind,
+      )}
     >
       <PositionTypeSpecificFields
+        accountKind={accountKind}
         assetType={assetType}
         fieldDefinitions={fieldDefinitions}
         {...fieldProps}
@@ -682,6 +711,7 @@ function PositionMetadataSection({
 }
 
 function PositionTypeSpecificFields({
+  accountKind,
   assetType,
   bondCouponRate,
   bondIssuer,
@@ -707,6 +737,7 @@ function PositionTypeSpecificFields({
   setScpiSharePrice,
   setScpiWithdrawalPrice,
 }: {
+  accountKind: PortfolioAccountKind;
   assetType: string;
   bondCouponRate: string;
   bondIssuer: string;
@@ -737,6 +768,7 @@ function PositionTypeSpecificFields({
       {fieldDefinitions.map((definition) => (
         <PositionMetadataField
           key={definition.field}
+          accountKind={accountKind}
           assetType={assetType}
           definition={definition}
           disabled={disabled}
@@ -802,6 +834,7 @@ type PositionMetadataFieldSetters = Record<
 >;
 
 function PositionMetadataField({
+  accountKind,
   assetType,
   definition,
   disabled,
@@ -809,6 +842,7 @@ function PositionMetadataField({
   onChange,
   value,
 }: {
+  accountKind: PortfolioAccountKind;
   assetType: string;
   definition: PortfolioPositionMetadataFieldDefinition;
   disabled: boolean;
@@ -822,7 +856,7 @@ function PositionMetadataField({
     label: definition.label,
     name: definition.field,
     placeholder: definition.placeholder ?? '',
-    required: isMetadataFieldRequired(assetType, definition.field),
+    required: isMetadataFieldRequired(assetType, definition.field, accountKind),
     value,
     onChange,
   };
@@ -989,6 +1023,11 @@ function toKebabCase(value: string) {
 function isMetadataFieldRequired(
   assetType: string,
   field: PortfolioPositionMetadataField,
+  accountKind: PortfolioAccountKind,
 ) {
-  return isPortfolioPositionMetadataFieldRequired(assetType, field);
+  return isPortfolioPositionMetadataFieldRequired(
+    assetType,
+    field,
+    accountKind,
+  );
 }

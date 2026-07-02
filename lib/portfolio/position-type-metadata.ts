@@ -3,8 +3,15 @@
  * position type.
  */
 
-import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
-import type { PortfolioPositionAssetType } from '@/lib/types/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 
 /**
  * Metadata field stored on a portfolio position to describe type-specific
@@ -201,8 +208,18 @@ export function isFundLikePortfolioPositionAssetType(assetType: string) {
  * @param assetType Raw or validated position asset type.
  * @returns Required metadata fields, or an empty list for unknown types.
  */
-export function getRequiredPortfolioPositionMetadataFields(assetType: string) {
+export function getRequiredPortfolioPositionMetadataFields(
+  assetType: string,
+  accountKind?: PortfolioAccountKind,
+) {
   if (!isPortfolioPositionAssetType(assetType)) {
+    return [];
+  }
+
+  if (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi &&
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage
+  ) {
     return [];
   }
 
@@ -228,6 +245,28 @@ export function getPortfolioPositionMetadataFieldDefinitions(
 }
 
 /**
+ * Returns the product-facing asset type label for one account context.
+ *
+ * @param assetType Position asset type selected or displayed.
+ * @param accountKind Optional account wrapper used for contextual wording.
+ * @returns A label that matches the user's account vocabulary.
+ */
+export function getPortfolioPositionAssetTypeLabel(
+  assetType: PortfolioPositionAssetType,
+  accountKind?: PortfolioAccountKind,
+) {
+  if (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund &&
+    (accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+      accountKind === PORTFOLIO_ACCOUNT_KINDS.perco)
+  ) {
+    return 'FCPE / fonds d’épargne salariale';
+  }
+
+  return PORTFOLIO_POSITION_ASSET_TYPE_LABELS[assetType];
+}
+
+/**
  * Returns whether one metadata field is required for a given position type.
  *
  * @param assetType Raw or validated position asset type.
@@ -237,8 +276,12 @@ export function getPortfolioPositionMetadataFieldDefinitions(
 export function isPortfolioPositionMetadataFieldRequired(
   assetType: string,
   field: PortfolioPositionMetadataField,
+  accountKind?: PortfolioAccountKind,
 ) {
-  return getRequiredPortfolioPositionMetadataFields(assetType).includes(field);
+  return getRequiredPortfolioPositionMetadataFields(
+    assetType,
+    accountKind,
+  ).includes(field);
 }
 
 /**
@@ -247,12 +290,19 @@ export function isPortfolioPositionMetadataFieldRequired(
  * @param assetType Raw position asset type.
  * @returns Type-aware help text.
  */
-export function getPortfolioPositionAssetTypeHelp(assetType: string) {
+export function getPortfolioPositionAssetTypeHelp(
+  assetType: string,
+  accountKind?: PortfolioAccountKind,
+) {
   if (isFundLikePortfolioPositionAssetType(assetType)) {
     return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. La société de gestion aide à identifier le support, mais reste optionnelle.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    if (accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage) {
+      return 'Une SCPI en enveloppe est suivie en montant comme les autres supports. Les prix de part restent optionnels si votre relevé ne les détaille pas.';
+    }
+
     return 'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait sont requis pour contextualiser les valorisations.';
   }
 
@@ -283,12 +333,17 @@ export function getPortfolioPositionAssetTypeHelp(assetType: string) {
  */
 export function getPortfolioPositionSpecificSectionDescription(
   assetType: string,
+  accountKind?: PortfolioAccountKind,
 ) {
   if (isFundLikePortfolioPositionAssetType(assetType)) {
     return 'Renseignez la société de gestion ou la classe du support seulement si ces informations apparaissent dans vos relevés.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    if (accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage) {
+      return 'Renseignez les prix de part seulement si ces informations apparaissent clairement dans vos relevés.';
+    }
+
     return 'Renseignez les deux prix de part pour rendre les valorisations comparables à vos documents de souscription.';
   }
 

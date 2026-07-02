@@ -116,6 +116,11 @@ describe('portfolio position services', () => {
     const persistPortfolioPosition =
       jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
 
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
+
     await expect(
       createPortfolioPosition(
         findAccessiblePortfolioAccount,
@@ -133,8 +138,47 @@ describe('portfolio position services', () => {
       code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
     });
 
-    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
+  it('allows SCPI metadata to stay optional inside amount-based envelopes', async () => {
+    const position: PortfolioPositionSummary = {
+      id: 'position-id',
+      label: 'SCPI en UC',
+      symbol: null,
+      isin: null,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+      scpiSharePrice: null,
+      scpiWithdrawalPrice: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    });
+    persistPortfolioPosition.mockResolvedValue(position);
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+          label: 'SCPI en UC',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position,
+    });
   });
 
   it('rejects impossible date metadata on creation', async () => {
@@ -380,6 +424,13 @@ describe('portfolio position services', () => {
     const persistPortfolioPosition =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.bond,
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
@@ -402,7 +453,6 @@ describe('portfolio position services', () => {
       code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
     });
 
-    expect(findAccessiblePortfolioPosition).not.toHaveBeenCalled();
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
