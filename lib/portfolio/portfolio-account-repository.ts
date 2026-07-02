@@ -519,7 +519,12 @@ export async function countPrismaPortfolioAccountsDeletionBlockingData(
   }
 
   for (const snapshot of valuationSnapshots) {
-    const accountId = snapshot.portfolioPosition.portfolioAccountId;
+    const accountId = snapshot.portfolioPosition?.portfolioAccountId;
+
+    if (!accountId) {
+      continue;
+    }
+
     linkedDataCounts.set(accountId, (linkedDataCounts.get(accountId) ?? 0) + 1);
   }
 

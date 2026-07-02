@@ -478,22 +478,28 @@ async function scrollAccountAnalysisIntoView(page: Page) {
     .poll(
       () =>
         page.evaluate(() => {
-          const analysisHeading = Array.from(
-            document.querySelectorAll('h2'),
-          ).find(
-            (heading) =>
-              heading.textContent?.includes('Analyse en cours') ||
-              heading.textContent?.includes('Analyse du compte'),
-          );
+          const analysisHeading = findAccountAnalysisHeading();
 
           analysisHeading?.scrollIntoView({ block: 'center' });
+          window.scrollBy(0, 240);
 
-          return Boolean(analysisHeading);
+          return Boolean(
+            Array.from(document.querySelectorAll('h2')).some((heading) =>
+              heading.textContent?.includes('Analyse du compte'),
+            ),
+          );
+
+          function findAccountAnalysisHeading() {
+            return Array.from(document.querySelectorAll('h2')).find(
+              (heading) =>
+                heading.textContent?.includes('Analyse en cours') ||
+                heading.textContent?.includes('Analyse du compte'),
+            );
+          }
         }),
       { timeout: 20_000 },
     )
     .toBe(true);
-  await page.mouse.wheel(0, 1);
 }
 
 test('historical valuations become incomplete when old buy history exists', async ({
