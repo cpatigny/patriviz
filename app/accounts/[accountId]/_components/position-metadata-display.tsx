@@ -17,9 +17,11 @@ import {
 
 export function PositionPrimaryMetadata({
   currency,
+  followedValueLabel = 'Détention',
   position,
 }: {
   currency: string;
+  followedValueLabel?: string | undefined;
   position: PortfolioPositionHoldingSummary;
 }) {
   const metadataItems = [
@@ -30,7 +32,7 @@ export function PositionPrimaryMetadata({
     createPositionMetadataItem('Symbole', position.symbol),
     createPositionMetadataItem('ISIN', position.isin),
     createPositionMetadataItem(
-      'Détention',
+      followedValueLabel,
       formatPositionFollowedValue(position, currency),
     ),
   ].filter(isPositionMetadataItem);

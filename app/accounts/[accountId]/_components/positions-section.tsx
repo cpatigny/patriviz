@@ -616,7 +616,11 @@ function SingleBalancePositionCard({
               {position.label}
             </h3>
           </div>
-          <PositionPrimaryMetadata position={position} currency={currency} />
+          <PositionPrimaryMetadata
+            position={position}
+            currency={currency}
+            followedValueLabel="Total des opérations saisies"
+          />
           <PositionSetupHint
             archived={archived}
             latestValuation={latestValuation}

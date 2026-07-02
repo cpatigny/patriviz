@@ -1340,6 +1340,9 @@ describe('PositionsSection', () => {
         .filter(Boolean),
     ).toEqual([]);
     expect(screen.getAllByText('Solde du compte').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('Total des opérations saisies'),
+    ).toBeInTheDocument();
     expect(screen.getByText('1 050,00 €')).toBeInTheDocument();
     expect(screen.getByText('Relevé le 29/06/2026')).toBeInTheDocument();
     expect(
@@ -1355,6 +1358,7 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByText('Solde estimé par mouvements'),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText('Détention')).not.toBeInTheDocument();
     expect(screen.queryByText('Suivi')).not.toBeInTheDocument();
     expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Performance')).not.toBeInTheDocument();
