@@ -518,6 +518,26 @@ function PositionGroupEntries({
     );
   };
 
+  if (singleBalance) {
+    return (
+      <div className="grid gap-3">
+        {positions.map((position) => (
+          <SingleBalancePositionCard
+            key={position.id}
+            archived={archived}
+            currency={currency}
+            hasFundingTransaction={hasFundingTransaction}
+            latestValuation={latestPositionValuations.get(position.id) ?? null}
+            metrics={positionMetrics.get(position.id) ?? null}
+            position={position}
+            readOnly={readOnly}
+            subjectCopy={subjectCopy}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <>
       <PositionMobileEntries
@@ -564,6 +584,182 @@ function PositionGroupEntries({
       />
     </>
   );
+}
+
+function SingleBalancePositionCard({
+  archived,
+  currency,
+  hasFundingTransaction,
+  latestValuation,
+  metrics,
+  position,
+  readOnly,
+  subjectCopy,
+}: {
+  archived: boolean;
+  currency: string;
+  hasFundingTransaction: boolean;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  metrics: PortfolioPositionMetricsSummary | null;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
+  const statementDifference = getStatementDifference(position, latestValuation);
+
+  return (
+    <section className="overflow-hidden rounded-[1.5rem] border border-border bg-card">
+      <div className="grid gap-5 px-6 py-5 min-[52rem]:grid-cols-[minmax(0,1fr)_auto] min-[52rem]:items-start">
+        <div className="min-w-0 space-y-2">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-text-subtle">
+              Solde du compte
+            </p>
+            <h3 className="text-xl font-semibold tracking-tight text-foreground">
+              {position.label}
+            </h3>
+          </div>
+          <PositionPrimaryMetadata position={position} currency={currency} />
+          <PositionSetupHint
+            archived={archived}
+            latestValuation={latestValuation}
+            position={position}
+            readOnly={readOnly}
+            subjectCopy={subjectCopy}
+          />
+          <PositionChronologyHint
+            archived={archived}
+            latestValuation={latestValuation}
+            position={position}
+            readOnly={readOnly}
+          />
+          <PositionArchiveHint
+            archived={archived}
+            hasFundingTransaction={hasFundingTransaction}
+            position={position}
+            readOnly={readOnly}
+            subjectCopy={subjectCopy}
+          />
+        </div>
+
+        <div className="min-[52rem]:text-right">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-text-subtle">
+            Solde relevé
+          </p>
+          {latestValuation ? (
+            <div className="mt-2 space-y-1">
+              <p className="font-mono text-3xl font-semibold tabular-nums text-foreground">
+                {formatCurrency(latestValuation.value, currency)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Relevé le {formatDate(latestValuation.valuedAt)}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Aucun solde relevé
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-3 border-t border-border px-6 py-4 min-[52rem]:grid-cols-3">
+        <SingleBalanceMetricCard
+          label="Solde estimé par mouvements"
+          value={formatPositionFollowedValue(position, currency)}
+        />
+        <SingleBalanceMetricCard
+          label="Écart avec le dernier relevé"
+          value={
+            statementDifference === null
+              ? '—'
+              : formatSignedCurrency(statementDifference, currency)
+          }
+          valueClassName={
+            statementDifference === null || statementDifference === 0
+              ? undefined
+              : getSignedAmountClassName(statementDifference)
+          }
+        />
+        <SingleBalanceMetricCard
+          label="Suivi"
+          value="Versements, retraits et intérêts"
+        />
+      </div>
+
+      <Accordion className="border-t border-border">
+        <AccordionItem value={`${position.id}-details`} className="border-b-0">
+          <AccordionTrigger className="px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
+            Détails du solde
+          </AccordionTrigger>
+          <AccordionContent className="px-6 pb-5">
+            <div className="grid gap-5 text-sm min-[52rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+              <DesktopDetailPanel title="Détention">
+                <DesktopHoldingMetric
+                  currency={currency}
+                  metrics={metrics}
+                  position={position}
+                />
+              </DesktopDetailPanel>
+              <DesktopDetailPanel title="Informations">
+                <DesktopPositionInformation
+                  position={position}
+                  currency={currency}
+                />
+              </DesktopDetailPanel>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </section>
+  );
+}
+
+function SingleBalanceMetricCard({
+  label,
+  value,
+  valueClassName,
+}: {
+  label: string;
+  value: ReactNode;
+  valueClassName?: string | undefined;
+}) {
+  return (
+    <div className="rounded-lg bg-app-surface-raised/45 px-4 py-3">
+      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+        {label}
+      </p>
+      <p
+        className={cn(
+          'mt-2 font-mono text-sm font-semibold tabular-nums text-foreground',
+          valueClassName,
+        )}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function getStatementDifference(
+  position: PortfolioPositionHoldingSummary,
+  latestValuation: PortfolioPositionLatestValuationSummary | null,
+) {
+  if (!latestValuation || position.holdingMetric !== 'AMOUNT') {
+    return null;
+  }
+
+  const estimatedBalance = Number(position.holdingValue);
+  const statementBalance = Number(latestValuation.value);
+
+  if (
+    !Number.isFinite(estimatedBalance) ||
+    !Number.isFinite(statementBalance)
+  ) {
+    return null;
+  }
+
+  return statementBalance - estimatedBalance;
 }
 
 function PositionMobileEntries({

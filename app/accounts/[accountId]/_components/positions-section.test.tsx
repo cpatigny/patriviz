@@ -1302,7 +1302,18 @@ describe('PositionsSection', () => {
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
         currency="EUR"
-        latestPositionValuations={new Map()}
+        latestPositionValuations={
+          new Map([
+            [
+              'position-balance',
+              {
+                portfolioPositionId: 'position-balance',
+                valuedAt: new Date('2026-06-29T00:00:00.000Z'),
+                value: '1050.00',
+              },
+            ],
+          ])
+        }
         positions={[
           {
             ...positionFixture,
@@ -1325,10 +1336,19 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Solde relevé');
     expect(
       screen
-        .getAllByRole('columnheader')
+        .queryAllByRole('columnheader')
         .map((header) => header.textContent?.trim())
         .filter(Boolean),
-    ).toEqual(['Solde', 'Solde relevé']);
+    ).toEqual([]);
+    expect(screen.getAllByText('Solde du compte').length).toBeGreaterThan(0);
+    expect(screen.getByText('1 050,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Relevé le 29/06/2026')).toBeInTheDocument();
+    expect(screen.getByText('Solde estimé par mouvements')).toBeInTheDocument();
+    expect(
+      screen.getByText('Écart avec le dernier relevé'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('-3 450,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Détails du solde')).toBeInTheDocument();
     expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Performance')).not.toBeInTheDocument();
     expect(screen.queryByText('Indicateurs')).not.toBeInTheDocument();
