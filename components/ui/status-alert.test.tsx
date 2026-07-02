@@ -4,6 +4,23 @@ import { render, screen } from '@testing-library/react';
 import { StatusAlert } from './status-alert';
 
 describe('StatusAlert', () => {
+  it('keeps the info title readable in light theme while preserving dark overrides', () => {
+    render(
+      <StatusAlert
+        title="Impact de la valorisation"
+        description="Cette valorisation met à jour la valeur de vos supports."
+      />,
+    );
+
+    const alert = screen.getByRole('alert');
+
+    expect(alert).toHaveClass('text-foreground');
+    expect(alert).toHaveClass('[&_[data-slot=alert-title]]:text-foreground');
+    expect(alert).toHaveClass('dark:text-white');
+    expect(alert).toHaveClass('dark:[&_[data-slot=alert-title]]:text-white');
+    expect(screen.getByText('Impact de la valorisation')).toBeVisible();
+  });
+
   it('renders a titled error alert with its icon and message', () => {
     render(
       <StatusAlert

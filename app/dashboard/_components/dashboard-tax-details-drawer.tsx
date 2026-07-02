@@ -273,8 +273,8 @@ function TaxDetailRequirements({
   requirements: readonly string[];
 }) {
   return (
-    <div className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-4 py-3 text-xs leading-5">
-      <span className="font-semibold uppercase tracking-[0.16em] text-amber-50">
+    <div className="rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-xs leading-5 dark:border-amber-300/30 dark:bg-amber-300/5">
+      <span className="font-semibold uppercase tracking-[0.16em] text-amber-900 dark:text-amber-50">
         Données à compléter
       </span>
       <ul className="mt-2 list-disc space-y-1 pl-4">

@@ -72,7 +72,7 @@ export function HelpTooltip({
           align={align}
           side={side}
           className={cn(
-            'max-w-[16rem] flex-col items-start text-left normal-case tracking-normal [&_[data-slot=help-action]]:text-background [&_[data-slot=help-action]]:underline [&_[data-slot=help-action]]:underline-offset-4 [&_[data-slot=help-action]]:hover:text-background/80 [&_[data-slot=help-action]]:hover:no-underline',
+            'max-w-[16rem] flex-col items-start text-left normal-case tracking-normal [&_[data-slot=help-action]]:text-[#087f68] [&_[data-slot=help-action]]:underline [&_[data-slot=help-action]]:underline-offset-4 [&_[data-slot=help-action]]:hover:text-[#087f68]/80 [&_[data-slot=help-action]]:hover:no-underline',
             contentClassName,
           )}
         >

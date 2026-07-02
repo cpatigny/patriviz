@@ -11,7 +11,7 @@ const statusAlertVariants = cva('', {
     variant: {
       error:
         'border-red-700/60 bg-app-danger-icon-surface text-red-400 [&_[data-slot=alert-description]]:text-red-400 [&_[data-slot=alert-title]]:text-red-300 [&_svg]:text-red-500',
-      info: 'border-border bg-muted text-white [&_[data-slot=alert-description]]:text-muted-foreground [&_[data-slot=alert-title]]:text-white [&_svg]:text-app-accent-soft',
+      info: 'border-border bg-muted text-foreground [&_[data-slot=alert-description]]:text-muted-foreground [&_[data-slot=alert-title]]:text-foreground [&_svg]:text-app-accent-soft dark:text-white dark:[&_[data-slot=alert-title]]:text-white',
       notice:
         'border-blue-600/35 bg-blue-600/[0.12] text-blue-950 [&_[data-slot=alert-description]]:text-blue-900 [&_[data-slot=alert-title]]:text-blue-950 [&_svg]:text-blue-700 dark:border-blue-400/35 dark:bg-blue-500/[0.13] dark:text-blue-50 dark:[&_[data-slot=alert-description]]:text-blue-100/85 dark:[&_[data-slot=alert-title]]:text-blue-50 dark:[&_svg]:text-blue-200',
       warning:
