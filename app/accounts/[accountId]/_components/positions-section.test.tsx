@@ -1351,7 +1351,7 @@ describe('PositionsSection', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('-3 450,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Détails du solde')).toBeInTheDocument();
+    expect(screen.queryByText('Détails du solde')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Solde estimé par mouvements'),
     ).not.toBeInTheDocument();

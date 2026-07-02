@@ -528,7 +528,6 @@ function PositionGroupEntries({
             currency={currency}
             hasFundingTransaction={hasFundingTransaction}
             latestValuation={latestPositionValuations.get(position.id) ?? null}
-            metrics={positionMetrics.get(position.id) ?? null}
             position={position}
             readOnly={readOnly}
             subjectCopy={subjectCopy}
@@ -591,7 +590,6 @@ function SingleBalancePositionCard({
   currency,
   hasFundingTransaction,
   latestValuation,
-  metrics,
   position,
   readOnly,
   subjectCopy,
@@ -600,7 +598,6 @@ function SingleBalancePositionCard({
   currency: string;
   hasFundingTransaction: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
-  metrics: PortfolioPositionMetricsSummary | null;
   position: PortfolioPositionHoldingSummary;
   readOnly: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
@@ -688,31 +685,6 @@ function SingleBalancePositionCard({
           </div>
         </div>
       )}
-
-      <Accordion className="border-t border-border">
-        <AccordionItem value={`${position.id}-details`} className="border-b-0">
-          <AccordionTrigger className="px-6 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-            Détails du solde
-          </AccordionTrigger>
-          <AccordionContent className="px-6 pb-5">
-            <div className="grid gap-5 text-sm min-[52rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-              <DesktopDetailPanel title="Détention">
-                <DesktopHoldingMetric
-                  currency={currency}
-                  metrics={metrics}
-                  position={position}
-                />
-              </DesktopDetailPanel>
-              <DesktopDetailPanel title="Informations">
-                <DesktopPositionInformation
-                  position={position}
-                  currency={currency}
-                />
-              </DesktopDetailPanel>
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
     </section>
   );
 }
