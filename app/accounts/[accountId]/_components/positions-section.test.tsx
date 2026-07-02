@@ -1324,6 +1324,17 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Solde estimé');
     expect(document.body).toHaveTextContent('Solde relevé');
     expect(
+      screen
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent?.trim())
+        .filter(Boolean),
+    ).toEqual(['Solde', 'Solde relevé']);
+    expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
+    expect(screen.queryByText('Performance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Indicateurs')).not.toBeInTheDocument();
+    expect(screen.queryByText('TWR')).not.toBeInTheDocument();
+    expect(screen.queryByText('TRI annualisé')).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();
     expect(
