@@ -750,6 +750,12 @@ describe('portfolio position actions', () => {
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+      id: 'position-1',
+      portfolioAccountId: 'account-1',
+    });
 
     const { updatePortfolioPositionAction } = await import('./actions');
     const formData = new FormData();

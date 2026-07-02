@@ -15,6 +15,10 @@ import {
   assertCanCreatePortfolioPositions,
   withBillingQuotaLock,
 } from '@/lib/billing/billing-usage';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   PORTFOLIO_ANALYTICS_REBUILD_REASONS,
@@ -56,7 +60,10 @@ import {
   parseDeletePortfolioPositionFormData,
   parseUpdatePortfolioPositionFormData,
 } from '@/lib/validation/portfolio';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+} from '@/lib/types/portfolio';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
@@ -150,7 +157,7 @@ export async function createPortfolioPositionAction(
   }
 
   if (!result.ok) {
-    return getCreatePortfolioPositionServiceErrorState(result.code);
+    return getCreatePortfolioPositionServiceErrorState(result.code, formData);
   }
 
   await recomputePortfolioAnalyticsAfterPositionMutation(
@@ -220,7 +227,7 @@ export async function updatePortfolioPositionAction(
   );
 
   if (!result.ok) {
-    return getUpdatePortfolioPositionServiceErrorState(result.code);
+    return getUpdatePortfolioPositionServiceErrorState(result.code, formData);
   }
 
   await recomputePortfolioAnalyticsAfterPositionMutation(
@@ -615,11 +622,14 @@ function getUpdatePortfolioPositionFormErrorState(
  * @returns A field-specific message when required fields are missing, otherwise
  * a generic format correction message.
  */
-function getInvalidMetadataMessage(formData?: FormData) {
+function getInvalidMetadataMessage(
+  formData?: FormData,
+  accountKind?: PortfolioAccountKind,
+) {
   const assetType = formData?.get('assetType');
   const missingFields =
     typeof assetType === 'string'
-      ? getRequiredPortfolioPositionMetadataFields(assetType)
+      ? getRequiredPortfolioPositionMetadataFields(assetType, accountKind)
           .filter((field) => !String(formData?.get(field) ?? '').trim())
           .map((field) => PORTFOLIO_POSITION_METADATA_FIELD_ERROR_LABELS[field])
       : [];
@@ -631,11 +641,22 @@ function getInvalidMetadataMessage(formData?: FormData) {
   return 'Corrigez les informations spécifiques à ce type de support : montants positifs, pourcentage entre 0 et 100, dates et textes au format attendu.';
 }
 
+function getServiceInvalidMetadataMessage(formData?: FormData) {
+  const assetType = formData?.get('assetType');
+  const accountKind =
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi
+      ? PORTFOLIO_ACCOUNT_KINDS.brokerage
+      : undefined;
+
+  return getInvalidMetadataMessage(formData, accountKind);
+}
+
 /**
  * Maps position-creation service failures to one UI-focused form state.
  */
 function getCreatePortfolioPositionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_ERRORS],
+  formData?: FormData,
 ): PortfolioPositionFormState {
   if (code === CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin) {
     return getDuplicateIsinErrorState();
@@ -645,7 +666,7 @@ function getCreatePortfolioPositionServiceErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: getInvalidMetadataMessage(),
+      message: getServiceInvalidMetadataMessage(formData),
     });
   }
 
@@ -688,6 +709,7 @@ function getCreatePortfolioPositionServiceErrorState(
  */
 function getUpdatePortfolioPositionServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS],
+  formData?: FormData,
 ): PortfolioPositionFormState {
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin) {
     return getDuplicateIsinErrorState();
@@ -697,7 +719,7 @@ function getUpdatePortfolioPositionServiceErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: getInvalidMetadataMessage(),
+      message: getServiceInvalidMetadataMessage(formData),
     });
   }
 
