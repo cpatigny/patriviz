@@ -35,13 +35,13 @@ import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import {
   getPortfolioAccountBehavior,
   isSingleBalancePortfolioAccountKind,
 } from '@/lib/portfolio/portfolio-account-behavior';
 import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
+import { getPortfolioPositionAssetTypeLabel } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -518,6 +518,25 @@ function PositionGroupEntries({
     );
   };
 
+  if (singleBalance) {
+    return (
+      <div className="grid gap-3">
+        {positions.map((position) => (
+          <SingleBalancePositionCard
+            key={position.id}
+            archived={archived}
+            currency={currency}
+            hasFundingTransaction={hasFundingTransaction}
+            latestValuation={latestPositionValuations.get(position.id) ?? null}
+            position={position}
+            readOnly={readOnly}
+            subjectCopy={subjectCopy}
+          />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <>
       <PositionMobileEntries
@@ -564,6 +583,135 @@ function PositionGroupEntries({
       />
     </>
   );
+}
+
+function SingleBalancePositionCard({
+  archived,
+  currency,
+  hasFundingTransaction,
+  latestValuation,
+  position,
+  readOnly,
+  subjectCopy,
+}: {
+  archived: boolean;
+  currency: string;
+  hasFundingTransaction: boolean;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
+  const statementDifference = getStatementDifference(position, latestValuation);
+
+  return (
+    <section className="overflow-hidden rounded-[1.5rem] border border-border bg-card">
+      <div className="grid gap-5 px-6 py-5 min-[52rem]:grid-cols-[minmax(0,1fr)_auto] min-[52rem]:items-start">
+        <div className="min-w-0 space-y-2">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-text-subtle">
+              Solde du compte
+            </p>
+            <h3 className="text-xl font-semibold tracking-tight text-foreground">
+              {position.label}
+            </h3>
+          </div>
+          <PositionPrimaryMetadata
+            position={position}
+            currency={currency}
+            followedValueLabel="Total des opérations saisies"
+          />
+          <PositionSetupHint
+            archived={archived}
+            latestValuation={latestValuation}
+            position={position}
+            readOnly={readOnly}
+            subjectCopy={subjectCopy}
+          />
+          <PositionChronologyHint
+            archived={archived}
+            latestValuation={latestValuation}
+            position={position}
+            readOnly={readOnly}
+          />
+          <PositionArchiveHint
+            archived={archived}
+            hasFundingTransaction={hasFundingTransaction}
+            position={position}
+            readOnly={readOnly}
+            subjectCopy={subjectCopy}
+          />
+        </div>
+
+        <div className="min-[52rem]:text-right">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-app-text-subtle">
+            Solde relevé
+          </p>
+          {latestValuation ? (
+            <div className="mt-2 space-y-1">
+              <p className="font-mono text-3xl font-semibold tabular-nums text-foreground">
+                {formatCurrency(latestValuation.value, currency)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Relevé le {formatDate(latestValuation.valuedAt)}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Aucun solde relevé
+            </p>
+          )}
+        </div>
+      </div>
+
+      {statementDifference === null || statementDifference === 0 ? null : (
+        <div className="border-t border-border px-6 py-4">
+          <div className="rounded-lg bg-app-surface-raised/45 px-4 py-3">
+            <div className="flex flex-col gap-1.5 min-[34rem]:flex-row min-[34rem]:items-center min-[34rem]:justify-between">
+              <div className="space-y-1">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+                  Écart avec les opérations saisies
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Les opérations enregistrées ne retombent pas sur le solde
+                  relevé.
+                </p>
+              </div>
+              <p
+                className={cn(
+                  'font-mono text-sm font-semibold tabular-nums',
+                  getSignedAmountClassName(statementDifference),
+                )}
+              >
+                {formatSignedCurrency(statementDifference, currency)}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function getStatementDifference(
+  position: PortfolioPositionHoldingSummary,
+  latestValuation: PortfolioPositionLatestValuationSummary | null,
+) {
+  if (!latestValuation || position.holdingMetric !== 'AMOUNT') {
+    return null;
+  }
+
+  const estimatedBalance = Number(position.holdingValue);
+  const statementBalance = Number(latestValuation.value);
+
+  if (
+    !Number.isFinite(estimatedBalance) ||
+    !Number.isFinite(statementBalance)
+  ) {
+    return null;
+  }
+
+  return statementBalance - estimatedBalance;
 }
 
 function PositionMobileEntries({
@@ -743,14 +891,19 @@ function PositionDesktopTableHeader({
   subjectColumnLabel: string;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
+  const subjectColumnWidthClass = singleBalance ? 'w-[55%]' : 'w-[27%]';
+  const valuationColumnWidthClass = singleBalance ? 'w-[45%]' : 'w-[17%]';
+
   return (
     <TableHeader>
       <TableRow className="border-border hover:bg-transparent">
-        <TableHead className={`w-[27%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}>
+        <TableHead
+          className={`${subjectColumnWidthClass} ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+        >
           {subjectColumnLabel}
         </TableHead>
         <TableHead
-          className={`w-[17%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
+          className={`${valuationColumnWidthClass} ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
         >
           <div className="flex justify-end">
             <PositionColumnHelp
@@ -763,19 +916,23 @@ function PositionDesktopTableHeader({
             />
           </div>
         </TableHead>
-        <TableHead className={`w-[25%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
-          <PositionColumnHelp
-            label="Plus-value latente"
-            description={POSITION_UNREALIZED_GAIN_HELP}
-          />
-        </TableHead>
-        <TableHead className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
-          <PositionColumnHelp
-            label="Performance"
-            description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
-          />
-        </TableHead>
-        {readOnly ? null : (
+        {singleBalance ? null : (
+          <>
+            <TableHead className={`w-[25%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+              <PositionColumnHelp
+                label="Plus-value latente"
+                description={POSITION_UNREALIZED_GAIN_HELP}
+              />
+            </TableHead>
+            <TableHead className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+              <PositionColumnHelp
+                label="Performance"
+                description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
+              />
+            </TableHead>
+          </>
+        )}
+        {readOnly || singleBalance ? null : (
           <TableHead
             className={`w-[8rem] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
           >
@@ -833,7 +990,10 @@ function PositionDesktopRow({
   transactionLimitReached: boolean;
 }) {
   const detailsRowId = `position-details-${position.id}`;
-  const desktopColumnSpan = readOnly || singleBalance ? 4 : 5;
+  const desktopColumnSpan = getDesktopPositionColumnCount({
+    readOnly,
+    singleBalance,
+  });
 
   return (
     <Fragment>
@@ -841,7 +1001,11 @@ function PositionDesktopRow({
         <TableCell className="px-6 py-4 whitespace-normal">
           <div className="space-y-1">
             <p className="font-medium text-white">{position.label}</p>
-            <PositionPrimaryMetadata position={position} currency={currency} />
+            <PositionPrimaryMetadata
+              accountKind={accountKind}
+              position={position}
+              currency={currency}
+            />
             <PositionSetupHint
               archived={archived}
               latestValuation={latestValuation}
@@ -892,12 +1056,19 @@ function PositionDesktopRow({
             latestValuation={latestValuation}
           />
         </TableCell>
-        <TableCell className="px-6 py-4">
-          <DesktopUnrealizedGainMetric currency={currency} metrics={metrics} />
-        </TableCell>
-        <TableCell className="px-6 py-4">
-          <DesktopPerformanceSummary metrics={metrics} />
-        </TableCell>
+        {singleBalance ? null : (
+          <>
+            <TableCell className="px-6 py-4">
+              <DesktopUnrealizedGainMetric
+                currency={currency}
+                metrics={metrics}
+              />
+            </TableCell>
+            <TableCell className="px-6 py-4">
+              <DesktopPerformanceSummary metrics={metrics} />
+            </TableCell>
+          </>
+        )}
         {readOnly || singleBalance ? null : (
           <TableCell
             className={cn(ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS, 'px-6')}
@@ -965,6 +1136,20 @@ function PositionColumnHelp({
   );
 }
 
+function getDesktopPositionColumnCount({
+  readOnly,
+  singleBalance,
+}: {
+  readOnly: boolean;
+  singleBalance: boolean;
+}) {
+  if (singleBalance) {
+    return 2;
+  }
+
+  return readOnly ? 4 : 5;
+}
+
 function DesktopPositionDetailsRow({
   accountId,
   colSpan,
@@ -1004,7 +1189,14 @@ function DesktopPositionDetailsRow({
         >
           <div className="min-h-0 overflow-hidden">
             <div className="px-6 py-5">
-              <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
+              <div
+                className={cn(
+                  'grid gap-5 text-sm',
+                  singleBalance
+                    ? 'min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]'
+                    : 'min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]',
+                )}
+              >
                 <DesktopDetailPanel title="Détention">
                   <DesktopHoldingMetric
                     currency={currency}
@@ -1012,15 +1204,14 @@ function DesktopPositionDetailsRow({
                     position={position}
                   />
                 </DesktopDetailPanel>
-                <DesktopDetailPanel title="Indicateurs">
-                  <dl className="grid gap-4 min-[90rem]:grid-cols-2">
-                    <DesktopInternalRateOfReturnMetric metrics={metrics} />
-                    <DesktopWeightMetric
-                      metrics={metrics}
-                      hidden={singleBalance}
-                    />
-                  </dl>
-                </DesktopDetailPanel>
+                {singleBalance ? null : (
+                  <DesktopDetailPanel title="Indicateurs">
+                    <dl className="grid gap-4 min-[90rem]:grid-cols-2">
+                      <DesktopInternalRateOfReturnMetric metrics={metrics} />
+                      <DesktopWeightMetric metrics={metrics} hidden={false} />
+                    </dl>
+                  </DesktopDetailPanel>
+                )}
                 <DesktopDetailPanel title="Informations">
                   <DesktopPositionInformation
                     position={position}
@@ -1727,7 +1918,10 @@ function PositionMobileDetails({
           label="Type"
           value={
             <span className="text-sm text-muted-foreground">
-              {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+              {getPortfolioPositionAssetTypeLabel(
+                position.assetType,
+                accountKind,
+              )}
             </span>
           }
         />
@@ -1842,60 +2036,64 @@ function MobilePositionMetrics({
           )
         }
       />
-      <MobileMetricBlock
-        description={POSITION_UNREALIZED_GAIN_HELP}
-        label="Plus-value latente"
-        value={
-          <span className="block space-y-0.5">
-            <PositionUnrealizedGainLine
-              currency={currency}
-              label="Brut"
-              rate={metrics?.unrealizedGainLossRate ?? null}
-              value={metrics?.unrealizedGainLossAmount ?? null}
-            />
-            <PositionUnrealizedGainLine
-              currency={currency}
-              label="Net estimé"
-              value={metrics?.estimatedNetUnrealizedGainLossAmount ?? null}
-            />
-          </span>
-        }
-      />
-      <MobileMetricBlock
-        description={POSITION_WEIGHT_HELP}
-        indicator="Poids"
-        label="Poids"
-        value={formatPositionWeight(metrics)}
-      />
-      <MobileMetricBlock
-        description={POSITION_AVERAGE_COST_HELP}
-        indicator="PRU"
-        label="PRU"
-        value={formatPositionAverageCost(metrics, currency)}
-      />
-      <MobileMetricBlock
-        description={POSITION_TWR_HELP}
-        indicator="TWR"
-        label="TWR"
-        value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
-      />
-      <MobileMetricBlock
-        description={POSITION_IRR_HELP}
-        indicator="TRI"
-        label="TRI annualisé"
-        value={
-          <span className="block space-y-0.5 border-l border-border/70 pl-2">
-            <PositionInternalRateOfReturnLine
-              label="Depuis le début"
-              value={formatPositionInternalRateOfReturn(metrics)}
-            />
-            <PositionInternalRateOfReturnLine
-              label="12 derniers mois"
-              value={formatPositionOneYearInternalRateOfReturn(metrics)}
-            />
-          </span>
-        }
-      />
+      {singleBalance ? null : (
+        <>
+          <MobileMetricBlock
+            description={POSITION_UNREALIZED_GAIN_HELP}
+            label="Plus-value latente"
+            value={
+              <span className="block space-y-0.5">
+                <PositionUnrealizedGainLine
+                  currency={currency}
+                  label="Brut"
+                  rate={metrics?.unrealizedGainLossRate ?? null}
+                  value={metrics?.unrealizedGainLossAmount ?? null}
+                />
+                <PositionUnrealizedGainLine
+                  currency={currency}
+                  label="Net estimé"
+                  value={metrics?.estimatedNetUnrealizedGainLossAmount ?? null}
+                />
+              </span>
+            }
+          />
+          <MobileMetricBlock
+            description={POSITION_WEIGHT_HELP}
+            indicator="Poids"
+            label="Poids"
+            value={formatPositionWeight(metrics)}
+          />
+          <MobileMetricBlock
+            description={POSITION_AVERAGE_COST_HELP}
+            indicator="PRU"
+            label="PRU"
+            value={formatPositionAverageCost(metrics, currency)}
+          />
+          <MobileMetricBlock
+            description={POSITION_TWR_HELP}
+            indicator="TWR"
+            label="TWR"
+            value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
+          />
+          <MobileMetricBlock
+            description={POSITION_IRR_HELP}
+            indicator="TRI"
+            label="TRI annualisé"
+            value={
+              <span className="block space-y-0.5 border-l border-border/70 pl-2">
+                <PositionInternalRateOfReturnLine
+                  label="Depuis le début"
+                  value={formatPositionInternalRateOfReturn(metrics)}
+                />
+                <PositionInternalRateOfReturnLine
+                  label="12 derniers mois"
+                  value={formatPositionOneYearInternalRateOfReturn(metrics)}
+                />
+              </span>
+            }
+          />
+        </>
+      )}
     </dl>
   );
 }

@@ -466,7 +466,10 @@ describe('CurrentWealthCard', () => {
     expect(
       screen.getAllByText(/Patrimoine après fiscalité estimée/i).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
+    expect(screen.getByText('Données à compléter')).toHaveClass(
+      'text-amber-900',
+      'dark:text-amber-50',
+    );
     expect(
       screen.getByText(/taux marginal d.imposition non renseign/i),
     ).toBeInTheDocument();

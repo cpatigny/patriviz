@@ -103,6 +103,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
 
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
   const valuationChart = getAccountValuationChart(page);
+  await scrollAccountAnalysisIntoView(page);
   await expect(valuationChart).toBeVisible({ timeout: 20_000 });
   await expect(valuationChart.locator('[data-chart]')).toBeVisible({
     timeout: 20_000,
@@ -453,7 +454,7 @@ test('historical valuations stay complete when another position starts later', a
 
   await expect(page.getByText('Valorisation incomplète')).toHaveCount(0);
   const valuationChart = getAccountValuationChart(page);
-  await page.mouse.wheel(0, 1600);
+  await scrollAccountAnalysisIntoView(page);
   await expect(valuationChart).toBeVisible({ timeout: 20_000 });
   await expect(valuationChart.locator('[data-chart]')).toBeVisible({
     timeout: 20_000,
@@ -470,6 +471,35 @@ function getAccountValuationChart(page: Page) {
   return page.locator('[data-slot="card"]').filter({
     has: page.getByText('Évolution du compte', { exact: true }),
   });
+}
+
+async function scrollAccountAnalysisIntoView(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const analysisHeading = findAccountAnalysisHeading();
+
+          analysisHeading?.scrollIntoView({ block: 'center' });
+          window.scrollBy(0, 240);
+
+          return Boolean(
+            Array.from(document.querySelectorAll('h2')).some((heading) =>
+              heading.textContent?.includes('Analyse du compte'),
+            ),
+          );
+
+          function findAccountAnalysisHeading() {
+            return Array.from(document.querySelectorAll('h2')).find(
+              (heading) =>
+                heading.textContent?.includes('Analyse en cours') ||
+                heading.textContent?.includes('Analyse du compte'),
+            );
+          }
+        }),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
 }
 
 test('historical valuations become incomplete when old buy history exists', async ({

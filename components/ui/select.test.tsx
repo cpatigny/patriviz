@@ -22,6 +22,12 @@ describe('SelectTrigger', () => {
 
     expect(trigger).toHaveAttribute('data-size', 'lg');
     expect(trigger.className).toContain('data-[size=lg]:py-[0.8125rem]');
+    expect(trigger.className).toContain(
+      'data-placeholder:text-muted-foreground/55',
+    );
+    expect(trigger.className).toContain(
+      'dark:data-placeholder:text-muted-foreground',
+    );
   });
 
   it('supports the large item size variant', () => {

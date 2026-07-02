@@ -1302,7 +1302,18 @@ describe('PositionsSection', () => {
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
         currency="EUR"
-        latestPositionValuations={new Map()}
+        latestPositionValuations={
+          new Map([
+            [
+              'position-balance',
+              {
+                portfolioPositionId: 'position-balance',
+                valuedAt: new Date('2026-06-29T00:00:00.000Z'),
+                value: '1050.00',
+              },
+            ],
+          ])
+        }
         positions={[
           {
             ...positionFixture,
@@ -1321,8 +1332,39 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('region', { name: 'Solde du compte' }),
     ).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('Solde estimé');
     expect(document.body).toHaveTextContent('Solde relevé');
+    expect(
+      screen
+        .queryAllByRole('columnheader')
+        .map((header) => header.textContent?.trim())
+        .filter(Boolean),
+    ).toEqual([]);
+    expect(screen.getAllByText('Solde du compte').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('Total des opérations saisies'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 050,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Relevé le 29/06/2026')).toBeInTheDocument();
+    expect(
+      screen.getByText('Écart avec les opérations saisies'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Les opérations enregistrées ne retombent pas sur le solde relevé.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('-3 450,00 €')).toBeInTheDocument();
+    expect(screen.queryByText('Détails du solde')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Solde estimé par mouvements'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Détention')).not.toBeInTheDocument();
+    expect(screen.queryByText('Suivi')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
+    expect(screen.queryByText('Performance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Indicateurs')).not.toBeInTheDocument();
+    expect(screen.queryByText('TWR')).not.toBeInTheDocument();
+    expect(screen.queryByText('TRI annualisé')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();

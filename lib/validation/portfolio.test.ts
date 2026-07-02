@@ -318,7 +318,7 @@ describe('portfolio position form validation', () => {
     });
   });
 
-  it('rejects missing required SCPI metadata', () => {
+  it('accepts SCPI metadata as optional at form-parser level', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.scpi);
@@ -326,8 +326,15 @@ describe('portfolio position form validation', () => {
     formData.set('scpiSharePrice', '1135');
 
     expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+        isin: undefined,
+        label: 'SCPI Corum Origin',
+        scpiSharePrice: '1135',
+        symbol: undefined,
+      },
     });
   });
 

@@ -10,12 +10,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
-import {
-  PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
-} from '@/lib/constants/portfolio';
+import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
+import { getPortfolioPositionAssetTypeLabel } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -84,7 +82,7 @@ export function PortfolioValuationPositionFields({
 
         return {
           description: [
-            PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
+            getPortfolioPositionAssetTypeLabel(position.assetType, accountKind),
             position.symbol,
             position.isin,
           ]

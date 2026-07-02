@@ -155,6 +155,17 @@ export const amountWrapperAllowedPositionTypes = [
   'Autre',
 ];
 
+export const employeeSavingsAllowedPositionTypes = [
+  'FCPE / fonds d’épargne salariale',
+  'OPCVM',
+  'SICAV',
+  'FCP',
+  'ETF',
+  'SCPI',
+  'Autre',
+  'Fonds euros',
+];
+
 export const amountWrapperForbiddenPositionTypes = [
   'Action',
   'Obligation',
@@ -234,15 +245,15 @@ export const accountPositionCompatibilityScenarios: AccountPositionCompatibility
     {
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
       accountName: 'PEE compatibilité',
-      allowedPositionTypes: amountWrapperAllowedPositionTypes,
-      defaultPositionType: 'Fonds euros',
+      allowedPositionTypes: employeeSavingsAllowedPositionTypes,
+      defaultPositionType: 'FCPE / fonds d’épargne salariale',
       forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
     },
     {
       accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
       accountName: 'PERCO compatibilité',
-      allowedPositionTypes: amountWrapperAllowedPositionTypes,
-      defaultPositionType: 'Fonds euros',
+      allowedPositionTypes: employeeSavingsAllowedPositionTypes,
+      defaultPositionType: 'FCPE / fonds d’épargne salariale',
       forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
     },
   ];
