@@ -663,29 +663,31 @@ function SingleBalancePositionCard({
         </div>
       </div>
 
-      <div className="grid gap-3 border-t border-border px-6 py-4 min-[52rem]:grid-cols-3">
-        <SingleBalanceMetricCard
-          label="Solde estimé par mouvements"
-          value={formatPositionFollowedValue(position, currency)}
-        />
-        <SingleBalanceMetricCard
-          label="Écart avec le dernier relevé"
-          value={
-            statementDifference === null
-              ? '—'
-              : formatSignedCurrency(statementDifference, currency)
-          }
-          valueClassName={
-            statementDifference === null || statementDifference === 0
-              ? undefined
-              : getSignedAmountClassName(statementDifference)
-          }
-        />
-        <SingleBalanceMetricCard
-          label="Suivi"
-          value="Versements, retraits et intérêts"
-        />
-      </div>
+      {statementDifference === null || statementDifference === 0 ? null : (
+        <div className="border-t border-border px-6 py-4">
+          <div className="rounded-lg bg-app-surface-raised/45 px-4 py-3">
+            <div className="flex flex-col gap-1.5 min-[34rem]:flex-row min-[34rem]:items-center min-[34rem]:justify-between">
+              <div className="space-y-1">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+                  Écart avec les opérations saisies
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Les opérations enregistrées ne retombent pas sur le solde
+                  relevé.
+                </p>
+              </div>
+              <p
+                className={cn(
+                  'font-mono text-sm font-semibold tabular-nums',
+                  getSignedAmountClassName(statementDifference),
+                )}
+              >
+                {formatSignedCurrency(statementDifference, currency)}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Accordion className="border-t border-border">
         <AccordionItem value={`${position.id}-details`} className="border-b-0">
@@ -712,32 +714,6 @@ function SingleBalancePositionCard({
         </AccordionItem>
       </Accordion>
     </section>
-  );
-}
-
-function SingleBalanceMetricCard({
-  label,
-  value,
-  valueClassName,
-}: {
-  label: string;
-  value: ReactNode;
-  valueClassName?: string | undefined;
-}) {
-  return (
-    <div className="rounded-lg bg-app-surface-raised/45 px-4 py-3">
-      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
-        {label}
-      </p>
-      <p
-        className={cn(
-          'mt-2 font-mono text-sm font-semibold tabular-nums text-foreground',
-          valueClassName,
-        )}
-      >
-        {value}
-      </p>
-    </div>
   );
 }
 

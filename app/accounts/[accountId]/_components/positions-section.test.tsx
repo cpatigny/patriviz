@@ -1332,7 +1332,6 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('region', { name: 'Solde du compte' }),
     ).toBeInTheDocument();
-    expect(document.body).toHaveTextContent('Solde estimé');
     expect(document.body).toHaveTextContent('Solde relevé');
     expect(
       screen
@@ -1343,12 +1342,20 @@ describe('PositionsSection', () => {
     expect(screen.getAllByText('Solde du compte').length).toBeGreaterThan(0);
     expect(screen.getByText('1 050,00 €')).toBeInTheDocument();
     expect(screen.getByText('Relevé le 29/06/2026')).toBeInTheDocument();
-    expect(screen.getByText('Solde estimé par mouvements')).toBeInTheDocument();
     expect(
-      screen.getByText('Écart avec le dernier relevé'),
+      screen.getByText('Écart avec les opérations saisies'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Les opérations enregistrées ne retombent pas sur le solde relevé.',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText('-3 450,00 €')).toBeInTheDocument();
     expect(screen.getByText('Détails du solde')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Solde estimé par mouvements'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Suivi')).not.toBeInTheDocument();
     expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Performance')).not.toBeInTheDocument();
     expect(screen.queryByText('Indicateurs')).not.toBeInTheDocument();
