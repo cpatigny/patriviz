@@ -80,7 +80,7 @@ function PositionStatusTab({
       onClick={onClick}
     >
       {label}
-      <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
+      <span className="rounded-full border border-border bg-muted px-1.5 py-0.5 text-[0.68rem] leading-none text-foreground dark:border-white/10 dark:bg-black/45 dark:text-white">
         {count}
       </span>
     </button>

@@ -58,7 +58,18 @@ describe('SupportPage', () => {
     expect(
       screen.getByText(/Le support vous demandera des éléments/u),
     ).toBeVisible();
-    expect(screen.getByText(/N’envoyez pas de mots de passe/u)).toBeVisible();
+    const sensitiveDataDescription = screen.getByText(
+      /N’envoyez pas de mots de passe/u,
+    );
+
+    expect(sensitiveDataDescription).toBeVisible();
+    expect(
+      screen.getByText('Ne transmettez pas de données sensibles inutiles'),
+    ).toHaveClass('text-red-800', 'dark:text-red-100');
+    expect(sensitiveDataDescription).toHaveClass(
+      'text-red-700',
+      'dark:text-red-100/75',
+    );
     expect(screen.getByText(/codes de connexion/u)).toBeVisible();
     expect(screen.getByText(/\[Sécurité\]/u)).toBeVisible();
   });

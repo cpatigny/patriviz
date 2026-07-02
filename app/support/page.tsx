@@ -61,11 +61,11 @@ export default async function SupportPage() {
   return (
     <>
       <PublicHeaderServer />
-      <main className="min-h-screen bg-background text-white">
+      <main className="min-h-screen bg-background text-foreground">
         <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
           <header className="border-b border-border pb-8">
             <CardLabel>Support</CardLabel>
-            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground dark:text-white sm:text-4xl">
               Contacter Patriviz
             </h1>
             <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
@@ -118,7 +118,7 @@ export default async function SupportPage() {
 
             <Card className="px-6 py-6">
               <div className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-zinc-200">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-foreground dark:text-zinc-200">
                   <KeyRound aria-hidden="true" className="h-4.5 w-4.5" />
                 </span>
                 <div>
@@ -158,23 +158,32 @@ export default async function SupportPage() {
               ))}
             </div>
 
-            <Card className="border-red-500/25 bg-red-500/[0.06] px-6 py-6">
+            <Card className="border-red-500/30 bg-red-50 px-6 py-6 dark:border-red-500/25 dark:bg-red-500/[0.06]">
               <div className="flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-500/25 bg-red-500/10 text-red-200">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-500/30 bg-red-100 text-red-700 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-200">
                   <ShieldAlert aria-hidden="true" className="h-4.5 w-4.5" />
                 </span>
                 <div>
-                  <CardTitle className="text-red-100" size="lg">
+                  <CardTitle
+                    className="text-red-800 dark:text-red-100"
+                    size="lg"
+                  >
                     Ne transmettez pas de données sensibles inutiles
                   </CardTitle>
-                  <CardDescription className="mt-3 text-red-100/75" size="lg">
+                  <CardDescription
+                    className="mt-3 text-red-700 dark:text-red-100/75"
+                    size="lg"
+                  >
                     N’envoyez pas de mots de passe, codes de connexion,
                     documents d’identité, exports CSV complets, captures
                     contenant des montants détaillés ou données financières
                     sensibles si ce n’est pas strictement nécessaire au
                     traitement de votre demande.
                   </CardDescription>
-                  <CardDescription className="mt-3 text-red-100/75" size="lg">
+                  <CardDescription
+                    className="mt-3 text-red-700 dark:text-red-100/75"
+                    size="lg"
+                  >
                     Pour signaler une faille ou un comportement suspect, ajoutez
                     [Sécurité] dans l’objet de l’e-mail afin de faciliter le
                     tri.

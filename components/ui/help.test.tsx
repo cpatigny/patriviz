@@ -71,4 +71,29 @@ describe('help triggers', () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it('keeps tooltip actions accented across light and dark tooltip surfaces', async () => {
+    render(
+      <HelpTooltip
+        label="Performance"
+        description="Texte d'aide desktop."
+        action={<button data-slot="help-action">Voir le détail</button>}
+      />,
+    );
+
+    fireEvent.focus(
+      screen.getByRole('button', {
+        name: "Performance : Texte d'aide desktop.",
+      }),
+    );
+
+    const tooltipText = await screen.findByText("Texte d'aide desktop.");
+    const tooltip = tooltipText.closest('[data-slot="tooltip-content"]');
+
+    expect(tooltip).toHaveClass('[&_[data-slot=help-action]]:text-[#087f68]');
+    expect(tooltip).not.toHaveClass(
+      'dark:[&_[data-slot=help-action]]:text-background',
+    );
+    expect(screen.getByText('Voir le détail')).toBeInTheDocument();
+  });
 });

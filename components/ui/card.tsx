@@ -32,18 +32,21 @@ const cardHeaderVariants = cva('', {
   },
 });
 
-const cardTitleVariants = cva('font-semibold tracking-tight text-white', {
-  variants: {
-    size: {
-      default: '',
-      lg: 'text-xl',
-      xl: 'text-2xl',
+const cardTitleVariants = cva(
+  'font-semibold tracking-tight text-foreground dark:text-white',
+  {
+    variants: {
+      size: {
+        default: '',
+        lg: 'text-xl',
+        xl: 'text-2xl',
+      },
+    },
+    defaultVariants: {
+      size: 'default',
     },
   },
-  defaultVariants: {
-    size: 'default',
-  },
-});
+);
 
 const cardDescriptionVariants = cva('text-muted-foreground', {
   variants: {
