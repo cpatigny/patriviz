@@ -35,13 +35,13 @@ import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import {
   getPortfolioAccountBehavior,
   isSingleBalancePortfolioAccountKind,
 } from '@/lib/portfolio/portfolio-account-behavior';
 import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
+import { getPortfolioPositionAssetTypeLabel } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -1001,7 +1001,11 @@ function PositionDesktopRow({
         <TableCell className="px-6 py-4 whitespace-normal">
           <div className="space-y-1">
             <p className="font-medium text-white">{position.label}</p>
-            <PositionPrimaryMetadata position={position} currency={currency} />
+            <PositionPrimaryMetadata
+              accountKind={accountKind}
+              position={position}
+              currency={currency}
+            />
             <PositionSetupHint
               archived={archived}
               latestValuation={latestValuation}
@@ -1914,7 +1918,10 @@ function PositionMobileDetails({
           label="Type"
           value={
             <span className="text-sm text-muted-foreground">
-              {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+              {getPortfolioPositionAssetTypeLabel(
+                position.assetType,
+                accountKind,
+              )}
             </span>
           }
         />

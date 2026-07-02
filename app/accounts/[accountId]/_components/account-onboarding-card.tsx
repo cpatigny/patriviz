@@ -7,6 +7,7 @@
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { Badge } from '@/components/ui/badge';
+import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import {
   PORTFOLIO_IMPORT_KINDS,
@@ -205,7 +206,14 @@ function AccountOnboardingActions({
 }) {
   if (!hasPositions) {
     if (singleBalance) {
-      return null;
+      return (
+        <StatusAlert
+          className="max-w-2xl rounded-xl"
+          variant="warning"
+          title="Solde indisponible"
+          description="Ce type de compte doit être initialisé avec un solde unique. Rechargez la page avant de saisir vos mouvements ou vos soldes relevés."
+        />
+      );
     }
 
     return (

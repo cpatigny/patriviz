@@ -2,8 +2,11 @@
  * @fileoverview Position metadata display components shared by position rows.
  */
 
-import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
-import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
+import { getPortfolioPositionAssetTypeLabel } from '@/lib/portfolio/position-type-metadata';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+} from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { MobileDataRow } from './mobile-data-row';
@@ -16,10 +19,12 @@ import {
 } from './position-display-helpers';
 
 export function PositionPrimaryMetadata({
+  accountKind,
   currency,
   followedValueLabel = 'Détention',
   position,
 }: {
+  accountKind?: PortfolioAccountKind | undefined;
   currency: string;
   followedValueLabel?: string | undefined;
   position: PortfolioPositionHoldingSummary;
@@ -27,7 +32,7 @@ export function PositionPrimaryMetadata({
   const metadataItems = [
     createPositionMetadataItem(
       'Type',
-      PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
+      getPortfolioPositionAssetTypeLabel(position.assetType, accountKind),
     ),
     createPositionMetadataItem('Symbole', position.symbol),
     createPositionMetadataItem('ISIN', position.isin),
