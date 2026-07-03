@@ -24,6 +24,7 @@ import {
   getAccountDetailSubjectCopy,
   getPortfolioValuationFormCopy,
 } from './account-detail-copy';
+import { getPortfolioValuationFieldCopy } from './portfolio-valuation-field-copy';
 
 type PortfolioValuationPositionFieldsProps = {
   accountKind: PortfolioAccountKind;
@@ -79,6 +80,10 @@ export function PortfolioValuationPositionFields({
           accountKind,
           position.assetType,
         );
+        const valuationFieldCopy = getPortfolioValuationFieldCopy(
+          accountKind,
+          capabilities,
+        );
 
         return {
           description: [
@@ -91,10 +96,10 @@ export function PortfolioValuationPositionFields({
           id: position.id,
           isUnheld: !isAccountOnboarding && shouldShowUnheldStatus(position),
           label: position.label,
-          valuationBasisLabel: capabilities.valuationBasisLabel,
-          valuationDescription: capabilities.valuationDescription,
-          valuationLabel: capabilities.valuationLabel,
-          valuationPlaceholder: capabilities.valuationPlaceholder,
+          valuationBasisLabel: valuationFieldCopy.valuationBasisLabel,
+          valuationDescription: valuationFieldCopy.valuationDescription,
+          valuationLabel: valuationFieldCopy.valuationLabel,
+          valuationPlaceholder: valuationFieldCopy.valuationPlaceholder,
         };
       }),
     [accountKind, displayedPositions, isAccountOnboarding],

@@ -20,7 +20,7 @@ const PORTFOLIO_POSITION_LABEL_PLACEHOLDERS = {
   [PORTFOLIO_ACCOUNT_KINDS.lep]: 'Solde du compte',
   [PORTFOLIO_ACCOUNT_KINDS.pel]: 'Solde du compte',
   [PORTFOLIO_ACCOUNT_KINDS.cel]: 'Solde du compte',
-  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: 'Valeur du compte',
   [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: 'Solde du compte',
 } as const satisfies Record<PortfolioAccountKind, string>;
 
@@ -70,6 +70,19 @@ export type AccountDetailTabCopy = {
 export function getAccountDetailSubjectCopy(
   accountKind: PortfolioAccountKind,
 ): AccountDetailSubjectCopy {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return {
+      archivedLabel: 'Valeur archivée',
+      capitalizedPlural: 'Valeurs',
+      emptyTitle: 'Aucune valeur disponible',
+      fieldLabel: 'Valeur concernée',
+      plural: 'valeurs',
+      positionColumnLabel: 'Valeur',
+      rowHeaderLabel: 'Valeur',
+      singular: 'valeur',
+    };
+  }
+
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {
@@ -106,6 +119,15 @@ export function getAccountDetailSubjectCopy(
 export function getAccountCalculationEducationCopy(
   accountKind: PortfolioAccountKind,
 ): AccountCalculationEducationCopy {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return {
+      operationsTabDescription:
+        'Ajoutez les intérêts reçus, versements et retraits seulement quand ils apparaissent réellement sur le compte.',
+      valuationsTabDescription:
+        'Ajoutez la valeur du compte visible sur votre relevé ou espace bancaire. Ce montant alimente le patrimoine total.',
+    };
+  }
+
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {
@@ -151,6 +173,19 @@ export function getAccountCalculationEducationCopy(
 export function getAccountDetailTabCopy(
   accountKind: PortfolioAccountKind,
 ): AccountDetailTabCopy {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return {
+      operation: 'mouvement',
+      operations: 'Mouvements',
+      operationsEmptyTitle: 'Aucun mouvement pour le moment',
+      operationsFilterPlaceholder: 'Tous les mouvements',
+      valuation: 'valeur du compte',
+      valuations: 'Historique des valeurs',
+      valuationsEmptyTitle: 'Aucune valeur du compte pour le moment',
+      valuationsHistoryTitle: 'Historique des valeurs',
+    };
+  }
+
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {
@@ -187,6 +222,10 @@ export function getAccountDetailTabCopy(
 export function getMissingTransactionSubjectDescription(
   accountKind: PortfolioAccountKind,
 ) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return "La valeur du compte n'est pas encore disponible. Ajoutez-la dans l'historique des valeurs avant d'enregistrer un intérêt, un versement ou un retrait.";
+  }
+
   const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (behavior.presentationFamily === 'balance') {

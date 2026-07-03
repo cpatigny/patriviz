@@ -7,6 +7,7 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
   accountPositionCompatibilityScenarios,
   accountTypeCreationScenarios,
+  fillRequiredTermDepositContractFields,
   getAccountRoute,
   getPositionCreationCopyForAccountKind,
   openAccountDetailTab,
@@ -108,9 +109,10 @@ test('authenticated users can create every supported account type from the accou
     await page
       .getByRole('option', { name: scenario.label, exact: true })
       .click();
-    await dialog.locator('input[name="openedAt"]').evaluate((input) => {
-      (input as HTMLInputElement).value = '2021-04-12';
-    });
+    await selectAccountOpeningDate(page);
+    if (scenario.kind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+      await fillRequiredTermDepositContractFields(dialog);
+    }
     await dialog.getByRole('button', { name: 'Ajouter' }).click();
 
     await expect(page).toHaveURL(/\/accounts\/[^/?#]+$/);
@@ -205,15 +207,24 @@ test('single-balance bank savings accounts do not expose manual position creatio
     });
 
     await page.goto(getAccountRoute(account.id));
-    await openAccountDetailTab(page, 'Soldes');
+    const balanceTabName =
+      scenario.accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
+        ? 'Valeurs'
+        : 'Soldes';
+    const emptyStatePattern =
+      scenario.accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
+        ? /Aucune valeur configur/
+        : /Aucun solde configur/;
+
+    await openAccountDetailTab(page, balanceTabName);
 
     await expect(
       page.locator('[data-account-detail-tab="positions"]'),
-    ).toContainText(/Soldes/);
+    ).toContainText(balanceTabName);
     await expect(
       page.getByRole('button', { name: 'Ajouter un support' }),
     ).toHaveCount(0);
-    await expect(page.getByText(/Aucun solde configur/)).toBeVisible();
+    await expect(page.getByText(emptyStatePattern)).toBeVisible();
   }
 });
 

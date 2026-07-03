@@ -45,6 +45,7 @@ export async function AccountDetailContentSection({
     profile,
   });
   const isAccountOnboarding = isAccountOnboardingPending({
+    accountKind: account.kind,
     hasAnyValuationSnapshots: accountDetailData.hasAnyValuationSnapshots,
     positions: accountDetailData.positions,
     readOnly: account.isArchived,

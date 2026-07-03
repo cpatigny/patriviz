@@ -7,12 +7,14 @@ import { z } from 'zod';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
 import { getRequiredPortfolioPositionMetadataFields } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
+  PortfolioTermDepositInterestPaymentFrequency,
 } from '@/lib/types/portfolio';
 import {
   isDateOnlyOnOrBeforeToday,
@@ -22,6 +24,8 @@ import { getOptionalFormDataString } from '@/lib/validation/form-data';
 
 export const MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH = 120;
 export const MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH = 120;
+export const MAX_PORTFOLIO_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS_LENGTH = 240;
+export const MAX_PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS_LENGTH = 120;
 export const MAX_PORTFOLIO_POSITION_LABEL_LENGTH = 120;
 export const MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH = 32;
 export const MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH = 80;
@@ -34,12 +38,29 @@ const portfolioAccountKindValues = Object.values(PORTFOLIO_ACCOUNT_KINDS) as [
 const portfolioPositionAssetTypeValues = Object.values(
   PORTFOLIO_POSITION_ASSET_TYPES,
 ) as [PortfolioPositionAssetType, ...PortfolioPositionAssetType[]];
+const portfolioTermDepositInterestPaymentFrequencyValues = Object.values(
+  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES,
+) as [
+  PortfolioTermDepositInterestPaymentFrequency,
+  ...PortfolioTermDepositInterestPaymentFrequency[],
+];
 
 export const CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
   futureOpenedAt: 'FUTURE_OPENED_AT',
   institutionTooLong: 'INSTITUTION_TOO_LONG',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
+  invalidTermDepositEarlyWithdrawalTerms:
+    'INVALID_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS',
+  invalidTermDepositInterestPaymentFrequency:
+    'INVALID_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY',
+  invalidTermDepositInterestPaymentDetails:
+    'INVALID_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS',
+  invalidTermDepositMaturityBeforeOpening:
+    'INVALID_TERM_DEPOSIT_MATURITY_BEFORE_OPENING',
+  invalidTermDepositMaturityDate: 'INVALID_TERM_DEPOSIT_MATURITY_DATE',
+  invalidTermDepositPrincipalAmount: 'INVALID_TERM_DEPOSIT_PRINCIPAL_AMOUNT',
+  invalidTermDepositRate: 'INVALID_TERM_DEPOSIT_RATE',
   missingName: 'MISSING_NAME',
   nameTooLong: 'NAME_TOO_LONG',
 } as const;
@@ -50,6 +71,17 @@ export const UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
+  invalidTermDepositEarlyWithdrawalTerms:
+    'INVALID_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS',
+  invalidTermDepositInterestPaymentFrequency:
+    'INVALID_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY',
+  invalidTermDepositInterestPaymentDetails:
+    'INVALID_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS',
+  invalidTermDepositMaturityBeforeOpening:
+    'INVALID_TERM_DEPOSIT_MATURITY_BEFORE_OPENING',
+  invalidTermDepositMaturityDate: 'INVALID_TERM_DEPOSIT_MATURITY_DATE',
+  invalidTermDepositPrincipalAmount: 'INVALID_TERM_DEPOSIT_PRINCIPAL_AMOUNT',
+  invalidTermDepositRate: 'INVALID_TERM_DEPOSIT_RATE',
   missingName: 'MISSING_NAME',
   nameTooLong: 'NAME_TOO_LONG',
 } as const;
@@ -110,10 +142,20 @@ type CreatePortfolioAccountFormData = {
   kind: PortfolioAccountKind;
   name: string;
   openedAt: string;
+  termDepositContract?: PortfolioTermDepositContractFormData | undefined;
 };
 
 type UpdatePortfolioAccountFormData = CreatePortfolioAccountFormData & {
   accountId: string;
+};
+
+export type PortfolioTermDepositContractFormData = {
+  annualGrossRateBps: number;
+  earlyWithdrawalTerms?: string | undefined;
+  interestPaymentDetails?: string | undefined;
+  interestPaymentFrequency: PortfolioTermDepositInterestPaymentFrequency;
+  maturityDate: string;
+  principalAmount: string;
 };
 
 type DeletePortfolioAccountFormData = {
@@ -143,7 +185,7 @@ type UpdatePortfolioPositionFormData = CreatePortfolioPositionFormData & {
   positionId: string;
 };
 
-const portfolioAccountFieldsSchema = z.object({
+const portfolioAccountFieldsBaseSchema = z.object({
   name: z.string().trim().min(1).max(MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH),
   kind: z.enum(portfolioAccountKindValues),
   institution: z
@@ -153,7 +195,172 @@ const portfolioAccountFieldsSchema = z.object({
     .optional()
     .transform((value) => value || undefined),
   openedAt: requiredDateOnlySchema(),
+  termDepositPrincipalAmount: optionalPositiveMoneyAmountSchema(),
+  termDepositAnnualGrossRate: optionalPercentageRateSchema(),
+  termDepositMaturityDate: optionalDateOnlySchema(),
+  termDepositInterestPaymentFrequency: z
+    .enum(portfolioTermDepositInterestPaymentFrequencyValues)
+    .optional()
+    .or(z.literal(''))
+    .transform((value) => value || undefined),
+  termDepositEarlyWithdrawalTerms: z
+    .string()
+    .trim()
+    .max(MAX_PORTFOLIO_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS_LENGTH)
+    .optional()
+    .transform((value) => value || undefined),
+  termDepositInterestPaymentDetails: z
+    .string()
+    .trim()
+    .max(MAX_PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS_LENGTH)
+    .optional()
+    .transform((value) => value || undefined),
 });
+
+function transformPortfolioAccountFields(data: PortfolioAccountFieldsData) {
+  if (data.kind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return {
+      institution: data.institution,
+      kind: data.kind,
+      name: data.name,
+      openedAt: data.openedAt,
+    };
+  }
+
+  return {
+    institution: data.institution,
+    kind: data.kind,
+    name: data.name,
+    openedAt: data.openedAt,
+    termDepositContract: {
+      annualGrossRateBps: parsePercentageRateBasisPoints(
+        data.termDepositAnnualGrossRate ?? '',
+      ),
+      earlyWithdrawalTerms: data.termDepositEarlyWithdrawalTerms,
+      interestPaymentDetails: data.termDepositInterestPaymentDetails,
+      interestPaymentFrequency:
+        data.termDepositInterestPaymentFrequency ??
+        PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.atMaturity,
+      maturityDate: data.termDepositMaturityDate ?? '',
+      principalAmount: data.termDepositPrincipalAmount ?? '',
+    },
+  };
+}
+
+type PortfolioAccountFieldsData = {
+  institution?: string | undefined;
+  kind: PortfolioAccountKind;
+  name: string;
+  openedAt: string;
+  termDepositAnnualGrossRate?: string | undefined;
+  termDepositEarlyWithdrawalTerms?: string | undefined;
+  termDepositInterestPaymentDetails?: string | undefined;
+  termDepositInterestPaymentFrequency?:
+    | PortfolioTermDepositInterestPaymentFrequency
+    | undefined;
+  termDepositMaturityDate?: string | undefined;
+  termDepositPrincipalAmount?: string | undefined;
+};
+
+const portfolioAccountFieldsSchema = portfolioAccountFieldsBaseSchema
+  .superRefine(validateTermDepositFields)
+  .transform(transformPortfolioAccountFields);
+
+function validateTermDepositFields(
+  data: PortfolioAccountFieldsData,
+  context: z.core.$RefinementCtx<PortfolioAccountFieldsData>,
+) {
+  if (data.kind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return;
+  }
+
+  validateRequiredTermDepositAmount(context, {
+    message: 'REQUIRED_TERM_DEPOSIT_PRINCIPAL_AMOUNT',
+    path: 'termDepositPrincipalAmount',
+    value: data.termDepositPrincipalAmount,
+  });
+  validateRequiredTermDepositAmount(context, {
+    message: 'REQUIRED_TERM_DEPOSIT_RATE',
+    path: 'termDepositAnnualGrossRate',
+    value: data.termDepositAnnualGrossRate,
+  });
+  validateRequiredTermDepositDate(data, context);
+  validateRequiredTermDepositInterestPayment(data, context);
+}
+
+function validateRequiredTermDepositAmount(
+  context: z.core.$RefinementCtx<PortfolioAccountFieldsData>,
+  input: {
+    message: string;
+    path: keyof PortfolioAccountFieldsData;
+    value?: string | undefined;
+  },
+) {
+  if (!input.value) {
+    context.addIssue({
+      code: 'custom',
+      path: [input.path],
+      message: input.message,
+    });
+    return;
+  }
+
+  if (Number(input.value) <= 0) {
+    context.addIssue({
+      code: 'custom',
+      path: [input.path],
+      message: input.message.replace('REQUIRED', 'INVALID'),
+    });
+  }
+}
+
+function validateRequiredTermDepositDate(
+  data: PortfolioAccountFieldsData,
+  context: z.core.$RefinementCtx<PortfolioAccountFieldsData>,
+) {
+  if (!data.termDepositMaturityDate) {
+    context.addIssue({
+      code: 'custom',
+      path: ['termDepositMaturityDate'],
+      message: 'REQUIRED_TERM_DEPOSIT_MATURITY_DATE',
+    });
+    return;
+  }
+
+  if (data.openedAt && data.termDepositMaturityDate <= data.openedAt) {
+    context.addIssue({
+      code: 'custom',
+      path: ['termDepositMaturityDate'],
+      message: 'TERM_DEPOSIT_MATURITY_BEFORE_OPENING',
+    });
+  }
+}
+
+function validateRequiredTermDepositInterestPayment(
+  data: PortfolioAccountFieldsData,
+  context: z.core.$RefinementCtx<PortfolioAccountFieldsData>,
+) {
+  if (!data.termDepositInterestPaymentFrequency) {
+    context.addIssue({
+      code: 'custom',
+      path: ['termDepositInterestPaymentFrequency'],
+      message: 'REQUIRED_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY',
+    });
+    return;
+  }
+
+  if (
+    data.termDepositInterestPaymentFrequency ===
+      PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.other &&
+    !data.termDepositInterestPaymentDetails
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['termDepositInterestPaymentDetails'],
+      message: 'REQUIRED_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS',
+    });
+  }
+}
 
 const portfolioPositionFieldsSchema = z
   .object({
@@ -228,6 +435,10 @@ function optionalPercentageRateSchema() {
     .transform((value) => value || undefined);
 }
 
+function parsePercentageRateBasisPoints(value: string) {
+  return Math.round(Number(value) * 100);
+}
+
 function optionalDateOnlySchema() {
   return z
     .string()
@@ -262,6 +473,30 @@ export function parseCreatePortfolioAccountFormData(
     kind: getOptionalFormDataString(formData, 'kind'),
     institution: getOptionalFormDataString(formData, 'institution'),
     openedAt: getOptionalFormDataString(formData, 'openedAt'),
+    termDepositPrincipalAmount: getOptionalFormDataString(
+      formData,
+      'termDepositPrincipalAmount',
+    ),
+    termDepositAnnualGrossRate: getOptionalFormDataString(
+      formData,
+      'termDepositAnnualGrossRate',
+    ),
+    termDepositMaturityDate: getOptionalFormDataString(
+      formData,
+      'termDepositMaturityDate',
+    ),
+    termDepositInterestPaymentFrequency: getOptionalFormDataString(
+      formData,
+      'termDepositInterestPaymentFrequency',
+    ),
+    termDepositInterestPaymentDetails: getOptionalFormDataString(
+      formData,
+      'termDepositInterestPaymentDetails',
+    ),
+    termDepositEarlyWithdrawalTerms: getOptionalFormDataString(
+      formData,
+      'termDepositEarlyWithdrawalTerms',
+    ),
   });
 
   if (result.success) {
@@ -294,6 +529,30 @@ export function parseUpdatePortfolioAccountFormData(
     kind: getOptionalFormDataString(formData, 'kind'),
     institution: getOptionalFormDataString(formData, 'institution'),
     openedAt: getOptionalFormDataString(formData, 'openedAt'),
+    termDepositPrincipalAmount: getOptionalFormDataString(
+      formData,
+      'termDepositPrincipalAmount',
+    ),
+    termDepositAnnualGrossRate: getOptionalFormDataString(
+      formData,
+      'termDepositAnnualGrossRate',
+    ),
+    termDepositMaturityDate: getOptionalFormDataString(
+      formData,
+      'termDepositMaturityDate',
+    ),
+    termDepositInterestPaymentFrequency: getOptionalFormDataString(
+      formData,
+      'termDepositInterestPaymentFrequency',
+    ),
+    termDepositInterestPaymentDetails: getOptionalFormDataString(
+      formData,
+      'termDepositInterestPaymentDetails',
+    ),
+    termDepositEarlyWithdrawalTerms: getOptionalFormDataString(
+      formData,
+      'termDepositEarlyWithdrawalTerms',
+    ),
   });
 
   if (result.success) {
@@ -548,19 +807,59 @@ export function parseDeletePortfolioPositionFormData(
   };
 }
 
+const CREATE_PORTFOLIO_ACCOUNT_FORM_ERROR_BY_PATH: Partial<
+  Record<string, CreatePortfolioAccountFormErrorCode>
+> = {
+  institution: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
+  kind: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
+  termDepositAnnualGrossRate:
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositRate,
+  termDepositEarlyWithdrawalTerms:
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositEarlyWithdrawalTerms,
+  termDepositInterestPaymentFrequency:
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentFrequency,
+  termDepositInterestPaymentDetails:
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentDetails,
+  termDepositMaturityDate:
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityDate,
+  termDepositPrincipalAmount:
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositPrincipalAmount,
+};
+
+const UPDATE_PORTFOLIO_ACCOUNT_FORM_ERROR_BY_PATH: Partial<
+  Record<string, UpdatePortfolioAccountFormErrorCode>
+> = {
+  institution: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
+  kind: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
+  termDepositAnnualGrossRate:
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositRate,
+  termDepositEarlyWithdrawalTerms:
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositEarlyWithdrawalTerms,
+  termDepositInterestPaymentFrequency:
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentFrequency,
+  termDepositInterestPaymentDetails:
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentDetails,
+  termDepositMaturityDate:
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityDate,
+  termDepositPrincipalAmount:
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositPrincipalAmount,
+};
+
+function getMappedPortfolioAccountFormErrorCode<TCode extends string>(
+  issue: z.core.$ZodIssue | undefined,
+  codesByPath: Partial<Record<string, TCode>>,
+) {
+  const path = issue?.path[0];
+
+  return typeof path === 'string' ? codesByPath[path] : undefined;
+}
+
 /**
  * Maps the first account-creation zod issue to a stable UI-facing error code.
  */
 function mapCreatePortfolioAccountFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: CreatePortfolioAccountFormErrorCode; ok: false } {
-  if (issue?.path[0] === 'institution') {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
-    };
-  }
-
   if (issue?.path[0] === 'name' && issue.code === 'too_big') {
     return {
       ok: false,
@@ -582,11 +881,23 @@ function mapCreatePortfolioAccountFormError(
     };
   }
 
-  if (issue?.path[0] === 'kind') {
+  if (
+    issue?.path[0] === 'termDepositMaturityDate' &&
+    issue.message === 'TERM_DEPOSIT_MATURITY_BEFORE_OPENING'
+  ) {
     return {
       ok: false,
-      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityBeforeOpening,
     };
+  }
+
+  const code = getMappedPortfolioAccountFormErrorCode(
+    issue,
+    CREATE_PORTFOLIO_ACCOUNT_FORM_ERROR_BY_PATH,
+  );
+
+  if (code) {
+    return { ok: false, code };
   }
 
   return {
@@ -601,13 +912,6 @@ function mapCreatePortfolioAccountFormError(
 function mapUpdatePortfolioAccountFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: UpdatePortfolioAccountFormErrorCode; ok: false } {
-  if (issue?.path[0] === 'institution') {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
-    };
-  }
-
   if (issue?.path[0] === 'name' && issue.code === 'too_big') {
     return {
       ok: false,
@@ -629,11 +933,23 @@ function mapUpdatePortfolioAccountFormError(
     };
   }
 
-  if (issue?.path[0] === 'kind') {
+  if (
+    issue?.path[0] === 'termDepositMaturityDate' &&
+    issue.message === 'TERM_DEPOSIT_MATURITY_BEFORE_OPENING'
+  ) {
     return {
       ok: false,
-      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityBeforeOpening,
     };
+  }
+
+  const code = getMappedPortfolioAccountFormErrorCode(
+    issue,
+    UPDATE_PORTFOLIO_ACCOUNT_FORM_ERROR_BY_PATH,
+  );
+
+  if (code) {
+    return { ok: false, code };
   }
 
   return {

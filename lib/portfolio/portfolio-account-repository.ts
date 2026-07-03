@@ -55,13 +55,15 @@ export async function deletePrismaPortfolioAccountsByProfileIdInTransaction(
 export async function listPrismaActivePortfolioAccountsByProfileId(
   profileId: string,
 ): Promise<PortfolioAccountSummary[]> {
-  return prisma.portfolioAccount.findMany({
+  const accounts = await prisma.portfolioAccount.findMany({
     where: {
       ...getActivePortfolioAccountOwnershipFilter(profileId),
     },
     orderBy: [{ createdAt: 'asc' }],
     select: portfolioAccountSelect,
   });
+
+  return accounts.map(formatPortfolioAccountSummary);
 }
 
 /**
@@ -80,7 +82,7 @@ export const listPrismaPortfolioAccountsByProfileId =
 export async function listPrismaArchivedPortfolioAccountsByProfileId(
   profileId: string,
 ): Promise<PortfolioAccountSummary[]> {
-  return prisma.portfolioAccount.findMany({
+  const accounts = await prisma.portfolioAccount.findMany({
     where: {
       profileId,
       isArchived: true,
@@ -88,6 +90,8 @@ export async function listPrismaArchivedPortfolioAccountsByProfileId(
     orderBy: [{ updatedAt: 'desc' }, { createdAt: 'asc' }],
     select: portfolioAccountSelect,
   });
+
+  return accounts.map(formatPortfolioAccountSummary);
 }
 
 /**
@@ -116,13 +120,15 @@ export async function findPrismaPortfolioAccountByIdForProfile(
   profileId: string,
   accountId: string,
 ): Promise<PortfolioAccountDetail | null> {
-  return prisma.portfolioAccount.findFirst({
+  const account = await prisma.portfolioAccount.findFirst({
     where: {
       id: accountId,
       ...getActivePortfolioAccountOwnershipFilter(profileId),
     },
     select: portfolioAccountSelect,
   });
+
+  return account ? formatPortfolioAccountSummary(account) : null;
 }
 
 /**
@@ -136,13 +142,15 @@ export async function findPrismaPortfolioAccountByIdForProfileIncludingArchived(
   profileId: string,
   accountId: string,
 ): Promise<PortfolioAccountDetail | null> {
-  return prisma.portfolioAccount.findFirst({
+  const account = await prisma.portfolioAccount.findFirst({
     where: {
       id: accountId,
       profileId,
     },
     select: portfolioAccountSelect,
   });
+
+  return account ? formatPortfolioAccountSummary(account) : null;
 }
 
 /**
@@ -196,6 +204,22 @@ export async function createPrismaPortfolioAccount(
       select: portfolioAccountSelect,
     });
 
+    if (input.termDepositContract) {
+      await transaction.portfolioTermDepositContract.create({
+        data: {
+          portfolioAccountId: account.id,
+          principalAmount: input.termDepositContract.principalAmount,
+          annualGrossRateBps: input.termDepositContract.annualGrossRateBps,
+          maturityDate: input.termDepositContract.maturityDate,
+          interestPaymentFrequency:
+            input.termDepositContract.interestPaymentFrequency,
+          interestPaymentDetails:
+            input.termDepositContract.interestPaymentDetails,
+          earlyWithdrawalTerms: input.termDepositContract.earlyWithdrawalTerms,
+        },
+      });
+    }
+
     if (!canCreateManualPortfolioPosition(account.kind)) {
       await createPrismaDefaultSingleBalancePortfolioPositionInTransaction(
         transaction,
@@ -206,7 +230,13 @@ export async function createPrismaPortfolioAccount(
       );
     }
 
-    return account;
+    return (
+      (await findPortfolioAccountByIdForProfileInTransaction(
+        transaction,
+        input.profileId,
+        account.id,
+      )) ?? formatPortfolioAccountSummary(account)
+    );
   });
 }
 
@@ -254,6 +284,41 @@ export async function updatePrismaPortfolioAccount(
         openedAt: input.openedAt,
       },
     });
+
+    if (input.termDepositContract) {
+      await transaction.portfolioTermDepositContract.upsert({
+        where: {
+          portfolioAccountId: account.id,
+        },
+        create: {
+          portfolioAccountId: account.id,
+          principalAmount: input.termDepositContract.principalAmount,
+          annualGrossRateBps: input.termDepositContract.annualGrossRateBps,
+          maturityDate: input.termDepositContract.maturityDate,
+          interestPaymentFrequency:
+            input.termDepositContract.interestPaymentFrequency,
+          interestPaymentDetails:
+            input.termDepositContract.interestPaymentDetails,
+          earlyWithdrawalTerms: input.termDepositContract.earlyWithdrawalTerms,
+        },
+        update: {
+          principalAmount: input.termDepositContract.principalAmount,
+          annualGrossRateBps: input.termDepositContract.annualGrossRateBps,
+          maturityDate: input.termDepositContract.maturityDate,
+          interestPaymentFrequency:
+            input.termDepositContract.interestPaymentFrequency,
+          interestPaymentDetails:
+            input.termDepositContract.interestPaymentDetails,
+          earlyWithdrawalTerms: input.termDepositContract.earlyWithdrawalTerms,
+        },
+      });
+    } else {
+      await transaction.portfolioTermDepositContract.deleteMany({
+        where: {
+          portfolioAccountId: account.id,
+        },
+      });
+    }
 
     return findPortfolioAccountByIdForProfileInTransaction(
       transaction,
@@ -660,13 +725,15 @@ async function findPortfolioAccountByIdForProfileInTransaction(
   profileId: string,
   accountId: string,
 ) {
-  return transaction.portfolioAccount.findFirst({
+  const account = await transaction.portfolioAccount.findFirst({
     where: {
       id: accountId,
       ...getActivePortfolioAccountOwnershipFilter(profileId),
     },
     select: portfolioAccountSelect,
   });
+
+  return account ? formatPortfolioAccountSummary(account) : null;
 }
 
 const portfolioAccountSelect = {
@@ -684,4 +751,33 @@ const portfolioAccountSelect = {
   isArchived: true,
   createdAt: true,
   updatedAt: true,
+  termDepositContract: {
+    select: {
+      annualGrossRateBps: true,
+      earlyWithdrawalTerms: true,
+      interestPaymentDetails: true,
+      interestPaymentFrequency: true,
+      maturityDate: true,
+      principalAmount: true,
+    },
+  },
 } as const;
+
+type PrismaPortfolioAccountSummaryRow = Prisma.PortfolioAccountGetPayload<{
+  select: typeof portfolioAccountSelect;
+}>;
+
+function formatPortfolioAccountSummary(
+  account: PrismaPortfolioAccountSummaryRow,
+): PortfolioAccountSummary {
+  return {
+    ...account,
+    termDepositContract: account.termDepositContract
+      ? {
+          ...account.termDepositContract,
+          principalAmount:
+            account.termDepositContract.principalAmount.toFixed(2),
+        }
+      : null,
+  };
+}
