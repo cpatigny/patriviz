@@ -27,6 +27,7 @@ import {
   AccountFormField,
   PortfolioValuationBasisHelp,
 } from './account-detail-section-primitives';
+import { getPortfolioValuationFieldCopy } from './portfolio-valuation-field-copy';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import {
   useValuationClientSlowTiming,
@@ -94,6 +95,10 @@ export function EditPortfolioValuationForm({
   const positionCapabilities = getPortfolioPositionCapabilities(
     initialValues.accountKind,
     initialValues.positionAssetType,
+  );
+  const valuationFieldCopy = getPortfolioValuationFieldCopy(
+    initialValues.accountKind,
+    positionCapabilities,
   );
   const valueFieldId = `${formId}-portfolio-valuation-value`;
   const valueErrorId = `${valueFieldId}-error`;
@@ -166,12 +171,12 @@ export function EditPortfolioValuationForm({
 
       <AccountFormField
         id={valueFieldId}
-        label={positionCapabilities.valuationLabel}
+        label={valuationFieldCopy.valuationLabel}
         required
         help={
           <PortfolioValuationBasisHelp
-            description={positionCapabilities.valuationDescription}
-            label={positionCapabilities.valuationBasisLabel}
+            description={valuationFieldCopy.valuationDescription}
+            label={valuationFieldCopy.valuationBasisLabel}
           />
         }
       >
@@ -181,7 +186,7 @@ export function EditPortfolioValuationForm({
           name="value"
           min="0.01"
           step="0.01"
-          placeholder={positionCapabilities.valuationPlaceholder}
+          placeholder={valuationFieldCopy.valuationPlaceholder}
           value={value}
           disabled={pending}
           onChange={(event) => setValue(event.target.value)}

@@ -401,14 +401,17 @@ describe('portfolio account actions', () => {
       status: 'success',
     });
 
-    expect(createPrismaPortfolioAccountMock).toHaveBeenCalledWith({
-      currency: 'EUR',
-      institution: 'Boursobank',
-      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      name: 'PEA principal',
-      openedAt: new Date('2021-04-12T00:00:00.000Z'),
-      profileId: 'profile-1',
-    });
+    expect(createPrismaPortfolioAccountMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'EUR',
+        institution: 'Boursobank',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'PEA principal',
+        openedAt: new Date('2021-04-12T00:00:00.000Z'),
+        profileId: 'profile-1',
+        termDepositContract: null,
+      }),
+    );
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
@@ -508,14 +511,17 @@ describe('portfolio account actions', () => {
       status: 'success',
     });
 
-    expect(updatePrismaPortfolioAccountMock).toHaveBeenCalledWith({
-      accountId: 'account-1',
-      institution: 'Fortuneo',
-      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      name: 'PEA long terme',
-      openedAt: new Date('2021-04-12T00:00:00.000Z'),
-      profileId: 'profile-1',
-    });
+    expect(updatePrismaPortfolioAccountMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountId: 'account-1',
+        institution: 'Fortuneo',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'PEA long terme',
+        openedAt: new Date('2021-04-12T00:00:00.000Z'),
+        profileId: 'profile-1',
+        termDepositContract: null,
+      }),
+    );
   });
 
   it('normalizes and persists valid fiscal assumptions for a PER account', async () => {

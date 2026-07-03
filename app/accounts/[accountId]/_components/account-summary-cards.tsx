@@ -19,6 +19,7 @@ import { ReliabilitySummaryCard } from '@/components/app/reliability-summary-car
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_TAX_LOT_KINDS,
   PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
 } from '@/lib/constants/portfolio';
@@ -186,6 +187,7 @@ function AccountValuationSummaryCard({
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
+  const termDeposit = account.kind === PORTFOLIO_ACCOUNT_KINDS.termDeposit;
   const subjectCopy = getAccountDetailSubjectCopy(account.kind);
   const presentationFamily = getPortfolioAccountBehavior(
     account.kind,
@@ -194,7 +196,11 @@ function AccountValuationSummaryCard({
   return (
     <Card className="h-full px-6 py-6">
       <CardLabel>
-        {singleBalance ? 'Dernier solde relevé' : 'Dernière valorisation'}
+        {termDeposit
+          ? 'Valeur actuelle suivie'
+          : singleBalance
+            ? 'Dernier solde relevé'
+            : 'Dernière valorisation'}
       </CardLabel>
       {latestAccountValuation ? (
         <>
@@ -219,12 +225,18 @@ function AccountValuationSummaryCard({
       ) : (
         <>
           <CardTitle size="lg" className="mt-3">
-            {singleBalance ? 'Aucun solde relevé' : 'Aucune valorisation'}
+            {termDeposit
+              ? 'Valeur actuelle à renseigner'
+              : singleBalance
+                ? 'Aucun solde relevé'
+                : 'Aucune valorisation'}
           </CardTitle>
           <CardDescription className="mt-3">
-            {singleBalance
-              ? 'Ajoutez un premier solde relevé pour afficher ce compte avec sa valeur actuelle.'
-              : 'Ajoutez une première valorisation pour suivre l’évolution de ce compte dans le temps.'}
+            {termDeposit
+              ? 'Le capital placé décrit le contrat. Ajoutez la valeur actuelle pour intégrer ce compte au patrimoine total.'
+              : singleBalance
+                ? 'Ajoutez un premier solde relevé pour afficher ce compte avec sa valeur actuelle.'
+                : 'Ajoutez une première valorisation pour suivre l’évolution de ce compte dans le temps.'}
           </CardDescription>
         </>
       )}

@@ -316,6 +316,43 @@ describe('AddPortfolioTransactionForm', () => {
     );
   });
 
+  it('uses term deposit wording for the initial funding movement', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="TERM_DEPOSIT"
+        initialValues={{
+          ...initialValues,
+          kind: 'POSITION_OPENING',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '5000.00',
+            label: 'Valeur du compte',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    );
+
+    expect(screen.getAllByText('Versement initial')).not.toHaveLength(0);
+    expect(screen.queryByText('Valeur actuelle')).not.toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('Versement initial du compte à terme...'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/La valeur affichée dans le tableau de bord vient de/i),
+    ).toBeVisible();
+  });
+
   it('infers the only bank savings balance when no initial target is provided', () => {
     const { container } = render(
       <AddPortfolioTransactionForm

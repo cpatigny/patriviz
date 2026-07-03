@@ -17,6 +17,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
@@ -252,6 +253,10 @@ function getPortfolioHistoryDateBoundaryError({
 }
 
 function getPortfolioValuationSubmitLabel(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Ajouter la valeur du compte';
+  }
+
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
@@ -265,6 +270,10 @@ function getPortfolioValuationSubmitLabel(accountKind: PortfolioAccountKind) {
 function getPortfolioValuationImpactDescription(
   accountKind: PortfolioAccountKind,
 ) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Cette valeur met à jour le montant utilisé par le tableau de bord et les analyses. Elle ne crée aucun versement, retrait ni intérêt.';
+  }
+
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 

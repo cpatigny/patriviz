@@ -10,6 +10,7 @@ import {
 import type {
   PortfolioAccountKind,
   PortfolioAccountSummary,
+  PortfolioTermDepositInterestPaymentFrequency,
 } from '@/lib/types/portfolio';
 import {
   isDateOnlyOnOrBeforeToday,
@@ -21,6 +22,7 @@ export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
   futureOpenedAt: 'FUTURE_OPENED_AT',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
+  invalidTermDepositContract: 'INVALID_TERM_DEPOSIT_CONTRACT',
   missingName: 'MISSING_NAME',
 } as const;
 
@@ -29,6 +31,7 @@ export const UPDATE_PORTFOLIO_ACCOUNT_ERRORS = {
   futureOpenedAt: 'FUTURE_OPENED_AT',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
+  invalidTermDepositContract: 'INVALID_TERM_DEPOSIT_CONTRACT',
   kindLocked: 'KIND_LOCKED',
   missingName: 'MISSING_NAME',
 } as const;
@@ -68,6 +71,7 @@ export type CreatePortfolioAccountInput = {
   name?: string | null | undefined;
   openedAt?: string | null | undefined;
   profileId: string;
+  termDepositContract?: PortfolioTermDepositContractInput | undefined;
 };
 
 export type UpdatePortfolioAccountInput = CreatePortfolioAccountInput & {
@@ -92,6 +96,7 @@ export type PersistPortfolioAccountInput = {
   name: string;
   openedAt: Date;
   profileId: string;
+  termDepositContract?: PersistPortfolioTermDepositContractInput | null;
 };
 
 export type UpdatePersistPortfolioAccountInput = Omit<
@@ -158,6 +163,25 @@ type ValidatedPortfolioAccountFields = {
   kind: PortfolioAccountKind;
   name: string;
   openedAt: Date;
+  termDepositContract: PersistPortfolioTermDepositContractInput | null;
+};
+
+export type PortfolioTermDepositContractInput = {
+  annualGrossRateBps: number;
+  earlyWithdrawalTerms?: string | null | undefined;
+  interestPaymentDetails?: string | null | undefined;
+  interestPaymentFrequency: PortfolioTermDepositInterestPaymentFrequency;
+  maturityDate: string | null | undefined;
+  principalAmount: string | null | undefined;
+};
+
+export type PersistPortfolioTermDepositContractInput = {
+  annualGrossRateBps: number;
+  earlyWithdrawalTerms: string | null;
+  interestPaymentDetails: string | null;
+  interestPaymentFrequency: PortfolioTermDepositInterestPaymentFrequency;
+  maturityDate: Date;
+  principalAmount: string;
 };
 
 /**
@@ -222,6 +246,15 @@ export async function createPortfolioAccount(
     };
   }
 
+  const termDepositContract = normalizeTermDepositContractInput(input);
+
+  if (termDepositContract === undefined) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidTermDepositContract,
+    };
+  }
+
   const account = await persistPortfolioAccount({
     profileId: input.profileId,
     currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
@@ -229,6 +262,7 @@ export async function createPortfolioAccount(
     kind: input.kind,
     name: normalizedName,
     openedAt,
+    termDepositContract,
   });
 
   return {
@@ -523,6 +557,47 @@ function getUpdatePortfolioAccountOpenedAtError(
     : UPDATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt;
 }
 
+function normalizeTermDepositContractInput(
+  input: CreatePortfolioAccountInput | UpdatePortfolioAccountInput,
+): PersistPortfolioTermDepositContractInput | null | undefined {
+  if (input.kind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return null;
+  }
+
+  const rawContract = input.termDepositContract;
+
+  if (!rawContract) {
+    return undefined;
+  }
+
+  const maturityDate = normalizeOptionalDateOnly(rawContract.maturityDate);
+  const openedAt = normalizeOptionalDateOnly(input.openedAt);
+  const principalAmount = rawContract.principalAmount?.trim() ?? '';
+
+  if (
+    !principalAmount ||
+    !maturityDate ||
+    !openedAt ||
+    maturityDate <= openedAt ||
+    rawContract.annualGrossRateBps <= 0
+  ) {
+    return undefined;
+  }
+
+  return {
+    annualGrossRateBps: rawContract.annualGrossRateBps,
+    earlyWithdrawalTerms: normalizeOptionalText(
+      rawContract.earlyWithdrawalTerms,
+    ),
+    interestPaymentDetails: normalizeOptionalText(
+      rawContract.interestPaymentDetails,
+    ),
+    interestPaymentFrequency: rawContract.interestPaymentFrequency,
+    maturityDate,
+    principalAmount,
+  };
+}
+
 function getValidatedUpdatePortfolioAccountFields(
   input: UpdatePortfolioAccountInput,
 ):
@@ -556,6 +631,15 @@ function getValidatedUpdatePortfolioAccountFields(
     };
   }
 
+  const termDepositContract = normalizeTermDepositContractInput(input);
+
+  if (termDepositContract === undefined) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidTermDepositContract,
+    };
+  }
+
   return {
     ok: true,
     data: {
@@ -563,6 +647,7 @@ function getValidatedUpdatePortfolioAccountFields(
       kind: input.kind,
       name: normalizedName,
       openedAt,
+      termDepositContract,
     },
   };
 }

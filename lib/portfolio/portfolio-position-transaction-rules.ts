@@ -4,6 +4,7 @@
  */
 
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_LABELS,
@@ -64,7 +65,7 @@ export function getPortfolioTransactionKindDisplayLabel(
   accountKind: PortfolioAccountKind | null = null,
 ): string {
   if (accountKind && isSingleBalancePortfolioAccountKind(accountKind)) {
-    return getSingleBalanceTransactionKindDisplayLabel(kind);
+    return getSingleBalanceTransactionKindDisplayLabel(kind, accountKind);
   }
 
   if (accountKind && isEmployeeSavingsPortfolioAccountKind(accountKind)) {
@@ -108,10 +109,13 @@ function getIncomeTransactionKindDisplayLabel(
 
 function getSingleBalanceTransactionKindDisplayLabel(
   kind: PortfolioTransactionKind,
+  accountKind: PortfolioAccountKind,
 ) {
   switch (kind) {
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
-      return 'Solde initial';
+      return accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
+        ? 'Versement initial'
+        : 'Solde initial';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
     case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
     case PORTFOLIO_TRANSACTION_KINDS.arbitrageIn:

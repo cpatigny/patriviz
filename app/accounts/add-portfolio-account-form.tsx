@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
+import { ResponsiveHelp } from '@/components/ui/help';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
@@ -21,15 +22,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { Textarea } from '@/components/ui/textarea';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
+  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES,
+  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS,
 } from '@/lib/constants/portfolio';
 import {
   MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH,
   MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH,
+  MAX_PORTFOLIO_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS_LENGTH,
+  MAX_PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS_LENGTH,
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
@@ -68,6 +74,21 @@ const portfolioAccountKindOptions = [
   PORTFOLIO_ACCOUNT_KINDS.crypto,
 ] as const;
 
+const termDepositInterestPaymentFrequencyOptions = Object.values(
+  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES,
+);
+
+const TERM_DEPOSIT_MATURITY_MAX_DATE = '2050-12-31';
+const DEFAULT_TERM_DEPOSIT_FORM_VALUES = {
+  termDepositAnnualGrossRate: '',
+  termDepositEarlyWithdrawalTerms: '',
+  termDepositInterestPaymentDetails: '',
+  termDepositInterestPaymentFrequency:
+    PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.atMaturity,
+  termDepositMaturityDate: '',
+  termDepositPrincipalAmount: '',
+} as const;
+
 export type PortfolioAccountFormValues = {
   accountId?: string;
   kindLocked?: boolean;
@@ -75,6 +96,12 @@ export type PortfolioAccountFormValues = {
   kind: string;
   name: string;
   openedAt: string;
+  termDepositAnnualGrossRate: string;
+  termDepositEarlyWithdrawalTerms: string;
+  termDepositInterestPaymentDetails: string;
+  termDepositInterestPaymentFrequency: string;
+  termDepositMaturityDate: string;
+  termDepositPrincipalAmount: string;
 };
 
 type PortfolioAccountFormProps = {
@@ -108,18 +135,45 @@ export function AddPortfolioAccountForm({
     getPortfolioAccountInitialValues(initialValues);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const openedAtButtonRef = useRef<HTMLButtonElement>(null);
+  const termDepositPrincipalAmountInputRef = useRef<HTMLInputElement>(null);
+  const termDepositMaturityDateButtonRef = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState(normalizedInitialValues.name);
   const [kind, setKind] = useState<string>(normalizedInitialValues.kind);
   const [institution, setInstitution] = useState(
     normalizedInitialValues.institution,
   );
   const [openedAt, setOpenedAt] = useState(normalizedInitialValues.openedAt);
+  const [termDepositPrincipalAmount, setTermDepositPrincipalAmount] = useState(
+    normalizedInitialValues.termDepositPrincipalAmount,
+  );
+  const [termDepositAnnualGrossRate, setTermDepositAnnualGrossRate] = useState(
+    normalizedInitialValues.termDepositAnnualGrossRate,
+  );
+  const [termDepositMaturityDate, setTermDepositMaturityDate] = useState(
+    normalizedInitialValues.termDepositMaturityDate,
+  );
+  const [
+    termDepositInterestPaymentFrequency,
+    setTermDepositInterestPaymentFrequency,
+  ] = useState(normalizedInitialValues.termDepositInterestPaymentFrequency);
+  const [termDepositEarlyWithdrawalTerms, setTermDepositEarlyWithdrawalTerms] =
+    useState(normalizedInitialValues.termDepositEarlyWithdrawalTerms);
+  const [
+    termDepositInterestPaymentDetails,
+    setTermDepositInterestPaymentDetails,
+  ] = useState(normalizedInitialValues.termDepositInterestPaymentDetails);
   const [todayDateInputValue] = useState(() => getTodayDateInputValue());
   const resetFields = getPortfolioAccountResetFields(successMode, {
     setInstitution,
     setKind,
     setName,
     setOpenedAt,
+    setTermDepositAnnualGrossRate,
+    setTermDepositEarlyWithdrawalTerms,
+    setTermDepositInterestPaymentDetails,
+    setTermDepositInterestPaymentFrequency,
+    setTermDepositMaturityDate,
+    setTermDepositPrincipalAmount,
   });
   const handleFormAction = useCallback(
     async (
@@ -155,6 +209,28 @@ export function AddPortfolioAccountForm({
     }
 
     nameInputRef.current?.focus();
+  }, [state.focusField, state.status]);
+
+  useEffect(() => {
+    if (
+      state.status === 'success' ||
+      state.focusField !== 'termDepositPrincipalAmount'
+    ) {
+      return;
+    }
+
+    termDepositPrincipalAmountInputRef.current?.focus();
+  }, [state.focusField, state.status]);
+
+  useEffect(() => {
+    if (
+      state.status === 'success' ||
+      state.focusField !== 'termDepositMaturityDate'
+    ) {
+      return;
+    }
+
+    termDepositMaturityDateButtonRef.current?.focus();
   }, [state.focusField, state.status]);
 
   useEffect(() => {
@@ -194,8 +270,26 @@ export function AddPortfolioAccountForm({
       setKind={setKind}
       setName={setName}
       setOpenedAt={setOpenedAt}
+      setTermDepositAnnualGrossRate={setTermDepositAnnualGrossRate}
+      setTermDepositEarlyWithdrawalTerms={setTermDepositEarlyWithdrawalTerms}
+      setTermDepositInterestPaymentDetails={
+        setTermDepositInterestPaymentDetails
+      }
+      setTermDepositInterestPaymentFrequency={
+        setTermDepositInterestPaymentFrequency
+      }
+      setTermDepositMaturityDate={setTermDepositMaturityDate}
+      setTermDepositPrincipalAmount={setTermDepositPrincipalAmount}
       state={state}
       submitLabel={submitLabel}
+      termDepositAnnualGrossRate={termDepositAnnualGrossRate}
+      termDepositEarlyWithdrawalTerms={termDepositEarlyWithdrawalTerms}
+      termDepositInterestPaymentDetails={termDepositInterestPaymentDetails}
+      termDepositInterestPaymentFrequency={termDepositInterestPaymentFrequency}
+      termDepositMaturityDate={termDepositMaturityDate}
+      termDepositMaturityDateButtonRef={termDepositMaturityDateButtonRef}
+      termDepositPrincipalAmount={termDepositPrincipalAmount}
+      termDepositPrincipalAmountInputRef={termDepositPrincipalAmountInputRef}
       accountId={normalizedInitialValues.accountId}
       currentPlan={currentPlan}
       upgradeDialogOpen={quotaDialog.open}
@@ -227,8 +321,28 @@ type PortfolioAccountFormViewProps = {
   setKind: React.Dispatch<React.SetStateAction<string>>;
   setName: React.Dispatch<React.SetStateAction<string>>;
   setOpenedAt: React.Dispatch<React.SetStateAction<string>>;
+  setTermDepositAnnualGrossRate: React.Dispatch<React.SetStateAction<string>>;
+  setTermDepositEarlyWithdrawalTerms: React.Dispatch<
+    React.SetStateAction<string>
+  >;
+  setTermDepositInterestPaymentDetails: React.Dispatch<
+    React.SetStateAction<string>
+  >;
+  setTermDepositInterestPaymentFrequency: React.Dispatch<
+    React.SetStateAction<string>
+  >;
+  setTermDepositMaturityDate: React.Dispatch<React.SetStateAction<string>>;
+  setTermDepositPrincipalAmount: React.Dispatch<React.SetStateAction<string>>;
   state: PortfolioAccountFormState;
   submitLabel: string;
+  termDepositAnnualGrossRate: string;
+  termDepositEarlyWithdrawalTerms: string;
+  termDepositInterestPaymentDetails: string;
+  termDepositInterestPaymentFrequency: string;
+  termDepositMaturityDate: string;
+  termDepositMaturityDateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  termDepositPrincipalAmount: string;
+  termDepositPrincipalAmountInputRef: React.RefObject<HTMLInputElement | null>;
   upgradeDialogOpen: boolean;
   setUpgradeDialogOpen: (open: boolean) => void;
   resetUpgradeDialogDismissal: () => void;
@@ -241,6 +355,18 @@ function getPortfolioAccountResetFields(
     setKind: React.Dispatch<React.SetStateAction<string>>;
     setName: React.Dispatch<React.SetStateAction<string>>;
     setOpenedAt: React.Dispatch<React.SetStateAction<string>>;
+    setTermDepositAnnualGrossRate: React.Dispatch<React.SetStateAction<string>>;
+    setTermDepositEarlyWithdrawalTerms: React.Dispatch<
+      React.SetStateAction<string>
+    >;
+    setTermDepositInterestPaymentDetails: React.Dispatch<
+      React.SetStateAction<string>
+    >;
+    setTermDepositInterestPaymentFrequency: React.Dispatch<
+      React.SetStateAction<string>
+    >;
+    setTermDepositMaturityDate: React.Dispatch<React.SetStateAction<string>>;
+    setTermDepositPrincipalAmount: React.Dispatch<React.SetStateAction<string>>;
   },
 ) {
   if (successMode !== 'reset') {
@@ -252,6 +378,14 @@ function getPortfolioAccountResetFields(
     setters.setKind(PORTFOLIO_ACCOUNT_KINDS.pea);
     setters.setInstitution('');
     setters.setOpenedAt('');
+    setters.setTermDepositAnnualGrossRate('');
+    setters.setTermDepositEarlyWithdrawalTerms('');
+    setters.setTermDepositInterestPaymentDetails('');
+    setters.setTermDepositInterestPaymentFrequency(
+      PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.atMaturity,
+    );
+    setters.setTermDepositMaturityDate('');
+    setters.setTermDepositPrincipalAmount('');
   };
 }
 
@@ -264,7 +398,16 @@ function getPortfolioAccountInitialValues(
   kindLocked: boolean;
   name: string;
   openedAt: string;
+  termDepositAnnualGrossRate: string;
+  termDepositEarlyWithdrawalTerms: string;
+  termDepositInterestPaymentDetails: string;
+  termDepositInterestPaymentFrequency: string;
+  termDepositMaturityDate: string;
+  termDepositPrincipalAmount: string;
 } {
+  const termDepositInitialValues =
+    getPortfolioTermDepositInitialValues(initialValues);
+
   return {
     accountId: initialValues?.accountId,
     institution: initialValues?.institution ?? '',
@@ -272,7 +415,34 @@ function getPortfolioAccountInitialValues(
     kindLocked: initialValues?.kindLocked === true,
     name: initialValues?.name ?? '',
     openedAt: initialValues?.openedAt ?? '',
+    ...termDepositInitialValues,
   };
+}
+
+function getPortfolioTermDepositInitialValues(
+  initialValues: Partial<PortfolioAccountFormValues> | undefined,
+) {
+  return {
+    ...DEFAULT_TERM_DEPOSIT_FORM_VALUES,
+    ...getProvidedPortfolioTermDepositInitialValues(initialValues),
+  };
+}
+
+function getProvidedPortfolioTermDepositInitialValues(
+  initialValues: Partial<PortfolioAccountFormValues> | undefined,
+) {
+  if (!initialValues) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.keys(DEFAULT_TERM_DEPOSIT_FORM_VALUES)
+      .map((key) => [
+        key,
+        initialValues[key as keyof typeof DEFAULT_TERM_DEPOSIT_FORM_VALUES],
+      ])
+      .filter((entry): entry is [string, string] => Boolean(entry[1])),
+  );
 }
 
 function getPortfolioAccountNameDescribedBy(
@@ -307,8 +477,22 @@ function PortfolioAccountFormView({
   setKind,
   setName,
   setOpenedAt,
+  setTermDepositAnnualGrossRate,
+  setTermDepositEarlyWithdrawalTerms,
+  setTermDepositInterestPaymentDetails,
+  setTermDepositInterestPaymentFrequency,
+  setTermDepositMaturityDate,
+  setTermDepositPrincipalAmount,
   state,
   submitLabel,
+  termDepositAnnualGrossRate,
+  termDepositEarlyWithdrawalTerms,
+  termDepositInterestPaymentDetails,
+  termDepositInterestPaymentFrequency,
+  termDepositMaturityDate,
+  termDepositMaturityDateButtonRef,
+  termDepositPrincipalAmount,
+  termDepositPrincipalAmountInputRef,
   upgradeDialogOpen,
   setUpgradeDialogOpen,
   resetUpgradeDialogDismissal,
@@ -352,6 +536,31 @@ function PortfolioAccountFormView({
           value={openedAt}
           onValueChange={setOpenedAt}
         />
+
+        {kind === PORTFOLIO_ACCOUNT_KINDS.termDeposit ? (
+          <PortfolioTermDepositContractFields
+            annualGrossRate={termDepositAnnualGrossRate}
+            earlyWithdrawalTerms={termDepositEarlyWithdrawalTerms}
+            interestPaymentDetails={termDepositInterestPaymentDetails}
+            interestPaymentFrequency={termDepositInterestPaymentFrequency}
+            maturityDate={termDepositMaturityDate}
+            maturityDateButtonRef={termDepositMaturityDateButtonRef}
+            pending={pending}
+            principalAmount={termDepositPrincipalAmount}
+            principalAmountInputRef={termDepositPrincipalAmountInputRef}
+            state={state}
+            onAnnualGrossRateChange={setTermDepositAnnualGrossRate}
+            onEarlyWithdrawalTermsChange={setTermDepositEarlyWithdrawalTerms}
+            onInterestPaymentDetailsChange={
+              setTermDepositInterestPaymentDetails
+            }
+            onInterestPaymentFrequencyChange={
+              setTermDepositInterestPaymentFrequency
+            }
+            onMaturityDateChange={setTermDepositMaturityDate}
+            onPrincipalAmountChange={setTermDepositPrincipalAmount}
+          />
+        ) : null}
 
         <PortfolioAccountInstitutionField
           disabled={pending}
@@ -471,6 +680,14 @@ function getPortfolioAccountNamePlaceholder(kind: string) {
   return placeholders[kind] ?? 'Compte patrimonial';
 }
 
+function getTermDepositInterestPaymentFrequencyLabel(value: string) {
+  return (
+    PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS[
+      value as keyof typeof PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS
+    ] ?? 'Choisissez une option'
+  );
+}
+
 function PortfolioAccountKindField({
   disabled,
   kindLocked,
@@ -556,6 +773,259 @@ function PortfolioAccountOpeningDateField({
         enveloppes soumises à une durée de détention.
       </p>
     </div>
+  );
+}
+
+function PortfolioTermDepositContractFields({
+  annualGrossRate,
+  earlyWithdrawalTerms,
+  interestPaymentDetails,
+  interestPaymentFrequency,
+  maturityDate,
+  maturityDateButtonRef,
+  pending,
+  principalAmount,
+  principalAmountInputRef,
+  state,
+  onAnnualGrossRateChange,
+  onEarlyWithdrawalTermsChange,
+  onInterestPaymentDetailsChange,
+  onInterestPaymentFrequencyChange,
+  onMaturityDateChange,
+  onPrincipalAmountChange,
+}: {
+  annualGrossRate: string;
+  earlyWithdrawalTerms: string;
+  interestPaymentDetails: string;
+  interestPaymentFrequency: string;
+  maturityDate: string;
+  maturityDateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  pending: boolean;
+  principalAmount: string;
+  principalAmountInputRef: React.RefObject<HTMLInputElement | null>;
+  state: PortfolioAccountFormState;
+  onAnnualGrossRateChange: (value: string) => void;
+  onEarlyWithdrawalTermsChange: (value: string) => void;
+  onInterestPaymentDetailsChange: (value: string) => void;
+  onInterestPaymentFrequencyChange: (value: string) => void;
+  onMaturityDateChange: (value: string) => void;
+  onPrincipalAmountChange: (value: string) => void;
+}) {
+  const showInterestPaymentDetails =
+    interestPaymentFrequency ===
+    PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.other;
+
+  return (
+    <section className="space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold text-white">
+          Conditions du compte à terme
+        </h3>
+        <p className="text-sm leading-6 text-muted-foreground">
+          Recopiez les informations principales indiquées sur votre contrat
+          bancaire.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <FormFieldLabel htmlFor="term-deposit-principal-amount" required>
+            <span className="inline-flex items-center gap-1.5">
+              Capital placé
+              <ResponsiveHelp
+                label="Capital placé"
+                description="Le montant bloqué au départ, hors intérêts futurs."
+              />
+            </span>
+          </FormFieldLabel>
+          <Input
+            ref={principalAmountInputRef}
+            id="term-deposit-principal-amount"
+            name="termDepositPrincipalAmount"
+            inputMode="decimal"
+            placeholder="10 000,00"
+            value={principalAmount}
+            onChange={(event) => onPrincipalAmountChange(event.target.value)}
+            aria-invalid={
+              state.termDepositPrincipalAmountError ? 'true' : undefined
+            }
+            disabled={pending}
+            required
+          />
+          <FieldHelpOrError error={state.termDepositPrincipalAmountError}>
+            Le montant initialement bloqué sur ce placement.
+          </FieldHelpOrError>
+        </div>
+
+        <div className="space-y-2">
+          <FormFieldLabel htmlFor="term-deposit-annual-rate" required>
+            <span className="inline-flex items-center gap-1.5">
+              Taux annuel brut
+              <ResponsiveHelp
+                label="Taux annuel brut"
+                description="Le taux affiché sur votre contrat, avant impôts et prélèvements."
+              />
+            </span>
+          </FormFieldLabel>
+          <Input
+            id="term-deposit-annual-rate"
+            name="termDepositAnnualGrossRate"
+            inputMode="decimal"
+            placeholder="3,25"
+            value={annualGrossRate}
+            onChange={(event) => onAnnualGrossRateChange(event.target.value)}
+            aria-invalid={
+              state.termDepositAnnualGrossRateError ? 'true' : undefined
+            }
+            disabled={pending}
+            required
+          />
+          <FieldHelpOrError error={state.termDepositAnnualGrossRateError}>
+            Saisissez le taux en pourcentage, par exemple 3,25.
+          </FieldHelpOrError>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <PortfolioDateField
+            ariaLabel="Date d’échéance"
+            buttonRef={maturityDateButtonRef}
+            disabled={pending}
+            hiddenInputName="termDepositMaturityDate"
+            invalid={Boolean(state.termDepositMaturityDateError)}
+            max={TERM_DEPOSIT_MATURITY_MAX_DATE}
+            label="Date d’échéance"
+            placeholder="Sélectionnez une date"
+            startYearOffset={80}
+            value={maturityDate}
+            onChange={onMaturityDateChange}
+          />
+          <FieldHelpOrError error={state.termDepositMaturityDateError}>
+            La date de fin prévue du placement.
+          </FieldHelpOrError>
+        </div>
+
+        <div className="space-y-2">
+          <FormFieldLabel required>Versement des intérêts</FormFieldLabel>
+          <input
+            type="hidden"
+            name="termDepositInterestPaymentFrequency"
+            value={interestPaymentFrequency}
+          />
+          <Select
+            value={interestPaymentFrequency}
+            onValueChange={(nextValue) =>
+              onInterestPaymentFrequencyChange(
+                nextValue ??
+                  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.atMaturity,
+              )
+            }
+          >
+            <SelectTrigger
+              aria-label="Versement des intérêts"
+              className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+              size="lg"
+              disabled={pending}
+            >
+              <SelectValue placeholder="Choisissez une option">
+                {getTermDepositInterestPaymentFrequencyLabel(
+                  interestPaymentFrequency,
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent className="rounded-xl border-border bg-card text-white">
+              {termDepositInterestPaymentFrequencyOptions.map((option) => (
+                <SelectItem key={option} value={option} size="lg">
+                  {
+                    PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS[
+                      option
+                    ]
+                  }
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldHelpOrError
+            error={state.termDepositInterestPaymentFrequencyError}
+          >
+            Choisissez ce qui est prévu sur le contrat bancaire.
+          </FieldHelpOrError>
+        </div>
+      </div>
+
+      {showInterestPaymentDetails ? (
+        <div className="space-y-2">
+          <FormFieldLabel
+            htmlFor="term-deposit-interest-payment-details"
+            required
+          >
+            Précision sur les intérêts
+          </FormFieldLabel>
+          <Input
+            id="term-deposit-interest-payment-details"
+            name="termDepositInterestPaymentDetails"
+            maxLength={
+              MAX_PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS_LENGTH
+            }
+            placeholder="Par exemple : chaque trimestre"
+            value={interestPaymentDetails}
+            onChange={(event) =>
+              onInterestPaymentDetailsChange(event.target.value)
+            }
+            aria-invalid={
+              state.termDepositInterestPaymentDetailsError ? 'true' : undefined
+            }
+            disabled={pending}
+            required
+          />
+          <FieldHelpOrError
+            error={state.termDepositInterestPaymentDetailsError}
+          >
+            Recopiez simplement ce qui est indiqué sur le contrat bancaire.
+          </FieldHelpOrError>
+        </div>
+      ) : null}
+
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="term-deposit-early-withdrawal-terms" optional>
+          Retrait avant échéance
+        </FormFieldLabel>
+        <Textarea
+          id="term-deposit-early-withdrawal-terms"
+          name="termDepositEarlyWithdrawalTerms"
+          maxLength={MAX_PORTFOLIO_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS_LENGTH}
+          placeholder="Ce que prévoit votre contrat en cas de retrait anticipé"
+          value={earlyWithdrawalTerms}
+          onChange={(event) => onEarlyWithdrawalTermsChange(event.target.value)}
+          disabled={pending}
+        />
+        <p className="text-sm leading-6 text-muted-foreground">
+          Optionnel. Notez seulement ce qui vous aide à relire ce placement plus
+          tard.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function FieldHelpOrError({
+  children,
+  error,
+}: {
+  children: React.ReactNode;
+  error?: string | null | undefined;
+}) {
+  return (
+    <p
+      className={
+        error
+          ? 'text-sm leading-6 text-destructive'
+          : 'text-sm leading-6 text-muted-foreground'
+      }
+    >
+      {error ?? children}
+    </p>
   );
 }
 

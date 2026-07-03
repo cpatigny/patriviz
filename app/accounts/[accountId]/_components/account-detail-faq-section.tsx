@@ -84,14 +84,14 @@ const BANK_SAVINGS_DATE_ITEM: AccountDetailFaqItem = {
 
 const TERM_DEPOSIT_ITEMS: AccountDetailFaqItem[] = [
   {
-    question: 'À quoi sert le solde initial ?',
+    question: 'À quoi sert la valeur actuelle ?',
     answer:
-      'Il indique le montant déjà placé au début du suivi, sans recréer tout l’historique du compte à terme.',
+      'Elle indique le montant visible sur votre relevé ou espace bancaire. C’est cette valeur qui entre dans le patrimoine total.',
   },
   {
-    question: 'Quand ajouter un solde relevé ?',
+    question: 'Quand mettre à jour la valeur actuelle ?',
     answer:
-      'Ajoutez un solde relevé quand vous voulez mettre à jour la valeur actuelle du compte, intérêts inclus si votre relevé les affiche.',
+      'Mettez-la à jour quand votre banque affiche un nouveau montant, par exemple après le versement d’intérêts ou à l’échéance.',
   },
   {
     question: 'À quoi servent les mouvements ?',

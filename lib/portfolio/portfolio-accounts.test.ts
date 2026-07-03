@@ -114,7 +114,6 @@ describe('portfolio account services', () => {
     PORTFOLIO_ACCOUNT_KINDS.lep,
     PORTFOLIO_ACCOUNT_KINDS.pel,
     PORTFOLIO_ACCOUNT_KINDS.cel,
-    PORTFOLIO_ACCOUNT_KINDS.termDeposit,
     PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
   ])('creates a valid %s account', async (kind) => {
     const account: PortfolioAccountSummary = {
@@ -185,6 +184,90 @@ describe('portfolio account services', () => {
       institution: 'Boursobank',
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
+      termDepositContract: null,
+    });
+  });
+
+  it('rejects a term deposit account without contract conditions on creation', async () => {
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
+
+    await expect(
+      createPortfolioAccount(persistPortfolioAccount, {
+        profileId: 'profile-id',
+        kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+        name: 'Compte à terme',
+        openedAt: '2026-01-15',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidTermDepositContract,
+    });
+    expect(persistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
+  it('normalizes and persists a valid term deposit contract on creation', async () => {
+    const account: PortfolioAccountSummary = {
+      id: 'account-id',
+      name: 'Compte à terme',
+      kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+      institution: 'Banque',
+      openedAt: accountOpenedAt,
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      termDepositContract: {
+        annualGrossRateBps: 325,
+        earlyWithdrawalTerms: 'Conditions banque.',
+        interestPaymentDetails: null,
+        interestPaymentFrequency: 'AT_MATURITY',
+        maturityDate: new Date('2028-01-15T00:00:00.000Z'),
+        principalAmount: '10000.00',
+      },
+    };
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
+    persistPortfolioAccount.mockResolvedValue(account);
+
+    await expect(
+      createPortfolioAccount(persistPortfolioAccount, {
+        profileId: 'profile-id',
+        kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+        name: 'Compte à terme',
+        institution: 'Banque',
+        openedAt: '2026-01-15',
+        termDepositContract: {
+          annualGrossRateBps: 325,
+          earlyWithdrawalTerms: '  Conditions banque.  ',
+          interestPaymentDetails: null,
+          interestPaymentFrequency: 'AT_MATURITY',
+          maturityDate: '2028-01-15',
+          principalAmount: '10000.00',
+        },
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      account,
+    });
+
+    expect(persistPortfolioAccount).toHaveBeenCalledWith({
+      profileId: 'profile-id',
+      name: 'Compte à terme',
+      kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+      institution: 'Banque',
+      openedAt: new Date('2026-01-15T00:00:00.000Z'),
+      currency: 'EUR',
+      termDepositContract: {
+        annualGrossRateBps: 325,
+        earlyWithdrawalTerms: 'Conditions banque.',
+        interestPaymentDetails: null,
+        interestPaymentFrequency: 'AT_MATURITY',
+        maturityDate: new Date('2028-01-15T00:00:00.000Z'),
+        principalAmount: '10000.00',
+      },
     });
   });
 
@@ -367,6 +450,7 @@ describe('portfolio account services', () => {
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      termDepositContract: null,
     });
   });
 
@@ -527,6 +611,7 @@ describe('portfolio account services', () => {
       institution: null,
       openedAt: accountOpenedAt,
       currency: 'EUR',
+      termDepositContract: null,
     });
 
     await expect(
@@ -555,6 +640,7 @@ describe('portfolio account services', () => {
       kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       institution: null,
       openedAt: accountOpenedAt,
+      termDepositContract: null,
     });
   });
 

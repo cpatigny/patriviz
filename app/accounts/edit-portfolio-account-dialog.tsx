@@ -86,14 +86,10 @@ export function EditPortfolioAccountDialog({
             <AddPortfolioAccountForm
               key={formKey}
               action={updatePortfolioAccountAction}
-              initialValues={{
-                accountId: account.id,
-                kindLocked: hasLinkedData,
-                institution: account.institution ?? '',
-                kind: account.kind,
-                name: account.name,
-                openedAt: formatDateInputValue(account.openedAt),
-              }}
+              initialValues={getPortfolioAccountFormInitialValues(
+                account,
+                hasLinkedData,
+              )}
               onCancel={() => setOpen(false)}
               onSuccess={() => {
                 setOpen(false);
@@ -110,6 +106,40 @@ export function EditPortfolioAccountDialog({
   );
 }
 
+function getPortfolioAccountFormInitialValues(
+  account: PortfolioAccountDetail,
+  hasLinkedData: boolean,
+) {
+  return {
+    accountId: account.id,
+    kindLocked: hasLinkedData,
+    institution: account.institution ?? '',
+    kind: account.kind,
+    name: account.name,
+    openedAt: formatDateInputValue(account.openedAt),
+    ...getPortfolioTermDepositFormInitialValues(account.termDepositContract),
+  };
+}
+
+function getPortfolioTermDepositFormInitialValues(
+  contract: PortfolioAccountDetail['termDepositContract'],
+) {
+  if (!contract) {
+    return {};
+  }
+
+  return {
+    termDepositAnnualGrossRate: formatRateInputValue(
+      contract.annualGrossRateBps,
+    ),
+    termDepositEarlyWithdrawalTerms: contract.earlyWithdrawalTerms ?? '',
+    termDepositInterestPaymentDetails: contract.interestPaymentDetails ?? '',
+    termDepositInterestPaymentFrequency: contract.interestPaymentFrequency,
+    termDepositMaturityDate: formatDateInputValue(contract.maturityDate),
+    termDepositPrincipalAmount: contract.principalAmount,
+  };
+}
+
 function PortfolioAccountFormLoading() {
   return (
     <div className="mt-6 space-y-4">
@@ -123,4 +153,12 @@ function PortfolioAccountFormLoading() {
 
 function formatDateInputValue(date: Date | null) {
   return date ? date.toISOString().slice(0, 10) : '';
+}
+
+function formatRateInputValue(rateBps: number | null | undefined) {
+  if (!rateBps) {
+    return '';
+  }
+
+  return String(rateBps / 100).replace('.', ',');
 }
