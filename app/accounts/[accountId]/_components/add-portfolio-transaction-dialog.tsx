@@ -27,11 +27,17 @@ import { createPortfolioTransactionAction } from '../_actions/transaction-action
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
+const DEFAULT_TRANSACTION_DIALOG_TITLE = 'Ajouter une opération';
+const DEFAULT_TRANSACTION_DIALOG_DESCRIPTION =
+  'Enregistrez un versement, un retrait, un achat, une vente, un revenu de support ou des frais déjà passés sur ce compte d’investissement.';
+
 export type AddPortfolioTransactionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   currentPlan?: BillingPlan;
+  dialogDescription?: string;
+  dialogTitle?: string;
   hideTrigger?: boolean;
   initialKind?: PortfolioTransactionKind;
   initialPositionId?: string;
@@ -57,6 +63,8 @@ export function AddPortfolioTransactionDialog({
   accountKind,
   accountOpenedAt,
   currentPlan = BILLING_PLANS.free,
+  dialogDescription,
+  dialogTitle,
   hideTrigger = false,
   initialKind = PORTFOLIO_TRANSACTION_KINDS.buy,
   initialPositionId = '',
@@ -84,6 +92,10 @@ export function AddPortfolioTransactionDialog({
     initialValues.kind,
     initialValues.positionId || 'none',
   ].join(':');
+  const dialogCopy = getTransactionDialogCopy({
+    dialogDescription,
+    dialogTitle,
+  });
 
   return (
     <Dialog
@@ -109,8 +121,8 @@ export function AddPortfolioTransactionDialog({
           <>
             <DialogFormHeader
               label="Ajout"
-              title="Ajouter une opération"
-              description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de support ou des frais déjà passés sur ce compte d’investissement."
+              title={dialogCopy.title}
+              description={dialogCopy.description}
             />
 
             <div className="mt-6">
@@ -165,6 +177,19 @@ function createInitialTransactionFormValues(
     quantity: '',
     transactionId: '',
     unitPrice: '',
+  };
+}
+
+function getTransactionDialogCopy({
+  dialogDescription,
+  dialogTitle,
+}: {
+  dialogDescription: string | undefined;
+  dialogTitle: string | undefined;
+}) {
+  return {
+    description: dialogDescription ?? DEFAULT_TRANSACTION_DIALOG_DESCRIPTION,
+    title: dialogTitle ?? DEFAULT_TRANSACTION_DIALOG_TITLE,
   };
 }
 

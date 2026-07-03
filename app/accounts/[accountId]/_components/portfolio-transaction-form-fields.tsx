@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -960,6 +961,10 @@ function getIncomePlaceholder(
 }
 
 function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Versement initial du compte à terme...';
+  }
+
   if (
     getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance'
   ) {

@@ -59,7 +59,6 @@ describe('portfolio account form validation', () => {
     ['LEP', PORTFOLIO_ACCOUNT_KINDS.lep],
     ['PEL', PORTFOLIO_ACCOUNT_KINDS.pel],
     ['CEL', PORTFOLIO_ACCOUNT_KINDS.cel],
-    ['Compte à terme', PORTFOLIO_ACCOUNT_KINDS.termDeposit],
     ['Autre épargne bancaire', PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther],
   ])('accepts %s as an account kind', (name, kind) => {
     const formData = new FormData();
@@ -72,6 +71,101 @@ describe('portfolio account form validation', () => {
       data: {
         name,
         kind,
+        institution: undefined,
+        openedAt: '2021-04-12',
+      },
+    });
+  });
+
+  it('accepts a term deposit account with contract conditions', () => {
+    const formData = new FormData();
+    formData.set('name', 'Compte à terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.termDeposit);
+    formData.set('openedAt', '2026-01-15');
+    formData.set('termDepositPrincipalAmount', '10000,50');
+    formData.set('termDepositAnnualGrossRate', '3,25');
+    formData.set('termDepositMaturityDate', '2028-01-15');
+    formData.set('termDepositInterestPaymentFrequency', 'AT_MATURITY');
+    formData.set(
+      'termDepositEarlyWithdrawalTerms',
+      'Retrait soumis aux conditions de la banque.',
+    );
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        name: 'Compte à terme',
+        kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+        institution: undefined,
+        openedAt: '2026-01-15',
+        termDepositContract: {
+          annualGrossRateBps: 325,
+          earlyWithdrawalTerms: 'Retrait soumis aux conditions de la banque.',
+          interestPaymentDetails: undefined,
+          interestPaymentFrequency: 'AT_MATURITY',
+          maturityDate: '2028-01-15',
+          principalAmount: '10000.50',
+        },
+      },
+    });
+  });
+
+  it('rejects a term deposit account without contract conditions', () => {
+    const formData = new FormData();
+    formData.set('name', 'Compte à terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.termDeposit);
+    formData.set('openedAt', '2026-01-15');
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositPrincipalAmount,
+    });
+  });
+
+  it('rejects a term deposit maturity date before the opening date', () => {
+    const formData = new FormData();
+    formData.set('name', 'Compte à terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.termDeposit);
+    formData.set('openedAt', '2026-01-15');
+    formData.set('termDepositPrincipalAmount', '10000');
+    formData.set('termDepositAnnualGrossRate', '3,25');
+    formData.set('termDepositMaturityDate', '2026-01-14');
+    formData.set('termDepositInterestPaymentFrequency', 'AT_MATURITY');
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityBeforeOpening,
+    });
+  });
+
+  it('requires details when term deposit interest payment is set to other', () => {
+    const formData = new FormData();
+    formData.set('name', 'Compte à terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.termDeposit);
+    formData.set('openedAt', '2026-01-15');
+    formData.set('termDepositPrincipalAmount', '10000');
+    formData.set('termDepositAnnualGrossRate', '3,25');
+    formData.set('termDepositMaturityDate', '2028-01-15');
+    formData.set('termDepositInterestPaymentFrequency', 'OTHER');
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentDetails,
+    });
+  });
+
+  it('ignores term deposit fields for other account kinds', () => {
+    const formData = new FormData();
+    formData.set('name', 'Livret A');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.livretA);
+    formData.set('openedAt', '2021-04-12');
+    formData.set('termDepositPrincipalAmount', '10000');
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        name: 'Livret A',
+        kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
         institution: undefined,
         openedAt: '2021-04-12',
       },

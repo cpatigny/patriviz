@@ -6,6 +6,7 @@ export type AccountDetailTab =
   | 'Soldes'
   | 'Soldes relevés'
   | 'Supports'
+  | 'Valeurs'
   | 'Valorisations';
 
 const ACCOUNT_DETAIL_TAB_VALUES = {
@@ -14,6 +15,7 @@ const ACCOUNT_DETAIL_TAB_VALUES = {
   Soldes: 'positions',
   'Soldes relevés': 'valuations',
   Supports: 'positions',
+  Valeurs: 'positions',
   Valorisations: 'valuations',
 } as const satisfies Record<AccountDetailTab, string>;
 

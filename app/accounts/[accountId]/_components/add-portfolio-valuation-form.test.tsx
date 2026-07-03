@@ -132,6 +132,45 @@ describe('AddPortfolioValuationForm', () => {
     expect(
       screen.getByText(/ne crée aucun versement, retrait ni intérêt/i),
     ).toBeVisible();
+    expect(screen.getAllByText(/Solde relevé/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        'Saisissez le montant affiché par votre banque à cette date.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/Le solde espèces du compte est déjà déduit/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('uses account value wording for term deposit valuation fields', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="TERM_DEPOSIT"
+        initialValues={initialValues}
+        positions={[
+          {
+            ...seededPositions[0]!,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '5000.00',
+            label: 'Valeur du compte',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('Valeur du compte')).not.toHaveLength(0);
+    expect(
+      screen.getByText(
+        'Saisissez le montant affiché par votre banque à cette date.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/Le solde espèces du compte est déjà déduit/i),
+    ).not.toBeInTheDocument();
   });
 
   it('defaults the valuation date to today when no initial date is provided', () => {
@@ -375,6 +414,9 @@ describe('AddPortfolioValuationForm', () => {
     expect(screen.getByText(/prix de retrait/i)).toBeVisible();
     expect(
       screen.getByText('Liquidités déjà suivies par le solde espèces'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Le solde espèces du compte est déjà déduit/i),
     ).toBeVisible();
   });
   it('disables valuation fields while the submit action is pending', async () => {

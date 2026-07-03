@@ -46,6 +46,77 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 
 describe('AccountOnboardingCard', () => {
+  it('prioritizes missing term deposit contract guidance', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.termDeposit}
+        hasAnyValuationSnapshots
+        hasTermDepositContract={false}
+        positions={[
+          createPosition({
+            hasHoldingHistory: true,
+            hasLinkedHistory: true,
+            holdingValue: '10000.00',
+          }),
+        ]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Compléter les conditions du compte à terme'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/capital placé/i)).toBeInTheDocument();
+    expect(screen.getByText(/Modifier le compte/i)).toBeInTheDocument();
+  });
+
+  it('guides term deposits toward account value before optional movements', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.termDeposit}
+        hasAnyValuationSnapshots={false}
+        hasTermDepositContract
+        positions={[createPosition({ assetType: 'CASH' })]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Ajouter la valeur du compte' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter le versement initial' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un intérêt reçu' }),
+    ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.dividend);
+    expect(
+      screen.queryByRole('button', { name: 'Renseigner la valeur actuelle' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides term deposit onboarding once account value exists', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+    const { container } = render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.termDeposit}
+        hasAnyValuationSnapshots
+        hasTermDepositContract
+        positions={[createPosition({ assetType: 'CASH' })]}
+        readOnly={false}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('guides a new investment account toward its first position', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 

@@ -50,6 +50,8 @@ import {
   CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH,
   MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH,
+  MAX_PORTFOLIO_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS_LENGTH,
+  MAX_PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS_LENGTH,
   UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   parseArchivePortfolioAccountFormData,
   parseCreatePortfolioAccountFormData,
@@ -61,11 +63,23 @@ import { parsePortfolioAccountTaxAssumptionsFormData } from '@/lib/validation/po
 
 export type PortfolioAccountFormState = {
   accountId?: string | null;
-  focusField: 'name' | 'openedAt' | null;
+  focusField:
+    | 'name'
+    | 'openedAt'
+    | 'termDepositAnnualGrossRate'
+    | 'termDepositInterestPaymentFrequency'
+    | 'termDepositMaturityDate'
+    | 'termDepositPrincipalAmount'
+    | null;
   message: string | null;
   nameError: string | null;
   openedAtError: string | null;
   status: 'error' | 'idle' | 'success';
+  termDepositAnnualGrossRateError?: string | null;
+  termDepositInterestPaymentDetailsError?: string | null;
+  termDepositInterestPaymentFrequencyError?: string | null;
+  termDepositMaturityDateError?: string | null;
+  termDepositPrincipalAmountError?: string | null;
 };
 
 export type ArchivePortfolioAccountState = {
@@ -583,6 +597,12 @@ async function findPrismaPortfolioAccountByIdForProfileForActions(
 function getCreatePortfolioAccountFormErrorState(
   code: (typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
 ): PortfolioAccountFormState {
+  const termDepositError = getCreateTermDepositAccountFormErrorState(code);
+
+  if (termDepositError) {
+    return termDepositError;
+  }
+
   if (code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong) {
     return actionErrorState({
       focusField: null,
@@ -639,6 +659,12 @@ function getCreatePortfolioAccountFormErrorState(
 function getUpdatePortfolioAccountFormErrorState(
   code: (typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
 ): PortfolioAccountFormState {
+  const termDepositError = getUpdateTermDepositAccountFormErrorState(code);
+
+  if (termDepositError) {
+    return termDepositError;
+  }
+
   if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong) {
     return actionErrorState({
       focusField: null,
@@ -779,6 +805,10 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
 function getCreatePortfolioAccountServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS],
 ): PortfolioAccountFormState {
+  if (code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidTermDepositContract) {
+    return getTermDepositPrincipalAmountErrorState();
+  }
+
   if (code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind) {
     return actionErrorState({
       focusField: null,
@@ -814,9 +844,159 @@ function getCreatePortfolioAccountServiceErrorState(
   });
 }
 
+function getCreateTermDepositAccountFormErrorState(
+  code: (typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
+): PortfolioAccountFormState | null {
+  return getMappedTermDepositAccountFormErrorState(
+    code,
+    CREATE_TERM_DEPOSIT_ACCOUNT_FORM_ERROR_STATES,
+  );
+}
+
+function getUpdateTermDepositAccountFormErrorState(
+  code: (typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
+): PortfolioAccountFormState | null {
+  return getMappedTermDepositAccountFormErrorState(
+    code,
+    UPDATE_TERM_DEPOSIT_ACCOUNT_FORM_ERROR_STATES,
+  );
+}
+
+type PortfolioAccountFormErrorStateFactory = () => PortfolioAccountFormState;
+
+const CREATE_TERM_DEPOSIT_ACCOUNT_FORM_ERROR_STATES: Partial<
+  Record<
+    (typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
+    PortfolioAccountFormErrorStateFactory
+  >
+> = {
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositPrincipalAmount]:
+    getTermDepositPrincipalAmountErrorState,
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositRate]:
+    getTermDepositAnnualGrossRateErrorState,
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityDate]:
+    getTermDepositMaturityDateErrorState,
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityBeforeOpening]:
+    getTermDepositMaturityBeforeOpeningErrorState,
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentFrequency]:
+    getTermDepositInterestPaymentFrequencyErrorState,
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentDetails]:
+    getTermDepositInterestPaymentDetailsErrorState,
+  [CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositEarlyWithdrawalTerms]:
+    getTermDepositEarlyWithdrawalTermsErrorState,
+};
+
+const UPDATE_TERM_DEPOSIT_ACCOUNT_FORM_ERROR_STATES: Partial<
+  Record<
+    (typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
+    PortfolioAccountFormErrorStateFactory
+  >
+> = {
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositPrincipalAmount]:
+    getTermDepositPrincipalAmountErrorState,
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositRate]:
+    getTermDepositAnnualGrossRateErrorState,
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityDate]:
+    getTermDepositMaturityDateErrorState,
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositMaturityBeforeOpening]:
+    getTermDepositMaturityBeforeOpeningErrorState,
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentFrequency]:
+    getTermDepositInterestPaymentFrequencyErrorState,
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositInterestPaymentDetails]:
+    getTermDepositInterestPaymentDetailsErrorState,
+  [UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidTermDepositEarlyWithdrawalTerms]:
+    getTermDepositEarlyWithdrawalTermsErrorState,
+};
+
+function getMappedTermDepositAccountFormErrorState<TCode extends string>(
+  code: TCode,
+  states: Partial<Record<TCode, PortfolioAccountFormErrorStateFactory>>,
+) {
+  return states[code]?.() ?? null;
+}
+
+function getTermDepositPrincipalAmountErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: 'termDepositPrincipalAmount',
+    message: 'Indiquez le capital placé sur ce compte à terme',
+    nameError: null,
+    openedAtError: null,
+    termDepositPrincipalAmountError:
+      'Indiquez un montant supérieur à zéro, avec deux décimales au maximum',
+  });
+}
+
+function getTermDepositAnnualGrossRateErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: 'termDepositAnnualGrossRate',
+    message: 'Indiquez le taux annuel brut du compte à terme',
+    nameError: null,
+    openedAtError: null,
+    termDepositAnnualGrossRateError:
+      'Indiquez un taux supérieur à zéro et inférieur ou égal à 100 %',
+  });
+}
+
+function getTermDepositMaturityDateErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: 'termDepositMaturityDate',
+    message: 'Indiquez la date de fin prévue du compte à terme',
+    nameError: null,
+    openedAtError: null,
+    termDepositMaturityDateError:
+      'Sélectionnez la date de fin indiquée sur le contrat bancaire',
+  });
+}
+
+function getTermDepositMaturityBeforeOpeningErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: 'termDepositMaturityDate',
+    message: 'La date d’échéance doit être après la date d’ouverture du compte',
+    nameError: null,
+    openedAtError: null,
+    termDepositMaturityDateError:
+      'La date d’échéance doit être après la date d’ouverture du compte',
+  });
+}
+
+function getTermDepositInterestPaymentFrequencyErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: 'termDepositInterestPaymentFrequency',
+    message: 'Indiquez quand les intérêts sont versés',
+    nameError: null,
+    openedAtError: null,
+    termDepositInterestPaymentFrequencyError:
+      'Choisissez ce qui est prévu sur le contrat bancaire',
+  });
+}
+
+function getTermDepositInterestPaymentDetailsErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: null,
+    message: `La précision sur les intérêts dépasse ${MAX_PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_DETAILS_LENGTH} caractères`,
+    nameError: null,
+    openedAtError: null,
+    termDepositInterestPaymentDetailsError:
+      'Indiquez une précision courte, par exemple : chaque trimestre',
+  });
+}
+
+function getTermDepositEarlyWithdrawalTermsErrorState(): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: null,
+    message: `Le texte sur le retrait avant échéance dépasse ${MAX_PORTFOLIO_TERM_DEPOSIT_EARLY_WITHDRAWAL_TERMS_LENGTH} caractères`,
+    nameError: null,
+    openedAtError: null,
+  });
+}
+
 function getUpdatePortfolioAccountServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_ERRORS],
 ): PortfolioAccountFormState {
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidTermDepositContract) {
+    return getTermDepositPrincipalAmountErrorState();
+  }
+
   if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound) {
     return actionErrorState({
       focusField: null,

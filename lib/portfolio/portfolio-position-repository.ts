@@ -176,8 +176,8 @@ export async function createPrismaDefaultSingleBalancePortfolioPositionInTransac
     accountId: string;
     accountKind: PortfolioAccountKind;
   },
-): Promise<void> {
-  await transaction.portfolioPosition.create({
+): Promise<string> {
+  const position = await transaction.portfolioPosition.create({
     data: {
       assetType: getDefaultSingleBalancePositionAssetType(input.accountKind),
       isArchived: false,
@@ -186,6 +186,8 @@ export async function createPrismaDefaultSingleBalancePortfolioPositionInTransac
     },
     select: { id: true },
   });
+
+  return position.id;
 }
 
 /**

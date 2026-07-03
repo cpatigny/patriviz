@@ -3,6 +3,7 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 
 import {
   loadAccountSummaryServerData,
+  type AccountSummaryServerData,
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
 import { AccountSummaryCards } from './account-summary-cards';
@@ -10,6 +11,7 @@ import { AccountSummaryCards } from './account-summary-cards';
 type AccountSummarySectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  accountSummaryDataPromise?: Promise<AccountSummaryServerData> | undefined;
   profile: ProfileSummary;
 };
 
@@ -19,25 +21,31 @@ type AccountSummarySectionProps = {
 export async function AccountSummarySection({
   account,
   accountDetailDataPromises,
+  accountSummaryDataPromise,
   profile,
 }: AccountSummarySectionProps) {
-  const accountDetailData = await loadAccountSummaryServerData({
-    account,
-    dataPromises: accountDetailDataPromises,
-    profile,
-  });
+  const accountDetailData =
+    accountSummaryDataPromise ??
+    loadAccountSummaryServerData({
+      account,
+      dataPromises: accountDetailDataPromises,
+      profile,
+    });
+  const resolvedAccountDetailData = await accountDetailData;
 
   return (
     <AccountSummaryCards
       account={account}
-      accountCashBalance={accountDetailData.accountCashBalance}
-      accountUnrealizedGainLoss={accountDetailData.accountUnrealizedGainLoss}
-      accountUnrealizedGainTaxEstimate={
-        accountDetailData.accountUnrealizedGainTaxEstimate
+      accountCashBalance={resolvedAccountDetailData.accountCashBalance}
+      accountUnrealizedGainLoss={
+        resolvedAccountDetailData.accountUnrealizedGainLoss
       }
-      estimatedAt={accountDetailData.estimatedAt}
-      latestAccountValuation={accountDetailData.latestAccountValuation}
-      taxHistoryDeferred={accountDetailData.hasTaxLots}
+      accountUnrealizedGainTaxEstimate={
+        resolvedAccountDetailData.accountUnrealizedGainTaxEstimate
+      }
+      estimatedAt={resolvedAccountDetailData.estimatedAt}
+      latestAccountValuation={resolvedAccountDetailData.latestAccountValuation}
+      taxHistoryDeferred={resolvedAccountDetailData.hasTaxLots}
     />
   );
 }

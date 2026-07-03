@@ -39,6 +39,21 @@ export const PORTFOLIO_ACCOUNT_KIND_LABELS = {
   [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: 'Autre épargne bancaire',
 } as const;
 
+export const PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES = {
+  atMaturity: 'AT_MATURITY',
+  annual: 'ANNUAL',
+  monthly: 'MONTHLY',
+  other: 'OTHER',
+} as const;
+
+export const PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS = {
+  [PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.atMaturity]:
+    'À l’échéance',
+  [PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.annual]: 'Chaque année',
+  [PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.monthly]: 'Chaque mois',
+  [PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES.other]: 'Autre',
+} as const;
+
 export const PORTFOLIO_TAX_EXIT_MODES = {
   capital: 'CAPITAL',
   annuity: 'ANNUITY',

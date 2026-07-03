@@ -101,6 +101,75 @@ describe('AddPortfolioAccountForm', () => {
     ).toBeVisible();
   });
 
+  it('shows guided contract fields for term deposit accounts', () => {
+    render(
+      <AddPortfolioAccountForm
+        action={noopAction}
+        initialValues={{
+          institution: '',
+          kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+          name: '',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText('Conditions du compte à terme'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/Capital placé/i, { selector: 'input' }),
+    ).toHaveAttribute('name', 'termDepositPrincipalAmount');
+    expect(
+      screen.queryByLabelText(/Valeur actuelle/i, { selector: 'input' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText('3,25')).toHaveAttribute(
+      'name',
+      'termDepositAnnualGrossRate',
+    );
+    expect(screen.getByLabelText('Date d’échéance')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Versement des intérêts' }),
+    ).toHaveTextContent('À l’échéance');
+    expect(
+      screen.getByLabelText(/Retrait avant échéance/i),
+    ).toBeInTheDocument();
+  });
+
+  it('shows an interest details field when term deposit interest payment is other', () => {
+    render(
+      <AddPortfolioAccountForm
+        action={noopAction}
+        initialValues={{
+          institution: '',
+          kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+          name: '',
+          termDepositInterestPaymentFrequency: 'OTHER',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByLabelText(/Précision sur les intérêts/i),
+    ).toHaveAttribute('name', 'termDepositInterestPaymentDetails');
+  });
+
+  it('does not show term deposit contract fields for other account types', () => {
+    render(
+      <AddPortfolioAccountForm
+        action={noopAction}
+        initialValues={{
+          institution: '',
+          kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+          name: '',
+        }}
+      />,
+    );
+
+    expect(
+      screen.queryByText('Conditions du compte à terme'),
+    ).not.toBeInTheDocument();
+  });
+
   it('renders and pre-fills the optional account opening date', () => {
     const { container } = render(
       <AddPortfolioAccountForm
