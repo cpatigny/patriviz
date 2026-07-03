@@ -38,6 +38,16 @@ describe('portfolio position transaction rules', () => {
     ).toBe('Retrait');
   });
 
+  it('uses term deposit wording for the initial funding movement', () => {
+    expect(
+      getPortfolioTransactionKindDisplayLabel(
+        PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        PORTFOLIO_POSITION_ASSET_TYPES.cash,
+        PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+      ),
+    ).toBe('Versement initial');
+  });
+
   it('uses support wording for employee savings account operations', () => {
     expect(
       getPortfolioTransactionKindDisplayLabel(

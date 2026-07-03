@@ -39,6 +39,13 @@ enum PortfolioAccountKind {
   BANK_SAVINGS_OTHER
 }
 
+enum PortfolioTermDepositInterestPaymentFrequency {
+  AT_MATURITY
+  ANNUAL
+  MONTHLY
+  OTHER
+}
+
 enum PortfolioPositionAssetType {
   STOCK
   ETF
@@ -481,9 +488,26 @@ model PortfolioAccount {
   taxImportBatches                PortfolioTaxImportBatch[]
   analyticsAggregate              PortfolioAccountAnalyticsAggregate?
   timelineAggregates              PortfolioAccountTimelineAggregate[]
+  termDepositContract             PortfolioTermDepositContract?
 
   @@index([profileId, kind])
   @@index([profileId, isArchived])
+}
+
+model PortfolioTermDepositContract {
+  id                       String                                        @id @default(cuid())
+  portfolioAccountId       String                                        @unique
+  principalAmount          Decimal                                       @db.Decimal(20, 2)
+  annualGrossRateBps       Int
+  maturityDate             DateTime                                      @db.Date
+  interestPaymentFrequency PortfolioTermDepositInterestPaymentFrequency
+  interestPaymentDetails   String?
+  earlyWithdrawalTerms     String?
+  createdAt                DateTime                                      @default(now())
+  updatedAt                DateTime                                      @updatedAt
+  portfolioAccount         PortfolioAccount                              @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+
+  @@index([maturityDate])
 }
 
 model PortfolioAccountAnalyticsAggregate {

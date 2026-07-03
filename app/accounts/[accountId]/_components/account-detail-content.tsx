@@ -110,7 +110,6 @@ export function AccountDetailContent({
   currency,
   hasFundingTransaction: hasServerFundingTransaction,
   hasAnyTransactions,
-  hasAnyValuationSnapshots,
   initialTab,
   isAccountOnboarding = false,
   latestPositionValuations,
@@ -168,6 +167,7 @@ export function AccountDetailContent({
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
   const localIsAccountOnboarding = isAccountOnboardingPending({
+    accountKind,
     hasAnyValuationSnapshots: localHasAnyValuationSnapshots,
     positions: activePositions,
     readOnly,
@@ -228,7 +228,7 @@ export function AccountDetailContent({
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
           hasFundingTransaction={hasFundingTransaction}
-          hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+          hasAnyValuationSnapshots={localHasAnyValuationSnapshots}
           positionLimitReached={positionLimitReached}
           positions={activePositions}
           readOnly={readOnly}

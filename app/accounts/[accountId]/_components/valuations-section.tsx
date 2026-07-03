@@ -5,6 +5,7 @@
 import { type ReactNode, useMemo } from 'react';
 
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
@@ -571,6 +572,8 @@ function getValuationCreationAction({
       return null;
     }
 
+    const termDeposit = accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit;
+
     return (
       <AddPortfolioValuationDialog
         accountId={accountId}
@@ -578,13 +581,25 @@ function getValuationCreationAction({
         accountOpenedAt={accountOpenedAt}
         currentPlan={currentPlan}
         isAccountOnboarding={isAccountOnboarding}
-        label="Soldes relevés"
+        label={termDeposit ? 'Valeur du compte' : 'Soldes relevés'}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
-        description="Enregistrez le solde vu sur votre relevé bancaire à une date donnée. Les mouvements restent disponibles pour expliquer son évolution."
-        title="Ajouter un solde relevé"
+        description={
+          termDeposit
+            ? 'Enregistrez la valeur du compte visible sur votre relevé ou espace bancaire. Ce montant alimente le tableau de bord et les analyses.'
+            : 'Enregistrez le solde vu sur votre relevé bancaire à une date donnée. Les mouvements restent disponibles pour expliquer son évolution.'
+        }
+        title={
+          termDeposit
+            ? 'Ajouter une valeur du compte'
+            : 'Ajouter un solde relevé'
+        }
         triggerClassName="w-full sm:w-auto"
-        triggerLabel="Ajouter un solde relevé"
+        triggerLabel={
+          termDeposit
+            ? 'Ajouter une valeur du compte'
+            : 'Ajouter un solde relevé'
+        }
         valuationLimitReached={valuationLimitReached}
       />
     );

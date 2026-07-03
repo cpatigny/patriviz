@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -44,6 +45,7 @@ type AccountOnboardingCardProps = {
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   hasFundingTransaction?: boolean;
+  hasTermDepositContract?: boolean;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -75,6 +77,7 @@ export function AccountOnboardingCard({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   hasFundingTransaction = false,
+  hasTermDepositContract = true,
   hasAnyValuationSnapshots,
   onPositionCreated,
   onTransactionCreated,
@@ -89,22 +92,37 @@ export function AccountOnboardingCard({
     return null;
   }
 
-  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
-  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
-  const hasPositions = positions.length > 0;
-  const hasPositionWithHolding = positions.some(
-    (position) => position.hasHoldingHistory === true,
-  );
-  const shouldPrioritizeFirstValuation =
-    !hasAnyValuationSnapshots && hasPositionWithHolding;
-  const firstPositionWithoutHolding = shouldPrioritizeFirstValuation
-    ? null
-    : (positions.find((position) => position.hasHoldingHistory !== true) ??
-      null);
-  const hasPositionsWithoutHolding = Boolean(firstPositionWithoutHolding);
+  if (
+    shouldShowTermDepositContractOnboarding(accountKind, hasTermDepositContract)
+  ) {
+    return (
+      <Card className="border-app-accent/35 px-6 py-6">
+        <div className="max-w-3xl space-y-3">
+          <CardLabel>Démarrage</CardLabel>
+          <div className="space-y-2">
+            <CardTitle size="lg">
+              Compléter les conditions du compte à terme
+            </CardTitle>
+            <CardDescription>
+              Ajoutez le capital placé, le taux annuel brut et la date
+              d’échéance depuis l’action Modifier le compte. Vous pourrez
+              ensuite ajouter la valeur du compte et les intérêts reçus.
+            </CardDescription>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  const onboardingState = getAccountOnboardingCardState({
+    accountKind,
+    hasAnyValuationSnapshots,
+    positions,
+  });
 
   if (
     !isAccountOnboardingPending({
+      accountKind,
       hasAnyValuationSnapshots,
       positions,
       readOnly,
@@ -117,10 +135,10 @@ export function AccountOnboardingCard({
     accountKind,
     hasFundingTransaction,
     hasAnyValuationSnapshots,
-    hasPositions,
-    hasPositionsWithoutHolding,
-    singleBalance,
-    subjectLabel: subjectCopy.singular,
+    hasPositions: onboardingState.hasPositions,
+    hasPositionsWithoutHolding: onboardingState.hasPositionsWithoutHolding,
+    singleBalance: onboardingState.singleBalance,
+    subjectLabel: onboardingState.subjectLabel,
   });
 
   return (
@@ -139,22 +157,64 @@ export function AccountOnboardingCard({
           accountOpenedAt={accountOpenedAt}
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
-          firstPositionWithoutHolding={firstPositionWithoutHolding}
+          firstPositionWithoutHolding={
+            onboardingState.firstPositionWithoutHolding
+          }
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
-          hasPositions={hasPositions}
+          hasPositions={onboardingState.hasPositions}
           nextStep={nextStep}
           onPositionCreated={onPositionCreated}
           onTransactionCreated={onTransactionCreated}
           onValuationsCreated={onValuationsCreated}
           positionLimitReached={positionLimitReached}
           positions={positions}
-          singleBalance={singleBalance}
+          singleBalance={onboardingState.singleBalance}
           transactionLimitReached={transactionLimitReached}
           valuationLimitReached={valuationLimitReached}
         />
       </div>
     </Card>
   );
+}
+
+function shouldShowTermDepositContractOnboarding(
+  accountKind: PortfolioAccountKind,
+  hasTermDepositContract: boolean,
+) {
+  return accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
+    ? !hasTermDepositContract
+    : false;
+}
+
+function getAccountOnboardingCardState({
+  accountKind,
+  hasAnyValuationSnapshots,
+  positions,
+}: {
+  accountKind: PortfolioAccountKind;
+  hasAnyValuationSnapshots: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const hasPositions = positions.length > 0;
+  const hasPositionWithHolding = positions.some(
+    (position) => position.hasHoldingHistory === true,
+  );
+  const shouldPrioritizeFirstValuation =
+    !hasAnyValuationSnapshots && hasPositionWithHolding;
+  const firstPositionWithoutHolding = shouldPrioritizeFirstValuation
+    ? null
+    : (positions.find((position) => position.hasHoldingHistory !== true) ??
+      null);
+
+  return {
+    firstPositionWithoutHolding,
+    hasPositions,
+    hasPositionsWithoutHolding: Boolean(firstPositionWithoutHolding),
+    singleBalance,
+    subjectLabel: subjectCopy.singular,
+  };
 }
 
 type AccountOnboardingNextStep = ReturnType<
@@ -244,21 +304,20 @@ function AccountOnboardingActions({
   if (!firstPositionWithoutHolding) {
     return (
       <div className="space-y-2">
-        {!hasAnyValuationSnapshots ? (
-          <AddPortfolioValuationDialog
-            accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
-            currentPlan={currentPlan}
-            isAccountOnboarding
-            onValuationsCreated={onValuationsCreated}
-            positions={positions}
-            title="Ajouter une première valorisation"
-            triggerLabel={nextStep.valuationActionLabel}
-            triggerVariant="primary"
-            valuationLimitReached={valuationLimitReached}
-          />
-        ) : null}
+        {!hasAnyValuationSnapshots
+          ? renderOnboardingValuationDialog({
+              accountId,
+              accountKind,
+              accountOpenedAt,
+              currentPlan,
+              onValuationsCreated,
+              positions,
+              title: getFirstValuationTitle(accountKind),
+              triggerLabel: nextStep.valuationActionLabel,
+              triggerVariant: 'primary',
+              valuationLimitReached,
+            })
+          : null}
         <p className="text-sm leading-6 text-muted-foreground">
           {nextStep.detail}
         </p>
@@ -279,18 +338,34 @@ function AccountOnboardingActions({
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <AddPortfolioTransactionDialog
-              accountId={accountId}
-              accountKind={accountKind}
-              accountOpenedAt={accountOpenedAt}
-              currentPlan={currentPlan}
-              initialKind={nextStep.transactionKind}
-              initialPositionId={firstPositionWithoutHolding.id}
-              onTransactionCreated={onTransactionCreated}
-              positions={positions}
-              triggerLabel={nextStep.operationActionLabel}
-              transactionLimitReached={transactionLimitReached}
-            />
+            {accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
+            !hasAnyValuationSnapshots ? (
+              renderOnboardingValuationDialog({
+                accountId,
+                accountKind,
+                accountOpenedAt,
+                currentPlan,
+                onValuationsCreated,
+                positions,
+                title: 'Ajouter la valeur du compte',
+                triggerLabel: nextStep.operationActionLabel,
+                triggerVariant: 'primary',
+                valuationLimitReached,
+              })
+            ) : (
+              <AddPortfolioTransactionDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialKind={nextStep.transactionKind}
+                initialPositionId={firstPositionWithoutHolding.id}
+                onTransactionCreated={onTransactionCreated}
+                positions={positions}
+                triggerLabel={nextStep.operationActionLabel}
+                transactionLimitReached={transactionLimitReached}
+              />
+            )}
             {nextStep.historicalOperationActions.map((action) => (
               <AddPortfolioTransactionDialog
                 key={action.transactionKind}
@@ -344,18 +419,33 @@ function AccountOnboardingActions({
               {getQuickStartDescription(accountKind)}
             </p>
           </div>
-          <AddPortfolioTransactionDialog
-            accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
-            currentPlan={currentPlan}
-            initialKind={nextStep.transactionKind}
-            initialPositionId={firstPositionWithoutHolding.id}
-            onTransactionCreated={onTransactionCreated}
-            positions={positions}
-            triggerLabel={nextStep.operationActionLabel}
-            transactionLimitReached={transactionLimitReached}
-          />
+          {accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit ? (
+            renderOnboardingValuationDialog({
+              accountId,
+              accountKind,
+              accountOpenedAt,
+              currentPlan,
+              onValuationsCreated,
+              positions,
+              title: 'Ajouter la valeur du compte',
+              triggerLabel: nextStep.operationActionLabel,
+              triggerVariant: 'primary',
+              valuationLimitReached,
+            })
+          ) : (
+            <AddPortfolioTransactionDialog
+              accountId={accountId}
+              accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
+              currentPlan={currentPlan}
+              initialKind={nextStep.transactionKind}
+              initialPositionId={firstPositionWithoutHolding.id}
+              onTransactionCreated={onTransactionCreated}
+              positions={positions}
+              triggerLabel={nextStep.operationActionLabel}
+              transactionLimitReached={transactionLimitReached}
+            />
+          )}
         </section>
 
         <section className="space-y-4 rounded-xl border border-border bg-secondary/40 px-4 py-4">
@@ -408,6 +498,62 @@ function AccountOnboardingActions({
       })}
     </div>
   );
+}
+
+function renderOnboardingValuationDialog({
+  accountId,
+  accountKind,
+  accountOpenedAt,
+  currentPlan,
+  onValuationsCreated,
+  positions,
+  title,
+  triggerLabel,
+  triggerVariant,
+  valuationLimitReached,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
+  currentPlan: BillingPlan;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  title: string;
+  triggerLabel: string;
+  triggerVariant: 'primary' | 'secondary';
+  valuationLimitReached: boolean;
+}) {
+  const isTermDeposit = accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit;
+
+  return (
+    <AddPortfolioValuationDialog
+      accountId={accountId}
+      accountKind={accountKind}
+      accountOpenedAt={accountOpenedAt}
+      currentPlan={currentPlan}
+      description={
+        isTermDeposit
+          ? 'Saisissez le montant visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.'
+          : undefined
+      }
+      isAccountOnboarding
+      label={isTermDeposit ? 'Valeur du compte' : undefined}
+      onValuationsCreated={onValuationsCreated}
+      positions={positions}
+      title={title}
+      triggerLabel={triggerLabel}
+      triggerVariant={triggerVariant}
+      valuationLimitReached={valuationLimitReached}
+    />
+  );
+}
+
+function getFirstValuationTitle(accountKind: PortfolioAccountKind) {
+  return accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
+    ? 'Ajouter la valeur du compte'
+    : 'Ajouter une première valorisation';
 }
 
 function renderAccountOnboardingSecondaryActions({
@@ -508,6 +654,24 @@ function getAccountOnboardingNextStep({
   subjectLabel: string;
 }) {
   if (!hasPositions) {
+    if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+      return {
+        description:
+          'Ajoutez la valeur du compte pour intégrer ce compte à terme à votre patrimoine.',
+        detail:
+          'Le capital placé décrit le contrat. La valeur du compte correspond au montant visible sur votre relevé ou espace bancaire.',
+        historicalOperationActions: [],
+        historicalSectionDescription:
+          'Ajoutez ensuite les intérêts reçus, versements ou retraits uniquement quand ils apparaissent réellement sur le compte.',
+        layout: 'first-position' as const,
+        operationActionLabel: 'Ajouter la valeur du compte',
+        quickStartTitle: 'Ajouter la valeur du compte',
+        title: 'Ajouter la valeur du compte',
+        transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        valuationActionLabel: 'Ajouter la valeur du compte',
+      };
+    }
+
     return {
       description: singleBalance
         ? 'Ajoutez le solde actuel pour commencer le suivi de ce compte.'
@@ -559,6 +723,10 @@ function getAccountOnboardingNextStep({
 }
 
 function getQuickStartDescription(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'À choisir pour indiquer le montant visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.';
+  }
+
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
@@ -570,6 +738,10 @@ function getQuickStartDescription(accountKind: PortfolioAccountKind) {
 }
 
 function getHistoricalSectionTitle(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Retracer les mouvements';
+  }
+
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
@@ -652,6 +824,37 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
   if (presentationFamily === 'balance') {
+    if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+      return {
+        actionLabel: 'Ajouter la valeur du compte',
+        afterFundingActionLabel: 'Ajouter la valeur du compte',
+        afterFundingDescription:
+          'Un versement initial est enregistré. Ajoutez la valeur du compte pour l’afficher dans le tableau de bord et les analyses.',
+        afterFundingDetail:
+          'Le versement initial sert à retracer l’historique. Il ne met pas à jour la valeur affichée du compte.',
+        afterFundingOperationActions:
+          createTermDepositHistoricalOperationActions(),
+        afterFundingTitle: 'Versement initial enregistré',
+        afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        afterValuationDescription:
+          'La valeur du compte est enregistrée. Vous pouvez maintenant ajouter les mouvements utiles, ou continuer avec cette valeur suivie.',
+        afterValuationDetail:
+          'Les intérêts reçus, versements et retraits passés peuvent être saisis ensuite pour expliquer l’évolution du compte.',
+        afterValuationTitle: 'Mouvements à ajouter',
+        description:
+          'Ajoutez d’abord la valeur du compte visible sur votre banque.',
+        detail:
+          'Cette valeur n’empêche pas de retracer l’historique : vous pourrez ajouter ensuite les intérêts reçus, versements ou retraits passés.',
+        historicalOperationActions:
+          createTermDepositHistoricalOperationActions(),
+        historicalSectionDescription:
+          'Ces mouvements servent à retracer l’historique. Ils ne remplacent pas la valeur du compte utilisée par le tableau de bord.',
+        quickStartTitle: 'Ajouter la valeur du compte',
+        title: 'Ajouter la valeur du compte',
+        transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      };
+    }
+
     return {
       actionLabel: 'Ajouter le solde de départ',
       afterFundingActionLabel: 'Ajouter un versement',
@@ -768,6 +971,26 @@ function createBalanceHistoricalOperationActions(): AccountOnboardingHistoricalA
       label: 'Ajouter un intérêt',
       prefillPosition: true,
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+    },
+  ];
+}
+
+function createTermDepositHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
+  return [
+    {
+      label: 'Ajouter le versement initial',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    },
+    {
+      label: 'Ajouter un intérêt reçu',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+    },
+    {
+      label: 'Ajouter un retrait',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.sell,
     },
   ];
 }

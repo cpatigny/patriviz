@@ -92,6 +92,21 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('uses value wording for an empty term-deposit tracking unit', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.termDeposit}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[]}
+      />,
+    );
+
+    expect(screen.getByText('Aucune valeur configurée')).toBeVisible();
+    expect(screen.queryByText('Aucun solde configuré')).not.toBeInTheDocument();
+  });
+
   it('suggests archiving active positions sold or cleared through history', () => {
     render(
       <PositionsSection

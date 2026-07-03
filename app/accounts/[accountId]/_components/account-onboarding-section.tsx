@@ -58,6 +58,7 @@ export async function AccountOnboardingSection({
       currentPlan={currentPlan}
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
       hasFundingTransaction={hasFundingTransaction}
+      hasTermDepositContract={Boolean(account.termDepositContract)}
       positionLimitReached={positionLimitReached}
       positions={positions}
       readOnly={account.isArchived}

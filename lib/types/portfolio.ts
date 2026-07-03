@@ -18,6 +18,7 @@ import type {
   PORTFOLIO_TAX_LOT_KINDS,
   PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
   PORTFOLIO_TAX_LOT_REGIMES,
+  PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_VALUATION_SOURCES,
@@ -40,6 +41,9 @@ export type PortfolioAccountTradeInputMode =
 
 export type PortfolioTaxExitMode =
   (typeof PORTFOLIO_TAX_EXIT_MODES)[keyof typeof PORTFOLIO_TAX_EXIT_MODES];
+
+export type PortfolioTermDepositInterestPaymentFrequency =
+  (typeof PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES)[keyof typeof PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES];
 
 export type PortfolioPerContributionDeductibility =
   (typeof PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES)[keyof typeof PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES];
@@ -100,10 +104,23 @@ export type PortfolioAccountSummary = {
   perAnnuityStartAge?: number | null;
   perAnnuityType?: PortfolioPerAnnuityType | null;
   taxExitMode: PortfolioTaxExitMode | null;
+  termDepositContract?: PortfolioTermDepositContractSummary | null;
   updatedAt: Date;
 };
 
 export type PortfolioAccountDetail = PortfolioAccountSummary;
+
+/**
+ * Contract terms for a fixed-term bank deposit.
+ */
+export type PortfolioTermDepositContractSummary = {
+  annualGrossRateBps: number;
+  earlyWithdrawalTerms: string | null;
+  interestPaymentDetails: string | null;
+  interestPaymentFrequency: PortfolioTermDepositInterestPaymentFrequency;
+  maturityDate: Date;
+  principalAmount: string;
+};
 
 export type PortfolioPositionSummary = {
   assetType: PortfolioPositionAssetType;

@@ -2,7 +2,11 @@
  * @fileoverview Shared account onboarding state helpers for account detail UI.
  */
 
-import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+} from '@/lib/types/portfolio';
 
 /**
  * Determines whether the account detail page should still guide the user
@@ -12,12 +16,17 @@ import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
  * @returns True while the account needs initial useful portfolio data.
  */
 export function isAccountOnboardingPending(input: {
+  accountKind?: PortfolioAccountKind | undefined;
   hasAnyValuationSnapshots: boolean;
   positions: readonly PortfolioPositionHoldingSummary[];
   readOnly: boolean;
 }) {
   if (input.readOnly) {
     return false;
+  }
+
+  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return !input.hasAnyValuationSnapshots;
   }
 
   const activePositions = input.positions.filter(

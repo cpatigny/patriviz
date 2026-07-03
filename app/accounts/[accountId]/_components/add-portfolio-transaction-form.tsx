@@ -19,7 +19,10 @@ import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import {
   getPortfolioAccountBehavior,
   isSingleBalancePortfolioAccountKind,
@@ -72,6 +75,26 @@ const BALANCE_TRANSACTION_IMPACT_COPY = {
     'Ajoute un retrait dans les mouvements du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.dividend]:
     'Ajoute un intérêt dans les mouvements du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]:
+    'Met à jour le suivi des mouvements de ce compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]:
+    'Met à jour le suivi des mouvements de ce compte.',
+} as const satisfies Record<PortfolioTransactionKind, string>;
+const TERM_DEPOSIT_TRANSACTION_IMPACT_COPY = {
+  [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
+    'Ajoute le versement initial dans les mouvements. La valeur affichée dans le tableau de bord vient de l’historique des valeurs.',
+  [PORTFOLIO_TRANSACTION_KINDS.buy]:
+    'Ajoute un versement dans les mouvements du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.sell]:
+    'Ajoute un retrait dans les mouvements du compte.',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]:
+    'Ajoute un intérêt reçu dans les mouvements du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]:
     'Met à jour le suivi des mouvements de ce compte.',
   [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]:
@@ -498,6 +521,10 @@ function getPortfolioTransactionImpactDescription(
 ) {
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return TERM_DEPOSIT_TRANSACTION_IMPACT_COPY[kind];
+  }
 
   if (presentationFamily === 'balance') {
     return BALANCE_TRANSACTION_IMPACT_COPY[kind];
