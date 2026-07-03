@@ -177,6 +177,7 @@ export function PositionsSection({
   const activeEmptyState = getActivePositionEmptyState({
     copy,
     singleBalance,
+    subjectCopy,
   });
 
   return (
@@ -1661,15 +1662,22 @@ function getPositionsSectionCopy(subject: string) {
 function getActivePositionEmptyState({
   copy,
   singleBalance,
+  subjectCopy,
 }: {
   copy: ReturnType<typeof getPositionsSectionCopy>;
   singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   if (singleBalance) {
     return {
       description:
-        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et soldes relevés.',
-      title: 'Aucun solde configuré',
+        subjectCopy.singular === 'valeur'
+          ? "Ce compte à terme se suit avec une valeur unique. La valeur doit être créée automatiquement ou importée avant de saisir des mouvements et l'historique des valeurs."
+          : 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et soldes relevés.',
+      title:
+        subjectCopy.singular === 'valeur'
+          ? 'Aucune valeur configurée'
+          : 'Aucun solde configuré',
     };
   }
 

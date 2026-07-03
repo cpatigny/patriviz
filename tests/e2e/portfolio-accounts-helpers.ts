@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -49,6 +49,25 @@ export async function selectAccountOpeningDate(page: Page) {
   await page.getByLabel(/Choisir l.ann/).selectOption('2021');
   await page.getByLabel('Choisir le mois').selectOption('3');
   await page.getByRole('button', { name: 'lundi 12 avril 2021' }).click();
+}
+
+/**
+ * Fills the required term-deposit contract fields in the account form.
+ *
+ * @param dialog - Account creation or edition dialog.
+ */
+export async function fillRequiredTermDepositContractFields(dialog: Locator) {
+  await dialog.locator('input[name="termDepositPrincipalAmount"]').fill('5000');
+  await dialog.locator('input[name="termDepositAnnualGrossRate"]').fill('3,25');
+  await dialog
+    .locator('input[name="termDepositMaturityDate"]')
+    .evaluate((input) => {
+      const dateInput = input as HTMLInputElement;
+
+      dateInput.value = '2028-04-12';
+      dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+      dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 }
 
 export type AccountTypeCreationScenario = {
