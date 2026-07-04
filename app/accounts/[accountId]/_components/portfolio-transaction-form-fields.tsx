@@ -26,6 +26,7 @@ import {
 } from '@/lib/constants/portfolio';
 import {
   getPortfolioAccountBehavior,
+  requiresOpeningPositionValuationAmount,
   type PortfolioAccountPresentationFamily,
 } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
@@ -590,6 +591,13 @@ function getPortfolioTransactionAmountLabel(
 ) {
   const copy = getPortfolioTransactionFieldCopy(accountKind);
 
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening &&
+    copy.presentationFamily === 'position'
+  ) {
+    return 'Valeur actuelle de la ligne';
+  }
+
   if (kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
     return copy.incomeAmountLabel;
   }
@@ -659,6 +667,7 @@ function shouldShowMissingPositionNotice(
  * @returns Booleans used to render transaction form sections.
  */
 export function getPortfolioTransactionUiState(
+  accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
   positionsCount: number,
   tradeInputMode: PortfolioAccountTradeInputMode,
@@ -674,7 +683,8 @@ export function getPortfolioTransactionUiState(
     isTradeOperation && usesTradeAmountInput(tradeInputMode);
   const showsOpeningAmountInput =
     isPositionOpeningOperation &&
-    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
+    (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly ||
+      requiresOpeningPositionValuationAmount(accountKind, tradeInputMode));
   const showsTradeQuantityInput =
     isTradeOperation &&
     tradeInputMode !== PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;

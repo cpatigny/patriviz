@@ -331,6 +331,33 @@ describe('AddPortfolioTransactionForm', () => {
     );
   });
 
+  it('asks for quantity and current value on PEA opening positions', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'POSITION_OPENING',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    expect(screen.getByRole('spinbutton', { name: /Quantité/i })).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur actuelle de la ligne/i,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur actuelle de la ligne/i,
+      }),
+    ).toHaveAttribute('placeholder', '1024.60');
+  });
+
   it('uses term deposit wording for the initial funding movement', () => {
     render(
       <AddPortfolioTransactionForm

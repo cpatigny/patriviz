@@ -689,6 +689,47 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('reuses a PEA opening position value as the next valuation step', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        accountOpenedAt="2026-01-05"
+        hasAnyValuationSnapshots={false}
+        initialValuationValuesByPositionId={{ 'position-1': '1024.60' }}
+        positions={[
+          createPosition({
+            hasHoldingHistory: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '2.00000000',
+          }),
+        ]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Ajouter la première valorisation')).toBeVisible();
+    expect(
+      screen.getByText(
+        'La valeur saisie avec la position initiale peut servir de première valorisation. Patriviz l’utilisera pour afficher cette ligne dans le patrimoine.',
+      ),
+    ).toBeVisible();
+    const reuseButton = screen.getByRole('button', {
+      name: 'Réutiliser la valeur',
+    });
+
+    expect(reuseButton).toHaveAttribute(
+      'data-initial-values',
+      JSON.stringify({ 'position-1': '1024.60' }),
+    );
+    expect(reuseButton).toHaveAttribute('data-initial-valued-at', '2026-01-05');
+    expect(
+      screen.getByRole('button', { name: 'Saisir une autre valorisation' }),
+    ).toBeVisible();
+  });
+
   it('hides support onboarding once the support value is recorded', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
