@@ -119,6 +119,11 @@ describe('AddPortfolioArbitrageDialog', () => {
     let dialog = screen.getByRole('dialog', { name: 'Ajouter un arbitrage' });
 
     fillArbitrageForm(dialog);
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText('Support source')).toHaveValue(
+        'source-position',
+      );
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
 
     await waitFor(() => {
@@ -168,15 +173,28 @@ describe('AddPortfolioArbitrageDialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Ajouter un arbitrage' });
 
     fillArbitrageForm(dialog);
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText('Support source')).toHaveValue(
+        'source-position',
+      );
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
 
     await waitFor(() => {
       expect(createPortfolioArbitrageActionMock).toHaveBeenCalledTimes(1);
     });
+    expect(
+      createPortfolioArbitrageActionMock.mock.calls[0]?.[1].get(
+        'sourcePositionId',
+      ),
+    ).toBe('source-position');
+    await within(dialog).findByText('Le montant est requis.');
 
-    expect(within(dialog).getByLabelText('Support source')).toHaveValue(
-      'source-position',
-    );
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText('Support source')).toHaveValue(
+        'source-position',
+      );
+    });
     expect(within(dialog).getByLabelText('Support cible')).toHaveValue(
       'target-position',
     );
