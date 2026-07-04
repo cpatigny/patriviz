@@ -39,6 +39,9 @@ export type AddPortfolioTransactionDialogProps = {
   dialogDescription?: string;
   dialogTitle?: string;
   hideTrigger?: boolean;
+  initialAmount?: string | undefined;
+  initialDescription?: string | undefined;
+  initialExecutedAt?: string | undefined;
   initialKind?: PortfolioTransactionKind;
   initialPositionId?: string;
   onOpenChange?: (open: boolean) => void;
@@ -55,28 +58,66 @@ export type AddPortfolioTransactionDialogProps = {
   transactionLimitReached?: boolean;
 };
 
+type AddPortfolioTransactionDialogBodyProps = {
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt: string | undefined;
+  currentPlan: BillingPlan;
+  dialogDescription: string;
+  dialogTitle: string;
+  formKey: string;
+  initialValues: ReturnType<typeof createInitialTransactionFormValues>;
+  onCancel: () => void;
+  onSuccess: (state: PortfolioTransactionFormState) => void;
+  positions: PortfolioPositionHoldingSummary[];
+  transactionLimitReached: boolean;
+};
+
+type NormalizedAddPortfolioTransactionDialogProps =
+  AddPortfolioTransactionDialogProps & {
+    currentPlan: BillingPlan;
+    hideTrigger: boolean;
+    initialKind: PortfolioTransactionKind;
+    initialPositionId: string;
+    triggerLabel: string;
+    triggerStyle: NonNullable<
+      AddPortfolioTransactionDialogProps['triggerStyle']
+    >;
+    transactionLimitReached: boolean;
+  };
+
 /**
  * Client-side dialog trigger and container for the account transaction form.
  */
-export function AddPortfolioTransactionDialog({
+export function AddPortfolioTransactionDialog(
+  props: AddPortfolioTransactionDialogProps,
+) {
+  const normalizedProps = normalizeAddPortfolioTransactionDialogProps(props);
+
+  return <NormalizedAddPortfolioTransactionDialog {...normalizedProps} />;
+}
+
+function NormalizedAddPortfolioTransactionDialog({
   accountId,
   accountKind,
   accountOpenedAt,
-  currentPlan = BILLING_PLANS.free,
+  currentPlan,
   dialogDescription,
   dialogTitle,
-  hideTrigger = false,
-  initialKind = PORTFOLIO_TRANSACTION_KINDS.buy,
-  initialPositionId = '',
+  hideTrigger,
+  initialAmount,
+  initialDescription,
+  initialExecutedAt,
+  initialKind,
+  initialPositionId,
   onOpenChange,
   onTransactionCreated,
   open,
   positions,
   triggerClassName,
-  triggerLabel = 'Ajouter une opération',
-  triggerStyle = 'primary',
-  transactionLimitReached = false,
-}: AddPortfolioTransactionDialogProps) {
+  triggerLabel,
+  triggerStyle,
+  transactionLimitReached,
+}: NormalizedAddPortfolioTransactionDialogProps) {
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
     useAccountDetailMutationDialog({
       onOpenChange,
@@ -86,15 +127,20 @@ export function AddPortfolioTransactionDialog({
     accountId,
     initialKind,
     initialPositionId,
+    {
+      amount: initialAmount,
+      description: initialDescription,
+      executedAt: initialExecutedAt,
+    },
   );
-  const formKey = [
-    dialogOpen ? 'open' : 'closed',
-    initialValues.kind,
-    initialValues.positionId || 'none',
-  ].join(':');
+  const formKey = createTransactionFormKey(dialogOpen, initialValues);
   const dialogCopy = getTransactionDialogCopy({
     dialogDescription,
     dialogTitle,
+  });
+  const onSuccess = createTransactionSuccessHandler({
+    closeAndRefresh,
+    onTransactionCreated,
   });
 
   return (
@@ -112,42 +158,113 @@ export function AddPortfolioTransactionDialog({
         : null}
 
       <DialogContent>
-        {transactionLimitReached ? (
-          <BillingQuotaUpgradeDialogContent
-            currentPlan={currentPlan}
-            reason="transactions"
-          />
-        ) : (
-          <>
-            <DialogFormHeader
-              label="Ajout"
-              title={dialogCopy.title}
-              description={dialogCopy.description}
-            />
-
-            <div className="mt-6">
-              <AddPortfolioTransactionForm
-                key={formKey}
-                action={createPortfolioTransactionAction}
-                accountOpenedAt={accountOpenedAt}
-                currentPlan={currentPlan}
-                initialValues={initialValues}
-                accountKind={accountKind}
-                positions={positions}
-                onCancel={() => setDialogOpen(false)}
-                onSuccess={(state) => {
-                  if (state.transaction) {
-                    onTransactionCreated?.(state.transaction);
-                  }
-
-                  closeAndRefresh();
-                }}
-              />
-            </div>
-          </>
-        )}
+        <AddPortfolioTransactionDialogBody
+          accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
+          currentPlan={currentPlan}
+          dialogDescription={dialogCopy.description}
+          dialogTitle={dialogCopy.title}
+          formKey={formKey}
+          initialValues={initialValues}
+          onCancel={() => setDialogOpen(false)}
+          onSuccess={onSuccess}
+          positions={positions}
+          transactionLimitReached={transactionLimitReached}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function normalizeAddPortfolioTransactionDialogProps(
+  props: AddPortfolioTransactionDialogProps,
+): NormalizedAddPortfolioTransactionDialogProps {
+  return {
+    ...props,
+    currentPlan: props.currentPlan ?? BILLING_PLANS.free,
+    hideTrigger: props.hideTrigger ?? false,
+    initialKind: props.initialKind ?? PORTFOLIO_TRANSACTION_KINDS.buy,
+    initialPositionId: props.initialPositionId ?? '',
+    triggerLabel: props.triggerLabel ?? 'Ajouter une opération',
+    triggerStyle: props.triggerStyle ?? 'primary',
+    transactionLimitReached: props.transactionLimitReached ?? false,
+  };
+}
+
+function createTransactionFormKey(
+  dialogOpen: boolean,
+  initialValues: ReturnType<typeof createInitialTransactionFormValues>,
+) {
+  return [
+    dialogOpen ? 'open' : 'closed',
+    initialValues.kind,
+    initialValues.positionId || 'none',
+    initialValues.amount || 'no-amount',
+    initialValues.description || 'no-description',
+    initialValues.executedAt || 'no-date',
+  ].join(':');
+}
+
+function createTransactionSuccessHandler({
+  closeAndRefresh,
+  onTransactionCreated,
+}: {
+  closeAndRefresh: () => void;
+  onTransactionCreated: AddPortfolioTransactionDialogProps['onTransactionCreated'];
+}) {
+  return (state: PortfolioTransactionFormState) => {
+    if (state.transaction) {
+      onTransactionCreated?.(state.transaction);
+    }
+
+    closeAndRefresh();
+  };
+}
+
+function AddPortfolioTransactionDialogBody({
+  accountKind,
+  accountOpenedAt,
+  currentPlan,
+  dialogDescription,
+  dialogTitle,
+  formKey,
+  initialValues,
+  onCancel,
+  onSuccess,
+  positions,
+  transactionLimitReached,
+}: AddPortfolioTransactionDialogBodyProps) {
+  if (transactionLimitReached) {
+    return (
+      <BillingQuotaUpgradeDialogContent
+        currentPlan={currentPlan}
+        reason="transactions"
+      />
+    );
+  }
+
+  return (
+    <>
+      <DialogFormHeader
+        label="Ajout"
+        title={dialogTitle}
+        description={dialogDescription}
+      />
+
+      <div className="mt-6">
+        <AddPortfolioTransactionForm
+          key={formKey}
+          action={createPortfolioTransactionAction}
+          accountOpenedAt={accountOpenedAt}
+          currentPlan={currentPlan}
+          initialValues={initialValues}
+          accountKind={accountKind}
+          positions={positions}
+          onCancel={onCancel}
+          onSuccess={onSuccess}
+        />
+      </div>
+    </>
   );
 }
 
@@ -165,12 +282,17 @@ function createInitialTransactionFormValues(
   accountId: string,
   kind: PortfolioTransactionKind,
   positionId: string,
+  overrides: {
+    amount?: string | undefined;
+    description?: string | undefined;
+    executedAt?: string | undefined;
+  } = {},
 ) {
   return {
     accountId,
-    amount: '',
-    description: '',
-    executedAt: getTodayDateInputValue(),
+    amount: overrides.amount ?? '',
+    description: overrides.description ?? '',
+    executedAt: overrides.executedAt ?? getTodayDateInputValue(),
     feeAmount: '',
     kind,
     positionId,

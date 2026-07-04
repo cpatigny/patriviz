@@ -50,6 +50,7 @@ type AccountOnboardingCardProps = {
   currentPlan?: BillingPlan;
   hasFundingTransaction?: boolean;
   hasTermDepositContract?: boolean;
+  termDepositPrincipalAmount?: string | undefined;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -89,6 +90,7 @@ export function AccountOnboardingCard({
   positionLimitReached = false,
   positions,
   readOnly,
+  termDepositPrincipalAmount,
   transactionLimitReached = false,
   valuationLimitReached = false,
 }: AccountOnboardingCardProps) {
@@ -214,6 +216,7 @@ export function AccountOnboardingCard({
           positionLimitReached={positionLimitReached}
           positions={positions}
           singleBalance={onboardingState.singleBalance}
+          termDepositPrincipalAmount={termDepositPrincipalAmount}
           transactionLimitReached={transactionLimitReached}
           valuationLimitReached={valuationLimitReached}
         />
@@ -660,6 +663,7 @@ function AccountOnboardingActions({
   positionLimitReached,
   positions,
   singleBalance,
+  termDepositPrincipalAmount,
   transactionLimitReached,
   valuationLimitReached,
 }: {
@@ -684,6 +688,7 @@ function AccountOnboardingActions({
   positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
+  termDepositPrincipalAmount?: string | undefined;
   transactionLimitReached: boolean;
   valuationLimitReached: boolean;
 }) {
@@ -845,24 +850,36 @@ function AccountOnboardingActions({
               nextStep.historicalOperationActions,
               'continuation',
               accountKind,
-            ).map((action) => (
-              <AddPortfolioTransactionDialog
-                key={action.transactionKind}
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currentPlan={currentPlan}
-                initialKind={action.transactionKind}
-                initialPositionId={
-                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                }
-                onTransactionCreated={onTransactionCreated}
-                positions={positions}
-                triggerLabel={action.label}
-                triggerStyle="secondary"
-                transactionLimitReached={transactionLimitReached}
-              />
-            ))}
+            ).map((action) => {
+              const prefill = getTermDepositInitialOperationPrefill({
+                accountKind,
+                accountOpenedAt,
+                action,
+                termDepositPrincipalAmount,
+              });
+
+              return (
+                <AddPortfolioTransactionDialog
+                  key={action.transactionKind}
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currentPlan={currentPlan}
+                  initialAmount={prefill.amount}
+                  initialDescription={prefill.description}
+                  initialExecutedAt={prefill.executedAt}
+                  initialKind={action.transactionKind}
+                  initialPositionId={
+                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                  }
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
+                  triggerLabel={action.label}
+                  triggerStyle="secondary"
+                  transactionLimitReached={transactionLimitReached}
+                />
+              );
+            })}
           </div>
         </section>
 
@@ -956,24 +973,36 @@ function AccountOnboardingActions({
               nextStep.historicalOperationActions,
               'initial',
               accountKind,
-            ).map((action, index) => (
-              <AddPortfolioTransactionDialog
-                key={action.transactionKind}
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currentPlan={currentPlan}
-                initialKind={action.transactionKind}
-                initialPositionId={
-                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                }
-                onTransactionCreated={onTransactionCreated}
-                positions={positions}
-                triggerLabel={action.label}
-                triggerStyle={index === 0 ? 'primary' : 'secondary'}
-                transactionLimitReached={transactionLimitReached}
-              />
-            ))}
+            ).map((action, index) => {
+              const prefill = getTermDepositInitialOperationPrefill({
+                accountKind,
+                accountOpenedAt,
+                action,
+                termDepositPrincipalAmount,
+              });
+
+              return (
+                <AddPortfolioTransactionDialog
+                  key={action.transactionKind}
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currentPlan={currentPlan}
+                  initialAmount={prefill.amount}
+                  initialDescription={prefill.description}
+                  initialExecutedAt={prefill.executedAt}
+                  initialKind={action.transactionKind}
+                  initialPositionId={
+                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                  }
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
+                  triggerLabel={action.label}
+                  triggerStyle={index === 0 ? 'primary' : 'secondary'}
+                  transactionLimitReached={transactionLimitReached}
+                />
+              );
+            })}
           </div>
         </section>
       </div>
@@ -1865,7 +1894,7 @@ function createBalanceInitialHistoricalOperationActions(): AccountOnboardingHist
 function createTermDepositHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
   return [
     {
-      label: 'Ajouter le versement initial',
+      label: 'Utiliser le capital placé',
       prefillPosition: true,
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     },
@@ -1897,3 +1926,33 @@ type AccountOnboardingHistoricalAction = {
   prefillPosition: boolean;
   transactionKind: PortfolioTransactionKind;
 };
+
+function getTermDepositInitialOperationPrefill({
+  accountKind,
+  accountOpenedAt,
+  action,
+  termDepositPrincipalAmount,
+}: {
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
+  action: AccountOnboardingHistoricalAction;
+  termDepositPrincipalAmount?: string | undefined;
+}) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit ||
+    action.transactionKind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    !termDepositPrincipalAmount
+  ) {
+    return {
+      amount: undefined,
+      description: undefined,
+      executedAt: undefined,
+    };
+  }
+
+  return {
+    amount: termDepositPrincipalAmount,
+    description: 'Capital placé à l’ouverture',
+    executedAt: accountOpenedAt,
+  };
+}

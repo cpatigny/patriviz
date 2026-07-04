@@ -54,6 +54,7 @@ export async function AccountOnboardingSection({
     <AccountOnboardingCard
       accountId={account.id}
       accountKind={account.kind}
+      accountOpenedAt={account.openedAt.toISOString().slice(0, 10)}
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
@@ -62,6 +63,7 @@ export async function AccountOnboardingSection({
       positionLimitReached={positionLimitReached}
       positions={positions}
       readOnly={account.isArchived}
+      termDepositPrincipalAmount={account.termDepositContract?.principalAmount}
       transactionLimitReached={transactionLimitReached}
       valuationLimitReached={valuationLimitReached}
     />

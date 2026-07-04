@@ -13,17 +13,26 @@ jest.mock('./add-portfolio-position-dialog', () => ({
 
 jest.mock('./add-portfolio-transaction-dialog', () => ({
   AddPortfolioTransactionDialog: ({
+    initialAmount,
+    initialDescription,
+    initialExecutedAt,
     initialKind,
     initialPositionId,
     triggerLabel,
     triggerStyle,
   }: {
+    initialAmount?: string;
+    initialDescription?: string;
+    initialExecutedAt?: string;
     initialKind: string;
     initialPositionId?: string;
     triggerLabel: string;
     triggerStyle?: string;
   }) => (
     <button
+      data-initial-amount={initialAmount ?? ''}
+      data-initial-description={initialDescription ?? ''}
+      data-initial-executed-at={initialExecutedAt ?? ''}
       data-kind={initialKind}
       data-position-id={initialPositionId ?? ''}
       data-style={triggerStyle ?? 'primary'}
@@ -97,10 +106,12 @@ describe('AccountOnboardingCard', () => {
       <AccountOnboardingCard
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.termDeposit}
+        accountOpenedAt="2026-01-15"
         hasAnyValuationSnapshots={false}
         hasTermDepositContract
         positions={[createPosition({ assetType: 'CASH' })]}
         readOnly={false}
+        termDepositPrincipalAmount="10000.00"
       />,
     );
 
@@ -108,8 +119,20 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Ajouter la valeur du compte' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter le versement initial' }),
+      screen.getByRole('button', { name: 'Utiliser le capital placé' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    expect(
+      screen.getByRole('button', { name: 'Utiliser le capital placé' }),
+    ).toHaveAttribute('data-initial-amount', '10000.00');
+    expect(
+      screen.getByRole('button', { name: 'Utiliser le capital placé' }),
+    ).toHaveAttribute('data-initial-executed-at', '2026-01-15');
+    expect(
+      screen.getByRole('button', { name: 'Utiliser le capital placé' }),
+    ).toHaveAttribute(
+      'data-initial-description',
+      'Capital placé à l’ouverture',
+    );
     expect(
       screen.queryByRole('button', { name: 'Ajouter un intérêt reçu' }),
     ).not.toBeInTheDocument();
