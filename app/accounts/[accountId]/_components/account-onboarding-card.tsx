@@ -50,6 +50,7 @@ type AccountOnboardingCardProps = {
   currentPlan?: BillingPlan;
   hasFundingTransaction?: boolean;
   hasTermDepositContract?: boolean;
+  initialValuationValuesByPositionId?: Record<string, string> | undefined;
   termDepositPrincipalAmount?: string | undefined;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
@@ -84,6 +85,7 @@ export function AccountOnboardingCard({
   hasFundingTransaction = false,
   hasTermDepositContract = true,
   hasAnyValuationSnapshots,
+  initialValuationValuesByPositionId,
   onPositionCreated,
   onTransactionCreated,
   onValuationsCreated,
@@ -209,6 +211,9 @@ export function AccountOnboardingCard({
           }
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           hasPositions={onboardingState.hasPositions}
+          initialValuationValuesByPositionId={
+            initialValuationValuesByPositionId
+          }
           nextStep={nextStep}
           onPositionCreated={onPositionCreated}
           onTransactionCreated={onTransactionCreated}
@@ -656,6 +661,7 @@ function AccountOnboardingActions({
   firstPositionWithoutHolding,
   hasAnyValuationSnapshots,
   hasPositions,
+  initialValuationValuesByPositionId,
   nextStep,
   onPositionCreated,
   onTransactionCreated,
@@ -675,6 +681,7 @@ function AccountOnboardingActions({
   firstPositionWithoutHolding: PortfolioPositionHoldingSummary | null;
   hasAnyValuationSnapshots: boolean;
   hasPositions: boolean;
+  initialValuationValuesByPositionId?: Record<string, string> | undefined;
   nextStep: AccountOnboardingNextStep;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -730,10 +737,13 @@ function AccountOnboardingActions({
   }
 
   if (!firstPositionWithoutHolding) {
-    if (
-      !hasAnyValuationSnapshots &&
-      isConfirmableAmountInitialValuation(accountKind, positions)
-    ) {
+    const confirmableInitialValues = getConfirmableInitialValuationValues({
+      accountKind,
+      initialValuationValuesByPositionId,
+      positions,
+    });
+
+    if (!hasAnyValuationSnapshots && confirmableInitialValues) {
       const confirmCopy = getConfirmableInitialValuationCopy(accountKind);
 
       return (
@@ -748,12 +758,11 @@ function AccountOnboardingActions({
               accountOpenedAt,
               currentPlan,
               initialValuedAt: accountOpenedAt,
-              initialValuesByPositionId:
-                getInitialValuesByPositionIdFromHolding(positions),
+              initialValuesByPositionId: confirmableInitialValues,
               onValuationsCreated,
               positions,
               title: confirmCopy.reuseTitle,
-              triggerLabel: 'Réutiliser ce montant',
+              triggerLabel: confirmCopy.reuseTriggerLabel,
               triggerVariant: 'primary',
               valuationLimitReached,
             })}
@@ -1200,10 +1209,18 @@ function getOnboardingValuationDialogDescription({
   }
 
   if (initialValuesByPositionId) {
-    return getPortfolioAccountBehavior(accountKind).presentationFamily ===
-      'support'
-      ? 'Le montant initial est déjà renseigné. Vérifiez la date et le montant, puis enregistrez-le comme valeur du support pour afficher le compte dans le patrimoine.'
-      : 'Le solde de départ est déjà renseigné. Vérifiez la date et le montant, puis enregistrez-le comme solde relevé pour afficher le compte dans le patrimoine.';
+    const presentationFamily =
+      getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+    if (presentationFamily === 'support') {
+      return 'Le montant initial est déjà renseigné. Vérifiez la date et le montant, puis enregistrez-le comme valeur du support pour afficher le compte dans le patrimoine.';
+    }
+
+    if (presentationFamily === 'balance') {
+      return 'Le solde de départ est déjà renseigné. Vérifiez la date et le montant, puis enregistrez-le comme solde relevé pour afficher le compte dans le patrimoine.';
+    }
+
+    return 'La valeur saisie avec la position initiale est déjà renseignée. Vérifiez la date et le montant, puis enregistrez-la comme première valorisation.';
   }
 
   if (
@@ -1234,30 +1251,45 @@ function getOnboardingValuationDialogLabel(accountKind: PortfolioAccountKind) {
       : undefined;
 }
 
-function isConfirmableAmountInitialValuation(
-  accountKind: PortfolioAccountKind,
-  positions: PortfolioPositionHoldingSummary[],
-) {
+function getConfirmableInitialValuationValues({
+  accountKind,
+  initialValuationValuesByPositionId,
+  positions,
+}: {
+  accountKind: PortfolioAccountKind;
+  initialValuationValuesByPositionId: Record<string, string> | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
-  return (
-    accountKind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
-    (presentationFamily === 'balance' || presentationFamily === 'support') &&
-    positions.length > 0 &&
-    positions.every(
-      (position) =>
-        position.holdingMetric === 'AMOUNT' &&
-        position.hasHoldingHistory === true &&
-        Number(position.holdingValue) > 0,
-    )
-  );
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return null;
+  }
+
+  if (positions.length === 0) {
+    return null;
+  }
+
+  if (presentationFamily === 'balance' || presentationFamily === 'support') {
+    const values = getInitialValuesByPositionIdFromHolding(positions);
+
+    return Object.keys(values).length === positions.length ? values : null;
+  }
+
+  const values = getInitialValuesByPositionIdFromOpeningTransactions({
+    initialValuationValuesByPositionId,
+    positions,
+  });
+
+  return Object.keys(values).length === positions.length ? values : null;
 }
 
 function getConfirmableInitialValuationCopy(accountKind: PortfolioAccountKind) {
-  if (
-    getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
-  ) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'support') {
     return {
       alternativeTitle: 'Ajouter une valeur du support',
       alternativeTriggerLabel: 'Saisir une autre valeur du support',
@@ -1265,6 +1297,19 @@ function getConfirmableInitialValuationCopy(accountKind: PortfolioAccountKind) {
         'Le montant initial peut aussi servir de première valeur du support. Patriviz l’utilisera pour afficher ce support dans le patrimoine.',
       note: 'Choisissez une autre valeur seulement si votre relevé affiche déjà un montant différent.',
       reuseTitle: 'Réutiliser le montant initial',
+      reuseTriggerLabel: 'Réutiliser ce montant',
+    };
+  }
+
+  if (presentationFamily === 'position') {
+    return {
+      alternativeTitle: 'Ajouter une valorisation',
+      alternativeTriggerLabel: 'Saisir une autre valorisation',
+      description:
+        'La valeur saisie avec la position initiale peut servir de première valorisation. Patriviz l’utilisera pour afficher cette ligne dans le patrimoine.',
+      note: 'Choisissez une autre valorisation seulement si votre relevé affiche déjà une valeur différente.',
+      reuseTitle: 'Réutiliser la valeur initiale',
+      reuseTriggerLabel: 'Réutiliser la valeur',
     };
   }
 
@@ -1275,6 +1320,7 @@ function getConfirmableInitialValuationCopy(accountKind: PortfolioAccountKind) {
       'Votre solde de départ peut aussi servir de premier solde relevé. Patriviz l’utilisera pour afficher la valeur du compte dans le patrimoine.',
     note: 'Choisissez un autre solde seulement si votre banque affiche déjà un montant différent.',
     reuseTitle: 'Réutiliser le solde de départ',
+    reuseTriggerLabel: 'Réutiliser ce montant',
   };
 }
 
@@ -1283,8 +1329,34 @@ function getInitialValuesByPositionIdFromHolding(
 ) {
   return Object.fromEntries(
     positions
-      .filter((position) => position.holdingMetric === 'AMOUNT')
+      .filter(
+        (position) =>
+          position.holdingMetric === 'AMOUNT' &&
+          position.hasHoldingHistory === true &&
+          Number(position.holdingValue) > 0,
+      )
       .map((position) => [position.id, position.holdingValue]),
+  );
+}
+
+function getInitialValuesByPositionIdFromOpeningTransactions({
+  initialValuationValuesByPositionId,
+  positions,
+}: {
+  initialValuationValuesByPositionId: Record<string, string> | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  if (!initialValuationValuesByPositionId) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    positions
+      .map((position) => [
+        position.id,
+        initialValuationValuesByPositionId[position.id],
+      ])
+      .filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
 }
 

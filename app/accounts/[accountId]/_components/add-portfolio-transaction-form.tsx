@@ -843,6 +843,7 @@ function usePortfolioTransactionDerivedState({
       fallbackPositionAssetType,
     );
   const uiState = getPortfolioTransactionUiState(
+    accountKind,
     kind,
     positions.length,
     selectedPositionCapabilities.tradeInputMode,

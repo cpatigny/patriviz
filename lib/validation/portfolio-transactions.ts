@@ -8,6 +8,7 @@ import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
+import { requiresOpeningPositionValuationAmount } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
@@ -164,6 +165,7 @@ const positionOpeningPortfolioTransactionFieldsSchemas = {
     executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     quantity: positiveIntegerQuantitySchema,
+    amount: positiveMoneyAmountSchema.optional(),
     description: optionalDescriptionSchema,
   }),
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity]: z.object({
@@ -370,14 +372,24 @@ function parsePositionLinkedPortfolioTransactionFormData(
   }
 
   if (rawKind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
-    return positionOpeningPortfolioTransactionFieldsSchemas[
-      tradeInputMode
-    ].safeParse({
+    const positionOpeningFields = {
       ...commonFields,
       amount: getOptionalFormDataString(formData, 'amount'),
       positionId: getOptionalFormDataString(formData, 'positionId'),
       quantity: getOptionalFormDataString(formData, 'quantity'),
-    });
+    };
+
+    if (requiresOpeningPositionValuationAmount(accountKind, tradeInputMode)) {
+      return positionOpeningPortfolioTransactionFieldsSchemas[tradeInputMode]
+        .extend({
+          amount: positiveMoneyAmountSchema,
+        })
+        .safeParse(positionOpeningFields);
+    }
+
+    return positionOpeningPortfolioTransactionFieldsSchemas[
+      tradeInputMode
+    ].safeParse(positionOpeningFields);
   }
 
   if (rawKind === PORTFOLIO_TRANSACTION_KINDS.dividend) {

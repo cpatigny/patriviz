@@ -196,6 +196,43 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('parses a PEA opening position from quantity and current value', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '2');
+    formData.set('amount', '1024,60');
+
+    expect(parseCreatePortfolioTransactionFormData(formData, 'PEA')).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        executedAt: '2025-12-08',
+        positionId: 'position-1',
+        quantity: '2',
+        amount: '1024.60',
+        description: undefined,
+      },
+    });
+  });
+
+  it('requires a current value for a PEA opening position', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '2');
+
+    expect(parseCreatePortfolioTransactionFormData(formData, 'PEA')).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAmount,
+    });
+  });
+
   it('parses a PEA fund buy as an amount-based trade when the position type is known', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');

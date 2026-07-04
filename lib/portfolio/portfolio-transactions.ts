@@ -10,6 +10,7 @@ import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
+import { requiresOpeningPositionValuationAmount } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
@@ -990,9 +991,21 @@ function normalizePositionOpeningTransactionPayload(
     };
   }
 
+  const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+  if (
+    requiresOpeningPositionValuationAmount(input.accountKind, tradeInputMode) &&
+    !normalizedAmount
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    };
+  }
+
   return {
     ok: true,
-    amount: '0.00',
+    amount: normalizedAmount ?? '0.00',
     feeAmount: null,
     positionId: normalizedPositionId,
     quantity: normalizedQuantity,

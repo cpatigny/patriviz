@@ -169,3 +169,21 @@ export function canCreateManualPortfolioPosition(
 ) {
   return getPortfolioAccountBehavior(accountKind).canCreateManualPosition;
 }
+
+/**
+ * Returns whether an opening position must include its current valuation amount.
+ *
+ * @param accountKind Account wrapper receiving the opening position.
+ * @param tradeInputMode Input mode selected for the position.
+ * @returns True for security accounts where quantity alone cannot seed the
+ *   first valuation.
+ */
+export function requiresOpeningPositionValuationAmount(
+  accountKind: PortfolioAccountKind,
+  tradeInputMode: PortfolioAccountTradeInputMode,
+) {
+  return (
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity &&
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'position'
+  );
+}

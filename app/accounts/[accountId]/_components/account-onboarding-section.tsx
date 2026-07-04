@@ -1,7 +1,10 @@
 import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountDetail,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
 
 import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
 import { AccountOnboardingCard } from './account-onboarding-card';
@@ -49,6 +52,8 @@ export async function AccountOnboardingSection({
     (transaction) =>
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
   );
+  const initialValuationValuesByPositionId =
+    getInitialValuationValuesByPositionId(transactions);
 
   return (
     <AccountOnboardingCard
@@ -60,6 +65,7 @@ export async function AccountOnboardingSection({
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
       hasFundingTransaction={hasFundingTransaction}
       hasTermDepositContract={Boolean(account.termDepositContract)}
+      initialValuationValuesByPositionId={initialValuationValuesByPositionId}
       positionLimitReached={positionLimitReached}
       positions={positions}
       readOnly={account.isArchived}
@@ -67,5 +73,23 @@ export async function AccountOnboardingSection({
       transactionLimitReached={transactionLimitReached}
       valuationLimitReached={valuationLimitReached}
     />
+  );
+}
+
+function getInitialValuationValuesByPositionId(
+  transactions: PortfolioTransactionSummary[],
+) {
+  return Object.fromEntries(
+    transactions.flatMap((transaction) => {
+      if (
+        transaction.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+        !transaction.portfolioPositionId ||
+        Number(transaction.amount) <= 0
+      ) {
+        return [];
+      }
+
+      return [[transaction.portfolioPositionId, transaction.amount]];
+    }),
   );
 }
