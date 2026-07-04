@@ -296,6 +296,7 @@ export function PortfolioTransactionPrimaryFields({
             max={getAmountInputMax(kind, selectedPosition)}
             step="0.01"
             placeholder={getAmountInputPlaceholder(
+              kind,
               positionCapabilities,
               usesSplitAmountAndQuantityRow,
             )}
@@ -604,9 +605,17 @@ function getPortfolioTransactionAmountLabel(
 }
 
 function getAmountInputPlaceholder(
+  kind: PortfolioTransactionKind,
   positionCapabilities: PortfolioPositionCapabilities,
   usesSplitAmountAndQuantityRow: boolean,
 ) {
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal
+  ) {
+    return '1000';
+  }
+
   return usesSplitAmountAndQuantityRow
     ? positionCapabilities.valuationPlaceholder
     : positionCapabilities.inputPlaceholder;

@@ -2,7 +2,10 @@
  * @fileoverview Shared account onboarding state helpers for account detail UI.
  */
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  getPortfolioAccountBehavior,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -25,8 +28,20 @@ export function isAccountOnboardingPending(input: {
     return false;
   }
 
-  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+  if (
+    input.accountKind &&
+    isSingleBalancePortfolioAccountKind(input.accountKind)
+  ) {
     return !input.hasAnyValuationSnapshots;
+  }
+
+  if (
+    input.accountKind &&
+    getPortfolioAccountBehavior(input.accountKind).presentationFamily ===
+      'support' &&
+    input.hasAnyValuationSnapshots
+  ) {
+    return false;
   }
 
   const activePositions = input.positions.filter(

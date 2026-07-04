@@ -196,6 +196,37 @@ describe('AddPortfolioValuationForm', () => {
     ).toHaveTextContent(expectedLabel);
   });
 
+  it('prefills valuation values from initial position values', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="LIVRET_A"
+        initialValues={{
+          ...initialValues,
+          valuesByPositionId: {
+            'position-1': '1250.00',
+          },
+        }}
+        positions={[
+          {
+            ...seededPositions[0]!,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1250.00',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', {
+        name: 'Solde relevé pour Solde Livret A',
+      }),
+    ).toHaveValue(1250);
+  });
+
   it('shows an inline error when the valuation date is before account opening', () => {
     render(
       <AddPortfolioValuationForm
