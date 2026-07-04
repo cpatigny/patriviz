@@ -60,6 +60,21 @@ describe('AddPortfolioTransactionForm', () => {
     ).toBeVisible();
   });
 
+  it('uses a realistic amount placeholder for cash deposits', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        positions={[]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', { name: /Montant/i }),
+    ).toHaveAttribute('placeholder', '1000');
+  });
+
   it('opens the calendar popover when the trigger is clicked', () => {
     render(
       <AddPortfolioTransactionForm
@@ -316,6 +331,33 @@ describe('AddPortfolioTransactionForm', () => {
     );
   });
 
+  it('asks for quantity and current value on PEA opening positions', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'POSITION_OPENING',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    expect(screen.getByRole('spinbutton', { name: /Quantité/i })).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur actuelle de la ligne/i,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur actuelle de la ligne/i,
+      }),
+    ).toHaveAttribute('placeholder', '1024.60');
+  });
+
   it('uses term deposit wording for the initial funding movement', () => {
     render(
       <AddPortfolioTransactionForm
@@ -349,7 +391,9 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByPlaceholderText('Versement initial du compte à terme...'),
     ).toBeVisible();
     expect(
-      screen.getByText(/La valeur affichée dans le tableau de bord vient de/i),
+      screen.getByText(
+        'Le versement initial sert à retracer les mouvements. La valeur affichée dans le patrimoine et les analyses se saisit ensuite avec Ajouter la valeur du compte.',
+      ),
     ).toBeVisible();
   });
 

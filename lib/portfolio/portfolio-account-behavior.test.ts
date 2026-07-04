@@ -12,6 +12,7 @@ import {
   getPortfolioAccountCategory,
   getPortfolioAccountTradeInputMode,
   isSingleBalancePortfolioAccountKind,
+  requiresOpeningPositionValuationAmount,
 } from './portfolio-account-behavior';
 
 describe('portfolio account behavior policy', () => {
@@ -77,5 +78,32 @@ describe('portfolio account behavior policy', () => {
       presentationFamily: 'balance',
       valuationFamily: 'BALANCE',
     });
+  });
+
+  it('requires an opening valuation amount for security-quantity position accounts', () => {
+    expect(
+      requiresOpeningPositionValuationAmount(
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+      ),
+    ).toBe(true);
+    expect(
+      requiresOpeningPositionValuationAmount(
+        PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+      ),
+    ).toBe(true);
+    expect(
+      requiresOpeningPositionValuationAmount(
+        PORTFOLIO_ACCOUNT_KINDS.crypto,
+        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity,
+      ),
+    ).toBe(false);
+    expect(
+      requiresOpeningPositionValuationAmount(
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+      ),
+    ).toBe(false);
   });
 });

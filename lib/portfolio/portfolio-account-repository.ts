@@ -5,6 +5,12 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
+import {
+  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountDetail,
@@ -27,6 +33,7 @@ import {
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 import { canCreateManualPortfolioPosition } from './portfolio-account-behavior';
 import { createPrismaDefaultSingleBalancePortfolioPositionInTransaction } from './portfolio-position-repository';
+import { createPrismaPortfolioTransactionInTransaction } from './portfolio-transaction-repository';
 
 /**
  * Deletes every portfolio account owned by one profile after dependent
@@ -220,14 +227,41 @@ export async function createPrismaPortfolioAccount(
       });
     }
 
+    let defaultPositionId: string | null = null;
+
     if (!canCreateManualPortfolioPosition(account.kind)) {
-      await createPrismaDefaultSingleBalancePortfolioPositionInTransaction(
-        transaction,
-        {
-          accountId: account.id,
-          accountKind: account.kind,
-        },
-      );
+      defaultPositionId =
+        await createPrismaDefaultSingleBalancePortfolioPositionInTransaction(
+          transaction,
+          {
+            accountId: account.id,
+            accountKind: account.kind,
+          },
+        );
+    }
+
+    if (
+      input.termDepositContract &&
+      account.kind === PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
+      defaultPositionId
+    ) {
+      await createPrismaPortfolioTransactionInTransaction(transaction, {
+        amount: input.termDepositContract.principalAmount,
+        assetIsin: null,
+        assetLabel: 'Solde',
+        assetSymbol: null,
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+        currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+        description: 'Capital placé à l’ouverture',
+        executedAt: input.openedAt,
+        feeAmount: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioAccountId: account.id,
+        portfolioPositionId: defaultPositionId,
+        profileId: input.profileId,
+        quantity: null,
+        unitPrice: null,
+      });
     }
 
     return (

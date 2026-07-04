@@ -525,6 +525,7 @@ function PositionGroupEntries({
         {positions.map((position) => (
           <SingleBalancePositionCard
             key={position.id}
+            accountKind={accountKind}
             archived={archived}
             currency={currency}
             hasFundingTransaction={hasFundingTransaction}
@@ -587,6 +588,7 @@ function PositionGroupEntries({
 }
 
 function SingleBalancePositionCard({
+  accountKind,
   archived,
   currency,
   hasFundingTransaction,
@@ -595,6 +597,7 @@ function SingleBalancePositionCard({
   readOnly,
   subjectCopy,
 }: {
+  accountKind: PortfolioAccountKind;
   archived: boolean;
   currency: string;
   hasFundingTransaction: boolean;
@@ -636,6 +639,7 @@ function SingleBalancePositionCard({
             readOnly={readOnly}
           />
           <PositionArchiveHint
+            accountKind={accountKind}
             archived={archived}
             hasFundingTransaction={hasFundingTransaction}
             position={position}
@@ -674,8 +678,8 @@ function SingleBalancePositionCard({
                   Écart avec les opérations saisies
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Les opérations enregistrées ne retombent pas sur le solde
-                  relevé.
+                  Ajoutez le mouvement manquant ou corrigez le solde relevé si
+                  votre banque affiche un autre montant.
                 </p>
               </div>
               <p
@@ -699,6 +703,10 @@ function getStatementDifference(
   latestValuation: PortfolioPositionLatestValuationSummary | null,
 ) {
   if (!latestValuation || position.holdingMetric !== 'AMOUNT') {
+    return null;
+  }
+
+  if (position.hasHoldingHistory !== true) {
     return null;
   }
 
@@ -1021,6 +1029,7 @@ function PositionDesktopRow({
               readOnly={readOnly}
             />
             <PositionArchiveHint
+              accountKind={accountKind}
               archived={archived}
               hasFundingTransaction={hasFundingTransaction}
               position={position}
@@ -1858,6 +1867,7 @@ function PositionMobileHeader({
           readOnly={readOnly}
         />
         <PositionArchiveHint
+          accountKind={accountKind}
           archived={archived}
           hasFundingTransaction={hasFundingTransaction}
           position={position}
@@ -2133,12 +2143,14 @@ function MobileMetricBlock({
 }
 
 function PositionArchiveHint({
+  accountKind,
   archived,
   hasFundingTransaction,
   position,
   readOnly,
   subjectCopy,
 }: {
+  accountKind: PortfolioAccountKind;
   archived: boolean;
   hasFundingTransaction: boolean;
   position: PortfolioPositionHoldingSummary;
@@ -2148,6 +2160,16 @@ function PositionArchiveHint({
   const isAccountOnboarding = useContext(AccountOnboardingContext);
 
   if (archived || readOnly || !isSoldOrClearedPosition(position)) {
+    return null;
+  }
+
+  if (
+    !position.hasHoldingHistory &&
+    (isSingleBalancePortfolioAccountKind(accountKind) ||
+      (getPortfolioAccountBehavior(accountKind).presentationFamily ===
+        'support' &&
+        position.holdingMetric === 'AMOUNT'))
+  ) {
     return null;
   }
 

@@ -504,6 +504,36 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('rejects a PEA opening position without current value', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '2',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    });
+  });
+
   it('rejects an invalid amount for an amount-based buy', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -1346,6 +1376,87 @@ describe('portfolio transaction services', () => {
       profileId: 'profile-1',
       quantity: '2.00000000',
       unitPrice: '512.30000000',
+    });
+  });
+
+  it('normalizes and persists a PEA opening position with its current value', async () => {
+    const transaction: PortfolioTransactionSummary = {
+      id: 'transaction-2',
+      portfolioPositionId: 'position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      amount: '1024.60',
+      assetIsin: 'LU1681043599',
+      assetLabel: 'Amundi MSCI World ETF',
+      assetSymbol: 'CW8',
+      assetType: 'ETF',
+      currency: 'EUR',
+      description: 'Position initiale',
+      executedAt: new Date('2025-12-08T00:00:00.000Z'),
+      feeAmount: null,
+      createdAt: new Date('2025-12-08T10:00:00.000Z'),
+      quantity: '2.00000000',
+      unitPrice: null,
+      updatedAt: new Date('2025-12-08T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'ETF',
+      isin: 'LU1681043599',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+    });
+    persistPortfolioTransaction.mockResolvedValue(transaction);
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '2',
+          amount: '1024.60',
+          description: '  Position initiale  ',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      transaction,
+    });
+
+    expect(persistPortfolioTransaction).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      portfolioPositionId: 'position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      amount: '1024.60',
+      assetIsin: 'LU1681043599',
+      assetLabel: 'Amundi MSCI World ETF',
+      assetSymbol: 'CW8',
+      assetType: 'ETF',
+      currency: 'EUR',
+      description: 'Position initiale',
+      executedAt: new Date('2025-12-08T00:00:00.000Z'),
+      feeAmount: null,
+      profileId: 'profile-1',
+      quantity: '2.00000000',
+      unitPrice: null,
     });
   });
 

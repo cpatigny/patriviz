@@ -88,7 +88,7 @@ const BALANCE_TRANSACTION_IMPACT_COPY = {
 } as const satisfies Record<PortfolioTransactionKind, string>;
 const TERM_DEPOSIT_TRANSACTION_IMPACT_COPY = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
-    'Ajoute le versement initial dans les mouvements. La valeur affichée dans le tableau de bord vient de l’historique des valeurs.',
+    'Le versement initial sert à retracer les mouvements. La valeur affichée dans le patrimoine et les analyses se saisit ensuite avec Ajouter la valeur du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.buy]:
     'Ajoute un versement dans les mouvements du compte.',
   [PORTFOLIO_TRANSACTION_KINDS.sell]:
@@ -843,6 +843,7 @@ function usePortfolioTransactionDerivedState({
       fallbackPositionAssetType,
     );
   const uiState = getPortfolioTransactionUiState(
+    accountKind,
     kind,
     positions.length,
     selectedPositionCapabilities.tradeInputMode,

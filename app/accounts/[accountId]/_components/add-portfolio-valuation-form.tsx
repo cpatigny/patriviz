@@ -53,6 +53,7 @@ const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 type PortfolioValuationFormValues = {
   accountId: string;
+  valuesByPositionId?: Record<string, string> | undefined;
   valuedAt: string;
 };
 
@@ -95,7 +96,7 @@ export function AddPortfolioValuationForm({
   );
   const [valuesByPositionId, setValuesByPositionId] = useState<
     Record<string, string>
-  >({});
+  >(() => initialValues.valuesByPositionId ?? {});
   const handleFormAction = useCallback(
     async (
       previousState: PortfolioValuationFormState,

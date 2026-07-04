@@ -11,6 +11,7 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -26,6 +27,7 @@ import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import { CircleHelp, ListChecks } from 'lucide-react';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { isAccountOnboardingPending } from './account-onboarding-state';
@@ -37,6 +39,8 @@ import { PortfolioImportDialog } from './portfolio-import-dialog';
 const VALUATION_ONLY_ACTION_LABEL = 'Saisir uniquement la valeur actuelle';
 const VALUATION_ONLY_HELP =
   'Utile pour faire apparaître le compte avec sa valeur actuelle. Aucun achat, versement ni prix de revient n’est ajouté.';
+const ONBOARDING_PATH_QUICK = 'quick';
+const ONBOARDING_PATH_HISTORICAL = 'historical';
 
 type AccountOnboardingCardProps = {
   accountId: string;
@@ -46,6 +50,8 @@ type AccountOnboardingCardProps = {
   currentPlan?: BillingPlan;
   hasFundingTransaction?: boolean;
   hasTermDepositContract?: boolean;
+  initialValuationValuesByPositionId?: Record<string, string> | undefined;
+  termDepositPrincipalAmount?: string | undefined;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -79,12 +85,14 @@ export function AccountOnboardingCard({
   hasFundingTransaction = false,
   hasTermDepositContract = true,
   hasAnyValuationSnapshots,
+  initialValuationValuesByPositionId,
   onPositionCreated,
   onTransactionCreated,
   onValuationsCreated,
   positionLimitReached = false,
   positions,
   readOnly,
+  termDepositPrincipalAmount,
   transactionLimitReached = false,
   valuationLimitReached = false,
 }: AccountOnboardingCardProps) {
@@ -96,19 +104,52 @@ export function AccountOnboardingCard({
     shouldShowTermDepositContractOnboarding(accountKind, hasTermDepositContract)
   ) {
     return (
-      <Card className="border-app-accent/35 px-6 py-6">
-        <div className="max-w-3xl space-y-3">
-          <CardLabel>Démarrage</CardLabel>
-          <div className="space-y-2">
-            <CardTitle size="lg">
-              Compléter les conditions du compte à terme
-            </CardTitle>
-            <CardDescription>
-              Ajoutez le capital placé, le taux annuel brut et la date
-              d’échéance depuis l’action Modifier le compte. Vous pourrez
-              ensuite ajouter la valeur du compte et les intérêts reçus.
-            </CardDescription>
-          </div>
+      <Card className="border-app-accent/35 px-5 py-6 sm:px-8 sm:py-7">
+        <div className="max-w-5xl space-y-7">
+          <AccountOnboardingHeader
+            accountKind={accountKind}
+            description="Le compte à terme a besoin de ses conditions contractuelles avant d’être suivi correctement."
+            title="Compléter les conditions du compte à terme"
+          />
+          <AccountOnboardingChecklist
+            title="Préparer le contrat"
+            steps={[
+              {
+                label:
+                  'Renseigner le capital placé, le taux annuel brut et la date d’échéance.',
+                status: 'current',
+              },
+              {
+                label:
+                  'Ajouter la valeur visible sur votre relevé ou espace bancaire.',
+                status: 'next',
+              },
+              {
+                label:
+                  'Ajouter les intérêts reçus, versements ou retraits si vous voulez l’historique.',
+                status: 'next',
+              },
+            ]}
+          />
+          <AccountOnboardingGlossary
+            items={[
+              {
+                description:
+                  'Montant versé au départ dans le contrat, avant intérêts.',
+                term: 'Capital placé',
+              },
+              {
+                description:
+                  'Montant réellement visible sur le relevé. C’est lui qui alimente le patrimoine total.',
+                term: 'Valeur du compte',
+              },
+              {
+                description:
+                  'Date à laquelle le contrat arrive normalement à son terme.',
+                term: 'Échéance',
+              },
+            ]}
+          />
         </div>
       </Card>
     );
@@ -142,15 +183,23 @@ export function AccountOnboardingCard({
   });
 
   return (
-    <Card className="border-app-accent/35 px-6 py-6">
-      <div className="max-w-4xl space-y-4">
-        <div className="space-y-3">
-          <CardLabel>Démarrage</CardLabel>
-          <div className="space-y-2">
-            <CardTitle size="lg">{nextStep.title}</CardTitle>
-            <CardDescription>{nextStep.description}</CardDescription>
-          </div>
-        </div>
+    <Card className="border-app-accent/35 px-5 py-6 sm:px-8 sm:py-7">
+      <div className="max-w-5xl space-y-7">
+        <AccountOnboardingHeader
+          accountKind={accountKind}
+          description={getAccountOnboardingHeaderDescription({
+            accountKind,
+            nextStep,
+          })}
+          guidance={getAccountOnboardingHeaderGuidance({
+            accountKind,
+            nextStep,
+          })}
+          title={getAccountOnboardingHeaderTitle({
+            accountKind,
+            nextStep,
+          })}
+        />
         <AccountOnboardingActions
           accountId={accountId}
           accountKind={accountKind}
@@ -162,6 +211,9 @@ export function AccountOnboardingCard({
           }
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           hasPositions={onboardingState.hasPositions}
+          initialValuationValuesByPositionId={
+            initialValuationValuesByPositionId
+          }
           nextStep={nextStep}
           onPositionCreated={onPositionCreated}
           onTransactionCreated={onTransactionCreated}
@@ -169,11 +221,276 @@ export function AccountOnboardingCard({
           positionLimitReached={positionLimitReached}
           positions={positions}
           singleBalance={onboardingState.singleBalance}
+          termDepositPrincipalAmount={termDepositPrincipalAmount}
           transactionLimitReached={transactionLimitReached}
           valuationLimitReached={valuationLimitReached}
         />
+        <AccountOnboardingGlossary
+          items={getAccountOnboardingGlossary(accountKind)}
+        />
       </div>
     </Card>
+  );
+}
+
+type AccountOnboardingChecklistStep = {
+  label: string;
+  status: 'complete' | 'current' | 'next';
+};
+
+type AccountOnboardingGlossaryItem = {
+  description: string;
+  term: string;
+};
+
+function AccountOnboardingHeader({
+  accountKind,
+  description,
+  guidance,
+  title,
+}: {
+  accountKind: PortfolioAccountKind;
+  description: string;
+  guidance?: string | undefined;
+  title: string;
+}) {
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <CardLabel>Démarrage guidé</CardLabel>
+        <span className="text-xs font-medium text-muted-foreground">
+          Type : {PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind]}
+        </span>
+      </div>
+      <div className="space-y-2">
+        <CardTitle className="max-w-2xl text-pretty" size="lg">
+          {title}
+        </CardTitle>
+        <CardDescription className="max-w-2xl">{description}</CardDescription>
+      </div>
+      {guidance ? (
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+          {guidance}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function getAccountOnboardingHeaderTitle({
+  accountKind,
+  nextStep,
+}: {
+  accountKind: PortfolioAccountKind;
+  nextStep: AccountOnboardingNextStep;
+}) {
+  if (nextStep.layout === 'valuation') {
+    return getValuationStepHeaderTitle(accountKind);
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
+    nextStep.layout === 'historical-continuation'
+  ) {
+    return 'Ajouter la valeur du compte à terme';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
+    return 'Configurer cette assurance-vie';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Configurer ce compte à terme';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther) {
+    return 'Configurer cette épargne bancaire';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return 'Configurer ce compte crypto';
+  }
+
+  return `Configurer ce ${PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind]}`;
+}
+
+function getAccountOnboardingHeaderDescription({
+  accountKind,
+  nextStep,
+}: {
+  accountKind: PortfolioAccountKind;
+  nextStep: AccountOnboardingNextStep;
+}) {
+  if (nextStep.layout === 'valuation') {
+    return nextStep.description;
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
+    nextStep.layout === 'historical-continuation'
+  ) {
+    return 'Le versement initial est enregistré. Ajoutez maintenant la valeur visible sur votre banque pour afficher ce compte dans le patrimoine.';
+  }
+
+  if (nextStep.layout === 'historical-continuation') {
+    return nextStep.description;
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Choisissez comment initialiser ce compte dans Patriviz : valeur actuelle ou historique des mouvements.';
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return 'Choisissez comment démarrer le suivi : solde actuel ou mouvements qui expliquent son évolution.';
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return 'Choisissez comment démarrer le suivi : supports déjà détenus ou historique des versements et arbitrages.';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return 'Choisissez comment démarrer le suivi : actifs déjà détenus ou historique des achats et ventes.';
+  }
+
+  return 'Choisissez comment démarrer le suivi : positions déjà détenues ou historique des versements, achats et ventes.';
+}
+
+function getAccountOnboardingHeaderGuidance({
+  accountKind,
+  nextStep,
+}: {
+  accountKind: PortfolioAccountKind;
+  nextStep: AccountOnboardingNextStep;
+}) {
+  if (nextStep.layout === 'valuation') {
+    return getValuationStepHeaderGuidance(accountKind);
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
+    nextStep.layout === 'historical-continuation'
+  ) {
+    return 'Vous êtes dans le suivi historique : cette valeur complète le tableau de bord, puis vous pourrez ajouter les intérêts ou le retrait final si besoin.';
+  }
+
+  if (nextStep.layout === 'historical-continuation') {
+    return undefined;
+  }
+
+  return 'Choisissez un point de départ simple pour afficher la valeur du compte, ou retracez les mouvements si vous voulez expliquer tout l’historique.';
+}
+
+function getValuationStepHeaderTitle(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Ajouter la valeur du compte à terme';
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return 'Ajouter le solde relevé';
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return 'Ajouter la valeur du support';
+  }
+
+  return 'Ajouter la première valorisation';
+}
+
+function getValuationStepHeaderGuidance(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Vous êtes dans le suivi historique : cette valeur complète le tableau de bord, puis vous pourrez ajouter les intérêts ou le retrait final si besoin.';
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return 'Il ne reste plus qu’une étape : le solde relevé est la valeur utilisée par le tableau de bord.';
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return 'Il ne reste plus qu’une étape : cette valeur affiche le support dans le patrimoine, puis vous pourrez compléter l’historique si besoin.';
+  }
+
+  return 'Il ne reste plus qu’une étape : cette valorisation donne la valeur visible du compte, puis vous pourrez compléter l’historique si besoin.';
+}
+
+function AccountOnboardingChecklist({
+  steps,
+  title,
+}: {
+  steps: AccountOnboardingChecklistStep[];
+  title: string;
+}) {
+  return (
+    <section
+      aria-label="Étapes de démarrage"
+      className="border-y border-border py-4"
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <ListChecks
+          aria-hidden="true"
+          className="size-4 text-app-accent-soft"
+        />
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      </div>
+      <ol className="grid gap-4 md:grid-cols-3">
+        {steps.map((step, index) => (
+          <li key={step.label} className="flex min-w-0 gap-3 md:pr-4">
+            <span className="shrink-0 pt-0.5 text-sm font-semibold text-muted-foreground">
+              {index + 1}.
+            </span>
+            <span className="block min-w-0 text-sm leading-6 text-muted-foreground">
+              {step.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function AccountOnboardingGlossary({
+  items,
+}: {
+  items: AccountOnboardingGlossaryItem[];
+}) {
+  return (
+    <section
+      aria-label="Vocabulaire utile"
+      className="space-y-4 border-t border-border pt-5"
+    >
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <CircleHelp
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+          <h3 className="text-sm font-semibold text-foreground">
+            Comprendre les termes
+          </h3>
+        </div>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+          Un rappel rapide des mots utilisés dans les actions ci-dessus.
+        </p>
+      </div>
+      <dl className="grid gap-3 md:grid-cols-3">
+        {items.map((item) => (
+          <div
+            key={item.term}
+            className="grid gap-1 rounded-[0.875rem] border border-border bg-secondary/25 px-4 py-3"
+          >
+            <dt className="text-sm font-medium text-foreground">{item.term}</dt>
+            <dd className="text-sm leading-6 text-muted-foreground">
+              {item.description}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -217,6 +534,120 @@ function getAccountOnboardingCardState({
   };
 }
 
+function getAccountOnboardingGlossary(
+  accountKind: PortfolioAccountKind,
+): AccountOnboardingGlossaryItem[] {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return [
+      {
+        description:
+          'Montant réellement visible sur le relevé. C’est lui qui alimente le patrimoine total.',
+        term: 'Valeur du compte',
+      },
+      {
+        description:
+          'Dépôt, intérêt ou retrait saisi pour expliquer l’évolution du contrat.',
+        term: 'Mouvement',
+      },
+    ];
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return [
+      {
+        description:
+          'Montant utilisé pour démarrer l’historique des mouvements.',
+        term: 'Solde de départ',
+      },
+      {
+        description:
+          'Montant indiqué par la banque à une date donnée. Patriviz l’utilise comme valeur affichée.',
+        term: 'Solde relevé',
+      },
+      {
+        description:
+          'Versement, retrait ou intérêt qui explique pourquoi le solde évolue.',
+        term: 'Mouvement',
+      },
+    ];
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return [
+      {
+        description:
+          'Fonds euros, unité de compte, FCPE ou poche d’épargne suivie dans le contrat.',
+        term: 'Support',
+      },
+      {
+        description:
+          'Montant déjà placé sur un support quand vous commencez le suivi.',
+        term: 'Position initiale',
+      },
+      {
+        description:
+          'Valeur réelle du support à une date donnée, souvent reprise depuis un relevé.',
+        term: 'Valorisation',
+      },
+      {
+        description:
+          'Versement, retrait, arbitrage, intérêt, distribution ou frais.',
+        term: 'Opération',
+      },
+    ];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return [
+      {
+        description:
+          'Crypto-actif déjà détenu quand vous commencez le suivi, sans recréer tous les anciens achats.',
+        term: 'Position initiale',
+      },
+      {
+        description:
+          'Quantité d’actif détenue, par exemple 0,25 BTC ou 3,4 ETH.',
+        term: 'Quantité',
+      },
+      {
+        description:
+          'Valeur de marché saisie à une date donnée pour mettre à jour le patrimoine.',
+        term: 'Valorisation',
+      },
+      {
+        description:
+          'Montant investi servant à comprendre la performance et les plus-values.',
+        term: 'Prix de revient',
+      },
+    ];
+  }
+
+  return [
+    {
+      description:
+        'Titre ou ligne déjà détenue quand vous commencez le suivi, sans recréer tous les anciens achats.',
+      term: 'Position initiale',
+    },
+    {
+      description:
+        'Nombre de titres détenus, par exemple 12 actions ou 8 parts d’ETF.',
+      term: 'Quantité',
+    },
+    {
+      description:
+        'Valeur actuelle de la ligne à une date donnée, utilisée pour les graphiques et la performance.',
+      term: 'Valorisation',
+    },
+    {
+      description:
+        'Montant investi servant à comprendre la performance et les plus-values.',
+      term: 'Prix de revient',
+    },
+  ];
+}
+
 type AccountOnboardingNextStep = ReturnType<
   typeof getAccountOnboardingNextStep
 >;
@@ -230,6 +661,7 @@ function AccountOnboardingActions({
   firstPositionWithoutHolding,
   hasAnyValuationSnapshots,
   hasPositions,
+  initialValuationValuesByPositionId,
   nextStep,
   onPositionCreated,
   onTransactionCreated,
@@ -237,6 +669,7 @@ function AccountOnboardingActions({
   positionLimitReached,
   positions,
   singleBalance,
+  termDepositPrincipalAmount,
   transactionLimitReached,
   valuationLimitReached,
 }: {
@@ -248,6 +681,7 @@ function AccountOnboardingActions({
   firstPositionWithoutHolding: PortfolioPositionHoldingSummary | null;
   hasAnyValuationSnapshots: boolean;
   hasPositions: boolean;
+  initialValuationValuesByPositionId?: Record<string, string> | undefined;
   nextStep: AccountOnboardingNextStep;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -261,6 +695,7 @@ function AccountOnboardingActions({
   positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
   singleBalance: boolean;
+  termDepositPrincipalAmount?: string | undefined;
   transactionLimitReached: boolean;
   valuationLimitReached: boolean;
 }) {
@@ -302,6 +737,55 @@ function AccountOnboardingActions({
   }
 
   if (!firstPositionWithoutHolding) {
+    const confirmableInitialValues = getConfirmableInitialValuationValues({
+      accountKind,
+      initialValuationValuesByPositionId,
+      positions,
+    });
+
+    if (!hasAnyValuationSnapshots && confirmableInitialValues) {
+      const confirmCopy = getConfirmableInitialValuationCopy(accountKind);
+
+      return (
+        <div className="space-y-3">
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+            {confirmCopy.description}
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            {renderOnboardingValuationDialog({
+              accountId,
+              accountKind,
+              accountOpenedAt,
+              currentPlan,
+              initialValuedAt: accountOpenedAt,
+              initialValuesByPositionId: confirmableInitialValues,
+              onValuationsCreated,
+              positions,
+              title: confirmCopy.reuseTitle,
+              triggerLabel: confirmCopy.reuseTriggerLabel,
+              triggerVariant: 'primary',
+              valuationLimitReached,
+            })}
+            {renderOnboardingValuationDialog({
+              accountId,
+              accountKind,
+              accountOpenedAt,
+              currentPlan,
+              onValuationsCreated,
+              positions,
+              title: confirmCopy.alternativeTitle,
+              triggerLabel: confirmCopy.alternativeTriggerLabel,
+              triggerVariant: 'secondary',
+              valuationLimitReached,
+            })}
+          </div>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {confirmCopy.note}
+          </p>
+        </div>
+      );
+    }
+
     return (
       <div className="space-y-2">
         {!hasAnyValuationSnapshots
@@ -328,7 +812,10 @@ function AccountOnboardingActions({
   if (nextStep.layout === 'historical-continuation') {
     return (
       <div className="space-y-5">
-        <section className="max-w-2xl space-y-4 rounded-xl border border-border bg-secondary/40 px-4 py-4">
+        <section
+          className="max-w-2xl space-y-4 border-l-[0.25rem] border-muted-foreground/45 bg-secondary/45 py-4 pl-5 pr-4"
+          data-onboarding-path={ONBOARDING_PATH_HISTORICAL}
+        >
           <div className="space-y-2.5">
             <h3 className="text-sm font-semibold text-foreground">
               {nextStep.historicalSectionTitle ?? 'Compléter l’historique'}
@@ -338,8 +825,10 @@ function AccountOnboardingActions({
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit &&
-            !hasAnyValuationSnapshots ? (
+            {shouldUseValuationAsHistoricalPrimaryAction(
+              accountKind,
+              hasAnyValuationSnapshots,
+            ) ? (
               renderOnboardingValuationDialog({
                 accountId,
                 accountKind,
@@ -347,7 +836,7 @@ function AccountOnboardingActions({
                 currentPlan,
                 onValuationsCreated,
                 positions,
-                title: 'Ajouter la valeur du compte',
+                title: getHistoricalPrimaryValuationTitle(accountKind),
                 triggerLabel: nextStep.operationActionLabel,
                 triggerVariant: 'primary',
                 valuationLimitReached,
@@ -366,24 +855,40 @@ function AccountOnboardingActions({
                 transactionLimitReached={transactionLimitReached}
               />
             )}
-            {nextStep.historicalOperationActions.map((action) => (
-              <AddPortfolioTransactionDialog
-                key={action.transactionKind}
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currentPlan={currentPlan}
-                initialKind={action.transactionKind}
-                initialPositionId={
-                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                }
-                onTransactionCreated={onTransactionCreated}
-                positions={positions}
-                triggerLabel={action.label}
-                triggerStyle="secondary"
-                transactionLimitReached={transactionLimitReached}
-              />
-            ))}
+            {getVisibleHistoricalOperationActions(
+              nextStep.historicalOperationActions,
+              'continuation',
+              accountKind,
+            ).map((action) => {
+              const prefill = getTermDepositInitialOperationPrefill({
+                accountKind,
+                accountOpenedAt,
+                action,
+                termDepositPrincipalAmount,
+              });
+
+              return (
+                <AddPortfolioTransactionDialog
+                  key={action.transactionKind}
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currentPlan={currentPlan}
+                  initialAmount={prefill.amount}
+                  initialDescription={prefill.description}
+                  initialExecutedAt={prefill.executedAt}
+                  initialKind={action.transactionKind}
+                  initialPositionId={
+                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                  }
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
+                  triggerLabel={action.label}
+                  triggerStyle="secondary"
+                  transactionLimitReached={transactionLimitReached}
+                />
+              );
+            })}
           </div>
         </section>
 
@@ -405,82 +910,108 @@ function AccountOnboardingActions({
   return (
     <div className="space-y-6">
       <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <section className="space-y-4 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/20 px-4 py-4">
+        <section
+          className="space-y-4 border-l-[0.25rem] border-app-accent-soft/70 bg-app-accent-muted/25 py-4 pl-5 pr-4"
+          data-onboarding-path={ONBOARDING_PATH_QUICK}
+        >
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-app-accent-soft">
+                  Suivi rapide
+                </p>
+                <Badge size="status" variant="accent">
+                  Recommandé
+                </Badge>
+              </div>
               <h3 className="text-sm font-semibold text-foreground">
                 {nextStep.quickStartTitle}
               </h3>
-              <Badge size="status" variant="accent">
-                Recommandé
-              </Badge>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
               {getQuickStartDescription(accountKind)}
             </p>
+            <p className="text-sm leading-6 text-muted-foreground">
+              <span className="font-medium text-foreground">Résultat :</span>{' '}
+              {getQuickStartOutcome(accountKind)}
+            </p>
           </div>
-          {accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit ? (
-            renderOnboardingValuationDialog({
-              accountId,
-              accountKind,
-              accountOpenedAt,
-              currentPlan,
-              onValuationsCreated,
-              positions,
-              title: 'Ajouter la valeur du compte',
-              triggerLabel: nextStep.operationActionLabel,
-              triggerVariant: 'primary',
-              valuationLimitReached,
-            })
-          ) : (
-            <AddPortfolioTransactionDialog
-              accountId={accountId}
-              accountKind={accountKind}
-              accountOpenedAt={accountOpenedAt}
-              currentPlan={currentPlan}
-              initialKind={nextStep.transactionKind}
-              initialPositionId={firstPositionWithoutHolding.id}
-              onTransactionCreated={onTransactionCreated}
-              positions={positions}
-              triggerLabel={nextStep.operationActionLabel}
-              transactionLimitReached={transactionLimitReached}
-            />
-          )}
+          {renderInitialOptionsQuickAction({
+            accountId,
+            accountKind,
+            accountOpenedAt,
+            currentPlan,
+            firstPositionWithoutHolding,
+            nextStep,
+            onTransactionCreated,
+            onValuationsCreated,
+            positions,
+            transactionLimitReached,
+            valuationLimitReached,
+          })}
         </section>
 
-        <section className="space-y-4 rounded-xl border border-border bg-secondary/40 px-4 py-4">
+        <section
+          className="space-y-4 border-l-[0.25rem] border-muted-foreground/45 bg-secondary/45 py-4 pl-5 pr-4"
+          data-onboarding-path={ONBOARDING_PATH_HISTORICAL}
+        >
           <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Historique détaillé
+                </p>
+                <Badge size="status" variant="surface">
+                  Complet
+                </Badge>
+              </div>
               <h3 className="text-sm font-semibold text-foreground">
                 {getHistoricalSectionTitle(accountKind)}
               </h3>
-              <Badge size="status" variant="surface">
-                Détaillé
-              </Badge>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
               {nextStep.historicalSectionDescription}
             </p>
+            <p className="text-sm leading-6 text-muted-foreground">
+              <span className="font-medium text-foreground">Résultat :</span>{' '}
+              {getHistoricalOutcome(accountKind)}
+            </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {nextStep.historicalOperationActions.map((action) => (
-              <AddPortfolioTransactionDialog
-                key={action.transactionKind}
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                currentPlan={currentPlan}
-                initialKind={action.transactionKind}
-                initialPositionId={
-                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                }
-                onTransactionCreated={onTransactionCreated}
-                positions={positions}
-                triggerLabel={action.label}
-                triggerStyle="secondary"
-                transactionLimitReached={transactionLimitReached}
-              />
-            ))}
+            {getVisibleHistoricalOperationActions(
+              nextStep.historicalOperationActions,
+              'initial',
+              accountKind,
+            ).map((action, index) => {
+              const prefill = getTermDepositInitialOperationPrefill({
+                accountKind,
+                accountOpenedAt,
+                action,
+                termDepositPrincipalAmount,
+              });
+
+              return (
+                <AddPortfolioTransactionDialog
+                  key={action.transactionKind}
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currentPlan={currentPlan}
+                  initialAmount={prefill.amount}
+                  initialDescription={prefill.description}
+                  initialExecutedAt={prefill.executedAt}
+                  initialKind={action.transactionKind}
+                  initialPositionId={
+                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                  }
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
+                  triggerLabel={action.label}
+                  triggerStyle={index === 0 ? 'primary' : 'secondary'}
+                  transactionLimitReached={transactionLimitReached}
+                />
+              );
+            })}
           </div>
         </section>
       </div>
@@ -505,6 +1036,8 @@ function renderOnboardingValuationDialog({
   accountKind,
   accountOpenedAt,
   currentPlan,
+  initialValuedAt,
+  initialValuesByPositionId,
   onValuationsCreated,
   positions,
   title,
@@ -516,6 +1049,8 @@ function renderOnboardingValuationDialog({
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   currentPlan: BillingPlan;
+  initialValuedAt?: string | undefined;
+  initialValuesByPositionId?: Record<string, string> | undefined;
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
@@ -525,21 +1060,20 @@ function renderOnboardingValuationDialog({
   triggerVariant: 'primary' | 'secondary';
   valuationLimitReached: boolean;
 }) {
-  const isTermDeposit = accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit;
-
   return (
     <AddPortfolioValuationDialog
       accountId={accountId}
       accountKind={accountKind}
       accountOpenedAt={accountOpenedAt}
       currentPlan={currentPlan}
-      description={
-        isTermDeposit
-          ? 'Saisissez le montant visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.'
-          : undefined
-      }
+      description={getOnboardingValuationDialogDescription({
+        accountKind,
+        initialValuesByPositionId,
+      })}
+      initialValuedAt={initialValuedAt}
+      initialValuesByPositionId={initialValuesByPositionId}
       isAccountOnboarding
-      label={isTermDeposit ? 'Valeur du compte' : undefined}
+      label={getOnboardingValuationDialogLabel(accountKind)}
       onValuationsCreated={onValuationsCreated}
       positions={positions}
       title={title}
@@ -550,10 +1084,304 @@ function renderOnboardingValuationDialog({
   );
 }
 
+function shouldUseValuationAsHistoricalPrimaryAction(
+  accountKind: PortfolioAccountKind,
+  hasAnyValuationSnapshots: boolean,
+) {
+  if (hasAnyValuationSnapshots) {
+    return false;
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return true;
+  }
+
+  return (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance'
+  );
+}
+
+function getHistoricalPrimaryValuationTitle(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Ajouter la valeur du compte';
+  }
+
+  return 'Ajouter le solde relevé';
+}
+
+function getVisibleHistoricalOperationActions(
+  actions: AccountOnboardingHistoricalAction[],
+  context: 'continuation' | 'initial',
+  accountKind: PortfolioAccountKind,
+) {
+  if (context === 'initial') {
+    if (
+      getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
+    ) {
+      return actions.slice(0, 2);
+    }
+
+    return actions.slice(0, 1);
+  }
+
+  return actions.slice(0, 1);
+}
+
+function renderInitialOptionsQuickAction({
+  accountId,
+  accountKind,
+  accountOpenedAt,
+  currentPlan,
+  firstPositionWithoutHolding,
+  nextStep,
+  onTransactionCreated,
+  onValuationsCreated,
+  positions,
+  transactionLimitReached,
+  valuationLimitReached,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
+  currentPlan: BillingPlan;
+  firstPositionWithoutHolding: PortfolioPositionHoldingSummary;
+  nextStep: AccountOnboardingNextStep;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  transactionLimitReached: boolean;
+  valuationLimitReached: boolean;
+}) {
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit ||
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance' ||
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
+  ) {
+    return renderOnboardingValuationDialog({
+      accountId,
+      accountKind,
+      accountOpenedAt,
+      currentPlan,
+      onValuationsCreated,
+      positions,
+      title:
+        accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
+          ? 'Ajouter la valeur du compte'
+          : getPortfolioAccountBehavior(accountKind).presentationFamily ===
+              'balance'
+            ? 'Ajouter un solde relevé'
+            : 'Ajouter la valeur du support',
+      triggerLabel: nextStep.valuationActionLabel,
+      triggerVariant: 'primary',
+      valuationLimitReached,
+    });
+  }
+
+  return (
+    <AddPortfolioTransactionDialog
+      accountId={accountId}
+      accountKind={accountKind}
+      accountOpenedAt={accountOpenedAt}
+      currentPlan={currentPlan}
+      initialKind={nextStep.transactionKind}
+      initialPositionId={firstPositionWithoutHolding.id}
+      onTransactionCreated={onTransactionCreated}
+      positions={positions}
+      triggerLabel={nextStep.operationActionLabel}
+      transactionLimitReached={transactionLimitReached}
+    />
+  );
+}
+
+function getOnboardingValuationDialogDescription({
+  accountKind,
+  initialValuesByPositionId,
+}: {
+  accountKind: PortfolioAccountKind;
+  initialValuesByPositionId: Record<string, string> | undefined;
+}) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Saisissez le montant visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.';
+  }
+
+  if (initialValuesByPositionId) {
+    const presentationFamily =
+      getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+    if (presentationFamily === 'support') {
+      return 'Le montant initial est déjà renseigné. Vérifiez la date et le montant, puis enregistrez-le comme valeur du support pour afficher le compte dans le patrimoine.';
+    }
+
+    if (presentationFamily === 'balance') {
+      return 'Le solde de départ est déjà renseigné. Vérifiez la date et le montant, puis enregistrez-le comme solde relevé pour afficher le compte dans le patrimoine.';
+    }
+
+    return 'La valeur saisie avec la position initiale est déjà renseignée. Vérifiez la date et le montant, puis enregistrez-la comme première valorisation.';
+  }
+
+  if (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance'
+  ) {
+    return 'Saisissez le solde visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.';
+  }
+
+  if (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
+  ) {
+    return 'Saisissez la valeur actuelle du support visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.';
+  }
+
+  return undefined;
+}
+
+function getOnboardingValuationDialogLabel(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Valeur du compte';
+  }
+
+  return getPortfolioAccountBehavior(accountKind).presentationFamily ===
+    'balance'
+    ? 'Solde relevé'
+    : getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
+      ? 'Valeur du support'
+      : undefined;
+}
+
+function getConfirmableInitialValuationValues({
+  accountKind,
+  initialValuationValuesByPositionId,
+  positions,
+}: {
+  accountKind: PortfolioAccountKind;
+  initialValuationValuesByPositionId: Record<string, string> | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return null;
+  }
+
+  if (positions.length === 0) {
+    return null;
+  }
+
+  if (presentationFamily === 'balance' || presentationFamily === 'support') {
+    const values = getInitialValuesByPositionIdFromHolding(positions);
+
+    return Object.keys(values).length === positions.length ? values : null;
+  }
+
+  const values = getInitialValuesByPositionIdFromOpeningTransactions({
+    initialValuationValuesByPositionId,
+    positions,
+  });
+
+  return Object.keys(values).length === positions.length ? values : null;
+}
+
+function getConfirmableInitialValuationCopy(accountKind: PortfolioAccountKind) {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'support') {
+    return {
+      alternativeTitle: 'Ajouter une valeur du support',
+      alternativeTriggerLabel: 'Saisir une autre valeur du support',
+      description:
+        'Le montant initial peut aussi servir de première valeur du support. Patriviz l’utilisera pour afficher ce support dans le patrimoine.',
+      note: 'Choisissez une autre valeur seulement si votre relevé affiche déjà un montant différent.',
+      reuseTitle: 'Réutiliser le montant initial',
+      reuseTriggerLabel: 'Réutiliser ce montant',
+    };
+  }
+
+  if (presentationFamily === 'position') {
+    return {
+      alternativeTitle: 'Ajouter une valorisation',
+      alternativeTriggerLabel: 'Saisir une autre valorisation',
+      description:
+        'La valeur saisie avec la position initiale peut servir de première valorisation. Patriviz l’utilisera pour afficher cette ligne dans le patrimoine.',
+      note: 'Choisissez une autre valorisation seulement si votre relevé affiche déjà une valeur différente.',
+      reuseTitle: 'Réutiliser la valeur initiale',
+      reuseTriggerLabel: 'Réutiliser la valeur',
+    };
+  }
+
+  return {
+    alternativeTitle: 'Ajouter un solde relevé',
+    alternativeTriggerLabel: 'Saisir un autre solde relevé',
+    description:
+      'Votre solde de départ peut aussi servir de premier solde relevé. Patriviz l’utilisera pour afficher la valeur du compte dans le patrimoine.',
+    note: 'Choisissez un autre solde seulement si votre banque affiche déjà un montant différent.',
+    reuseTitle: 'Réutiliser le solde de départ',
+    reuseTriggerLabel: 'Réutiliser ce montant',
+  };
+}
+
+function getInitialValuesByPositionIdFromHolding(
+  positions: PortfolioPositionHoldingSummary[],
+) {
+  return Object.fromEntries(
+    positions
+      .filter(
+        (position) =>
+          position.holdingMetric === 'AMOUNT' &&
+          position.hasHoldingHistory === true &&
+          Number(position.holdingValue) > 0,
+      )
+      .map((position) => [position.id, position.holdingValue]),
+  );
+}
+
+function getInitialValuesByPositionIdFromOpeningTransactions({
+  initialValuationValuesByPositionId,
+  positions,
+}: {
+  initialValuationValuesByPositionId: Record<string, string> | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  if (!initialValuationValuesByPositionId) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    positions
+      .map((position) => [
+        position.id,
+        initialValuationValuesByPositionId[position.id],
+      ])
+      .filter((entry): entry is [string, string] => Boolean(entry[1])),
+  );
+}
+
 function getFirstValuationTitle(accountKind: PortfolioAccountKind) {
-  return accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit
-    ? 'Ajouter la valeur du compte'
-    : 'Ajouter une première valorisation';
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Ajouter la valeur du compte';
+  }
+
+  if (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
+  ) {
+    return 'Ajouter la valeur du support';
+  }
+
+  return 'Ajouter une première valorisation';
+}
+
+function getValuationOnlyActionLabel(accountKind: PortfolioAccountKind) {
+  if (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
+  ) {
+    return 'Ajouter la valeur du support';
+  }
+
+  return VALUATION_ONLY_ACTION_LABEL;
 }
 
 function renderAccountOnboardingSecondaryActions({
@@ -618,8 +1446,8 @@ function renderAccountOnboardingSecondaryActions({
           isAccountOnboarding
           onValuationsCreated={onValuationsCreated}
           positions={positions}
-          title="Ajouter une première valorisation"
-          triggerLabel={VALUATION_ONLY_ACTION_LABEL}
+          title={getFirstValuationTitle(accountKind)}
+          triggerLabel={getValuationOnlyActionLabel(accountKind)}
           triggerVariant="secondary"
           valuationLimitReached={valuationLimitReached}
         />
@@ -705,11 +1533,90 @@ function getAccountOnboardingNextStep({
     });
   }
 
+  return getValuationOnboardingNextStep(accountKind);
+}
+
+function getValuationOnboardingNextStep(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return {
+      description:
+        'Le versement initial est enregistré. Ajoutez la valeur visible sur votre banque pour afficher ce compte dans le patrimoine.',
+      detail:
+        'Le versement initial explique le départ du contrat. La valeur du compte reste le montant utilisé pour le patrimoine et les analyses.',
+      historicalOperationActions: [],
+      historicalSectionDescription:
+        'Ajoutez ensuite les intérêts ou le retrait final quand ils apparaissent sur votre relevé.',
+      layout: 'valuation' as const,
+      operationActionLabel: 'Ajouter un mouvement',
+      quickStartTitle: 'Ajouter la valeur du compte',
+      title: 'Ajouter la valeur du compte',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      valuationActionLabel: 'Ajouter la valeur du compte',
+    };
+  }
+
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return {
+      description:
+        'Le solde de départ est enregistré. Ajoutez le solde relevé visible sur votre banque.',
+      detail:
+        'Le solde de départ explique les mouvements. Le solde relevé est la valeur utilisée pour le patrimoine et les analyses.',
+      historicalOperationActions: [],
+      historicalSectionDescription:
+        'Ajoutez ensuite les versements, retraits ou intérêts quand vous voulez détailler l’historique.',
+      layout: 'valuation' as const,
+      operationActionLabel: 'Ajouter un mouvement',
+      quickStartTitle: 'Ajouter le solde relevé',
+      title: 'Ajouter le solde relevé',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      valuationActionLabel: 'Ajouter un solde relevé',
+    };
+  }
+
+  if (presentationFamily === 'support') {
+    return {
+      description:
+        'Le montant initial ou l’investissement est enregistré. Ajoutez la valeur actuelle du support pour l’afficher dans votre patrimoine.',
+      detail:
+        'Cette valeur correspond au montant visible sur votre relevé. Vous pourrez compléter les versements, investissements ou sorties plus tard.',
+      historicalOperationActions: [],
+      historicalSectionDescription:
+        'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
+      layout: 'valuation' as const,
+      operationActionLabel: 'Ajouter une opération',
+      quickStartTitle: 'Ajouter la valeur du support',
+      title: 'Ajouter la valeur du support',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      valuationActionLabel: 'Ajouter la valeur du support',
+    };
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      description:
+        'La détention crypto est enregistrée. Ajoutez une valorisation pour afficher sa valeur actuelle.',
+      detail:
+        'Cette valeur met à jour le patrimoine. Vous pourrez compléter les achats et ventes plus tard si besoin.',
+      historicalOperationActions: [],
+      historicalSectionDescription:
+        'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
+      layout: 'valuation' as const,
+      operationActionLabel: 'Ajouter une opération',
+      quickStartTitle: 'Démarrer avec une opération',
+      title: 'Ajouter la première valorisation',
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      valuationActionLabel: 'Ajouter une valorisation',
+    };
+  }
+
   return {
     description:
-      'Ajoutez une première valeur pour faire apparaître ce compte dans le tableau de bord.',
+      'La position est enregistrée. Ajoutez une valorisation pour afficher la valeur actuelle du compte.',
     detail:
-      'Cette valeur devient le point de départ du suivi. Vous pourrez ensuite compléter l’historique quand vous le souhaitez.',
+      'Cette valeur met à jour le patrimoine. Vous pourrez compléter les achats, ventes ou revenus plus tard si besoin.',
     historicalOperationActions: [],
     historicalSectionDescription:
       'Reconstituez les mouvements passés si vous voulez suivre précisément l’historique.',
@@ -724,17 +1631,63 @@ function getAccountOnboardingNextStep({
 
 function getQuickStartDescription(accountKind: PortfolioAccountKind) {
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
-    return 'À choisir pour indiquer le montant visible sur votre relevé ou espace bancaire. Cette valeur alimente le tableau de bord et les analyses.';
+    return 'Le plus court : saisissez simplement le montant visible sur votre banque.';
   }
 
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
   if (presentationFamily === 'balance') {
-    return 'Renseignez le solde de départ vu sur votre relevé bancaire. Les mouvements pourront ensuite expliquer son évolution.';
+    return 'Saisissez le solde visible sur votre banque. C’est le chemin le plus rapide pour afficher ce compte dans votre patrimoine.';
+  }
+
+  if (presentationFamily === 'support') {
+    return 'Saisissez la valeur actuelle du support visible sur votre banque. C’est le chemin le plus rapide pour afficher ce compte dans votre patrimoine.';
   }
 
   return 'À choisir si vous voulez renseigner ce que vous détenez déjà sans ressaisir tous les mouvements passés.';
+}
+
+function getQuickStartOutcome(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'le compte est visible dans votre patrimoine.';
+  }
+
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'le compte apparaît dans votre patrimoine avec le solde visible sur votre banque.';
+  }
+
+  if (presentationFamily === 'support') {
+    return 'le support apparaît dans votre patrimoine avec sa valeur actuelle.';
+  }
+
+  return 'les lignes détenues sont suivies sans recréer tous les anciens achats.';
+}
+
+function getHistoricalOutcome(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'le compte est visible, avec le détail des mouvements en plus.';
+  }
+
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'le solde de départ et les mouvements expliquent les variations entre deux soldes relevés.';
+  }
+
+  if (presentationFamily === 'support') {
+    return 'le montant initial, les versements, arbitrages et retraits expliquent l’évolution du support.';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return 'les achats et ventes expliquent les quantités détenues et le prix de revient.';
+  }
+
+  return 'les versements, achats, ventes et revenus expliquent les liquidités et le prix de revient.';
 }
 
 function getHistoricalSectionTitle(accountKind: PortfolioAccountKind) {
@@ -775,7 +1728,7 @@ function getHoldingHistoryOnboardingNextStep({
       quickStartTitle: operationCopy.quickStartTitle,
       title: operationCopy.afterFundingTitle,
       transactionKind: operationCopy.afterFundingTransactionKind,
-      valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
+      valuationActionLabel: operationCopy.valuationActionLabel,
     };
   }
 
@@ -790,7 +1743,7 @@ function getHoldingHistoryOnboardingNextStep({
       quickStartTitle: operationCopy.quickStartTitle,
       title: operationCopy.afterValuationTitle,
       transactionKind: operationCopy.transactionKind,
-      valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
+      valuationActionLabel: operationCopy.valuationActionLabel,
     };
   }
 
@@ -804,7 +1757,7 @@ function getHoldingHistoryOnboardingNextStep({
     quickStartTitle: operationCopy.quickStartTitle,
     title: operationCopy.title,
     transactionKind: operationCopy.transactionKind,
-    valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
+    valuationActionLabel: operationCopy.valuationActionLabel,
   };
 }
 
@@ -829,11 +1782,10 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
         actionLabel: 'Ajouter la valeur du compte',
         afterFundingActionLabel: 'Ajouter la valeur du compte',
         afterFundingDescription:
-          'Un versement initial est enregistré. Ajoutez la valeur du compte pour l’afficher dans le tableau de bord et les analyses.',
+          'Le versement initial est enregistré. Ajoutez la valeur visible sur votre banque pour afficher ce compte dans le patrimoine.',
         afterFundingDetail:
           'Le versement initial sert à retracer l’historique. Il ne met pas à jour la valeur affichée du compte.',
-        afterFundingOperationActions:
-          createTermDepositHistoricalOperationActions(),
+        afterFundingOperationActions: [],
         afterFundingTitle: 'Versement initial enregistré',
         afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
         afterValuationDescription:
@@ -848,22 +1800,23 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
         historicalOperationActions:
           createTermDepositHistoricalOperationActions(),
         historicalSectionDescription:
-          'Ces mouvements servent à retracer l’historique. Ils ne remplacent pas la valeur du compte utilisée par le tableau de bord.',
+          'Plus complet : ajoutez le dépôt, les intérêts ou le retrait final.',
         quickStartTitle: 'Ajouter la valeur du compte',
         title: 'Ajouter la valeur du compte',
         transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        valuationActionLabel: 'Ajouter la valeur du compte',
       };
     }
 
     return {
       actionLabel: 'Ajouter le solde de départ',
-      afterFundingActionLabel: 'Ajouter un versement',
+      afterFundingActionLabel: 'Ajouter le solde relevé',
       afterFundingDescription:
-        'Un premier versement est enregistré. Ajoutez le solde relevé pour fixer la référence du compte.',
+        'Le mouvement est enregistré. Ajoutez le solde relevé visible sur votre banque.',
       afterFundingDetail:
-        'Les autres versements, retraits ou intérêts serviront ensuite à expliquer l’évolution du solde.',
-      afterFundingOperationActions: createBalanceHistoricalOperationActions(),
-      afterFundingTitle: 'Versement enregistré',
+        'Le solde relevé est la valeur utilisée dans le patrimoine. Les mouvements expliquent seulement son évolution.',
+      afterFundingOperationActions: [],
+      afterFundingTitle: 'Mouvement enregistré',
       afterFundingTransactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
       afterValuationDescription:
         'Votre premier solde relevé est enregistré. Ajoutez les mouvements qui expliquent son évolution quand vous voulez détailler l’historique.',
@@ -874,21 +1827,23 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
         'Ajoutez d’abord le solde de départ vu sur votre relevé bancaire.',
       detail:
         'Les mouvements ajoutés ensuite expliqueront l’évolution du solde relevé.',
-      historicalOperationActions: createBalanceHistoricalOperationActions(),
+      historicalOperationActions:
+        createBalanceInitialHistoricalOperationActions(),
       historicalSectionDescription:
         'Ajoutez les versements, retraits et intérêts qui expliquent l’évolution du solde relevé.',
-      quickStartTitle: 'Démarrer avec le solde de départ',
+      quickStartTitle: 'Ajouter le solde relevé',
       title: 'Ajouter le solde de départ',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      valuationActionLabel: 'Ajouter le solde relevé',
     };
   }
 
   if (presentationFamily === 'support') {
     return {
-      actionLabel: 'Ajouter une position initiale',
+      actionLabel: 'Ajouter le montant initial',
       afterFundingActionLabel: 'Ajouter un investissement',
       afterFundingDescription:
-        'Un versement est enregistré. Ajoutez maintenant l’investissement correspondant, ou saisissez seulement la valeur actuelle si vous ne voulez pas détailler l’historique.',
+        'Le versement est enregistré. Ajoutez l’investissement correspondant sur le support.',
       afterFundingDetail:
         'Ajoutez un autre versement seulement si plusieurs apports ont financé cet investissement.',
       afterFundingOperationActions: createAfterFundingOperationActions(),
@@ -897,18 +1852,19 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
       afterValuationDescription:
         'Votre première valorisation est enregistrée. Complétez l’historique quand vous voulez suivre le montant investi et la performance.',
       afterValuationDetail:
-        'La position initiale évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants.',
+        'Le montant initial évite de recréer tous les versements passés. Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants.',
       afterValuationTitle: 'Historique du montant à compléter',
       description:
-        'Ajoutez une position initiale pour démarrer vite, ou reconstituez les mouvements si vous voulez détailler les versements et arbitrages passés.',
+        'Ajoutez la valeur actuelle du support pour démarrer vite, ou reconstituez les mouvements si vous voulez détailler les versements et arbitrages passés.',
       detail:
         'Pour reconstituer l’historique, ajoutez les versements puis les investissements correspondants. Un investissement seul peut créer un écart dans les mouvements.',
-      historicalOperationActions: createHistoricalOperationActions(),
+      historicalOperationActions: createSupportHistoricalOperationActions(),
       historicalSectionDescription:
-        'Ajoutez les versements puis les investissements correspondants pour garder les mouvements cohérents.',
-      quickStartTitle: 'Démarrer avec une position initiale',
-      title: 'Ajouter la position initiale',
+        'Ajoutez le montant initial, les versements ou les investissements correspondants pour garder les mouvements cohérents.',
+      quickStartTitle: 'Ajouter la valeur du support',
+      title: 'Ajouter le montant initial',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      valuationActionLabel: 'Ajouter la valeur du support',
     };
   }
 
@@ -916,7 +1872,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     actionLabel: 'Ajouter une position initiale',
     afterFundingActionLabel: 'Ajouter un achat historique',
     afterFundingDescription:
-      'Un versement est enregistré. Ajoutez maintenant l’achat du support, ou saisissez seulement la valeur actuelle si vous ne voulez pas détailler l’historique.',
+      'Le versement est enregistré. Ajoutez maintenant l’achat correspondant pour compléter l’historique.',
     afterFundingDetail:
       'Ajoutez un autre versement seulement si plusieurs apports ont financé cet achat.',
     afterFundingOperationActions: createAfterFundingOperationActions(),
@@ -937,6 +1893,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     quickStartTitle: 'Démarrer avec une position initiale',
     title: 'Ajouter la position initiale',
     transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
   };
 }
 
@@ -949,6 +1906,26 @@ function createHistoricalOperationActions(): AccountOnboardingHistoricalAction[]
     },
     {
       label: 'Ajouter un achat historique',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    },
+  ];
+}
+
+function createSupportHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
+  return [
+    {
+      label: 'Ajouter le montant initial',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    },
+    {
+      label: 'Retracer depuis un versement',
+      prefillPosition: false,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    },
+    {
+      label: 'Ajouter un investissement',
       prefillPosition: true,
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.buy,
     },
@@ -975,10 +1952,21 @@ function createBalanceHistoricalOperationActions(): AccountOnboardingHistoricalA
   ];
 }
 
+function createBalanceInitialHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
+  return [
+    {
+      label: 'Ajouter le solde de départ',
+      prefillPosition: true,
+      transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    },
+    ...createBalanceHistoricalOperationActions(),
+  ];
+}
+
 function createTermDepositHistoricalOperationActions(): AccountOnboardingHistoricalAction[] {
   return [
     {
-      label: 'Ajouter le versement initial',
+      label: 'Utiliser le capital placé',
       prefillPosition: true,
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     },
@@ -1010,3 +1998,33 @@ type AccountOnboardingHistoricalAction = {
   prefillPosition: boolean;
   transactionKind: PortfolioTransactionKind;
 };
+
+function getTermDepositInitialOperationPrefill({
+  accountKind,
+  accountOpenedAt,
+  action,
+  termDepositPrincipalAmount,
+}: {
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
+  action: AccountOnboardingHistoricalAction;
+  termDepositPrincipalAmount?: string | undefined;
+}) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit ||
+    action.transactionKind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    !termDepositPrincipalAmount
+  ) {
+    return {
+      amount: undefined,
+      description: undefined,
+      executedAt: undefined,
+    };
+  }
+
+  return {
+    amount: termDepositPrincipalAmount,
+    description: 'Capital placé à l’ouverture',
+    executedAt: accountOpenedAt,
+  };
+}

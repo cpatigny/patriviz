@@ -26,6 +26,8 @@ const transactionMock = {
   },
   portfolioTransaction: {
     count: jest.fn(),
+    create: jest.fn(),
+    findMany: jest.fn(),
   },
   portfolioValuationSnapshot: {
     count: jest.fn(),
@@ -71,6 +73,28 @@ describe('portfolio account repository', () => {
     ] as never);
     transactionMock.portfolioPosition.count.mockResolvedValue(0 as never);
     transactionMock.portfolioTransaction.count.mockResolvedValue(0 as never);
+    transactionMock.portfolioTransaction.create.mockResolvedValue({
+      amount: '10000.00',
+      assetIsin: null,
+      assetLabel: 'Solde',
+      assetSymbol: null,
+      assetType: 'CASH',
+      createdAt: new Date('2026-01-15T00:00:00.000Z'),
+      currency: 'EUR',
+      description: 'Capital placé à l’ouverture',
+      executedAt: new Date('2026-01-15T00:00:00.000Z'),
+      feeAmount: null,
+      id: 'transaction-opening',
+      kind: 'POSITION_OPENING',
+      portfolioPositionId: 'position-1',
+      quantity: null,
+      transactionGroupId: null,
+      unitPrice: null,
+      updatedAt: new Date('2026-01-15T00:00:00.000Z'),
+    } as never);
+    transactionMock.portfolioTransaction.findMany.mockResolvedValue(
+      [] as never,
+    );
     transactionMock.portfolioValuationSnapshot.count.mockResolvedValue(
       0 as never,
     );
@@ -193,7 +217,14 @@ describe('portfolio account repository', () => {
     ).resolves.toEqual(new Map([['account-1', 1]]));
   });
 
-  it('creates term deposit contract and default balance position with the account', async () => {
+  it('creates term deposit contract, default balance position, and initial operation with the account', async () => {
+    transactionMock.$queryRaw
+      .mockResolvedValueOnce([
+        { id: 'account-1', kind: 'TERM_DEPOSIT' },
+      ] as never)
+      .mockResolvedValueOnce([
+        { id: 'position-1', assetType: 'CASH' },
+      ] as never);
     const { createPrismaPortfolioAccount } =
       await import('./portfolio-account-repository');
 
@@ -239,6 +270,26 @@ describe('portfolio account repository', () => {
         portfolioAccountId: 'account-1',
       },
       select: { id: true },
+    });
+    expect(transactionMock.portfolioTransaction.create).toHaveBeenCalledWith({
+      data: {
+        amount: '10000.00',
+        assetIsin: null,
+        assetLabel: 'Solde',
+        assetSymbol: null,
+        assetType: 'CASH',
+        currency: 'EUR',
+        description: 'Capital placé à l’ouverture',
+        executedAt: new Date('2026-01-15T00:00:00.000Z'),
+        feeAmount: null,
+        kind: 'POSITION_OPENING',
+        portfolioAccountId: 'account-1',
+        portfolioPositionId: 'position-1',
+        quantity: null,
+        transactionGroupId: null,
+        unitPrice: null,
+      },
+      select: expect.any(Object),
     });
     expect(
       transactionMock.portfolioValuationSnapshot.upsert,

@@ -34,6 +34,7 @@ export type AddPortfolioValuationDialogProps = {
   currentPlan?: BillingPlan;
   description?: string | undefined;
   initialValuedAt?: string | undefined;
+  initialValuesByPositionId?: Record<string, string> | undefined;
   isAccountOnboarding?: boolean;
   label?: string | undefined;
   onValuationsCreated?:
@@ -56,6 +57,7 @@ export function AddPortfolioValuationDialog({
   currentPlan = BILLING_PLANS.free,
   description,
   initialValuedAt,
+  initialValuesByPositionId,
   isAccountOnboarding = false,
   label = 'Valorisations',
   onValuationsCreated,
@@ -75,6 +77,7 @@ export function AddPortfolioValuationDialog({
   const formKey = createValuationFormKey({
     accountId,
     initialValuedAt,
+    initialValuesByPositionId,
     open,
     positions,
   });
@@ -126,6 +129,7 @@ export function AddPortfolioValuationDialog({
                 isAccountOnboarding={isAccountOnboarding}
                 initialValues={{
                   accountId,
+                  valuesByPositionId: initialValuesByPositionId,
                   valuedAt: initialValuedAt ?? getTodayDateInputValue(),
                 }}
                 positions={positions}
@@ -218,11 +222,13 @@ function AddPortfolioValuationDialogTrigger({
 function createValuationFormKey({
   accountId,
   initialValuedAt,
+  initialValuesByPositionId,
   open,
   positions,
 }: {
   accountId: string;
   initialValuedAt: string | undefined;
+  initialValuesByPositionId: Record<string, string> | undefined;
   open: boolean;
   positions: PortfolioPositionHoldingSummary[];
 }) {
@@ -230,6 +236,11 @@ function createValuationFormKey({
     open ? 'open' : 'closed',
     accountId,
     initialValuedAt ?? 'today',
+    initialValuesByPositionId
+      ? positions
+          .map((position) => initialValuesByPositionId[position.id] ?? '')
+          .join(':')
+      : '',
     positions.map((position) => position.id).join(':'),
   ].join(':');
 }

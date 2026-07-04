@@ -5,7 +5,14 @@
  */
 
 import { ArrowLeftRight } from 'lucide-react';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -174,14 +181,20 @@ function AddPortfolioArbitrageForm({
   const sourcePositionInputRef = useRef<HTMLInputElement>(null);
   const targetPositionInputRef = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
   const [executedAt, setExecutedAt] = useState(() => getTodayDateInputValue());
+  const [feeAmount, setFeeAmount] = useState('');
+  const [restoreVersion, setRestoreVersion] = useState(0);
   const [sourcePositionId, setSourcePositionId] = useState('');
   const [targetPositionId, setTargetPositionId] = useState('');
+  const submittedValuesRef = useRef<ArbitrageFormValues | null>(null);
   const [state, formAction, pending] = useActionState(
     async (
       previousState: PortfolioTransactionFormState,
       formData: FormData,
     ): Promise<PortfolioTransactionFormState> => {
+      submittedValuesRef.current = getArbitrageFormValues(formData);
+
       return createPortfolioArbitrageAction(previousState, formData);
     },
     INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE,
@@ -216,6 +229,25 @@ function AddPortfolioArbitrageForm({
     onSuccess: () => onSuccess(state),
   });
 
+  const restoreFormValues = useCallback((values: ArbitrageFormValues) => {
+    setAmount(values.amount);
+    setDescription(values.description);
+    setExecutedAt(values.executedAt);
+    setFeeAmount(values.feeAmount);
+    setSourcePositionId(values.sourcePositionId);
+    setTargetPositionId(values.targetPositionId);
+    setRestoreVersion((currentVersion) => currentVersion + 1);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (state.status === 'error' && submittedValuesRef.current) {
+      const submittedValues = submittedValuesRef.current;
+      submittedValuesRef.current = null;
+
+      restoreFormValues(submittedValues);
+    }
+  }, [restoreFormValues, state.status]);
+
   useEffect(() => {
     if (state.focusField === 'amount') {
       amountInputRef.current?.focus();
@@ -240,9 +272,26 @@ function AddPortfolioArbitrageForm({
   return (
     <>
       <form
+        key={restoreVersion}
         action={formAction}
         className="space-y-4"
+        onReset={(event) => {
+          event.preventDefault();
+
+          if (submittedValuesRef.current) {
+            restoreFormValues(submittedValuesRef.current);
+            submittedValuesRef.current = null;
+          }
+        }}
         onSubmit={(event) => {
+          submittedValuesRef.current = {
+            amount,
+            description,
+            executedAt,
+            feeAmount,
+            sourcePositionId,
+            targetPositionId,
+          };
           quotaDialog.resetDismissal();
 
           if (!dateBoundaryError) {
@@ -295,9 +344,13 @@ function AddPortfolioArbitrageForm({
         <ArbitrageSecondaryFields
           alertId={alertId}
           amount={amount}
+          description={description}
           disabled={pending}
+          feeAmount={feeAmount}
           feeAmountInputRef={feeAmountInputRef}
           showAlertDescription={Boolean(state.message)}
+          onDescriptionChange={setDescription}
+          onFeeAmountChange={setFeeAmount}
         />
 
         <AccountDialogFormActions
@@ -481,15 +534,23 @@ function ArbitragePrimaryFields({
 function ArbitrageSecondaryFields({
   alertId,
   amount,
+  description,
   disabled,
+  feeAmount,
   feeAmountInputRef,
   showAlertDescription,
+  onDescriptionChange,
+  onFeeAmountChange,
 }: {
   alertId: string;
   amount: string;
+  description: string;
   disabled: boolean;
+  feeAmount: string;
   feeAmountInputRef: React.RefObject<HTMLInputElement | null>;
   showAlertDescription: boolean;
+  onDescriptionChange: (value: string) => void;
+  onFeeAmountChange: (value: string) => void;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -506,6 +567,8 @@ function ArbitrageSecondaryFields({
           step="0.01"
           disabled={disabled}
           placeholder="5"
+          value={feeAmount}
+          onChange={(event) => onFeeAmountChange(event.target.value)}
           aria-describedby={showAlertDescription ? alertId : undefined}
         />
       </div>
@@ -520,10 +583,38 @@ function ArbitrageSecondaryFields({
           maxLength={160}
           disabled={disabled}
           placeholder="Réallocation vers support actions..."
+          value={description}
+          onChange={(event) => onDescriptionChange(event.target.value)}
         />
       </div>
     </div>
   );
+}
+
+type ArbitrageFormValues = {
+  amount: string;
+  description: string;
+  executedAt: string;
+  feeAmount: string;
+  sourcePositionId: string;
+  targetPositionId: string;
+};
+
+function getArbitrageFormValues(formData: FormData): ArbitrageFormValues {
+  return {
+    amount: getFormDataString(formData, 'amount'),
+    description: getFormDataString(formData, 'description'),
+    executedAt: getFormDataString(formData, 'executedAt'),
+    feeAmount: getFormDataString(formData, 'feeAmount'),
+    sourcePositionId: getFormDataString(formData, 'sourcePositionId'),
+    targetPositionId: getFormDataString(formData, 'targetPositionId'),
+  };
+}
+
+function getFormDataString(formData: FormData, key: string) {
+  const value = formData.get(key);
+
+  return typeof value === 'string' ? value : '';
 }
 
 function getArbitrageFeeAmountMax(amount: string) {
