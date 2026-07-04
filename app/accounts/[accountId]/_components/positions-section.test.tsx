@@ -1245,7 +1245,7 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('uses support wording for zero amount holdings without holding operation', () => {
+  it('does not warn when an amount-based support is tracked from its current value only', () => {
     render(
       <PositionsSection
         accountId="account-1"
@@ -1269,13 +1269,51 @@ describe('PositionsSection', () => {
     );
 
     expect(
-      screen.getAllByText(
-        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.',
-      ).length,
-    ).toBeGreaterThan(0);
+      screen.queryByText(/Ce support a une valorisation/),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Fonds euro').length).toBeGreaterThan(0);
   });
 
-  it('points funded amount-based supports to an historical investment', () => {
+  it('does not warn when a term deposit is tracked from its current value only', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.termDeposit}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'term-deposit-balance',
+              createLatestValuation('term-deposit-balance'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+            id: 'term-deposit-balance',
+            label: 'Compte à terme',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/Ce support a une valorisation/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Écart avec les opérations saisies'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Compte à terme')).toBeVisible();
+  });
+
+  it('keeps funded valuation-only amount-based supports quiet during onboarding', () => {
     render(
       <PositionsSection
         accountId="account-1"
@@ -1300,15 +1338,9 @@ describe('PositionsSection', () => {
     );
 
     expect(
-      screen.getAllByText(
-        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.',
-      ).length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.queryByText(
-        'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.',
-      ),
+      screen.queryByText(/Ce support a une valorisation/),
     ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Fonds euro').length).toBeGreaterThan(0);
   });
 
   it('uses balance wording and hides manual position creation for bank savings', () => {
@@ -1365,7 +1397,7 @@ describe('PositionsSection', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Les opérations enregistrées ne retombent pas sur le solde relevé.',
+        'Ajoutez le mouvement manquant ou corrigez le solde relevé si votre banque affiche un autre montant.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('-3 450,00 €')).toBeInTheDocument();

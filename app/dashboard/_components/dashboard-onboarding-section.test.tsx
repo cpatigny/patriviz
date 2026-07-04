@@ -24,7 +24,25 @@ describe('DashboardOnboardingSection', () => {
 });
 
 describe('DashboardSetupChecklistSection', () => {
-  it('clarifies that users can start with valuation and complete operations later', async () => {
+  it('does not require a starting operation to complete dashboard onboarding', async () => {
+    const { DashboardSetupChecklistSection } =
+      await import('./dashboard-onboarding-section');
+
+    const { container } = render(
+      <DashboardSetupChecklistSection
+        setupStatus={{
+          hasAccount: true,
+          hasOperation: false,
+          hasPosition: true,
+          hasValuation: true,
+        }}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('keeps the setup checklist visible until the first valuation exists', async () => {
     const { DashboardSetupChecklistSection } =
       await import('./dashboard-onboarding-section');
 
@@ -40,16 +58,16 @@ describe('DashboardSetupChecklistSection', () => {
     );
 
     expect(
-      screen.getByText(/compléter les achats ou versements ensuite/u),
+      screen.getByText(/une ligne suivie et une première valeur/u),
     ).toBeVisible();
-    expect(screen.getByText('Opération de départ')).toBeVisible();
+    expect(screen.queryByText('Opération de départ')).not.toBeInTheDocument();
   });
 
-  it('shows fiscal setup as a secondary reminder only after a first valuation', async () => {
+  it('does not show the fiscal reminder once dashboard onboarding is complete', async () => {
     const { DashboardSetupChecklistSection } =
       await import('./dashboard-onboarding-section');
 
-    render(
+    const { container } = render(
       <DashboardSetupChecklistSection
         setupStatus={{
           hasAccount: true,
@@ -60,7 +78,6 @@ describe('DashboardSetupChecklistSection', () => {
       />,
     );
 
-    expect(screen.getByText('Ensuite, affinez la fiscalité')).toBeVisible();
-    expect(screen.getByText(/améliorer les estimations nettes/u)).toBeVisible();
+    expect(container).toBeEmptyDOMElement();
   });
 });

@@ -140,7 +140,6 @@ export function DashboardSetupChecklistSection({
 }) {
   if (
     setupStatus.hasAccount &&
-    setupStatus.hasOperation &&
     setupStatus.hasPosition &&
     setupStatus.hasValuation
   ) {
@@ -155,11 +154,7 @@ export function DashboardSetupChecklistSection({
           <CardTitle size="lg">Terminer les premières étapes</CardTitle>
           <CardDescription>
             Le tableau de bord devient utile dès qu’un compte possède au moins
-            une ligne suivie, une opération de départ et une première valeur.
-          </CardDescription>
-          <CardDescription>
-            Si vous voulez seulement suivre la valeur actuelle au départ, vous
-            pourrez compléter les achats ou versements ensuite.
+            une ligne suivie et une première valeur.
           </CardDescription>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">
@@ -183,11 +178,6 @@ export function DashboardSetupChecklistSection({
           complete={setupStatus.hasPosition}
           title="Ligne suivie"
           description="Un support ou un solde est renseigné."
-        />
-        <DashboardSetupChecklistItem
-          complete={setupStatus.hasOperation}
-          title="Opération de départ"
-          description="Ajoutez un achat, un versement ou une position initiale."
         />
         <DashboardSetupChecklistItem
           complete={setupStatus.hasValuation}

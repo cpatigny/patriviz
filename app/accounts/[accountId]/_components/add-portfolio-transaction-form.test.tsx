@@ -60,6 +60,21 @@ describe('AddPortfolioTransactionForm', () => {
     ).toBeVisible();
   });
 
+  it('uses a realistic amount placeholder for cash deposits', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        positions={[]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', { name: /Montant/i }),
+    ).toHaveAttribute('placeholder', '1000');
+  });
+
   it('opens the calendar popover when the trigger is clicked', () => {
     render(
       <AddPortfolioTransactionForm
@@ -349,7 +364,9 @@ describe('AddPortfolioTransactionForm', () => {
       screen.getByPlaceholderText('Versement initial du compte à terme...'),
     ).toBeVisible();
     expect(
-      screen.getByText(/La valeur affichée dans le tableau de bord vient de/i),
+      screen.getByText(
+        'Le versement initial sert à retracer les mouvements. La valeur affichée dans le patrimoine et les analyses se saisit ensuite avec Ajouter la valeur du compte.',
+      ),
     ).toBeVisible();
   });
 
