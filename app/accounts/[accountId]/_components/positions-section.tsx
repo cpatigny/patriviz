@@ -433,6 +433,8 @@ function PositionImportAndCreateActions({
     | undefined;
   positionLimitReached: boolean;
 }) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
   return (
     <div
       className={cn(
@@ -448,7 +450,8 @@ function PositionImportAndCreateActions({
         triggerClassName="w-full sm:w-auto"
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
-        triggerLabel="Importer des supports"
+        positionImportSubjectPlural={subjectCopy.plural}
+        triggerLabel={`Importer des ${subjectCopy.plural}`}
       />
       <AddPortfolioPositionDialog
         accountId={accountId}
@@ -637,6 +640,7 @@ function SingleBalancePositionCard({
             latestValuation={latestValuation}
             position={position}
             readOnly={readOnly}
+            subjectCopy={subjectCopy}
           />
           <PositionArchiveHint
             accountKind={accountKind}
@@ -1027,6 +1031,7 @@ function PositionDesktopRow({
               latestValuation={latestValuation}
               position={position}
               readOnly={readOnly}
+              subjectCopy={subjectCopy}
             />
             <PositionArchiveHint
               accountKind={accountKind}
@@ -1655,6 +1660,20 @@ function getPositionsSectionCopy(subject: string) {
     };
   }
 
+  if (subject === 'actif') {
+    return {
+      activeSectionTitle: 'Actifs suivis',
+      activeTabLabel: 'Actifs',
+      emptyActiveDescription:
+        'Ajoutez un premier actif pour commencer à suivre le contenu de ce compte crypto.',
+      emptyActiveLabel: 'Actifs',
+      emptyActiveTitle: 'Aucun actif suivi pour le moment',
+      emptyArchivedDescription:
+        "Les actifs archivés apparaîtront ici lorsqu'ils ne sont plus suivis mais que leur historique doit rester consultable.",
+      emptyArchivedTitle: 'Aucun actif archivé',
+    };
+  }
+
   return {
     activeSectionTitle: 'Supports suivis',
     activeTabLabel: 'Suivies',
@@ -1865,6 +1884,7 @@ function PositionMobileHeader({
           latestValuation={latestValuation}
           position={position}
           readOnly={readOnly}
+          subjectCopy={subjectCopy}
         />
         <PositionArchiveHint
           accountKind={accountKind}
@@ -2198,15 +2218,17 @@ function formatArchiveHint({
   subject: string;
 }) {
   if (!position.hasHoldingHistory) {
+    const subjectLabel = getDemonstrativeSubjectLabel(subject);
+
     if (hasFundingTransaction) {
       return position.holdingMetric === 'AMOUNT'
-        ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.'
-        : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.';
+        ? `${subjectLabel} a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.`
+        : `${subjectLabel} a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.`;
     }
 
     return position.holdingMetric === 'AMOUNT'
-      ? 'Ce support a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.'
-      : 'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.';
+      ? `${subjectLabel} a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.`
+      : `${subjectLabel} a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.`;
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
@@ -2254,11 +2276,13 @@ function PositionChronologyHint({
   latestValuation,
   position,
   readOnly,
+  subjectCopy,
 }: {
   archived: boolean;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   position: PortfolioPositionHoldingSummary;
   readOnly: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   if (
     archived ||
@@ -2273,7 +2297,7 @@ function PositionChronologyHint({
   return (
     <StatusAlert
       className="mt-2 rounded-lg px-2.5 py-2 text-xs"
-      description="Une valorisation existe avant le premier achat enregistré pour ce support. Vérifiez les dates ou ajoutez l’achat manquant."
+      description={`Une valorisation existe avant le premier achat enregistré pour ${getPositionSubjectReference(subjectCopy.singular)}. Vérifiez les dates ou ajoutez l’achat manquant.`}
       variant="info"
     />
   );
@@ -2298,7 +2322,7 @@ function getPositionSetupHintDescription({
     return 'Une valorisation est déjà enregistrée. Ajoutez un achat ou une position initiale pour compléter la détention suivie.';
   }
 
-  return 'Ajoutez un achat, une position initiale ou une valorisation pour commencer le suivi de ce support.';
+  return `Ajoutez un achat, une position initiale ou une valorisation pour commencer le suivi de ${getPositionSubjectReference(subject)}.`;
 }
 
 function getPositionValuedHelp(subject: string) {
@@ -2306,7 +2330,31 @@ function getPositionValuedHelp(subject: string) {
     return 'Dernière valeur saisie manuellement pour ce support.';
   }
 
-  return 'Dernière valeur saisie manuellement pour ce support.';
+  return `Dernière valeur saisie manuellement pour ${getPositionSubjectReference(subject)}.`;
+}
+
+function getDemonstrativeSubjectLabel(subject: string) {
+  if (subject === 'actif') {
+    return 'Cet actif';
+  }
+
+  if (subject === 'solde') {
+    return 'Ce solde';
+  }
+
+  return 'Ce support';
+}
+
+function getPositionSubjectReference(subject: string) {
+  if (subject === 'actif') {
+    return 'cet actif';
+  }
+
+  if (subject === 'solde') {
+    return 'ce solde';
+  }
+
+  return 'ce support';
 }
 
 function capitalize(value: string) {

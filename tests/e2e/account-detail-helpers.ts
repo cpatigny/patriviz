@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 export type AccountDetailTab =
   | 'Mouvements'
   | 'Opérations'
+  | 'Actifs'
   | 'Soldes'
   | 'Soldes relevés'
   | 'Supports'
@@ -12,6 +13,7 @@ export type AccountDetailTab =
 const ACCOUNT_DETAIL_TAB_VALUES = {
   Mouvements: 'transactions',
   Opérations: 'transactions',
+  Actifs: 'positions',
   Soldes: 'positions',
   'Soldes relevés': 'valuations',
   Supports: 'positions',

@@ -145,7 +145,12 @@ test('position creation only exposes account-compatible position types', async (
     });
 
     await page.goto(getAccountRoute(account.id));
-    await openAccountDetailTab(page, 'Supports');
+    await openAccountDetailTab(
+      page,
+      scenario.accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+        ? 'Actifs'
+        : 'Supports',
+    );
     const positionCreationCopy = getPositionCreationCopyForAccountKind(
       scenario.accountKind,
     );
@@ -157,6 +162,13 @@ test('position creation only exposes account-compatible position types', async (
     const dialog = page.getByRole('dialog', {
       name: positionCreationCopy.dialogName,
     });
+
+    if (!positionCreationCopy.typeFieldName) {
+      await expect(dialog.getByRole('combobox')).toHaveCount(0);
+      await dialog.getByRole('button', { name: 'Annuler' }).click();
+      continue;
+    }
+
     const positionTypeSelect = dialog.getByRole('combobox', {
       name: positionCreationCopy.typeFieldName,
     });

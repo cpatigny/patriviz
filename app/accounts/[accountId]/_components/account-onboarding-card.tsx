@@ -36,9 +36,6 @@ import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialo
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 
-const VALUATION_ONLY_ACTION_LABEL = 'Saisir uniquement la valeur actuelle';
-const VALUATION_ONLY_HELP =
-  'Utile pour faire apparaître le compte avec sa valeur actuelle. Aucun achat, versement ni prix de revient n’est ajouté.';
 const ONBOARDING_PATH_QUICK = 'quick';
 const ONBOARDING_PATH_HISTORICAL = 'historical';
 
@@ -107,7 +104,6 @@ export function AccountOnboardingCard({
       <Card className="border-app-accent/35 px-5 py-6 sm:px-8 sm:py-7">
         <div className="max-w-5xl space-y-7">
           <AccountOnboardingHeader
-            accountKind={accountKind}
             description="Le compte à terme a besoin de ses conditions contractuelles avant d’être suivi correctement."
             title="Compléter les conditions du compte à terme"
           />
@@ -186,7 +182,6 @@ export function AccountOnboardingCard({
     <Card className="border-app-accent/35 px-5 py-6 sm:px-8 sm:py-7">
       <div className="max-w-5xl space-y-7">
         <AccountOnboardingHeader
-          accountKind={accountKind}
           description={getAccountOnboardingHeaderDescription({
             accountKind,
             nextStep,
@@ -226,7 +221,10 @@ export function AccountOnboardingCard({
           valuationLimitReached={valuationLimitReached}
         />
         <AccountOnboardingGlossary
-          items={getAccountOnboardingGlossary(accountKind)}
+          items={getAccountOnboardingGlossary({
+            accountKind,
+            nextStep,
+          })}
         />
       </div>
     </Card>
@@ -244,24 +242,17 @@ type AccountOnboardingGlossaryItem = {
 };
 
 function AccountOnboardingHeader({
-  accountKind,
   description,
   guidance,
   title,
 }: {
-  accountKind: PortfolioAccountKind;
   description: string;
   guidance?: string | undefined;
   title: string;
 }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <CardLabel>Démarrage guidé</CardLabel>
-        <span className="text-xs font-medium text-muted-foreground">
-          Type : {PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind]}
-        </span>
-      </div>
+      <CardLabel>Démarrage guidé</CardLabel>
       <div className="space-y-2">
         <CardTitle className="max-w-2xl text-pretty" size="lg">
           {title}
@@ -336,6 +327,14 @@ function getAccountOnboardingHeaderDescription({
     return nextStep.description;
   }
 
+  if (
+    nextStep.layout === 'first-position' &&
+    !isSingleBalancePortfolioAccountKind(accountKind) &&
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit
+  ) {
+    return getFirstPositionHeaderDescription(accountKind);
+  }
+
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
     return 'Choisissez comment initialiser ce compte dans Patriviz : valeur actuelle ou historique des mouvements.';
   }
@@ -379,7 +378,29 @@ function getAccountOnboardingHeaderGuidance({
     return undefined;
   }
 
+  if (
+    nextStep.layout === 'first-position' &&
+    !isSingleBalancePortfolioAccountKind(accountKind) &&
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit
+  ) {
+    return undefined;
+  }
+
   return 'Choisissez un point de départ simple pour afficher la valeur du compte, ou retracez les mouvements si vous voulez expliquer tout l’historique.';
+}
+
+function getFirstPositionHeaderDescription(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return 'Ajoutez d’abord le premier actif à suivre dans ce compte.';
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'support') {
+    return 'Ajoutez d’abord le premier support à suivre dans ce compte.';
+  }
+
+  return 'Ajoutez d’abord la première ligne à suivre dans ce compte.';
 }
 
 function getValuationStepHeaderTitle(accountKind: PortfolioAccountKind) {
@@ -534,7 +555,40 @@ function getAccountOnboardingCardState({
   };
 }
 
-function getAccountOnboardingGlossary(
+function getAccountOnboardingGlossary({
+  accountKind,
+  nextStep,
+}: {
+  accountKind: PortfolioAccountKind;
+  nextStep: AccountOnboardingNextStep;
+}): AccountOnboardingGlossaryItem[] {
+  const glossary = getAccountOnboardingGlossaryItems(accountKind);
+
+  if (nextStep.layout === 'first-position') {
+    return pickGlossaryItems(
+      glossary,
+      getFirstPositionGlossaryTerms(accountKind),
+    );
+  }
+
+  if (nextStep.layout === 'valuation') {
+    return pickGlossaryItems(glossary, getValuationGlossaryTerms(accountKind));
+  }
+
+  if (nextStep.layout === 'historical-continuation') {
+    return pickGlossaryItems(
+      glossary,
+      getHistoricalContinuationGlossaryTerms(accountKind),
+    );
+  }
+
+  return pickGlossaryItems(
+    glossary,
+    getInitialOptionsGlossaryTerms(accountKind),
+  );
+}
+
+function getAccountOnboardingGlossaryItems(
   accountKind: PortfolioAccountKind,
 ): AccountOnboardingGlossaryItem[] {
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
@@ -603,12 +657,17 @@ function getAccountOnboardingGlossary(
     return [
       {
         description:
+          'Crypto suivie dans ce compte, par exemple Bitcoin ou Ethereum.',
+        term: 'Actif',
+      },
+      {
+        description:
           'Crypto-actif déjà détenu quand vous commencez le suivi, sans recréer tous les anciens achats.',
         term: 'Position initiale',
       },
       {
         description:
-          'Quantité d’actif détenue, par exemple 0,25 BTC ou 3,4 ETH.',
+          'Quantité détenue pour cette crypto, par exemple 0,25 BTC ou 3,4 ETH.',
         term: 'Quantité',
       },
       {
@@ -618,13 +677,18 @@ function getAccountOnboardingGlossary(
       },
       {
         description:
-          'Montant investi servant à comprendre la performance et les plus-values.',
+          'Montant moyen payé pour les titres ou cryptos encore détenus. Il sert à comparer la valeur actuelle et à estimer les plus-values.',
         term: 'Prix de revient',
       },
     ];
   }
 
   return [
+    {
+      description:
+        'Titre, fonds, ETF, obligation, SCPI ou autre ligne suivie dans ce compte.',
+      term: 'Ligne',
+    },
     {
       description:
         'Titre ou ligne déjà détenue quand vous commencez le suivi, sans recréer tous les anciens achats.',
@@ -642,10 +706,110 @@ function getAccountOnboardingGlossary(
     },
     {
       description:
-        'Montant investi servant à comprendre la performance et les plus-values.',
+        'Montant moyen payé pour les titres ou cryptos encore détenus. Il sert à comparer la valeur actuelle et à estimer les plus-values.',
       term: 'Prix de revient',
     },
   ];
+}
+
+function pickGlossaryItems(
+  glossary: AccountOnboardingGlossaryItem[],
+  terms: string[],
+) {
+  const termsToKeep = new Set(terms);
+  const items = glossary.filter((item) => termsToKeep.has(item.term));
+
+  return items.length > 0 ? items : glossary.slice(0, 2);
+}
+
+function getFirstPositionGlossaryTerms(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return ['Valeur du compte'];
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return ['Solde relevé'];
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return ['Support'];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return ['Actif'];
+  }
+
+  return ['Ligne'];
+}
+
+function getValuationGlossaryTerms(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return ['Valeur du compte'];
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return ['Solde relevé', 'Solde de départ'];
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return ['Valorisation', 'Position initiale'];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return ['Valorisation', 'Quantité'];
+  }
+
+  return ['Valorisation', 'Quantité'];
+}
+
+function getInitialOptionsGlossaryTerms(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return ['Valeur du compte', 'Mouvement'];
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return ['Solde de départ', 'Solde relevé', 'Mouvement'];
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return ['Position initiale', 'Valorisation', 'Opération'];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return ['Position initiale', 'Quantité', 'Prix de revient'];
+  }
+
+  return ['Position initiale', 'Valorisation', 'Prix de revient'];
+}
+
+function getHistoricalContinuationGlossaryTerms(
+  accountKind: PortfolioAccountKind,
+) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return ['Valeur du compte', 'Mouvement'];
+  }
+
+  const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (behavior.presentationFamily === 'balance') {
+    return ['Solde relevé', 'Mouvement'];
+  }
+
+  if (behavior.presentationFamily === 'support') {
+    return ['Opération', 'Valorisation'];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return ['Quantité', 'Valorisation', 'Prix de revient'];
+  }
+
+  return ['Quantité', 'Valorisation', 'Prix de revient'];
 }
 
 type AccountOnboardingNextStep = ReturnType<
@@ -699,6 +863,8 @@ function AccountOnboardingActions({
   transactionLimitReached: boolean;
   valuationLimitReached: boolean;
 }) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
   if (!hasPositions) {
     if (singleBalance) {
       return (
@@ -726,7 +892,8 @@ function AccountOnboardingActions({
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
             kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
-            triggerLabel="Importer des supports"
+            positionImportSubjectPlural={subjectCopy.plural}
+            triggerLabel={`Importer des ${subjectCopy.plural}`}
           />
         </div>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -895,13 +1062,9 @@ function AccountOnboardingActions({
         {renderAccountOnboardingSecondaryActions({
           accountId,
           accountKind,
-          accountOpenedAt,
           canUsePortfolioImports,
           currentPlan,
           hasAnyValuationSnapshots,
-          onValuationsCreated,
-          positions,
-          valuationLimitReached,
         })}
       </div>
     );
@@ -1019,13 +1182,9 @@ function AccountOnboardingActions({
       {renderAccountOnboardingSecondaryActions({
         accountId,
         accountKind,
-        accountOpenedAt,
         canUsePortfolioImports,
         currentPlan,
         hasAnyValuationSnapshots,
-        onValuationsCreated,
-        positions,
-        valuationLimitReached,
       })}
     </div>
   );
@@ -1302,6 +1461,18 @@ function getConfirmableInitialValuationCopy(accountKind: PortfolioAccountKind) {
   }
 
   if (presentationFamily === 'position') {
+    if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+      return {
+        alternativeTitle: 'Ajouter une valorisation',
+        alternativeTriggerLabel: 'Saisir une autre valorisation',
+        description:
+          'La valeur saisie avec la position initiale peut servir de première valorisation. Patriviz l’utilisera pour afficher cet actif dans le patrimoine.',
+        note: 'Choisissez une autre valorisation seulement si votre relevé affiche déjà une valeur différente.',
+        reuseTitle: 'Réutiliser la valeur initiale',
+        reuseTriggerLabel: 'Réutiliser la valeur',
+      };
+    }
+
     return {
       alternativeTitle: 'Ajouter une valorisation',
       alternativeTriggerLabel: 'Saisir une autre valorisation',
@@ -1374,38 +1545,18 @@ function getFirstValuationTitle(accountKind: PortfolioAccountKind) {
   return 'Ajouter une première valorisation';
 }
 
-function getValuationOnlyActionLabel(accountKind: PortfolioAccountKind) {
-  if (
-    getPortfolioAccountBehavior(accountKind).presentationFamily === 'support'
-  ) {
-    return 'Ajouter la valeur du support';
-  }
-
-  return VALUATION_ONLY_ACTION_LABEL;
-}
-
 function renderAccountOnboardingSecondaryActions({
   accountId,
   accountKind,
-  accountOpenedAt,
   canUsePortfolioImports,
   currentPlan,
   hasAnyValuationSnapshots,
-  onValuationsCreated,
-  positions,
-  valuationLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
-  accountOpenedAt?: string | undefined;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
   hasAnyValuationSnapshots: boolean;
-  onValuationsCreated?:
-    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
-    | undefined;
-  positions: PortfolioPositionHoldingSummary[];
-  valuationLimitReached: boolean;
 }) {
   const isSingleBalance =
     getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance';
@@ -1434,23 +1585,11 @@ function renderAccountOnboardingSecondaryActions({
       <div className="max-w-2xl">
         <h3 className="text-sm font-medium text-foreground">Autres options</h3>
         <p className="text-sm leading-6 text-muted-foreground">
-          {VALUATION_ONLY_HELP}
+          Importez un fichier CSV si vous avez déjà préparé vos lignes,
+          opérations ou valorisations.
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <AddPortfolioValuationDialog
-          accountId={accountId}
-          accountKind={accountKind}
-          accountOpenedAt={accountOpenedAt}
-          currentPlan={currentPlan}
-          isAccountOnboarding
-          onValuationsCreated={onValuationsCreated}
-          positions={positions}
-          title={getFirstValuationTitle(accountKind)}
-          triggerLabel={getValuationOnlyActionLabel(accountKind)}
-          triggerVariant="secondary"
-          valuationLimitReached={valuationLimitReached}
-        />
         <PortfolioImportDialog
           accountId={accountId}
           canUsePortfolioImports={canUsePortfolioImports}
@@ -1513,13 +1652,13 @@ function getAccountOnboardingNextStep({
       layout: 'first-position' as const,
       operationActionLabel: singleBalance
         ? 'Ajouter un solde'
-        : 'Ajouter un support',
+        : `Ajouter un ${subjectLabel}`,
       quickStartTitle: singleBalance
         ? 'Démarrer avec un solde'
-        : 'Démarrer avec un support',
+        : `Démarrer avec un ${subjectLabel}`,
       title: singleBalance ? 'Ajouter le solde' : 'Ajouter la première ligne',
       transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
-      valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
+      valuationActionLabel: 'Ajouter une valorisation',
     };
   }
 
@@ -1765,11 +1904,44 @@ function getFirstPositionDetail(accountKind: PortfolioAccountKind) {
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
-  if (presentationFamily === 'support') {
-    return 'Un support peut être un fonds euros, une unité de compte ou un support d’épargne selon le type de compte.';
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.per
+  ) {
+    return 'Un support correspond à une ligne du contrat : fonds euros, unité de compte, ETF, SCPI ou autre support indiqué sur votre relevé.';
   }
 
-  return 'Un support peut être un titre, une poche crypto ou une ligne de liquidités selon le type de compte.';
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  ) {
+    return 'Un support correspond à une ligne de votre plan d’épargne salariale : FCPE, fonds, ETF, SCPI ou autre support indiqué sur votre relevé.';
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pea ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.peaPme
+  ) {
+    return 'Une ligne correspond à un support détenu dans le plan : action, ETF, fonds ou autre instrument éligible.';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage) {
+    return 'Une ligne correspond à un instrument détenu dans le compte : action, ETF, fonds, SCPI, obligation ou autre support.';
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return 'Un actif correspond à une crypto suivie dans ce compte.';
+  }
+
+  if (presentationFamily === 'support') {
+    return 'Un support correspond à une ligne indiquée sur votre relevé.';
+  }
+
+  if (presentationFamily === 'balance') {
+    return 'Ce compte est suivi comme un solde unique.';
+  }
+
+  return 'Un support correspond à une ligne suivie dans ce compte.';
 }
 
 function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
@@ -1893,7 +2065,7 @@ function getFirstOperationCopy(accountKind: PortfolioAccountKind) {
     quickStartTitle: 'Démarrer avec une position initiale',
     title: 'Ajouter la position initiale',
     transactionKind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
-    valuationActionLabel: VALUATION_ONLY_ACTION_LABEL,
+    valuationActionLabel: 'Ajouter une valorisation',
   };
 }
 

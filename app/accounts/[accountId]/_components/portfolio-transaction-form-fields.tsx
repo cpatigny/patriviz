@@ -595,6 +595,10 @@ function getPortfolioTransactionAmountLabel(
     kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening &&
     copy.presentationFamily === 'position'
   ) {
+    if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+      return 'Valeur actuelle totale';
+    }
+
     return 'Valeur actuelle de la ligne';
   }
 
