@@ -76,7 +76,7 @@ test('users can create representative position families with their specific fiel
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await openAccountDetailTab(page, 'Supports');
+  await openAccountDetailTab(page, 'Actifs');
 
   await createPosition(page, {
     label: 'Bitcoin',
@@ -270,7 +270,7 @@ test('valuation dialogs expose the right valuation meaning for each asset family
     valuationDialog.getByLabel('Valeur de marché de la ligne pour OAT 2032'),
   ).toBeVisible();
   await expect(
-    valuationDialog.getByLabel('Valeur totale du support pour Bitcoin'),
+    valuationDialog.getByLabel('Valeur actuelle totale pour Bitcoin'),
   ).toBeVisible();
 });
 
@@ -437,19 +437,31 @@ async function createPosition(
     typeLabel: string;
   },
 ) {
-  const dialog = page.getByRole('dialog', { name: 'Ajouter un support' });
+  const isCrypto = input.typeLabel === 'Crypto';
+  const dialog = page.getByRole('dialog', {
+    name: isCrypto ? 'Ajouter un actif' : 'Ajouter un support',
+  });
 
   await expect(dialog).toBeHidden();
   await page
-    .getByRole('button', { name: 'Ajouter un support' })
+    .getByRole('button', {
+      name: isCrypto ? 'Ajouter un actif' : 'Ajouter un support',
+    })
     .first()
     .click();
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Nom du support').fill(input.label);
-  await dialog.getByRole('combobox', { name: 'Type de support' }).click();
-  await page
-    .getByRole('option', { name: input.typeLabel, exact: true })
-    .click();
+  await dialog
+    .getByLabel(isCrypto ? 'Nom de l’actif' : 'Nom du support')
+    .fill(input.label);
+
+  if (isCrypto) {
+    await expect(dialog.getByRole('combobox')).toHaveCount(0);
+  } else {
+    await dialog.getByRole('combobox', { name: 'Type de support' }).click();
+    await page
+      .getByRole('option', { name: input.typeLabel, exact: true })
+      .click();
+  }
 
   for (const label of input.requiredLabels ?? []) {
     await expect(dialog.getByLabel(label)).toHaveAttribute('required', '');
@@ -461,7 +473,9 @@ async function createPosition(
 
   await dialog.getByRole('button', { name: 'Ajouter' }).click();
   await expect(
-    page.getByText(`Support ajouté : ${input.label}.`),
+    page.getByText(
+      `${isCrypto ? 'Actif' : 'Support'} ajouté : ${input.label}.`,
+    ),
   ).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(

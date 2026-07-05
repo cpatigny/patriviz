@@ -22,7 +22,10 @@ import {
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
-import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import {
   getDefaultPortfolioPositionAssetTypeForAccountKind,
   getPortfolioAccountAllowedPositionAssetTypes,
@@ -626,6 +629,20 @@ function PositionTrackingSection({
   options: readonly PortfolioPositionAssetType[];
   setAssetType: React.Dispatch<React.SetStateAction<string>>;
 }) {
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto &&
+    options.length === 1 &&
+    options[0] === PORTFOLIO_POSITION_ASSET_TYPES.crypto
+  ) {
+    return (
+      <input
+        type="hidden"
+        name="assetType"
+        value={PORTFOLIO_POSITION_ASSET_TYPES.crypto}
+      />
+    );
+  }
+
   return (
     <PositionFormSection title="Suivi" description={copy.trackingDescription}>
       <div className="space-y-2">

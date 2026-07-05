@@ -103,9 +103,7 @@ describe('AddPortfolioPositionDialog', () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /ajouter un support/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /ajouter un actif/i }));
     fireEvent.click(
       await screen.findByRole('button', { name: 'Confirmer le support' }),
     );

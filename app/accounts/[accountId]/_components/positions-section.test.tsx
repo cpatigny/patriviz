@@ -33,7 +33,11 @@ const mockLoadPortfolioPositionAnalysisAction =
   >;
 
 jest.mock('./add-portfolio-position-dialog', () => ({
-  AddPortfolioPositionDialog: () => <button>Ajouter un support</button>,
+  AddPortfolioPositionDialog: ({ accountKind }: { accountKind: string }) => (
+    <button>
+      {accountKind === 'CRYPTO' ? 'Ajouter un actif' : 'Ajouter un support'}
+    </button>
+  ),
 }));
 jest.mock('./archive-portfolio-position-button', () => ({
   ArchivePortfolioPositionButton: () => <button>Archiver</button>,
@@ -89,6 +93,37 @@ describe('PositionsSection', () => {
     expect(importButton.parentElement).toHaveClass('flex-col');
     expect(
       screen.queryByRole('button', { name: 'Comprendre les indicateurs' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('uses asset wording for an empty crypto account', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[]}
+      />,
+    );
+
+    expect(screen.getByText('Aucun actif suivi pour le moment')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Ajoutez un premier actif pour commencer à suivre le contenu de ce compte crypto.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Importer des actifs' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un actif' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Aucun support suivi pour le moment'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Importer des supports' }),
     ).not.toBeInTheDocument();
   });
 

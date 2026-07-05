@@ -8,7 +8,11 @@ import {
 import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
-  AddPortfolioPositionDialog: () => <button>Ajouter un support</button>,
+  AddPortfolioPositionDialog: ({ accountKind }: { accountKind: string }) => (
+    <button>
+      {accountKind === 'CRYPTO' ? 'Ajouter un actif' : 'Ajouter un support'}
+    </button>
+  ),
 }));
 
 jest.mock('./add-portfolio-transaction-dialog', () => ({
@@ -224,11 +228,63 @@ describe('AccountOnboardingCard', () => {
 
     expect(screen.getByText('Configurer ce PEA')).toBeVisible();
     expect(
+      screen.getByText(
+        'Ajoutez d’abord la première ligne à suivre dans ce compte.',
+      ),
+    ).toBeVisible();
+    expect(
       screen.getByRole('button', { name: 'Ajouter un support' }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Importer des supports' }),
     ).toBeVisible();
+    expect(
+      screen.queryByText(/Choisissez comment démarrer le suivi/u),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Choisissez un point de départ simple/u),
+    ).not.toBeInTheDocument();
+  });
+
+  it('uses asset wording when onboarding a crypto account', async () => {
+    const { AccountOnboardingCard } = await import('./account-onboarding-card');
+
+    render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        hasAnyValuationSnapshots={false}
+        positions={[]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Configurer ce compte crypto')).toBeVisible();
+    expect(
+      screen.getByText(
+        'Ajoutez d’abord le premier actif à suivre dans ce compte.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Un actif correspond à une crypto suivie dans ce compte.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un actif' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Importer des actifs' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Importer des supports' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Choisissez comment démarrer le suivi/u),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Choisissez un point de départ simple/u),
+    ).not.toBeInTheDocument();
   });
 
   it('uses wrapper support examples when onboarding an assurance-vie account', async () => {
@@ -244,7 +300,9 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText(/fonds euros, une unité de compte/i)).toBeVisible();
+    expect(
+      screen.getAllByText(/fonds euros, unité de compte/i).length,
+    ).toBeGreaterThan(0);
     expect(screen.queryByText(/ligne de liquidités/i)).not.toBeInTheDocument();
   });
 
@@ -336,15 +394,11 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', {
+      screen.queryByRole('button', {
         name: 'Saisir uniquement la valeur actuelle',
       }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        /Aucun achat, versement ni prix de revient n’est ajouté/u,
-      ),
-    ).toBeVisible();
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Importez un fichier CSV/u)).toBeVisible();
     expect(
       screen.getByText(/renseigner ce que vous détenez déjà/u),
     ).toBeVisible();
@@ -635,11 +689,12 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('button', { name: 'Ajouter un investissement' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
     expect(
-      screen.getByRole('button', { name: 'Ajouter la valeur du support' }),
-    ).toBeVisible();
+      screen.queryByRole('button', { name: 'Ajouter la valeur du support' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
+    expect(screen.getByText(/Importez un fichier CSV/u)).toBeVisible();
   });
 
   it('reuses the support initial amount as the next valuation step', async () => {
@@ -856,9 +911,15 @@ describe('AccountOnboardingCard', () => {
       screen.queryByRole('button', { name: 'Ajouter un versement' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', {
+      screen.queryByRole('button', {
         name: 'Saisir uniquement la valeur actuelle',
       }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter une valorisation' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Importer un CSV' }),
     ).toBeVisible();
   });
 

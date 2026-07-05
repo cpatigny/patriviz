@@ -175,7 +175,7 @@ export function canCreateManualPortfolioPosition(
  *
  * @param accountKind Account wrapper receiving the opening position.
  * @param tradeInputMode Input mode selected for the position.
- * @returns True for security accounts where quantity alone cannot seed the
+ * @returns True for position accounts where quantity alone cannot seed the
  *   first valuation.
  */
 export function requiresOpeningPositionValuationAmount(
@@ -183,7 +183,8 @@ export function requiresOpeningPositionValuationAmount(
   tradeInputMode: PortfolioAccountTradeInputMode,
 ) {
   return (
-    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity &&
+    (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity ||
+      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity) &&
     getPortfolioAccountBehavior(accountKind).presentationFamily === 'position'
   );
 }

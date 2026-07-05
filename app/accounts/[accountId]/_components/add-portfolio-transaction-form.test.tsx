@@ -358,6 +358,37 @@ describe('AddPortfolioTransactionForm', () => {
     ).toHaveAttribute('placeholder', '1024.60');
   });
 
+  it('asks for crypto quantity and current total value on opening positions', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="CRYPTO"
+        initialValues={{
+          ...initialValues,
+          kind: 'POSITION_OPENING',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CRYPTO',
+            holdingValue: '0.00000000',
+            isin: null,
+            label: 'Bitcoin',
+            symbol: 'BTC',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', { name: /Quantité crypto/i }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', { name: /Valeur actuelle totale/i }),
+    ).toHaveAttribute('placeholder', '6400');
+  });
+
   it('uses term deposit wording for the initial funding movement', () => {
     render(
       <AddPortfolioTransactionForm
