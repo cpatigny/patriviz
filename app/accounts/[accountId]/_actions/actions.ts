@@ -62,6 +62,7 @@ import {
 } from '@/lib/validation/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioPositionAssetType,
   PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
@@ -172,7 +173,9 @@ export async function createPortfolioPositionAction(
   return actionSuccessState({
     focusField: null,
     labelError: null,
-    message: `Support ajouté : ${result.position.label}.`,
+    message: `${getPositionCreatedSubjectLabel(
+      result.position.assetType,
+    )} ajouté : ${result.position.label}.`,
     position: result.position,
   });
 }
@@ -649,6 +652,12 @@ function getServiceInvalidMetadataMessage(formData?: FormData) {
       : undefined;
 
   return getInvalidMetadataMessage(formData, accountKind);
+}
+
+function getPositionCreatedSubjectLabel(assetType: PortfolioPositionAssetType) {
+  return assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto
+    ? 'Actif'
+    : 'Support';
 }
 
 /**

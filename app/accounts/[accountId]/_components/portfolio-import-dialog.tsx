@@ -84,11 +84,20 @@ import {
 } from './portfolio-import-copy';
 import { getImportRowDetailItems } from './portfolio-import-row-details';
 
+type PortfolioImportDisplayCopy = {
+  columns: readonly ImportTemplateColumnHelp[];
+  description: string;
+  fileName: string;
+  template: string;
+  title: string;
+};
+
 export type PortfolioImportDialogProps = {
   accountId: string;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   kind?: PortfolioImportKind;
+  positionImportSubjectPlural?: string;
   triggerClassName?: string;
   triggerLabel?: string;
   triggerPresentation?: 'default' | 'compactSurface';
@@ -107,6 +116,7 @@ export function PortfolioImportDialog({
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   kind,
+  positionImportSubjectPlural,
   triggerClassName,
   triggerLabel = 'Importer',
   triggerPresentation = 'default',
@@ -129,6 +139,7 @@ export function PortfolioImportDialog({
       accountId={accountId}
       currentPlan={currentPlan}
       kind={kind}
+      positionImportSubjectPlural={positionImportSubjectPlural}
       triggerClassName={triggerClassName}
       triggerLabel={triggerLabel}
       triggerPresentation={triggerPresentation}
@@ -140,6 +151,7 @@ export function PortfolioImportDialog({
 function PortfolioImportWizardDialog({
   accountId,
   kind,
+  positionImportSubjectPlural,
   triggerClassName,
   triggerLabel,
   triggerPresentation,
@@ -153,6 +165,7 @@ function PortfolioImportWizardDialog({
 > & {
   currentPlan: BillingPlan;
   kind: PortfolioImportKind | undefined;
+  positionImportSubjectPlural: string | undefined;
   triggerClassName: string | undefined;
 }) {
   const {
@@ -171,7 +184,6 @@ function PortfolioImportWizardDialog({
     dismissedBatchId,
     fileError,
     formResetKey,
-    headerCopy,
     isKindLocked,
     isResultBatch,
     loadCsvFile,
@@ -193,6 +205,15 @@ function PortfolioImportWizardDialog({
     upgradeReasonKey,
   } = usePortfolioImportWizard({ kind });
   const dialogScrollRef = useRef<HTMLDivElement>(null);
+  const displayCopy = getDisplayPortfolioImportCopy({
+    copy,
+    positionImportSubjectPlural,
+    selectedKind,
+  });
+  const headerCopy = getPortfolioImportDialogHeaderCopy({
+    copy: displayCopy,
+    isResultBatch,
+  });
   const csvLimitError = getPortfolioImportCsvLimitError(csvText);
   const hasVisibleImportError =
     currentState.status === 'error' ||
@@ -259,17 +280,17 @@ function PortfolioImportWizardDialog({
             ) : (
               <>
                 <TemplatePanel
-                  columns={copy.columns}
+                  columns={displayCopy.columns}
                   downloadHref={templateDownloadHref}
-                  fileName={copy.fileName}
-                  template={copy.template}
+                  fileName={displayCopy.fileName}
+                  template={displayCopy.template}
                   onCopyTemplate={copyTemplateToClipboard}
                 />
 
                 <PortfolioImportStagingForm
                   accountId={accountId}
                   canStage={canStage}
-                  copy={copy}
+                  copy={displayCopy}
                   csvInputRef={csvInputRef}
                   csvText={csvText}
                   currentState={currentState}
@@ -340,6 +361,101 @@ function getPortfolioImportUpgradeReason(
   }
 
   return 'valuations';
+}
+
+function getDisplayPortfolioImportCopy({
+  copy,
+  positionImportSubjectPlural,
+  selectedKind,
+}: {
+  copy: PortfolioImportDisplayCopy;
+  positionImportSubjectPlural: string | undefined;
+  selectedKind: PortfolioImportKind;
+}) {
+  if (
+    selectedKind !== PORTFOLIO_IMPORT_KINDS.positionsCsv ||
+    !positionImportSubjectPlural ||
+    positionImportSubjectPlural === 'supports'
+  ) {
+    return copy;
+  }
+
+  return {
+    ...copy,
+    columns: getPositionImportColumnsForSubject({
+      columns: copy.columns,
+      positionImportSubjectPlural,
+    }),
+    description: `Collez un CSV Patriviz d'${positionImportSubjectPlural}. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les doublons par libellé ou ISIN sont bloqués avant création.`,
+    fileName: `patriviz-${positionImportSubjectPlural}-template.csv`,
+    title: `Importer des ${positionImportSubjectPlural}`,
+  };
+}
+
+function getPositionImportColumnsForSubject({
+  columns,
+  positionImportSubjectPlural,
+}: {
+  columns: readonly ImportTemplateColumnHelp[];
+  positionImportSubjectPlural: string;
+}) {
+  if (positionImportSubjectPlural !== 'actifs') {
+    return columns;
+  }
+
+  return columns.map((column) => {
+    if (column.column === 'position_label') {
+      return {
+        ...column,
+        description: "Nom de l'actif à créer.",
+      };
+    }
+
+    if (column.column === 'asset_type') {
+      return {
+        ...column,
+        description:
+          'Type d’actif. Valeurs acceptées : CRYPTO pour un compte crypto.',
+      };
+    }
+
+    if (column.column === 'isin') {
+      return {
+        ...column,
+        description: "Identifiant ISIN optionnel quand l'actif en possède un.",
+      };
+    }
+
+    if (column.column === 'fund_provider') {
+      return {
+        ...column,
+        description: "Gestionnaire du fonds ou de l'actif.",
+      };
+    }
+
+    return column;
+  });
+}
+
+function getPortfolioImportDialogHeaderCopy({
+  copy,
+  isResultBatch,
+}: {
+  copy: PortfolioImportDisplayCopy;
+  isResultBatch: boolean;
+}) {
+  if (isResultBatch) {
+    return {
+      description:
+        'Les lignes prêtes ont été appliquées. Les éventuelles lignes restantes sont listées ci-dessous.',
+      title: 'Import terminé',
+    };
+  }
+
+  return {
+    description: copy.description,
+    title: copy.title,
+  };
 }
 
 function PortfolioImportUpgradeDialog({
@@ -419,7 +535,7 @@ function PortfolioImportStagingForm({
 }: {
   accountId: string;
   canStage: boolean;
-  copy: (typeof importKindCopy)[PortfolioImportKind];
+  copy: PortfolioImportDisplayCopy;
   csvInputRef: RefObject<HTMLTextAreaElement | null>;
   csvText: string;
   currentState: PortfolioImportActionState;

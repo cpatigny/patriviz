@@ -98,6 +98,19 @@ export function getAccountDetailSubjectCopy(
     };
   }
 
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      archivedLabel: 'Actif archivé',
+      capitalizedPlural: 'Actifs',
+      emptyTitle: 'Aucun actif disponible',
+      fieldLabel: 'Actif concerné',
+      plural: 'actifs',
+      positionColumnLabel: 'Actif',
+      rowHeaderLabel: 'Actif',
+      singular: 'actif',
+    };
+  }
+
   return {
     archivedLabel: 'Support archivé',
     capitalizedPlural: 'Supports',
@@ -236,6 +249,10 @@ export function getMissingTransactionSubjectDescription(
     return "Ajoutez d'abord un support dans ce compte pour enregistrer un versement, un arbitrage, un retrait ou une distribution.";
   }
 
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return 'Ajoutez d’abord un actif dans ce compte pour enregistrer une position initiale, un achat, une vente ou un revenu.';
+  }
+
   return 'Créez d’abord un support dans ce compte pour enregistrer une position initiale, un achat, une vente ou un revenu.';
 }
 
@@ -249,6 +266,15 @@ export function getAddPortfolioPositionDialogCopy(
   accountKind: PortfolioAccountKind,
 ) {
   const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      description:
+        "Créez un actif pour pouvoir y rattacher ensuite vos opérations de position initiale, d'achat, de vente ou de revenu.",
+      title: 'Ajouter un actif',
+      triggerLabel: 'Ajouter un actif',
+    };
+  }
 
   return {
     description:
@@ -270,6 +296,18 @@ export function getPortfolioPositionFormCopy(
   accountKind: PortfolioAccountKind,
 ) {
   const behavior = getPortfolioAccountBehavior(accountKind);
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      identificationDescription:
+        'Nommez l’actif tel que vous voulez le retrouver dans le compte.',
+      labelField: 'Nom de l’actif',
+      labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
+      trackingDescription:
+        'Le type d’actif détermine les champs proposés pour les opérations, les valorisations et les calculs.',
+      typeField: 'Type d’actif',
+    };
+  }
 
   return {
     identificationDescription:
@@ -307,6 +345,16 @@ export function getPortfolioValuationFormCopy(
         'Utile pour compléter une ancienne date de solde.',
       rowHeaderLabel: 'Solde',
       selectionDescription: 'Renseignez le solde du compte à la date choisie.',
+    };
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      includeUnheldDescription:
+        'Utile pour compléter une ancienne date de valorisation.',
+      rowHeaderLabel: 'Actif',
+      selectionDescription:
+        'Les actifs que les opérations enregistrées indiquent comme vendus ou soldés à ce jour sont masqués par défaut.',
     };
   }
 

@@ -116,7 +116,7 @@ const CRYPTO_CAPABILITIES: PortfolioPositionCapabilities = {
   valuationBasisLabel: 'Contre-valeur totale en euros',
   valuationDescription:
     "Saisissez la contre-valeur totale en euros, pas le prix d'un token.",
-  valuationLabel: 'Valeur totale du support',
+  valuationLabel: 'Valeur actuelle totale',
   valuationPlaceholder: '6400',
 };
 

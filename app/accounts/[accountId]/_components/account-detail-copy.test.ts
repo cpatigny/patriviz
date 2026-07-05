@@ -52,7 +52,7 @@ describe('account detail copy policy', () => {
     });
   });
 
-  it('uses support wording for security and crypto accounts', () => {
+  it('uses support wording for security accounts', () => {
     expect(
       getAccountDetailSubjectCopy(PORTFOLIO_ACCOUNT_KINDS.brokerage),
     ).toMatchObject({
@@ -61,12 +61,34 @@ describe('account detail copy policy', () => {
       plural: 'supports',
       positionColumnLabel: 'Support',
     });
+  });
+
+  it('uses asset wording for crypto accounts', () => {
+    expect(
+      getAccountDetailSubjectCopy(PORTFOLIO_ACCOUNT_KINDS.crypto),
+    ).toMatchObject({
+      capitalizedPlural: 'Actifs',
+      fieldLabel: 'Actif concerné',
+      plural: 'actifs',
+      positionColumnLabel: 'Actif',
+    });
     expect(
       getPortfolioPositionFormCopy(PORTFOLIO_ACCOUNT_KINDS.crypto),
     ).toMatchObject({
-      labelField: 'Nom du support',
+      labelField: 'Nom de l’actif',
       labelPlaceholder: 'Bitcoin',
-      typeField: 'Type de support',
+      typeField: 'Type d’actif',
+    });
+    expect(
+      getAddPortfolioPositionDialogCopy(PORTFOLIO_ACCOUNT_KINDS.crypto),
+    ).toMatchObject({
+      title: 'Ajouter un actif',
+      triggerLabel: 'Ajouter un actif',
+    });
+    expect(
+      getPortfolioValuationFormCopy(PORTFOLIO_ACCOUNT_KINDS.crypto),
+    ).toMatchObject({
+      rowHeaderLabel: 'Actif',
     });
   });
 

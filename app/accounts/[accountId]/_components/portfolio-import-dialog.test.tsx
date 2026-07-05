@@ -215,6 +215,33 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+        positionImportSubjectPlural="actifs"
+        triggerLabel="Importer des actifs"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des actifs' }),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Importer des actifs' }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Colonnes attendues' }));
+    expect(
+      screen.getAllByText("Nom de l'actif à créer.").length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(
+        'Type d’actif. Valeurs acceptées : CRYPTO pour un compte crypto.',
+      ).length,
+    ).toBeGreaterThan(0);
+
+    unmount();
+
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
         triggerLabel="Importer des opérations"
       />,

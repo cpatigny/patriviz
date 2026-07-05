@@ -136,7 +136,7 @@ describe('AddPortfolioPositionForm', () => {
   ])(
     'renders the %s default position type from the account capability matrix',
     (accountKind, defaultAssetType, defaultAssetTypeLabel) => {
-      render(
+      const { container } = render(
         <AddPortfolioPositionForm
           action={noopAction}
           initialValues={{
@@ -147,15 +147,19 @@ describe('AddPortfolioPositionForm', () => {
         />,
       );
 
+      if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+        expect(
+          screen.queryByRole('combobox', { name: 'Type d’actif' }),
+        ).not.toBeInTheDocument();
+        expect(container.querySelector('input[name="assetType"]')).toHaveValue(
+          defaultAssetType,
+        );
+        return;
+      }
+
       expect(
         screen.getByRole('combobox', {
-          name:
-            accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
-            accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
-            accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-            accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
-              ? 'Type de support'
-              : 'Type de support',
+          name: 'Type de support',
         }),
       ).toHaveTextContent(defaultAssetTypeLabel);
     },
@@ -226,7 +230,7 @@ describe('AddPortfolioPositionForm', () => {
     [
       PORTFOLIO_ACCOUNT_KINDS.crypto,
       PORTFOLIO_POSITION_ASSET_TYPES.crypto,
-      'Nom du support',
+      'Nom de l’actif',
       'Bitcoin',
     ],
     [
@@ -398,8 +402,11 @@ describe('AddPortfolioPositionForm', () => {
     );
 
     expect(
-      screen.getByRole('combobox', { name: 'Type de support' }),
-    ).toHaveTextContent('Crypto');
+      screen.queryByRole('combobox', { name: 'Type d’actif' }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelector('input[name="assetType"]')).toHaveValue(
+      PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+    );
     expect(screen.queryByText('ETF')).not.toBeInTheDocument();
   });
 });

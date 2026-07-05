@@ -80,7 +80,7 @@ describe('portfolio account behavior policy', () => {
     });
   });
 
-  it('requires an opening valuation amount for security-quantity position accounts', () => {
+  it('requires an opening valuation amount for quantity-based position accounts', () => {
     expect(
       requiresOpeningPositionValuationAmount(
         PORTFOLIO_ACCOUNT_KINDS.pea,
@@ -98,7 +98,7 @@ describe('portfolio account behavior policy', () => {
         PORTFOLIO_ACCOUNT_KINDS.crypto,
         PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity,
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       requiresOpeningPositionValuationAmount(
         PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,

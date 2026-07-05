@@ -311,6 +311,14 @@ export const singleBalanceAccountScenarios = [
 export function getPositionCreationCopyForAccountKind(
   accountKind: PortfolioAccountKind,
 ) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      dialogName: 'Ajouter un actif',
+      triggerName: 'Ajouter un actif',
+      typeFieldName: null,
+    };
+  }
+
   if (
     accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
