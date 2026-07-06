@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 import { AUTH_ERROR_CODES } from '../../lib/constants/auth-errors';
-import { LOGIN_COPY } from '../../lib/constants/login';
 import { APP_ROUTES } from '../../lib/constants/routes';
+
+const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
+const PUBLIC_REASSURANCE_COPY =
+  'Connexion Google. Aucune carte bancaire. Patriviz ne connecte pas vos comptes financiers.';
 
 test('unauthenticated users can land directly on the public entry page', async ({
   page,
@@ -13,14 +16,17 @@ test('unauthenticated users can land directly on the public entry page', async (
   const visibleHeroSection = page
     .locator('section:visible')
     .filter({
-      has: page.getByRole('heading', { level: 1, name: 'Patriviz' }),
+      has: page.getByRole('heading', {
+        level: 1,
+        name: PUBLIC_HERO_HEADING,
+      }),
     })
     .first();
 
   await expect(
     visibleHeroSection.getByRole('heading', {
       level: 1,
-      name: 'Patriviz',
+      name: PUBLIC_HERO_HEADING,
     }),
   ).toBeVisible();
   await expect(
@@ -28,7 +34,9 @@ test('unauthenticated users can land directly on the public entry page', async (
       name: 'Commencer gratuitement',
     }),
   ).toBeVisible();
-  await expect(visibleHeroSection.getByText(LOGIN_COPY.consent)).toBeVisible();
+  await expect(
+    visibleHeroSection.getByText(PUBLIC_REASSURANCE_COPY),
+  ).toBeVisible();
 });
 
 test('unauthenticated users can access the custom auth error page', async ({
