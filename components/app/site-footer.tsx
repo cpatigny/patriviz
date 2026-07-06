@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { AnalyticsPreferencesButton } from '@/components/analytics/analytics-preferences-button';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 /**
@@ -32,9 +33,13 @@ export function SiteFooter() {
           <FooterLink href={APP_ROUTES.privacy}>
             Politique de confidentialité
           </FooterLink>
+          <FooterLink href={APP_ROUTES.cookies}>
+            Politique relative aux cookies
+          </FooterLink>
           <FooterLink href={APP_ROUTES.legalNotice}>
             Mentions légales
           </FooterLink>
+          <AnalyticsPreferencesButton />
         </FooterColumn>
       </div>
     </footer>

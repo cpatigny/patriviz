@@ -358,7 +358,7 @@ rollback guidance, and launch smoke tests are documented in
 ## Privacy Notice
 
 Production data handling, observability boundaries, health checks, and the
-current no-analytics/no-session-replay posture are documented in
+current consent-gated analytics/no-session-replay posture are documented in
 [`docs/privacy-notice.md`](docs/privacy-notice.md).
 
 ## Testing

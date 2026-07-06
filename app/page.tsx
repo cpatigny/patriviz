@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -242,6 +243,11 @@ const useCaseLinks = [
 export default async function HomePage() {
   return (
     <>
+      <AnalyticsPageView
+        event="landing_viewed"
+        pathname={APP_ROUTES.home}
+        source="landing"
+      />
       <PublicHeaderServer showLandingLinks />
       <main className="min-h-screen overflow-x-hidden bg-background text-white">
         <HeroSection />

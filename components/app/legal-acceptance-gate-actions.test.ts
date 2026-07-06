@@ -137,4 +137,32 @@ describe('acceptGlobalLegalDocumentsAction', () => {
     });
     expect(refreshMock).toHaveBeenCalledTimes(1);
   });
+
+  it('records app-wide and subscription legal acceptances from one combined confirmation', async () => {
+    const { acceptCombinedLegalDocumentsAction } =
+      await import('./legal-acceptance-gate-actions');
+    const formData = new FormData();
+
+    formData.set('acceptedCombinedLegalDocuments', 'on');
+
+    await expect(
+      acceptCombinedLegalDocumentsAction(
+        { acceptedError: null, message: null, status: 'idle' },
+        formData,
+      ),
+    ).resolves.toMatchObject({ status: 'success' });
+    expect(recordCurrentAppLegalAcceptanceMock).toHaveBeenCalledWith({
+      ipHash: 'ip-hash',
+      profileId: 'profile-1',
+      userAgent: 'Unit Test Browser',
+      userId: 'user-1',
+    });
+    expect(recordCurrentCheckoutLegalAcceptanceMock).toHaveBeenCalledWith({
+      ipHash: 'ip-hash',
+      profileId: 'profile-1',
+      userAgent: 'Unit Test Browser',
+      userId: 'user-1',
+    });
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
 });

@@ -75,14 +75,21 @@ export function AppShell({ children, user }: AppShellProps) {
       </header>
 
       <main className="flex-1">
-        {user.requiresGlobalLegalAcceptance ? (
+        {user.requiresGlobalLegalAcceptance &&
+        user.requiresSubscriptionLegalAcceptance ? (
           <LegalAcceptanceGate
-            mode={user.globalLegalAcceptanceMode}
+            globalMode={user.globalLegalAcceptanceMode}
+            scope="combined"
+            subscriptionMode={user.subscriptionLegalAcceptanceMode}
+          />
+        ) : user.requiresGlobalLegalAcceptance ? (
+          <LegalAcceptanceGate
+            globalMode={user.globalLegalAcceptanceMode}
             scope="global"
           />
         ) : user.requiresSubscriptionLegalAcceptance ? (
           <LegalAcceptanceGate
-            mode={user.subscriptionLegalAcceptanceMode}
+            subscriptionMode={user.subscriptionLegalAcceptanceMode}
             scope="subscription"
           />
         ) : (

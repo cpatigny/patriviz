@@ -54,6 +54,14 @@ const serverEnvSchema = z.object({
     emptyStringToUndefined,
     z.url().optional(),
   ),
+  NEXT_PUBLIC_POSTHOG_HOST: z.preprocess(
+    emptyStringToUndefined,
+    z.url().optional(),
+  ),
+  NEXT_PUBLIC_POSTHOG_KEY: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
   STRIPE_ESSENTIAL_ANNUAL_PRICE_ID: z.preprocess(
     emptyStringToUndefined,
     z.string().trim().min(1).optional(),

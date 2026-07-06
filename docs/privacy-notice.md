@@ -43,13 +43,14 @@ operator's instructions.
 
 The main providers used are:
 
-| Provider | Role                                                                  | Data potentially concerned                                                                                                                          |
-| -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vercel   | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                      |
-| Neon     | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                     |
-| Upstash  | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                      |
-| Sentry   | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible |
-| Google   | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                            |
+| Provider | Role                                                                  | Data potentially concerned                                                                                                                                                                                     |
+| -------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel   | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                                                                                 |
+| Neon     | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                                                                                |
+| Upstash  | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                                                                                 |
+| Sentry   | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible                                                            |
+| Google   | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                                                                                       |
+| PostHog  | Consent-gated product analytics on EU Cloud                           | Generic public-page, onboarding, import, and activation events only after opt-in consent, plus PostHog-generated pseudonymous technical identifiers, without financial values or raw Patriviz user identifiers |
 
 Data sent to these providers should be limited to what is strictly necessary.
 Some providers may process data outside the European Union; where this happens,
@@ -80,28 +81,31 @@ counts, portfolio values, or database error details.
 
 ## Cookies, Analytics, And Session Replay
 
-Patriviz does not use analytics, advertising trackers, heatmaps, session replay,
-product journey tracking, or profiling. Do not add those tools without a
-separate privacy review, cookie classification, consent assessment, and
-documentation update.
+Patriviz may use PostHog EU Cloud for optional analytics only after explicit
+opt-in consent. Analytics are limited to public-page audience measurement and
+early onboarding and activation milestones. The browser consent value is versioned; missing,
+invalid, outdated, or denied consent keeps PostHog disabled until a new
+acceptance is recorded.
 
-The only cookies or equivalent client-side mechanisms currently used are
-strictly necessary for the service: authentication, session security, abuse
-protection, one-off sensitive-action verification, and essential technical
-preferences.
+The required cookies or equivalent client-side mechanisms are strictly
+necessary for the service: authentication, session security, abuse protection,
+one-off sensitive-action verification, and essential technical preferences.
 
 Redis-backed rate limits, application read caches, and temporary sensitive
 verification markers are server-side operational mechanisms. They are used only
 to provide and secure the service, not for advertising, cross-site tracking, or
 audience measurement.
 
-Because current storage and observability are limited to necessary service
-operation, security diagnostics, and privacy-scrubbed essential error
-monitoring, the app does not require a cookie consent banner in its current
-configuration. These mechanisms are still documented in the public privacy
-policy. If future tooling stores non-essential cookies, records user behavior,
-measures audience, enables Sentry Session Replay, or shares data with analytics
-processors, consent management may become required before activation.
+Analytics events must not include emails, names, raw Patriviz
+user/profile/account ids, financial values, ISINs, tickers, account labels, raw
+referrers, query strings, full UTM payloads, raw error messages, imported CSV
+contents, or user-provided content. Allowed properties are limited to strict
+enums, normalized paths, and PostHog-generated pseudonymous technical
+identifiers needed for analytics delivery, including source, account kind,
+import kind, generic error category, and onboarding step. PostHog Session
+Replay, surveys, toolbar, heatmaps, web vitals, logs, error tracking, feature
+flags, autocapture, and enrichment plugins must remain disabled unless a
+separate privacy review changes this policy.
 
 ## Retention And Access
 

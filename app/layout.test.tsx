@@ -21,6 +21,10 @@ jest.mock('@/components/app/site-footer', () => ({
   SiteFooter: () => <footer>Footer</footer>,
 }));
 
+jest.mock('@/components/analytics/analytics-consent-manager', () => ({
+  AnalyticsConsentManager: () => <div>Analytics consent</div>,
+}));
+
 jest.mock('@/components/ui/sonner', () => ({
   Toaster: () => <div>Toaster</div>,
 }));

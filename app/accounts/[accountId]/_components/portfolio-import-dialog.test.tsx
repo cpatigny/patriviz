@@ -21,6 +21,7 @@ import { createValuationImportCsvWithDataRows } from '@/tests/support/csv';
 import type { PortfolioImportActionState } from '../_actions/portfolio-import-actions';
 
 const refreshMock = jest.fn();
+const captureAnalyticsEventMock = jest.fn();
 
 type PortfolioImportFormAction = (
   previousState: PortfolioImportActionState,
@@ -72,11 +73,41 @@ jest.mock('next/navigation', () => ({
   }),
 }));
 
+jest.mock('@/lib/analytics/client', () => ({
+  ANALYTICS_ERROR_CATEGORIES: {
+    clientValidation: 'client_validation',
+    unknown: 'unknown',
+  },
+  ANALYTICS_EVENTS: {
+    importCompleted: 'import_completed',
+    importFailed: 'import_failed',
+    importStarted: 'import_started',
+    onboardingStepCompleted: 'onboarding_step_completed',
+  },
+  ANALYTICS_ONBOARDING_STEPS: {
+    import: 'import',
+  },
+  ANALYTICS_SOURCES: {
+    onboarding: 'onboarding',
+  },
+  captureAnalyticsEvent: (...args: unknown[]) =>
+    captureAnalyticsEventMock(...args),
+  getAnalyticsImportKind: (kind: string) =>
+    kind === 'POSITIONS_CSV'
+      ? 'positions_csv'
+      : kind === 'TRANSACTIONS_CSV'
+        ? 'transactions_csv'
+        : kind === 'VALUATIONS_CSV'
+          ? 'valuations_csv'
+          : undefined,
+}));
+
 describe('PortfolioImportDialog', () => {
   const successToastSpy = jest.spyOn(toast, 'success');
 
   beforeEach(() => {
     jest.clearAllMocks();
+    captureAnalyticsEventMock.mockReset();
     successToastSpy.mockImplementation(() => 'success-toast');
   });
 
@@ -176,6 +207,19 @@ describe('PortfolioImportDialog', () => {
         );
       });
       expect(refreshMock).not.toHaveBeenCalled();
+      expect(captureAnalyticsEventMock).toHaveBeenCalledWith('import_started', {
+        import_kind: getExpectedAnalyticsImportKind(kind),
+        onboarding_step: 'import',
+        source: 'onboarding',
+      });
+      expect(captureAnalyticsEventMock).toHaveBeenCalledWith(
+        'import_completed',
+        {
+          import_kind: getExpectedAnalyticsImportKind(kind),
+          onboarding_step: 'import',
+          source: 'onboarding',
+        },
+      );
       expect(await within(dialog).findByText('Import terminé')).toBeVisible();
       expect(within(dialog).getByText(resultSummary)).toBeVisible();
 
@@ -1057,4 +1101,16 @@ function createBatchPreview({
       : rows,
     status,
   };
+}
+
+function getExpectedAnalyticsImportKind(kind: string) {
+  if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
+    return 'positions_csv';
+  }
+
+  if (kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    return 'transactions_csv';
+  }
+
+  return 'valuations_csv';
 }

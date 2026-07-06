@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type * as ReactModule from 'react';
 
@@ -17,7 +17,29 @@ import type {
 import type { AccountDetailContent as AccountDetailContentComponent } from './account-detail-content';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
+const captureAnalyticsEventMock = jest.fn();
+
 type MockedDynamicModule = Record<string, ReactModule.ComponentType<unknown>>;
+
+jest.mock('@/lib/analytics/client', () => ({
+  ANALYTICS_EVENTS: {
+    onboardingCompleted: 'onboarding_completed',
+    onboardingStarted: 'onboarding_started',
+    onboardingStepCompleted: 'onboarding_step_completed',
+  },
+  ANALYTICS_ONBOARDING_STEPS: {
+    account: 'account',
+    import: 'import',
+    position: 'position',
+    transaction: 'transaction',
+    valuation: 'valuation',
+  },
+  ANALYTICS_SOURCES: {
+    onboarding: 'onboarding',
+  },
+  captureAnalyticsEvent: (...args: unknown[]) =>
+    captureAnalyticsEventMock(...args),
+}));
 
 jest.mock('next/dynamic', () => ({
   __esModule: true,
@@ -464,6 +486,10 @@ const NON_HOLDING_TRANSACTION_SCENARIOS = [
 ] as const;
 
 describe('AccountDetailContent', () => {
+  beforeEach(() => {
+    captureAnalyticsEventMock.mockClear();
+  });
+
   it('renders account management tabs without loading analysis charts', async () => {
     const { AccountDetailContent } = await import('./account-detail-content');
 
@@ -539,6 +565,13 @@ describe('AccountDetailContent', () => {
       onboarding.compareDocumentPosition(tabs) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(captureAnalyticsEventMock).toHaveBeenCalledWith(
+      'onboarding_started',
+      {
+        account_kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        source: 'onboarding',
+      },
+    );
   });
 
   it('remounts account tabs when browser history changes the selected tab', async () => {

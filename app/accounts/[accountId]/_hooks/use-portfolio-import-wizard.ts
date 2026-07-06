@@ -15,6 +15,14 @@ import {
 } from 'react';
 
 import { getBillingQuotaErrorKey } from '@/lib/billing/billing-quota-messages';
+import {
+  ANALYTICS_ERROR_CATEGORIES,
+  ANALYTICS_EVENTS,
+  ANALYTICS_ONBOARDING_STEPS,
+  ANALYTICS_SOURCES,
+  captureAnalyticsEvent,
+  getAnalyticsImportKind,
+} from '@/lib/analytics/client';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
@@ -324,6 +332,8 @@ function usePortfolioImportServerActions({
         formData,
       );
 
+      capturePortfolioImportStageAnalytics(nextState, formData);
+
       return nextState;
     },
     [],
@@ -345,6 +355,8 @@ function usePortfolioImportServerActions({
         previousState,
         formData,
       );
+
+      capturePortfolioImportApplyAnalytics(nextState, formData);
 
       return nextState;
     },
@@ -406,6 +418,72 @@ function usePortfolioImportServerActions({
     upgradeDialogOpen: quotaDialog.open,
     upgradeReasonKey,
   };
+}
+
+function capturePortfolioImportStageAnalytics(
+  state: PortfolioImportActionState,
+  formData: FormData,
+) {
+  const importKind = getAnalyticsImportKind(String(formData.get('kind') ?? ''));
+
+  if (!importKind) {
+    return;
+  }
+
+  if (state.status === 'success') {
+    captureAnalyticsEvent(ANALYTICS_EVENTS.importStarted, {
+      import_kind: importKind,
+      onboarding_step: ANALYTICS_ONBOARDING_STEPS.import,
+      source: ANALYTICS_SOURCES.onboarding,
+    });
+    return;
+  }
+
+  if (state.status === 'error') {
+    captureAnalyticsEvent(ANALYTICS_EVENTS.importFailed, {
+      error_category: ANALYTICS_ERROR_CATEGORIES.clientValidation,
+      import_kind: importKind,
+      onboarding_step: ANALYTICS_ONBOARDING_STEPS.import,
+      source: ANALYTICS_SOURCES.onboarding,
+    });
+  }
+}
+
+function capturePortfolioImportApplyAnalytics(
+  state: PortfolioImportActionState,
+  formData: FormData,
+) {
+  const importKind = getAnalyticsImportKind(String(formData.get('kind') ?? ''));
+
+  if (!importKind) {
+    return;
+  }
+
+  if (
+    state.status === 'success' &&
+    (state.batch?.rowStatusCounts.APPLIED ?? 0) > 0
+  ) {
+    captureAnalyticsEvent(ANALYTICS_EVENTS.importCompleted, {
+      import_kind: importKind,
+      onboarding_step: ANALYTICS_ONBOARDING_STEPS.import,
+      source: ANALYTICS_SOURCES.onboarding,
+    });
+    captureAnalyticsEvent(ANALYTICS_EVENTS.onboardingStepCompleted, {
+      import_kind: importKind,
+      onboarding_step: ANALYTICS_ONBOARDING_STEPS.import,
+      source: ANALYTICS_SOURCES.onboarding,
+    });
+    return;
+  }
+
+  if (state.status === 'error' || state.batch?.status === 'FAILED') {
+    captureAnalyticsEvent(ANALYTICS_EVENTS.importFailed, {
+      error_category: ANALYTICS_ERROR_CATEGORIES.unknown,
+      import_kind: importKind,
+      onboarding_step: ANALYTICS_ONBOARDING_STEPS.import,
+      source: ANALYTICS_SOURCES.onboarding,
+    });
+  }
 }
 
 function canStagePortfolioImportCsv({

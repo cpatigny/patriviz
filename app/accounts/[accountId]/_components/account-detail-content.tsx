@@ -6,8 +6,21 @@
  */
 
 import dynamic from 'next/dynamic';
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
+import {
+  ANALYTICS_EVENTS,
+  ANALYTICS_ONBOARDING_STEPS,
+  ANALYTICS_SOURCES,
+  captureAnalyticsEvent,
+} from '@/lib/analytics/client';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
@@ -172,17 +185,72 @@ export function AccountDetailContent({
     positions: activePositions,
     readOnly,
   });
+  const onboardingWasPendingRef = useRef<boolean | null>(null);
   const hasFundingTransaction = hasAccountFundingTransaction({
     hasCreatedFundingTransaction,
     hasServerFundingTransaction,
     transactionHistory,
   });
+  const handlePositionCreatedWithAnalytics = useCallback(
+    (position: PortfolioPositionSummary) => {
+      addLocalPosition(position);
+      captureOnboardingStepCompleted({
+        accountKind,
+        enabled: localIsAccountOnboarding,
+        step: ANALYTICS_ONBOARDING_STEPS.position,
+      });
+    },
+    [accountKind, addLocalPosition, localIsAccountOnboarding],
+  );
+  const handleTransactionCreatedWithAnalytics = useCallback(
+    (transaction: PortfolioTransactionSummary) => {
+      handleTransactionCreated(transaction);
+      captureOnboardingStepCompleted({
+        accountKind,
+        enabled: localIsAccountOnboarding,
+        step: ANALYTICS_ONBOARDING_STEPS.transaction,
+      });
+    },
+    [accountKind, handleTransactionCreated, localIsAccountOnboarding],
+  );
+  const handleValuationCreatedWithAnalytics = useCallback(
+    (snapshots: PortfolioValuationSnapshotSummary[]) => {
+      handleValuationCreated(snapshots);
+      captureOnboardingStepCompleted({
+        accountKind,
+        enabled: localIsAccountOnboarding,
+        step: ANALYTICS_ONBOARDING_STEPS.valuation,
+      });
+    },
+    [accountKind, handleValuationCreated, localIsAccountOnboarding],
+  );
+
+  useEffect(() => {
+    const wasPending = onboardingWasPendingRef.current;
+
+    if (localIsAccountOnboarding && wasPending !== true) {
+      captureAnalyticsEvent(ANALYTICS_EVENTS.onboardingStarted, {
+        account_kind: accountKind,
+        source: ANALYTICS_SOURCES.onboarding,
+      });
+    }
+
+    if (wasPending === true && !localIsAccountOnboarding) {
+      captureAnalyticsEvent(ANALYTICS_EVENTS.onboardingCompleted, {
+        account_kind: accountKind,
+        source: ANALYTICS_SOURCES.onboarding,
+      });
+    }
+
+    onboardingWasPendingRef.current = localIsAccountOnboarding;
+  }, [accountKind, localIsAccountOnboarding]);
+
   const activePanel = getAccountDetailActivePanel({
     accountId,
     accountKind,
     accountOpenedAt,
     activePositions,
-    addLocalPosition,
+    addLocalPosition: handlePositionCreatedWithAnalytics,
     canUsePortfolioImports,
     currentPlan,
     currency,
@@ -193,10 +261,10 @@ export function AccountDetailContent({
     isAccountOnboarding: localIsAccountOnboarding,
     latestPositionValuationsById,
     localPositions,
-    onTransactionCreated: handleTransactionCreated,
+    onTransactionCreated: handleTransactionCreatedWithAnalytics,
     onTransactionDeleted: handleTransactionDeleted,
     onTransactionUpdated: handleTransactionUpdated,
-    onValuationCreated: handleValuationCreated,
+    onValuationCreated: handleValuationCreatedWithAnalytics,
     onValuationDeleted: handleValuationDeleted,
     onValuationUpdated: handleValuationUpdated,
     positionLimitReached,
@@ -232,8 +300,9 @@ export function AccountDetailContent({
           positionLimitReached={positionLimitReached}
           positions={activePositions}
           readOnly={readOnly}
-          onPositionCreated={addLocalPosition}
-          onTransactionCreated={handleTransactionCreated}
+          onPositionCreated={handlePositionCreatedWithAnalytics}
+          onTransactionCreated={handleTransactionCreatedWithAnalytics}
+          onValuationsCreated={handleValuationCreatedWithAnalytics}
           transactionLimitReached={transactionLimitReached}
           valuationLimitReached={valuationLimitReached}
         />
@@ -265,6 +334,26 @@ function hasAccountFundingTransaction({
     (transaction) =>
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
   );
+}
+
+function captureOnboardingStepCompleted({
+  accountKind,
+  enabled,
+  step,
+}: {
+  accountKind: PortfolioAccountKind;
+  enabled: boolean;
+  step: (typeof ANALYTICS_ONBOARDING_STEPS)[keyof typeof ANALYTICS_ONBOARDING_STEPS];
+}) {
+  if (!enabled) {
+    return;
+  }
+
+  captureAnalyticsEvent(ANALYTICS_EVENTS.onboardingStepCompleted, {
+    account_kind: accountKind,
+    onboarding_step: step,
+    source: ANALYTICS_SOURCES.onboarding,
+  });
 }
 
 function useAccountDetailLocalTransactions({
