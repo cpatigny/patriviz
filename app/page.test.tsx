@@ -45,7 +45,15 @@ describe('HomePage', () => {
     render(await HomePage());
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Patriviz' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Votre patrimoine, enfin lisible.',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Suivez PEA, assurance-vie, CTO, crypto et autres enveloppes sans connexion bancaire.',
+      ),
     ).toBeVisible();
     expect(
       screen.getAllByRole('link', { name: 'Commencer gratuitement' }).length,
@@ -112,9 +120,7 @@ describe('HomePage', () => {
       '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=PRO',
     );
     expect(
-      screen.getByText(
-        /Patriviz ne connecte pas vos comptes bancaires, courtiers ou assurances-vie/u,
-      ),
+      screen.getByText(/Patriviz ne connecte pas vos comptes financiers/u),
     ).toBeVisible();
     expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);

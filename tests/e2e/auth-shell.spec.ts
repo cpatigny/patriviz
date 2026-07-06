@@ -21,11 +21,16 @@ import {
   seedPortfolioValuationSnapshot,
 } from '../support/test-auth-db';
 
+const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
+
 function visiblePublicHero(page: Page) {
   return page
     .locator('section:visible')
     .filter({
-      has: page.getByRole('heading', { level: 1, name: 'Patriviz' }),
+      has: page.getByRole('heading', {
+        level: 1,
+        name: PUBLIC_HERO_HEADING,
+      }),
     })
     .first();
 }
@@ -353,7 +358,7 @@ test('signing out clears the session and sends the user back to the public entry
   await expect(
     visiblePublicHero(page).getByRole('heading', {
       level: 1,
-      name: 'Patriviz',
+      name: PUBLIC_HERO_HEADING,
     }),
   ).toBeVisible();
 

@@ -12,6 +12,8 @@ import {
   seedPortfolioAccount,
 } from '../support/test-auth-db';
 
+const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
+
 test.beforeEach(async () => {
   await resetTestAuthState();
 });
@@ -96,7 +98,7 @@ test('verified users can permanently delete their account from settings', async 
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Patriviz' }),
+    page.getByRole('heading', { level: 1, name: PUBLIC_HERO_HEADING }),
   ).toBeVisible();
   await expect(getUserProfileLinkByEmail(email)).resolves.toBeNull();
 });

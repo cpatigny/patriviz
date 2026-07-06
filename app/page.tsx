@@ -32,7 +32,6 @@ import {
   type BillingInterval,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
-import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 const productPillars = [
@@ -274,7 +273,7 @@ function HeroSection() {
             <Badge
               variant="surface"
               size="pill"
-              className="max-w-full justify-center border-white/12 px-3 text-center text-[0.68rem] leading-5 tracking-[0.08em] sm:justify-start sm:px-4 sm:text-xs sm:tracking-[0.14em]"
+              className="max-w-full justify-center border-white/12 px-3 text-center text-[0.78rem] normal-case leading-5 tracking-normal sm:justify-start sm:px-4 sm:text-sm"
             >
               Suivi patrimonial manuel
             </Badge>
@@ -282,16 +281,15 @@ function HeroSection() {
               id="landing-title"
               className="mt-6 text-balance text-4xl font-semibold leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl"
             >
-              Patriviz
+              Votre patrimoine, enfin lisible.
             </h1>
             <p className="mt-5 text-pretty text-xl font-medium leading-8 text-white sm:text-3xl sm:leading-9">
-              Suivez votre patrimoine en toute confidentialité, sans connecter
-              vos comptes.
+              Suivez PEA, assurance-vie, CTO, crypto et autres enveloppes sans
+              connexion bancaire.
             </p>
             <p className="mt-4 text-pretty text-lg leading-8 text-zinc-300">
-              Patriviz centralise vos comptes, supports, mouvements et
-              valorisations dans un tableau de bord manuel, lisible et
-              confidentiel.
+              Comptes, supports, mouvements et valorisations réunis dans une vue
+              claire.
             </p>
 
             <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
@@ -309,8 +307,8 @@ function HeroSection() {
             </div>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-              Connexion Google. {LOGIN_COPY.consent} Patriviz ne connecte pas
-              vos comptes bancaires, courtiers ou assurances-vie.
+              Connexion Google. Aucune carte bancaire. Patriviz ne connecte pas
+              vos comptes financiers.
             </p>
           </div>
 
@@ -326,7 +324,7 @@ function DashboardPreviewScene() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none hidden min-w-0 min-[75rem]:block"
+      className="landing-preview-halo pointer-events-none hidden min-w-0 min-[75rem]:block"
     >
       <div className="ml-auto w-full max-w-[35rem] rounded-[1.5rem] border border-white/10 bg-card p-4 shadow-2xl shadow-black/35">
         <div className="flex items-center justify-between border-b border-border pb-4">
@@ -370,15 +368,12 @@ function MobileHeroPreview() {
   return (
     <div
       aria-hidden="true"
-      className="mt-8 rounded-[1.5rem] border border-white/10 bg-card p-4 shadow-xl shadow-black/30 sm:p-5 min-[75rem]:hidden"
+      className="landing-preview-halo mt-8 rounded-[1.5rem] border border-white/10 bg-card p-4 sm:p-5 min-[75rem]:hidden"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
             Aperçu
-          </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-white">
-            1,84 M€
           </p>
           <p className="mt-1 text-xs text-muted-foreground">Tableau de bord</p>
         </div>
