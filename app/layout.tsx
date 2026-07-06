@@ -15,6 +15,9 @@ const manrope = Manrope({
   subsets: ['latin'],
 });
 
+const SITE_DESCRIPTION =
+  'Suivez PEA, assurance-vie, CTO, crypto et autres enveloppes dans un tableau de bord patrimonial manuel, sans connexion bancaire.';
+
 export const metadata: Metadata = {
   applicationName: 'Patriviz',
   metadataBase: new URL('https://patriviz.com'),
@@ -25,8 +28,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
-  description:
-    'Suivez votre patrimoine manuellement avec un tableau de bord clair, sans connexion bancaire ni agrégation automatique.',
+  description: SITE_DESCRIPTION,
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -43,8 +45,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Patriviz',
-    description:
-      'Le tableau de bord patrimonial manuel pour suivre vos comptes sans connexion bancaire ni agrégation automatique.',
+    description: SITE_DESCRIPTION,
     url: '/',
     siteName: 'Patriviz',
     locale: 'fr_FR',
@@ -53,8 +54,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Patriviz',
-    description:
-      'Le tableau de bord patrimonial manuel pour suivre vos comptes sans connexion bancaire ni agrégation automatique.',
+    description: SITE_DESCRIPTION,
   },
   robots: {
     index: true,
