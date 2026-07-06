@@ -536,12 +536,9 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getAllByText(
-        'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.',
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
       ).length,
     ).toBeGreaterThan(0);
-    expect(
-      screen.queryByText(/aucune détention enregistrée/),
-    ).not.toBeInTheDocument();
   });
 
   it('shows an info hint when a valuation predates the first known buy', () => {
@@ -683,12 +680,9 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.',
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
       ).length,
     ).toBeGreaterThan(0);
-    expect(
-      screen.queryByText(/aucune détention enregistrée/),
-    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
         'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
@@ -719,16 +713,13 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Valorisation enregistrée. Ajoutez l’achat historique correspondant pour compléter le suivi de la quantité détenue et du montant investi.',
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.',
       ).length,
     ).toBeGreaterThan(0);
     expect(
       screen.queryByText(
-        'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.',
+        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
       ),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/aucune détention enregistrée/),
     ).not.toBeInTheDocument();
   });
 
