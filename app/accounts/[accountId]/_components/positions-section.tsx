@@ -2197,15 +2197,23 @@ function PositionArchiveHint({
     return null;
   }
 
-  return (
-    <p className="text-xs text-app-warning-text">
-      {formatArchiveHint({
-        hasFundingTransaction,
-        position,
-        subject: subjectCopy.singular,
-      })}
-    </p>
-  );
+  const description = formatArchiveHint({
+    hasFundingTransaction,
+    position,
+    subject: subjectCopy.singular,
+  });
+
+  if (!position.hasHoldingHistory) {
+    return (
+      <StatusAlert
+        className="mt-2 rounded-lg px-2.5 py-2 text-xs"
+        description={description}
+        variant="info"
+      />
+    );
+  }
+
+  return <p className="text-xs text-app-warning-text">{description}</p>;
 }
 
 function formatArchiveHint({
@@ -2218,17 +2226,15 @@ function formatArchiveHint({
   subject: string;
 }) {
   if (!position.hasHoldingHistory) {
-    const subjectLabel = getDemonstrativeSubjectLabel(subject);
-
     if (hasFundingTransaction) {
       return position.holdingMetric === 'AMOUNT'
-        ? `${subjectLabel} a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.`
-        : `${subjectLabel} a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.`;
+        ? 'Valorisation enregistrée. Ajoutez l’investissement historique correspondant pour compléter le suivi du montant investi.'
+        : 'Valorisation enregistrée. Ajoutez l’achat historique correspondant pour compléter le suivi de la quantité détenue et du montant investi.';
     }
 
     return position.holdingMetric === 'AMOUNT'
-      ? `${subjectLabel} a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.`
-      : `${subjectLabel} a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.`;
+      ? 'Valorisation enregistrée. Ajoutez un versement ou une position initiale pour compléter le suivi du montant investi.'
+      : 'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.';
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
@@ -2248,14 +2254,46 @@ function PositionSetupHint({
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   const isAccountOnboarding = useContext(AccountOnboardingContext);
+  const hasLatestValuation = Boolean(latestValuation);
+  const hasHoldingHistory = position.hasHoldingHistory === true;
+  const hasHoldingChangeAfterLatestValuation =
+    hasPositionHoldingChangeAfterLatestValuation(position, latestValuation);
+  const holdingValue = Number(position.holdingValue);
 
   if (
     archived ||
     readOnly ||
-    !isAccountOnboarding ||
-    Number(position.holdingValue) !== 0 ||
-    position.hasHoldingHistory === true
+    hasPositionChronologyHint(position, latestValuation)
   ) {
+    return null;
+  }
+
+  if (hasHoldingHistory) {
+    if (holdingValue <= 0) {
+      return null;
+    }
+
+    if (hasLatestValuation && !hasHoldingChangeAfterLatestValuation) {
+      return null;
+    }
+
+    return (
+      <StatusAlert
+        className="mt-2 rounded-lg px-2.5 py-2 text-xs"
+        description={getPositionMissingValuationHintDescription({
+          hasStaleValuation: hasLatestValuation,
+          subject: subjectCopy.singular,
+        })}
+        variant="info"
+      />
+    );
+  }
+
+  if (position.hasLinkedHistory && !isAccountOnboarding) {
+    return null;
+  }
+
+  if (holdingValue !== 0) {
     return null;
   }
 
@@ -2263,7 +2301,7 @@ function PositionSetupHint({
     <StatusAlert
       className="mt-2 rounded-lg px-2.5 py-2 text-xs"
       description={getPositionSetupHintDescription({
-        hasLatestValuation: Boolean(latestValuation),
+        hasLatestValuation,
         subject: subjectCopy.singular,
       })}
       variant="info"
@@ -2303,6 +2341,32 @@ function PositionChronologyHint({
   );
 }
 
+function hasPositionHoldingChangeAfterLatestValuation(
+  position: PortfolioPositionHoldingSummary,
+  latestValuation: PortfolioPositionLatestValuationSummary | null,
+) {
+  if (!latestValuation) {
+    return false;
+  }
+
+  if (position.latestHoldingTransactionAt) {
+    return position.latestHoldingTransactionAt > latestValuation.valuedAt;
+  }
+
+  return position.holdingChangeAfterLatestValuation === true;
+}
+
+function hasPositionChronologyHint(
+  position: PortfolioPositionHoldingSummary,
+  latestValuation: PortfolioPositionLatestValuationSummary | null,
+) {
+  return Boolean(
+    latestValuation &&
+    position.hasHoldingHistory === true &&
+    position.valuationBeforeFirstHoldingTransaction === true,
+  );
+}
+
 function getPositionSetupHintDescription({
   hasLatestValuation,
   subject,
@@ -2325,24 +2389,42 @@ function getPositionSetupHintDescription({
   return `Ajoutez un achat, une position initiale ou une valorisation pour commencer le suivi de ${getPositionSubjectReference(subject)}.`;
 }
 
+function getPositionMissingValuationHintDescription({
+  hasStaleValuation,
+  subject,
+}: {
+  hasStaleValuation: boolean;
+  subject: string;
+}) {
+  if (hasStaleValuation) {
+    if (subject === 'solde') {
+      return 'Opération enregistrée depuis le dernier solde relevé. Ajoutez un nouveau solde relevé pour mettre à jour ce compte dans le patrimoine.';
+    }
+
+    if (subject === 'actif') {
+      return 'Opération enregistrée depuis la dernière valorisation. Ajoutez une nouvelle valorisation pour mettre à jour cet actif dans le patrimoine et les analyses.';
+    }
+
+    return 'Opération enregistrée depuis la dernière valorisation. Ajoutez une nouvelle valorisation pour mettre à jour ce support dans le patrimoine et les analyses.';
+  }
+
+  if (subject === 'solde') {
+    return 'Solde de départ enregistré. Ajoutez le solde relevé actuel pour afficher ce compte dans votre patrimoine.';
+  }
+
+  if (subject === 'actif') {
+    return 'Détention enregistrée. Ajoutez maintenant une valorisation pour afficher cet actif dans le patrimoine et les analyses.';
+  }
+
+  return 'Montant investi enregistré. Ajoutez maintenant une valorisation pour afficher ce support dans le patrimoine et les analyses.';
+}
+
 function getPositionValuedHelp(subject: string) {
   if (subject === 'support') {
     return 'Dernière valeur saisie manuellement pour ce support.';
   }
 
   return `Dernière valeur saisie manuellement pour ${getPositionSubjectReference(subject)}.`;
-}
-
-function getDemonstrativeSubjectLabel(subject: string) {
-  if (subject === 'actif') {
-    return 'Cet actif';
-  }
-
-  if (subject === 'solde') {
-    return 'Ce solde';
-  }
-
-  return 'Ce support';
 }
 
 function getPositionSubjectReference(subject: string) {

@@ -154,6 +154,12 @@ export type PortfolioPositionHoldingSummary = PortfolioPositionSummary & {
   hasLinkedHistory: boolean;
   holdingMetric: PortfolioPositionHoldingMetric;
   holdingValue: string;
+  /**
+   * Whether a holding-changing operation was recorded after the latest manual
+   * valuation, meaning the displayed value should be refreshed.
+   */
+  holdingChangeAfterLatestValuation?: boolean;
+  latestHoldingTransactionAt?: Date | null;
   valuationBeforeFirstHoldingTransaction?: boolean;
 };
 

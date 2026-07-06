@@ -267,6 +267,283 @@ describe('PositionsSection', () => {
     expect(screen.queryByText(/Archivez-le/)).not.toBeInTheDocument();
   });
 
+  it('keeps setup guidance for a new support after account onboarding is complete', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: false,
+            hasLinkedHistory: false,
+            holdingValue: '0.00000000',
+            id: 'position-new-after-onboarding',
+            label: 'Nouveau support',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(/commencer le suivi de ce support/).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('keeps setup guidance after a support investment until a valuation is added', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            hasHoldingHistory: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '500.00',
+            id: 'position-invested-no-valuation',
+            label: 'Fonds euros',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Montant investi enregistré. Ajoutez maintenant une valorisation pour afficher ce support dans le patrimoine et les analyses.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps setup guidance after an asset holding until a valuation is added', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+            hasHoldingHistory: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '1.00000000',
+            id: 'position-asset-no-valuation',
+            label: 'Bitcoin',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Détention enregistrée. Ajoutez maintenant une valorisation pour afficher cet actif dans le patrimoine et les analyses.',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('hides setup guidance once a held position has a valuation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-held-valued',
+              createLatestValuation('position-held-valued'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '4.00000000',
+            id: 'position-held-valued',
+            label: 'Support complet',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/Ajoutez maintenant une valorisation/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows valuation guidance when a holding changed after the latest valuation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-held-stale-valuation',
+              createLatestValuation('position-held-stale-valuation'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: true,
+            holdingChangeAfterLatestValuation: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '4.00000000',
+            id: 'position-held-stale-valuation',
+            label: 'Support à actualiser',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Opération enregistrée depuis la dernière valorisation. Ajoutez une nouvelle valorisation pour mettre à jour ce support dans le patrimoine et les analyses.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides stale valuation guidance when local valuation is newer than the latest holding change', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-locally-valued-after-holding',
+              {
+                ...createLatestValuation(
+                  'position-locally-valued-after-holding',
+                ),
+                valuedAt: new Date('2026-07-10T00:00:00.000Z'),
+              },
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: true,
+            holdingChangeAfterLatestValuation: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '4.00000000',
+            id: 'position-locally-valued-after-holding',
+            label: 'Support actualisé localement',
+            latestHoldingTransactionAt: new Date('2026-07-08T00:00:00.000Z'),
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText(
+        /Opération enregistrée depuis la dernière valorisation/,
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows asset valuation guidance when an asset holding changed after the latest valuation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'asset-held-stale-valuation',
+              createLatestValuation('asset-held-stale-valuation'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+            hasHoldingHistory: true,
+            holdingChangeAfterLatestValuation: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '1.00000000',
+            id: 'asset-held-stale-valuation',
+            label: 'Bitcoin',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Opération enregistrée depuis la dernière valorisation. Ajoutez une nouvelle valorisation pour mettre à jour cet actif dans le patrimoine et les analyses.',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('does not show setup guidance for valuation-only history after onboarding', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-valuation-only-after-onboarding',
+              createLatestValuation('position-valuation-only-after-onboarding'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingValue: '0.00000000',
+            id: 'position-valuation-only-after-onboarding',
+            label: 'Valorisation seule',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/commencer le suivi de ce support/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Ajoutez maintenant une valorisation/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText(
+        'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/aucune détention enregistrée/),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows an info hint when a valuation predates the first known buy', () => {
     render(
       <PositionsSection
@@ -301,6 +578,49 @@ describe('PositionsSection', () => {
         'Une valorisation existe avant le premier achat enregistré pour ce support. Vérifiez les dates ou ajoutez l’achat manquant.',
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('prioritizes chronology guidance over stale valuation guidance', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        isAccountOnboarding
+        latestPositionValuations={
+          new Map([
+            [
+              'position-chronology-and-stale-valuation',
+              createLatestValuation('position-chronology-and-stale-valuation'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            hasHoldingHistory: true,
+            holdingChangeAfterLatestValuation: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '500.00',
+            id: 'position-chronology-and-stale-valuation',
+            label: 'Fonds euros',
+            valuationBeforeFirstHoldingTransaction: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Une valorisation existe avant le premier achat enregistré pour ce support. Vérifiez les dates ou ajoutez l’achat manquant.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(
+        /Opération enregistrée depuis la dernière valorisation/,
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('does not show chronology hint when valuation exists without any buy', () => {
@@ -363,9 +683,12 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
+        'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.',
       ).length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/aucune détention enregistrée/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
         'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
@@ -396,13 +719,16 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.',
+        'Valorisation enregistrée. Ajoutez l’achat historique correspondant pour compléter le suivi de la quantité détenue et du montant investi.',
       ).length,
     ).toBeGreaterThan(0);
     expect(
       screen.queryByText(
-        'Ce support a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.',
+        'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.',
       ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/aucune détention enregistrée/),
     ).not.toBeInTheDocument();
   });
 
@@ -1490,6 +1816,115 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByText(/commencer le suivi de ce support/),
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps balance setup guidance after an initial balance until a valuation is added', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            hasHoldingHistory: true,
+            hasLinkedHistory: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '2500.00',
+            id: 'position-balance-initial-no-valuation',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Solde de départ enregistré. Ajoutez le solde relevé actuel pour afficher ce compte dans votre patrimoine.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(/commencer le suivi de ce solde/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides balance setup guidance once an initial balance has a valuation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-balance-initial-valued',
+              createLatestValuation('position-balance-initial-valued'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            hasHoldingHistory: true,
+            hasLinkedHistory: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '2500.00',
+            id: 'position-balance-initial-valued',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText(/Ajoutez le solde relevé actuel/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/commencer le suivi de ce solde/),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows balance valuation guidance when a balance operation changed after the latest valuation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-balance-stale-valuation',
+              createLatestValuation('position-balance-stale-valuation'),
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            hasHoldingHistory: true,
+            hasLinkedHistory: true,
+            holdingChangeAfterLatestValuation: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '2750.00',
+            id: 'position-balance-stale-valuation',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Opération enregistrée depuis le dernier solde relevé. Ajoutez un nouveau solde relevé pour mettre à jour ce compte dans le patrimoine.',
+      ).length,
+    ).toBeGreaterThan(0);
   });
 });
 
