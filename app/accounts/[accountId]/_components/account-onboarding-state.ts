@@ -47,9 +47,16 @@ export function isAccountOnboardingPending(input: {
   const activePositions = input.positions.filter(
     (position) => !position.isArchived,
   );
+  const hasPositionWithHolding = activePositions.some(
+    (position) => position.hasHoldingHistory === true,
+  );
   const hasPositionWithoutHolding = activePositions.some(
     (position) => position.hasHoldingHistory !== true,
   );
 
-  return !input.hasAnyValuationSnapshots || hasPositionWithoutHolding;
+  if (!input.hasAnyValuationSnapshots) {
+    return true;
+  }
+
+  return hasPositionWithoutHolding && !hasPositionWithHolding;
 }

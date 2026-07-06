@@ -261,6 +261,7 @@ function createLocalHoldingPosition(
     holdingValue:
       capabilities.holdingMetric === 'AMOUNT' ? '0.00' : '0.00000000',
     isArchived: position.isArchived ?? false,
+    latestHoldingTransactionAt: null,
   };
 }
 
@@ -413,6 +414,8 @@ function restoreRevertedPositionHistory({
       hasLinkedHistory: serverPosition.hasLinkedHistory,
       holdingMetric: serverPosition.holdingMetric,
       holdingValue: serverPosition.holdingValue,
+      latestHoldingTransactionAt:
+        serverPosition.latestHoldingTransactionAt ?? null,
     };
   }
 
@@ -426,6 +429,7 @@ function restoreRevertedPositionHistory({
       ...position,
       hasHoldingHistory: false,
       hasLinkedHistory: false,
+      latestHoldingTransactionAt: null,
     };
   }
 
@@ -458,6 +462,13 @@ function applyTransactionToLocalPosition({
     ...position,
     hasHoldingHistory: true,
     hasLinkedHistory: true,
+    latestHoldingTransactionAt:
+      mode === 'apply'
+        ? getLatestDate(
+            position.latestHoldingTransactionAt ?? null,
+            transaction.executedAt,
+          )
+        : (position.latestHoldingTransactionAt ?? null),
     holdingValue:
       capabilities.holdingMetric === 'AMOUNT'
         ? applyAmountHoldingTransaction(
@@ -471,6 +482,10 @@ function applyTransactionToLocalPosition({
             mode,
           ),
   };
+}
+
+function getLatestDate(left: Date | null | undefined, right: Date) {
+  return !left || right > left ? right : left;
 }
 
 function applyAmountHoldingTransaction(

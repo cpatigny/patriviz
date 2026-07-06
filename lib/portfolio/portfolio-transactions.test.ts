@@ -2699,6 +2699,115 @@ describe('portfolio transaction services', () => {
     ]);
   });
 
+  it('flags holding changes recorded after the latest valuation', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransactionSummary({
+        executedAt: new Date('2026-06-01T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '1.00000000',
+      }),
+      createTransactionSummary({
+        executedAt: new Date('2026-06-10T00:00:00.000Z'),
+        id: 'tx-after-valuation',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '1.00000000',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, transactions, [
+        {
+          portfolioPositionId: 'position-1',
+          valuedAt: new Date('2026-06-05T00:00:00.000Z'),
+        },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        hasHoldingHistory: true,
+        holdingChangeAfterLatestValuation: true,
+      }),
+    ]);
+  });
+
+  it('does not flag holdings when the latest valuation is after the latest holding change', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransactionSummary({
+        executedAt: new Date('2026-06-01T00:00:00.000Z'),
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '1.00000000',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, transactions, [
+        {
+          portfolioPositionId: 'position-1',
+          valuedAt: new Date('2026-06-05T00:00:00.000Z'),
+        },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        hasHoldingHistory: true,
+        holdingChangeAfterLatestValuation: false,
+      }),
+    ]);
+  });
+
+  it('does not flag holdings without a valuation to compare against', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, [
+        createTransactionSummary({
+          executedAt: new Date('2026-06-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '1.00000000',
+        }),
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        hasHoldingHistory: true,
+        holdingChangeAfterLatestValuation: false,
+      }),
+    ]);
+  });
+
   it('does not flag onboarding valuations without a known holding transaction', () => {
     const positions: PortfolioPositionSummary[] = [
       {
