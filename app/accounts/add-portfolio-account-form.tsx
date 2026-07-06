@@ -49,6 +49,7 @@ import { useBillingQuotaDialogState } from './use-billing-quota-dialog-state';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
   accountId: null,
+  accountKind: null,
   focusField: null,
   message: null,
   nameError: null,

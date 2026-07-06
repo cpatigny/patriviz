@@ -1,6 +1,13 @@
+'use client';
+
 import { LogIn } from 'lucide-react';
 import Link from 'next/link';
 
+import {
+  ANALYTICS_EVENTS,
+  ANALYTICS_SOURCES,
+  captureAnalyticsEvent,
+} from '@/lib/analytics/client';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
@@ -39,6 +46,12 @@ export function SignInLinkButton({
         isHeader && !isMenu ? 'min-h-10 w-auto px-4 shadow-none' : null,
         className,
       )}
+      onClick={() => {
+        captureAnalyticsEvent(ANALYTICS_EVENTS.signupStarted, {
+          pathname: APP_ROUTES.login,
+          source: ANALYTICS_SOURCES.landing,
+        });
+      }}
     >
       <LogIn aria-hidden="true" className="h-4 w-4" />
       <span>{label}</span>

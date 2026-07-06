@@ -24,6 +24,14 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not use GET routes for state-changing operations. Any custom non-Auth route handler that mutates data with POST, PUT, PATCH, or DELETE must include explicit CSRF protection such as same-origin Origin/Host validation or a CSRF token, in addition to authentication, authorization, validation, and rate limiting.
 - When touching backend code, automatically review the change for security before finishing: authentication, authorization, ownership checks, input validation, CSRF/same-origin protection, rate limiting, secret handling, error disclosure, and whether database reads or writes could leak or mutate another user's data.
 
+## Analytics Consent
+
+- Analytics consent is versioned with `ANALYTICS_CONSENT_VERSION` in `lib/analytics/client.ts`.
+- Bump this version whenever a change materially affects analytics or cookie consent: a new analytics purpose, provider, host, region, event category, collected property category, tracking capability, or a substantive privacy/cookie policy change related to optional statistics.
+- Do not bump this version for typo fixes, non-substantive wording changes, banner-only UI changes, tests, refactors, or internal implementation changes that do not change optional analytics collection or consent meaning.
+- When the version is bumped, older consent cookies must become `pending`, the banner must reappear, and PostHog must stay uninitialized until the user explicitly grants consent again.
+- Keep regression coverage for outdated consent versions so version bumps cannot silently keep analytics enabled.
+
 ## Data and Migrations
 
 - When changing the Prisma schema, always generate a migration and keep the dev/test databases and the relevant integration or end-to-end coverage aligned with the schema change.

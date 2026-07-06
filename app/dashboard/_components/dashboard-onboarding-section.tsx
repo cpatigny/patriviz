@@ -13,6 +13,7 @@ import { AddPortfolioAccountDialog } from '@/app/accounts/add-portfolio-account-
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 const ONBOARDING_STEPS = [
@@ -84,7 +85,10 @@ export function DashboardOnboardingSection() {
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <AddPortfolioAccountDialog />
+            <AddPortfolioAccountDialog
+              analyticsSource={ANALYTICS_SOURCES.onboarding}
+              trackPortfolioCreated
+            />
             <ActionArrowLink href={APP_ROUTES.accounts}>
               Voir la page comptes
             </ActionArrowLink>
@@ -163,7 +167,10 @@ export function DashboardSetupChecklistSection({
               Continuer le démarrage
             </ActionArrowLink>
           ) : (
-            <AddPortfolioAccountDialog />
+            <AddPortfolioAccountDialog
+              analyticsSource={ANALYTICS_SOURCES.onboarding}
+              trackPortfolioCreated
+            />
           )}
         </div>
       </div>

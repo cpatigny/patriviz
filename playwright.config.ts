@@ -19,6 +19,10 @@ export default defineConfig({
       ...process.env,
       APP_ALLOWED_HOSTS: process.env.APP_ALLOWED_HOSTS ?? e2eAllowedHosts,
       CRON_SECRET: process.env.CRON_SECRET ?? e2eCronSecret,
+      NEXT_PUBLIC_POSTHOG_HOST:
+        process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://eu.i.posthog.com',
+      NEXT_PUBLIC_POSTHOG_KEY:
+        process.env.NEXT_PUBLIC_POSTHOG_KEY ?? 'phc_e2e_public_project_key',
       NODE_ENV: 'production',
     },
     url: baseURL,

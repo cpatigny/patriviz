@@ -9,66 +9,90 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
-  acceptSubscriptionLegalDocumentsAction,
+  acceptCombinedLegalDocumentsAction,
   acceptGlobalLegalDocumentsAction,
-  type AcceptGlobalLegalDocumentsState,
+  acceptSubscriptionLegalDocumentsAction,
+  type AcceptLegalDocumentsState,
 } from './legal-acceptance-gate-actions';
 
-const INITIAL_ACCEPTANCE_STATE: AcceptGlobalLegalDocumentsState = {
+const INITIAL_ACCEPTANCE_STATE: AcceptLegalDocumentsState = {
   acceptedError: null,
   message: null,
   status: 'idle',
 };
 
 const LEGAL_ACCEPTANCE_GATE_COPY = {
-  initial: {
+  combinedInitial: {
     description:
-      'Avant d’accéder à Patriviz, confirmez votre acceptation des Conditions générales d’utilisation et de la Politique de confidentialité actuellement publiées.',
+      "Avant d'accéder à votre abonnement Patriviz, confirmez votre acceptation des documents légaux actuellement publiés.",
     title: 'Acceptation requise',
+  },
+  combinedUpdate: {
+    description:
+      'Pour continuer à utiliser votre abonnement Patriviz, confirmez votre acceptation des documents légaux actuellement publiés.',
+    title: 'Documents légaux mis à jour',
+  },
+  globalInitial: {
+    description:
+      "Avant d'accéder à Patriviz, confirmez votre acceptation des documents légaux actuellement publiés.",
+    title: 'Acceptation requise',
+  },
+  globalUpdate: {
+    description:
+      'Pour continuer à utiliser Patriviz, confirmez votre acceptation des documents légaux actuellement publiés.',
+    title: 'Documents légaux mis à jour',
   },
   subscriptionInitial: {
     description:
-      'Pour accéder à votre abonnement Patriviz, confirmez votre acceptation des Conditions générales de vente actuellement publiées.',
-    title: 'Acceptation abonnement requise',
+      "Avant d'accéder à votre abonnement Patriviz, confirmez votre acceptation des documents légaux d'abonnement actuellement publiés.",
+    title: "Acceptation des documents d'abonnement requise",
   },
   subscriptionUpdate: {
     description:
-      'Pour continuer à utiliser votre abonnement Patriviz, confirmez votre acceptation des Conditions générales de vente actuellement publiées.',
-    title: 'Conditions générales de vente mises à jour',
-  },
-  update: {
-    description:
-      'Pour continuer à utiliser Patriviz, confirmez votre acceptation des Conditions générales d’utilisation et de la Politique de confidentialité actuellement publiées.',
-    title: 'Mise à jour requise',
+      "Pour continuer à utiliser votre abonnement Patriviz, confirmez votre acceptation des documents légaux d'abonnement actuellement publiés.",
+    title: "Documents d'abonnement mis à jour",
   },
 } as const;
 
-type LegalAcceptanceGateProps = {
-  mode: 'initial' | 'update';
-  scope: 'global' | 'subscription';
+type LegalAcceptanceMode = 'initial' | 'update';
+
+type LegalAcceptanceGateProps =
+  | {
+      globalMode: LegalAcceptanceMode;
+      scope: 'global';
+      subscriptionMode?: never;
+    }
+  | {
+      globalMode?: never;
+      scope: 'subscription';
+      subscriptionMode: LegalAcceptanceMode;
+    }
+  | {
+      globalMode: LegalAcceptanceMode;
+      scope: 'combined';
+      subscriptionMode: LegalAcceptanceMode;
+    };
+
+type LegalDocumentLink = {
+  href: string;
+  label: string;
 };
 
 /**
  * Blocks protected app content until the authenticated user accepts the current
- * app-wide Terms of Use and Privacy Policy.
+ * legal documents required for their free or paid Patriviz access.
  *
- * @param props Acceptance context used to distinguish first access from an
- * update to previously accepted legal documents.
+ * @param props Acceptance context used to distinguish global, subscription, and
+ * combined legal updates.
  * @returns Protected app legal acceptance gate.
  */
-export function LegalAcceptanceGate({ mode, scope }: LegalAcceptanceGateProps) {
-  return (
-    <LegalAcceptanceGateForm
-      key={`${scope}:${mode}`}
-      mode={mode}
-      scope={scope}
-    />
-  );
+export function LegalAcceptanceGate(props: LegalAcceptanceGateProps) {
+  return <LegalAcceptanceGateForm key={getGateKey(props)} {...props} />;
 }
 
-function LegalAcceptanceGateForm({ mode, scope }: LegalAcceptanceGateProps) {
+function LegalAcceptanceGateForm(props: LegalAcceptanceGateProps) {
   const [hasAcceptedDocuments, setHasAcceptedDocuments] = useState(false);
-  const gateConfig = getLegalAcceptanceGateConfig({ mode, scope });
+  const gateConfig = getLegalAcceptanceGateConfig(props);
   const [state, formAction, isPending] = useActionState(
     gateConfig.action,
     INITIAL_ACCEPTANCE_STATE,
@@ -114,27 +138,9 @@ function LegalAcceptanceGateForm({ mode, scope }: LegalAcceptanceGateProps) {
                 }
               />
               <span>
-                {scope === 'subscription' ? (
-                  <>
-                    J’ai lu et j’accepte les{' '}
-                    <LegalGateLink href={APP_ROUTES.subscriptionTerms}>
-                      Conditions générales de vente
-                    </LegalGateLink>{' '}
-                    de Patriviz.
-                  </>
-                ) : (
-                  <>
-                    J’ai lu et j’accepte les{' '}
-                    <LegalGateLink href={APP_ROUTES.terms}>
-                      Conditions générales d’utilisation
-                    </LegalGateLink>{' '}
-                    et la{' '}
-                    <LegalGateLink href={APP_ROUTES.privacy}>
-                      Politique de confidentialité
-                    </LegalGateLink>{' '}
-                    de Patriviz.
-                  </>
-                )}
+                {"J'ai lu et j'accepte"} {gateConfig.documentIntro}{' '}
+                <LegalDocumentLinks documents={gateConfig.documents} /> de
+                Patriviz.
               </span>
             </label>
           </div>
@@ -167,25 +173,97 @@ function LegalAcceptanceGateForm({ mode, scope }: LegalAcceptanceGateProps) {
   );
 }
 
-function getLegalAcceptanceGateConfig({
-  mode,
-  scope,
-}: LegalAcceptanceGateProps) {
-  if (scope === 'subscription') {
+function getLegalAcceptanceGateConfig(props: LegalAcceptanceGateProps) {
+  if (props.scope === 'combined') {
+    const isUpdate =
+      props.globalMode === 'update' || props.subscriptionMode === 'update';
+
+    return {
+      action: acceptCombinedLegalDocumentsAction,
+      checkboxName: 'acceptedCombinedLegalDocuments',
+      copy: LEGAL_ACCEPTANCE_GATE_COPY[
+        isUpdate ? 'combinedUpdate' : 'combinedInitial'
+      ],
+      documentIntro: 'les documents légaux suivants :',
+      documents: getPaidLegalDocuments(),
+    };
+  }
+
+  if (props.scope === 'subscription') {
     return {
       action: acceptSubscriptionLegalDocumentsAction,
       checkboxName: 'acceptedSubscriptionLegalDocuments',
       copy: LEGAL_ACCEPTANCE_GATE_COPY[
-        mode === 'update' ? 'subscriptionUpdate' : 'subscriptionInitial'
+        props.subscriptionMode === 'update'
+          ? 'subscriptionUpdate'
+          : 'subscriptionInitial'
       ],
+      documentIntro: "les documents légaux d'abonnement suivants :",
+      documents: getPaidLegalDocuments(),
     };
   }
 
   return {
     action: acceptGlobalLegalDocumentsAction,
     checkboxName: 'acceptedGlobalLegalDocuments',
-    copy: LEGAL_ACCEPTANCE_GATE_COPY[mode],
+    copy: LEGAL_ACCEPTANCE_GATE_COPY[
+      props.globalMode === 'update' ? 'globalUpdate' : 'globalInitial'
+    ],
+    documentIntro: 'les documents légaux suivants :',
+    documents: getGlobalLegalDocuments(),
   };
+}
+
+function getGlobalLegalDocuments(): LegalDocumentLink[] {
+  return [
+    {
+      href: APP_ROUTES.terms,
+      label: "Conditions générales d'utilisation",
+    },
+    {
+      href: APP_ROUTES.privacy,
+      label: 'Politique de confidentialité',
+    },
+  ];
+}
+
+function getPaidLegalDocuments(): LegalDocumentLink[] {
+  return [
+    {
+      href: APP_ROUTES.subscriptionTerms,
+      label: 'Conditions générales de vente',
+    },
+    ...getGlobalLegalDocuments(),
+  ];
+}
+
+function LegalDocumentLinks({ documents }: { documents: LegalDocumentLink[] }) {
+  return (
+    <>
+      {documents.map((document, index) => (
+        <span key={document.href}>
+          {index > 0 ? getDocumentSeparator(index, documents.length) : null}
+          <LegalGateLink href={document.href}>{document.label}</LegalGateLink>
+        </span>
+      ))}
+    </>
+  );
+}
+
+function getDocumentSeparator(index: number, total: number) {
+  return index === total - 1 ? ' et la ' : ', les ';
+}
+
+function getGateKey(props: LegalAcceptanceGateProps) {
+  if (props.scope === 'combined') {
+    return `combined:${props.globalMode}:${props.subscriptionMode}`;
+  }
+
+  if (props.scope === 'subscription') {
+    return `subscription:${props.subscriptionMode}`;
+  }
+
+  return `global:${props.globalMode}`;
 }
 
 function LegalGateLink({

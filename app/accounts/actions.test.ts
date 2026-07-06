@@ -394,6 +394,7 @@ describe('portfolio account actions', () => {
       createPortfolioAccountAction(initialFormState, formData),
     ).resolves.toEqual({
       accountId: 'account-1',
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
       focusField: null,
       message: 'PEA ajouté : PEA principal.',
       nameError: null,

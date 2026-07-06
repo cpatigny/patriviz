@@ -20,6 +20,16 @@ Ce dossier contient les versions figées des documents légaux affichés par Pat
 4. Lancer `npm run legal:verify`.
 5. Décider si le changement est une version obligatoire à accepter.
 
+## Consentement analytics
+
+Le consentement analytics est versionné séparément des archives légales avec `ANALYTICS_CONSENT_VERSION` dans `lib/analytics/client.ts`.
+
+Bumper cette version dès qu’un changement modifie substantiellement le consentement analytics ou cookies : nouvelle finalité de mesure, nouvel outil, nouveau fournisseur, changement d’hôte ou de région, nouvelle catégorie d’événements ou de propriétés collectées, activation d’une fonctionnalité de tracking auparavant désactivée, ou modification substantielle de la politique de confidentialité ou cookies liée aux statistiques facultatives.
+
+Ne pas bumper cette version pour une correction typographique, une reformulation sans changement juridique réel, un changement UI de la bannière, un test, un refactor ou une modification interne qui ne change pas la collecte analytics facultative ni le sens du consentement.
+
+Quand cette version est bumpée, les anciens cookies deviennent `pending`, la bannière réapparaît, et PostHog ne doit pas être initialisé avant une nouvelle acceptation explicite. Conserver un test de régression couvrant les versions de consentement obsolètes.
+
 ## Acceptation globale
 
 Les documents `terms` et `privacy` concernent tous les utilisateurs authentifiés, gratuits comme payants. Lorsqu’une nouvelle version obligatoire est publiée dans `legal/current-documents.json`, les utilisateurs doivent accepter les versions courantes avant d’accéder aux pages applicatives protégées.

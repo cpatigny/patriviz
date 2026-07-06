@@ -22,6 +22,7 @@ export const APP_ROUTES = {
   adminAccounts: '/admin/accounts',
   adminOps: '/admin/ops',
   privacy: '/privacy-policy',
+  cookies: '/cookies-policy',
   terms: '/terms',
   subscriptionTerms: '/subscription-terms',
   legalNotice: '/legal-notice',

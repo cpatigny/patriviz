@@ -12,6 +12,13 @@ import {
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  ANALYTICS_EVENTS,
+  ANALYTICS_ONBOARDING_STEPS,
+  ANALYTICS_SOURCES,
+  captureAnalyticsEvent,
+  type AnalyticsSource,
+} from '@/lib/analytics/client';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { getAccountRoute } from '@/lib/constants/routes';
@@ -34,12 +41,16 @@ const AddPortfolioAccountForm = dynamic(
  */
 export function AddPortfolioAccountDialog({
   currentPlan = BILLING_PLANS.free,
+  analyticsSource = ANALYTICS_SOURCES.accounts,
   portfolioAccountLimitReached = false,
   redirectToCreatedAccount = true,
+  trackPortfolioCreated = false,
 }: {
+  analyticsSource?: AnalyticsSource;
   currentPlan?: BillingPlan;
   portfolioAccountLimitReached?: boolean;
   redirectToCreatedAccount?: boolean;
+  trackPortfolioCreated?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -71,12 +82,14 @@ export function AddPortfolioAccountDialog({
         ) : (
           <PortfolioAccountCreateDialogContent
             currentPlan={currentPlan}
+            analyticsSource={analyticsSource}
             formKey={formKey}
             hasOpened={hasOpened}
             redirectToCreatedAccount={redirectToCreatedAccount}
             routerPush={router.push}
             routerRefresh={router.refresh}
             setOpen={setOpen}
+            trackPortfolioCreated={trackPortfolioCreated}
           />
         )}
       </DialogContent>
@@ -85,6 +98,7 @@ export function AddPortfolioAccountDialog({
 }
 
 function PortfolioAccountCreateDialogContent({
+  analyticsSource,
   currentPlan,
   formKey,
   hasOpened,
@@ -92,7 +106,9 @@ function PortfolioAccountCreateDialogContent({
   routerPush,
   routerRefresh,
   setOpen,
+  trackPortfolioCreated,
 }: {
+  analyticsSource: AnalyticsSource;
   currentPlan: BillingPlan;
   formKey: number;
   hasOpened: boolean;
@@ -100,6 +116,7 @@ function PortfolioAccountCreateDialogContent({
   routerPush: (href: string) => void;
   routerRefresh: () => void;
   setOpen: (open: boolean) => void;
+  trackPortfolioCreated: boolean;
 }) {
   return (
     <>
@@ -123,6 +140,26 @@ function PortfolioAccountCreateDialogContent({
             onCancel={() => setOpen(false)}
             successMode="close"
             onSuccess={(state) => {
+              captureAnalyticsEvent(ANALYTICS_EVENTS.accountAdded, {
+                account_kind: state.accountKind ?? PORTFOLIO_ACCOUNT_KINDS.pea,
+                onboarding_step: ANALYTICS_ONBOARDING_STEPS.account,
+                source: analyticsSource,
+              });
+
+              if (trackPortfolioCreated) {
+                captureAnalyticsEvent(ANALYTICS_EVENTS.portfolioCreated, {
+                  onboarding_step: ANALYTICS_ONBOARDING_STEPS.account,
+                  source: analyticsSource,
+                });
+                captureAnalyticsEvent(
+                  ANALYTICS_EVENTS.onboardingStepCompleted,
+                  {
+                    onboarding_step: ANALYTICS_ONBOARDING_STEPS.account,
+                    source: analyticsSource,
+                  },
+                );
+              }
+
               if (redirectToCreatedAccount && state.accountId) {
                 routerPush(getAccountRoute(state.accountId));
                 return;

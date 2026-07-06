@@ -1,10 +1,20 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { SiteFooter } from './site-footer';
+import type { SiteFooter as SiteFooterComponent } from './site-footer';
+
+jest.mock('@/components/analytics/analytics-preferences-button', () => ({
+  AnalyticsPreferencesButton: () => (
+    <button type="button">Gérer mes préférences de confidentialité</button>
+  ),
+}));
 
 describe('SiteFooter', () => {
   it('renders the public support and legal links', () => {
+    const { SiteFooter } = jest.requireActual('./site-footer') as {
+      SiteFooter: typeof SiteFooterComponent;
+    };
+
     render(<SiteFooter />);
 
     expect(screen.getByRole('navigation', { name: 'Aide' })).toBeVisible();
@@ -30,7 +40,15 @@ describe('SiteFooter', () => {
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
     ).toHaveAttribute('href', '/privacy-policy');
     expect(
+      screen.getByRole('link', { name: 'Politique relative aux cookies' }),
+    ).toHaveAttribute('href', '/cookies-policy');
+    expect(
       screen.getByRole('link', { name: 'Mentions légales' }),
     ).toHaveAttribute('href', '/legal-notice');
+    expect(
+      screen.getByRole('button', {
+        name: 'Gérer mes préférences de confidentialité',
+      }),
+    ).toBeVisible();
   });
 });

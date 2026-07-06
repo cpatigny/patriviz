@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 
 import './globals.css';
 import { SiteFooter } from '@/components/app/site-footer';
+import { AnalyticsConsentManager } from '@/components/analytics/analytics-consent-manager';
 import { ThemeProvider } from '@/components/app/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -89,6 +90,7 @@ export default async function RootLayout({
         <ThemeProvider nonce={nonce}>
           <TooltipProvider>{children}</TooltipProvider>
           <SiteFooter />
+          <AnalyticsConsentManager />
           <Toaster />
         </ThemeProvider>
       </body>

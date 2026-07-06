@@ -16,6 +16,8 @@ const config: Config = {
     },
   },
   moduleNameMapper: {
+    '^posthog-js/dist/module\\.no-external$':
+      '<rootDir>/tests/mocks/posthog-js-module-no-external.ts',
     '^@/(.*)$': '<rootDir>/$1',
   },
   setupFilesAfterEnv: ['<rootDir>/tests/setup/jest.setup.ts'],

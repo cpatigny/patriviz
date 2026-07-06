@@ -1,0 +1,152 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+
+import {
+  ANALYTICS_CONSENT_COOKIE,
+  ANALYTICS_CONSENT_VERSION,
+} from '@/lib/analytics/client';
+import {
+  ANALYTICS_PREFERENCES_EVENT,
+  AnalyticsConsentManager,
+} from './analytics-consent-manager';
+
+const grantMock = jest.fn();
+const denyMock = jest.fn();
+const initMock = jest.fn();
+const revokeMock = jest.fn();
+const toastSuccessMock = jest.fn();
+let statusMock: 'pending' | 'granted' | 'denied' = 'pending';
+
+jest.mock('@/lib/analytics/client', () => ({
+  ANALYTICS_CONSENT_COOKIE: 'patriviz_analytics_consent',
+  ANALYTICS_CONSENT_CHANGED_EVENT: 'patriviz:analytics-consent-changed',
+  ANALYTICS_CONSENT_STATUSES: {
+    denied: 'denied',
+    granted: 'granted',
+    pending: 'pending',
+  },
+  ANALYTICS_CONSENT_VERSION: 'analytics-consent-v1',
+  denyAnalyticsConsent: () => {
+    statusMock = 'denied';
+    denyMock();
+    window.dispatchEvent(new Event('patriviz:analytics-consent-changed'));
+  },
+  getAnalyticsConsentStatus: () => statusMock,
+  grantAnalyticsConsent: () => {
+    statusMock = 'granted';
+    grantMock();
+    window.dispatchEvent(new Event('patriviz:analytics-consent-changed'));
+  },
+  initAnalyticsIfConsented: () => initMock(),
+  revokeAnalyticsConsent: () => {
+    statusMock = 'denied';
+    revokeMock();
+    window.dispatchEvent(new Event('patriviz:analytics-consent-changed'));
+  },
+}));
+
+jest.mock('sonner', () => ({
+  toast: {
+    success: (...args: unknown[]) => toastSuccessMock(...args),
+  },
+}));
+
+describe('AnalyticsConsentManager', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    statusMock = 'pending';
+    document.cookie = `${ANALYTICS_CONSENT_COOKIE}=; Max-Age=0; Path=/`;
+  });
+
+  it('shows the banner when consent is pending', async () => {
+    render(<AnalyticsConsentManager />);
+
+    expect(
+      await screen.findByRole('region', {
+        name: 'Choix de confidentialité',
+      }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Politique relative aux cookies' }),
+    ).toMatchObject({ href: expect.stringContaining('/cookies-policy') });
+    expect(screen.getByText('Statut actuel : choix en attente')).not.toBeNull();
+  });
+
+  it('grants consent from the banner', async () => {
+    render(<AnalyticsConsentManager />);
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Autoriser les statistiques',
+      }),
+    );
+
+    expect(grantMock).toHaveBeenCalledTimes(1);
+    expect(toastSuccessMock).toHaveBeenCalledWith(
+      'Préférences de confidentialité enregistrées.',
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Choix de confidentialité' }),
+    ).toBeNull();
+  });
+
+  it('revokes granted consent when the user refuses later', async () => {
+    statusMock = 'granted';
+    document.cookie = `${ANALYTICS_CONSENT_COOKIE}=${encodeURIComponent(
+      JSON.stringify({ status: 'granted', version: ANALYTICS_CONSENT_VERSION }),
+    )}; Path=/`;
+
+    render(<AnalyticsConsentManager />);
+
+    expect(
+      screen.queryByRole('region', { name: 'Choix de confidentialité' }),
+    ).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT));
+    });
+
+    expect(
+      await screen.findByText('Statut actuel : statistiques autorisées'),
+    ).not.toBeNull();
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Refuser les statistiques',
+      }),
+    );
+
+    expect(revokeMock).toHaveBeenCalledTimes(1);
+    expect(denyMock).not.toHaveBeenCalled();
+    expect(toastSuccessMock).toHaveBeenCalledWith(
+      'Préférences de confidentialité enregistrées.',
+    );
+  });
+
+  it('opens preferences from the global footer event after a denial', async () => {
+    statusMock = 'denied';
+    render(<AnalyticsConsentManager />);
+
+    expect(
+      screen.queryByRole('region', { name: 'Choix de confidentialité' }),
+    ).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT));
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('region', { name: 'Choix de confidentialité' }),
+      ).not.toBeNull();
+    });
+    expect(
+      screen.getByText('Statut actuel : statistiques refusées'),
+    ).not.toBeNull();
+  });
+});

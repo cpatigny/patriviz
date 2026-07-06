@@ -33,7 +33,7 @@ describe('PrivacyPolicyPage', () => {
       screen.queryByRole('link', { name: 'Retour à l’accueil' }),
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
-    expect(screen.getByText('Version du 15 juin 2026')).toBeVisible();
+    expect(screen.getByText('Version du 5 juillet 2026')).toBeVisible();
     expect(
       screen.getByText(/Clément Patigny, entrepreneur individuel/u),
     ).toBeVisible();
@@ -42,12 +42,12 @@ describe('PrivacyPolicyPage', () => {
     ).toBeVisible();
     expect(screen.getByText(/support@patriviz\.com/u)).toBeVisible();
     expect(screen.getByText('Analytics et cookies')).toBeVisible();
+    expect(screen.getAllByText(/PostHog Cloud EU/u).length).toBeGreaterThan(0);
     expect(
-      screen.getByText(/Patriviz n’utilise pas d’analytics/u),
+      screen.getByText(/Gérer mes préférences de confidentialité/u),
     ).toBeVisible();
-    expect(
-      screen.getByText(/décrits dans la présente politique/u),
-    ).toBeVisible();
+    expect(screen.getByText('PostHog')).toBeVisible();
+    expect(screen.getByText(/étape d’onboarding/u)).toBeVisible();
     expect(
       screen.getByText(/preuve minimale pseudonymisée peut être conservée/u),
     ).toBeVisible();
@@ -67,6 +67,6 @@ describe('PrivacyPolicyPage', () => {
     expect(archive).toContain('le respect d’obligations légales');
     expect(archive).toContain('clauses contractuelles types');
     expect(archive).not.toContain('à configurer en production');
-    expect(CURRENT_PRIVACY_VERSION).toBe('2026-06-15');
+    expect(CURRENT_PRIVACY_VERSION).toBe('2026-07-05');
   });
 });

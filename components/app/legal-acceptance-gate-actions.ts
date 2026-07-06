@@ -16,14 +16,17 @@ import { createLegalAcceptanceRequestEvidence } from '@/lib/legal/legal-acceptan
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
-export type AcceptGlobalLegalDocumentsState = {
+export type AcceptLegalDocumentsState = {
   acceptedError: string | null;
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
 
-export type AcceptSubscriptionLegalDocumentsState =
-  AcceptGlobalLegalDocumentsState;
+export type AcceptGlobalLegalDocumentsState = AcceptLegalDocumentsState;
+
+export type AcceptSubscriptionLegalDocumentsState = AcceptLegalDocumentsState;
+
+export type AcceptCombinedLegalDocumentsState = AcceptLegalDocumentsState;
 
 /**
  * Records the current app-wide legal documents accepted by the authenticated
@@ -108,7 +111,7 @@ export async function acceptSubscriptionLegalDocumentsAction(
   if (formData.get('acceptedSubscriptionLegalDocuments') !== 'on') {
     return actionErrorState({
       acceptedError:
-        'Cochez la case pour confirmer votre acceptation des conditions d’abonnement.',
+        "Cochez la case pour confirmer votre acceptation des conditions d'abonnement.",
       message: 'Acceptation requise pour accéder à votre abonnement Patriviz.',
     });
   }
@@ -125,6 +128,60 @@ export async function acceptSubscriptionLegalDocumentsAction(
 
   return actionSuccessState({
     acceptedError: null,
-    message: 'Conditions d’abonnement acceptées.',
+    message: "Conditions d'abonnement acceptées.",
+  });
+}
+
+/**
+ * Records both app-wide and paid subscription legal acceptances from one
+ * explicit confirmation when a paid user has both scopes pending.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns User-facing form state when acceptance cannot be recorded.
+ */
+export async function acceptCombinedLegalDocumentsAction(
+  _previousState: AcceptCombinedLegalDocumentsState,
+  formData: FormData,
+): Promise<AcceptCombinedLegalDocumentsState> {
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: false,
+  });
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'acceptCombinedLegalDocumentsAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      acceptedError: null,
+      message: rateLimit.message,
+    });
+  }
+
+  if (formData.get('acceptedCombinedLegalDocuments') !== 'on') {
+    return actionErrorState({
+      acceptedError:
+        'Cochez la case pour confirmer votre acceptation des documents.',
+      message: 'Acceptation requise pour accéder à Patriviz.',
+    });
+  }
+
+  const requestEvidence = createLegalAcceptanceRequestEvidence(await headers());
+  const legalAcceptanceInput = {
+    ...requestEvidence,
+    profileId: currentProfile.profile.id,
+    userId: currentProfile.userId,
+  };
+
+  await recordCurrentAppLegalAcceptance(legalAcceptanceInput);
+  await recordCurrentCheckoutLegalAcceptance(legalAcceptanceInput);
+
+  refresh();
+
+  return actionSuccessState({
+    acceptedError: null,
+    message: 'Documents légaux acceptés.',
   });
 }

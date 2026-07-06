@@ -1,0 +1,29 @@
+import { render, screen } from '@testing-library/react';
+
+import CookiesPolicyPage, { metadata } from './page';
+
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => <header>Header</header>,
+}));
+
+describe('CookiesPolicyPage', () => {
+  it('renders the optional analytics cookie policy', async () => {
+    render(await CookiesPolicyPage());
+
+    expect(
+      screen.getByRole('heading', { name: 'Politique relative aux cookies' }),
+    ).toBeTruthy();
+    expect(screen.getByText(/PostHog Cloud EU/u)).toBeTruthy();
+    expect(screen.getByText(/étape d'onboarding/u)).toBeTruthy();
+    expect(
+      screen.getByText(/Gérer mes préférences de confidentialité/u),
+    ).toBeTruthy();
+  });
+
+  it('keeps cookie policy pages out of search indexing', () => {
+    expect(metadata.robots).toEqual({
+      index: false,
+      follow: true,
+    });
+  });
+});

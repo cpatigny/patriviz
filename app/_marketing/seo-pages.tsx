@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -33,6 +34,11 @@ export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
 
   return (
     <>
+      <AnalyticsPageView
+        event="seo_page_viewed"
+        pathname={config.canonicalPath}
+        source="seo"
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-white">
         <JsonLdScript data={jsonLd} />

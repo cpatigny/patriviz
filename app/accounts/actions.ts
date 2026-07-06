@@ -34,6 +34,7 @@ import {
   recomputePortfolioAnalyticsForTouchedAccounts,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
 import { normalizePortfolioAccountTaxAssumptions } from '@/lib/portfolio/tax/shared/portfolio-tax-assumptions';
+import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import {
@@ -63,6 +64,7 @@ import { parsePortfolioAccountTaxAssumptionsFormData } from '@/lib/validation/po
 
 export type PortfolioAccountFormState = {
   accountId?: string | null;
+  accountKind?: PortfolioAccountKind | null;
   focusField:
     | 'name'
     | 'openedAt'
@@ -182,6 +184,7 @@ export async function createPortfolioAccountAction(
 
   return actionSuccessState({
     accountId: result.account.id,
+    accountKind: result.account.kind,
     focusField: null,
     nameError: null,
     openedAtError: null,
