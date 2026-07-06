@@ -429,11 +429,14 @@ export function calculatePortfolioPositionHoldings(
   const holdingsByPositionId = new Map<string, string>();
   const holdingHistoryPositionIds = new Set<string>();
   const firstHoldingTransactionAtByPositionId = new Map<string, Date>();
+  const latestHoldingTransactionAtByPositionId = new Map<string, Date>();
   const linkedHistoryPositionIds = new Set(
     valuationSnapshots.map((snapshot) => snapshot.portfolioPositionId),
   );
   const firstValuationAtByPositionId =
     getFirstValuationAtByPositionId(valuationSnapshots);
+  const latestValuationAtByPositionId =
+    getLatestValuationAtByPositionId(valuationSnapshots);
 
   for (const transaction of transactions) {
     if (transaction.portfolioPositionId) {
@@ -453,6 +456,11 @@ export function calculatePortfolioPositionHoldings(
     holdingHistoryPositionIds.add(portfolioPositionId);
     rememberFirstHoldingTransactionAt(
       firstHoldingTransactionAtByPositionId,
+      portfolioPositionId,
+      transaction.executedAt,
+    );
+    rememberLatestHoldingTransactionAt(
+      latestHoldingTransactionAtByPositionId,
       portfolioPositionId,
       transaction.executedAt,
     );
@@ -491,6 +499,14 @@ export function calculatePortfolioPositionHoldings(
       holdingValue:
         holdingsByPositionId.get(position.id) ??
         getInitialHoldingValue(capabilities.tradeInputMode),
+      holdingChangeAfterLatestValuation: hasHoldingChangeAfterLatestValuation({
+        latestHoldingTransactionAt:
+          latestHoldingTransactionAtByPositionId.get(position.id) ?? null,
+        latestValuationAt:
+          latestValuationAtByPositionId.get(position.id) ?? null,
+      }),
+      latestHoldingTransactionAt:
+        latestHoldingTransactionAtByPositionId.get(position.id) ?? null,
       valuationBeforeFirstHoldingTransaction:
         hasValuationBeforeFirstHoldingTransaction({
           firstHoldingTransactionAt:
@@ -650,6 +666,36 @@ function getFirstValuationAtByPositionId(
 }
 
 /**
+ * Indexes the latest known valuation date for each position.
+ *
+ * @param valuationSnapshots Valuation snapshots linked to tracked positions.
+ * @returns Latest valuation date keyed by position id.
+ */
+function getLatestValuationAtByPositionId(
+  valuationSnapshots: readonly Pick<
+    PortfolioValuationSnapshotSummary,
+    'portfolioPositionId' | 'valuedAt'
+  >[],
+) {
+  const latestValuationAtByPositionId = new Map<string, Date>();
+
+  for (const snapshot of valuationSnapshots) {
+    const existingDate = latestValuationAtByPositionId.get(
+      snapshot.portfolioPositionId,
+    );
+
+    if (!existingDate || snapshot.valuedAt > existingDate) {
+      latestValuationAtByPositionId.set(
+        snapshot.portfolioPositionId,
+        snapshot.valuedAt,
+      );
+    }
+  }
+
+  return latestValuationAtByPositionId;
+}
+
+/**
  * Stores the first known transaction date that established a holding.
  *
  * @param firstHoldingTransactionAtByPositionId Mutable index to update.
@@ -669,6 +715,25 @@ function rememberFirstHoldingTransactionAt(
 }
 
 /**
+ * Stores the latest known transaction date that changed a holding.
+ *
+ * @param latestHoldingTransactionAtByPositionId Mutable index to update.
+ * @param positionId Position whose holding history is being tracked.
+ * @param executedAt Transaction business date.
+ */
+function rememberLatestHoldingTransactionAt(
+  latestHoldingTransactionAtByPositionId: Map<string, Date>,
+  positionId: string,
+  executedAt: Date,
+) {
+  const existingDate = latestHoldingTransactionAtByPositionId.get(positionId);
+
+  if (!existingDate || executedAt > existingDate) {
+    latestHoldingTransactionAtByPositionId.set(positionId, executedAt);
+  }
+}
+
+/**
  * Detects valuations dated before the first known buy or inbound transfer.
  *
  * @param input First valuation and holding transaction dates for one position.
@@ -682,6 +747,23 @@ function hasValuationBeforeFirstHoldingTransaction(input: {
     input.firstHoldingTransactionAt &&
     input.firstValuationAt &&
     input.firstValuationAt < input.firstHoldingTransactionAt,
+  );
+}
+
+/**
+ * Detects holding changes recorded after the latest known valuation.
+ *
+ * @param input Latest valuation and holding transaction dates for one position.
+ * @returns True when the support should prompt for a refreshed valuation.
+ */
+function hasHoldingChangeAfterLatestValuation(input: {
+  latestHoldingTransactionAt: Date | null;
+  latestValuationAt: Date | null;
+}) {
+  return Boolean(
+    input.latestHoldingTransactionAt &&
+    input.latestValuationAt &&
+    input.latestHoldingTransactionAt > input.latestValuationAt,
   );
 }
 
