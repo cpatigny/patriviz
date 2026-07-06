@@ -2226,15 +2226,17 @@ function formatArchiveHint({
   subject: string;
 }) {
   if (!position.hasHoldingHistory) {
+    const subjectLabel = getDemonstrativeSubjectLabel(subject);
+
     if (hasFundingTransaction) {
       return position.holdingMetric === 'AMOUNT'
-        ? 'Valorisation enregistrée. Ajoutez l’investissement historique correspondant pour compléter le suivi du montant investi.'
-        : 'Valorisation enregistrée. Ajoutez l’achat historique correspondant pour compléter le suivi de la quantité détenue et du montant investi.';
+        ? `${subjectLabel} a une valorisation, mais aucun montant investi enregistré. Ajoutez l’investissement historique correspondant pour compléter le suivi.`
+        : `${subjectLabel} a une valorisation, mais aucune détention enregistrée. Ajoutez un achat historique pour suivre la quantité détenue et le montant investi.`;
     }
 
     return position.holdingMetric === 'AMOUNT'
-      ? 'Valorisation enregistrée. Ajoutez un versement ou une position initiale pour compléter le suivi du montant investi.'
-      : 'Valorisation enregistrée. Ajoutez un achat ou une position initiale pour compléter le suivi de la quantité détenue et du montant investi.';
+      ? `${subjectLabel} a une valorisation, mais aucun montant investi enregistré. Ajoutez un versement ou une position initiale pour compléter le suivi.`
+      : `${subjectLabel} a une valorisation, mais aucune détention enregistrée. Ajoutez un achat ou une position initiale pour suivre la quantité détenue et le montant investi.`;
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
@@ -2425,6 +2427,18 @@ function getPositionValuedHelp(subject: string) {
   }
 
   return `Dernière valeur saisie manuellement pour ${getPositionSubjectReference(subject)}.`;
+}
+
+function getDemonstrativeSubjectLabel(subject: string) {
+  if (subject === 'actif') {
+    return 'Cet actif';
+  }
+
+  if (subject === 'solde') {
+    return 'Ce solde';
+  }
+
+  return 'Ce support';
 }
 
 function getPositionSubjectReference(subject: string) {
