@@ -21,6 +21,8 @@ const REQUIRED_CSP_DIRECTIVES = {
 } as const;
 
 const VERCEL_LIVE_ORIGIN = 'https://vercel.live';
+const POSTHOG_EU_INGEST_ORIGIN = 'https://eu.i.posthog.com';
+const POSTHOG_EU_ASSET_ORIGIN = 'https://eu-assets.i.posthog.com';
 
 const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
   key: 'X-Robots-Tag',
@@ -44,6 +46,8 @@ export function createContentSecurityPolicy(
   nonce?: string,
   sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
   vercelEnv = process.env.VERCEL_ENV,
+  posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST ??
+    POSTHOG_EU_INGEST_ORIGIN,
 ): string {
   const directives: Record<string, string[]> = Object.fromEntries(
     Object.entries(REQUIRED_CSP_DIRECTIVES).map(([key, values]) => [
@@ -68,12 +72,8 @@ export function createContentSecurityPolicy(
     directives['style-src']?.push("'unsafe-inline'");
   }
 
-  const sentryOrigin = getSentryIngestOrigin(sentryDsn);
-
-  if (sentryOrigin) {
-    directives['connect-src']?.push(sentryOrigin);
-  }
-
+  applyOptionalConnectSource(directives, sentryDsn);
+  applyPostHogConnectSources(directives, posthogHost);
   applyPreviewFrameSources(directives, vercelEnv);
 
   return Object.entries(directives)
@@ -94,13 +94,40 @@ function applyPreviewFrameSources(
   directives['frame-src']?.push(VERCEL_LIVE_ORIGIN);
 }
 
-function getSentryIngestOrigin(dsn?: string) {
-  if (!dsn) {
+function applyOptionalConnectSource(
+  directives: Record<string, string[]>,
+  value?: string,
+) {
+  const origin = getHttpsOrigin(value);
+
+  if (origin) {
+    directives['connect-src']?.push(origin);
+  }
+}
+
+function applyPostHogConnectSources(
+  directives: Record<string, string[]>,
+  value?: string,
+) {
+  const origin = getHttpsOrigin(value);
+
+  if (origin !== POSTHOG_EU_INGEST_ORIGIN) {
+    return;
+  }
+
+  directives['connect-src']?.push(
+    POSTHOG_EU_INGEST_ORIGIN,
+    POSTHOG_EU_ASSET_ORIGIN,
+  );
+}
+
+function getHttpsOrigin(value?: string) {
+  if (!value) {
     return null;
   }
 
   try {
-    const url = new URL(dsn);
+    const url = new URL(value);
 
     return url.protocol === 'https:' ? url.origin : null;
   } catch {

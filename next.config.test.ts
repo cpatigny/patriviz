@@ -48,7 +48,13 @@ describe('next security config', () => {
   });
 
   it('uses a complete production content security policy', () => {
-    const csp = createContentSecurityPolicy('production', 'nonce-value');
+    const csp = createContentSecurityPolicy(
+      'production',
+      'nonce-value',
+      undefined,
+      undefined,
+      '',
+    );
     const directives = parseContentSecurityPolicy(csp);
 
     expect(directives).toMatchObject({
@@ -117,6 +123,8 @@ describe('next security config', () => {
         'production',
         undefined,
         'https://public-key@o123456.ingest.sentry.io/123456',
+        undefined,
+        '',
       ),
     );
 
@@ -126,10 +134,72 @@ describe('next security config', () => {
     ]);
   });
 
+  it('allows only the configured TLS PostHog origins in connect-src', () => {
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          undefined,
+          undefined,
+          'production',
+          'https://eu.i.posthog.com',
+        ),
+      )['connect-src'],
+    ).toEqual([
+      "'self'",
+      'https://eu.i.posthog.com',
+      'https://eu-assets.i.posthog.com',
+    ]);
+
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          undefined,
+          undefined,
+          'production',
+          'http://eu.i.posthog.com',
+        ),
+      )['connect-src'],
+    ).toEqual(["'self'"]);
+
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          undefined,
+          undefined,
+          'production',
+          'https://us.i.posthog.com',
+        ),
+      )['connect-src'],
+    ).toEqual(["'self'"]);
+  });
+
+  it('does not add arbitrary PostHog origins for unknown hosts', () => {
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          undefined,
+          undefined,
+          'production',
+          'https://analytics.example.com',
+        ),
+      )['connect-src'],
+    ).toEqual(["'self'"]);
+  });
+
   it('ignores invalid or non-TLS Sentry DSNs in the CSP', () => {
     expect(
       parseContentSecurityPolicy(
-        createContentSecurityPolicy('production', undefined, 'not-a-url'),
+        createContentSecurityPolicy(
+          'production',
+          undefined,
+          'not-a-url',
+          undefined,
+          '',
+        ),
       )['connect-src'],
     ).toEqual(["'self'"]);
 
@@ -139,6 +209,8 @@ describe('next security config', () => {
           'production',
           undefined,
           'http://public-key@o123456.ingest.sentry.io/123456',
+          undefined,
+          '',
         ),
       )['connect-src'],
     ).toEqual(["'self'"]);
