@@ -62,6 +62,16 @@ describe('sitemap', () => {
         priority: 0.74,
         url: 'https://patriviz.com/suivi-plus-values',
       },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.6,
+        url: 'https://patriviz.com/a-propos',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.65,
+        url: 'https://patriviz.com/methode-calculs',
+      },
     ]);
 
     const urls = sitemap().map(({ url }) => url);

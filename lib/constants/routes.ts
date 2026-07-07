@@ -26,6 +26,8 @@ export const APP_ROUTES = {
   terms: '/terms',
   subscriptionTerms: '/subscription-terms',
   legalNotice: '/legal-notice',
+  about: '/a-propos',
+  calculationMethod: '/methode-calculs',
   support: '/support',
   wealthTracking: '/suivi-patrimoine',
   manualWealthTracking: '/suivi-patrimoine-manuel',

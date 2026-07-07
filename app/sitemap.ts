@@ -64,6 +64,16 @@ const indexableRoutes = [
     path: APP_ROUTES.capitalGainsTracking,
     priority: 0.74,
   },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.about,
+    priority: 0.6,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.calculationMethod,
+    priority: 0.65,
+  },
 ] as const satisfies ReadonlyArray<{
   changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
   path: string;

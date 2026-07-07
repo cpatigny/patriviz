@@ -30,6 +30,9 @@ describe('SiteFooter', () => {
       '/support',
     );
     expect(
+      screen.getByRole('link', { name: 'Méthode de calcul' }),
+    ).toHaveAttribute('href', '/methode-calculs');
+    expect(
       screen.getByRole('link', { name: 'Suivi de patrimoine' }),
     ).toHaveAttribute('href', '/suivi-patrimoine');
     expect(screen.getByRole('link', { name: 'Suivi manuel' })).toHaveAttribute(
@@ -76,6 +79,10 @@ describe('SiteFooter', () => {
     expect(
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
     ).toHaveAttribute('href', '/privacy-policy');
+    expect(screen.getByRole('link', { name: 'À propos' })).toHaveAttribute(
+      'href',
+      '/a-propos',
+    );
     expect(
       screen.getByRole('link', { name: 'Politique relative aux cookies' }),
     ).toHaveAttribute('href', '/cookies-policy');

@@ -48,6 +48,9 @@ export function SiteFooter() {
         </FooterColumn>
         <FooterColumn label="Aide">
           <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
+          <FooterLink href={APP_ROUTES.calculationMethod}>
+            Méthode de calcul
+          </FooterLink>
         </FooterColumn>
         <FooterColumn label="Conditions">
           <FooterLink href={APP_ROUTES.terms}>
@@ -58,6 +61,7 @@ export function SiteFooter() {
           </FooterLink>
         </FooterColumn>
         <FooterColumn label="Entreprise">
+          <FooterLink href={APP_ROUTES.about}>À propos</FooterLink>
           <FooterLink href={APP_ROUTES.privacy}>
             Politique de confidentialité
           </FooterLink>
