@@ -43,6 +43,29 @@ describe('SiteFooter', () => {
       screen.getByRole('link', { name: 'Alternative à Excel' }),
     ).toHaveAttribute('href', '/alternative-excel-suivi-patrimoine');
     expect(
+      screen.getByRole('link', { name: 'Tableau de bord' }),
+    ).toHaveAttribute('href', '/tableau-de-bord-patrimoine');
+    expect(screen.getByRole('link', { name: 'Suivi PEA' })).toHaveAttribute(
+      'href',
+      '/suivi-pea',
+    );
+    expect(screen.getByRole('link', { name: 'Assurance-vie' })).toHaveAttribute(
+      'href',
+      '/suivi-assurance-vie',
+    );
+    expect(screen.getByRole('link', { name: 'Suivi CTO' })).toHaveAttribute(
+      'href',
+      '/suivi-cto',
+    );
+    expect(screen.getByRole('link', { name: 'Import CSV' })).toHaveAttribute(
+      'href',
+      '/import-csv-portefeuille',
+    );
+    expect(screen.getByRole('link', { name: 'Plus-values' })).toHaveAttribute(
+      'href',
+      '/suivi-plus-values',
+    );
+    expect(
       screen.getByRole('link', { name: 'Conditions générales d’utilisation' }),
     ).toHaveAttribute('href', '/terms');
     expect(

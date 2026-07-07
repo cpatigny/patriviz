@@ -31,6 +31,20 @@ export function SiteFooter() {
           <FooterLink href={APP_ROUTES.excelAlternativeWealthTracking}>
             Alternative à Excel
           </FooterLink>
+          <FooterLink href={APP_ROUTES.wealthDashboard}>
+            Tableau de bord
+          </FooterLink>
+          <FooterLink href={APP_ROUTES.peaTracking}>Suivi PEA</FooterLink>
+          <FooterLink href={APP_ROUTES.assuranceVieTracking}>
+            Assurance-vie
+          </FooterLink>
+          <FooterLink href={APP_ROUTES.ctoTracking}>Suivi CTO</FooterLink>
+          <FooterLink href={APP_ROUTES.portfolioCsvImport}>
+            Import CSV
+          </FooterLink>
+          <FooterLink href={APP_ROUTES.capitalGainsTracking}>
+            Plus-values
+          </FooterLink>
         </FooterColumn>
         <FooterColumn label="Aide">
           <FooterLink href={APP_ROUTES.support}>Support</FooterLink>

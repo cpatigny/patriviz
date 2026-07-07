@@ -8,13 +8,8 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('SeoLandingPage', () => {
-  it('renders distinct visual layouts for the four SEO pages', async () => {
-    const pageKeys = [
-      'wealthTracking',
-      'manualWealthTracking',
-      'noBankConnectionWealthTracking',
-      'excelAlternativeWealthTracking',
-    ] as const;
+  it('renders configured visual layouts for every SEO page', async () => {
+    const pageKeys = Object.keys(SEO_PAGES) as Array<keyof typeof SEO_PAGES>;
 
     for (const pageKey of pageKeys) {
       const { container, unmount } = render(await SeoLandingPage({ pageKey }));
@@ -86,6 +81,22 @@ describe('SeoLandingPage', () => {
     expect(
       screen.getByText(/Répartition, performance et fiscalité estimée/u),
     ).toBeVisible();
+  });
+
+  it('renders long-tail pages with clear user-facing wording', async () => {
+    render(await SeoLandingPage({ pageKey: 'peaTracking' }));
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Suivez votre PEA sans connecter votre courtier.',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Le PEA peut vite devenir difficile à relire/u),
+    ).toBeVisible();
+    expect(screen.queryByText(/API/u)).toBeNull();
+    expect(screen.queryByText(/architecture/u)).toBeNull();
   });
 
   it('uses specific bottom-link descriptions instead of repeated generic copy', async () => {

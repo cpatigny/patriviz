@@ -32,6 +32,36 @@ describe('sitemap', () => {
         priority: 0.75,
         url: 'https://patriviz.com/alternative-excel-suivi-patrimoine',
       },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.8,
+        url: 'https://patriviz.com/tableau-de-bord-patrimoine',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.78,
+        url: 'https://patriviz.com/suivi-pea',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.78,
+        url: 'https://patriviz.com/suivi-assurance-vie',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.76,
+        url: 'https://patriviz.com/suivi-cto',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.74,
+        url: 'https://patriviz.com/import-csv-portefeuille',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.74,
+        url: 'https://patriviz.com/suivi-plus-values',
+      },
     ]);
 
     const urls = sitemap().map(({ url }) => url);
