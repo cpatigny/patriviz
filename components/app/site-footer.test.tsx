@@ -17,7 +17,6 @@ describe('SiteFooter', () => {
 
     render(<SiteFooter />);
 
-    expect(screen.getByRole('navigation', { name: 'Aide' })).toBeVisible();
     expect(screen.getByRole('navigation', { name: 'Guides' })).toBeVisible();
     expect(screen.getByRole('navigation', { name: 'Comptes' })).toBeVisible();
     expect(

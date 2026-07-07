@@ -13,15 +13,14 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-7 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12 lg:px-10">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-7 text-sm lg:grid-cols-[minmax(10rem,0.6fr)_minmax(0,3.4fr)] lg:gap-10 lg:px-10">
         <div className="space-y-2">
           <p className="font-semibold text-foreground">Patriviz</p>
           <p>© {currentYear} Patriviz</p>
         </div>
-        <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
           <FooterColumnGroup>
             <FooterGuidesColumn />
-            <FooterHelpColumn />
             <FooterCompanyColumn />
           </FooterColumnGroup>
           <FooterColumnGroup>
@@ -74,20 +73,9 @@ function FooterAccountsColumn() {
   );
 }
 
-function FooterHelpColumn() {
-  return (
-    <FooterColumn label="Aide" className="xl:order-3">
-      <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
-      <FooterLink href={APP_ROUTES.calculationMethod}>
-        Méthode de calcul
-      </FooterLink>
-    </FooterColumn>
-  );
-}
-
 function FooterTermsColumn() {
   return (
-    <FooterColumn label="Conditions" className="xl:order-4">
+    <FooterColumn label="Conditions" className="xl:order-3">
       <FooterLink href={APP_ROUTES.terms}>
         Conditions générales d’utilisation
       </FooterLink>
@@ -100,8 +88,12 @@ function FooterTermsColumn() {
 
 function FooterCompanyColumn() {
   return (
-    <FooterColumn label="Entreprise" className="xl:order-5">
+    <FooterColumn label="Entreprise" className="xl:order-4">
       <FooterLink href={APP_ROUTES.about}>À propos</FooterLink>
+      <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
+      <FooterLink href={APP_ROUTES.calculationMethod}>
+        Méthode de calcul
+      </FooterLink>
       <FooterLink href={APP_ROUTES.privacy}>
         Politique de confidentialité
       </FooterLink>
