@@ -52,6 +52,9 @@ function FooterGuidesColumn() {
       <FooterLink href={APP_ROUTES.excelAlternativeWealthTracking}>
         Alternative à Excel
       </FooterLink>
+      <FooterLink href={APP_ROUTES.calculationMethod}>
+        Méthode de calcul
+      </FooterLink>
     </FooterColumn>
   );
 }
@@ -91,9 +94,6 @@ function FooterCompanyColumn() {
     <FooterColumn label="Entreprise" className="xl:order-4">
       <FooterLink href={APP_ROUTES.about}>À propos</FooterLink>
       <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
-      <FooterLink href={APP_ROUTES.calculationMethod}>
-        Méthode de calcul
-      </FooterLink>
       <FooterLink href={APP_ROUTES.privacy}>
         Politique de confidentialité
       </FooterLink>
