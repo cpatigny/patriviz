@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import {
   ArrowRight,
   ChartNoAxesCombined,
@@ -13,6 +14,7 @@ import {
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
+import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -33,6 +35,30 @@ import {
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+
+const HOME_DESCRIPTION =
+  'Suivez PEA, assurance-vie, CTO, crypto et autres comptes dans un tableau de bord clair, sans connecter vos comptes financiers.';
+
+export const metadata: Metadata = {
+  title: 'Suivi de patrimoine manuel sans connexion bancaire',
+  description: HOME_DESCRIPTION,
+  alternates: {
+    canonical: APP_ROUTES.home,
+  },
+  openGraph: {
+    title: 'Suivi de patrimoine manuel sans connexion bancaire | Patriviz',
+    description: HOME_DESCRIPTION,
+    url: APP_ROUTES.home,
+    siteName: 'Patriviz',
+    locale: 'fr_FR',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Suivi de patrimoine manuel sans connexion bancaire | Patriviz',
+    description: HOME_DESCRIPTION,
+  },
+};
 
 const productPillars = [
   {
@@ -249,6 +275,7 @@ export default async function HomePage() {
       />
       <PublicHeaderServer showLandingLinks />
       <main className="min-h-screen overflow-x-hidden bg-background text-white">
+        <JsonLdScript data={buildHomeJsonLd()} />
         <HeroSection />
         <ProductPillarsSection />
         <RealFeaturesSection />
@@ -259,6 +286,47 @@ export default async function HomePage() {
       </main>
     </>
   );
+}
+
+function buildHomeJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        name: 'Patriviz',
+        url: 'https://patriviz.com',
+        contactPoint: {
+          '@type': 'ContactPoint',
+          contactType: 'customer support',
+          url: 'https://patriviz.com/support',
+        },
+      },
+      {
+        '@type': 'WebSite',
+        description: HOME_DESCRIPTION,
+        inLanguage: 'fr-FR',
+        name: 'Patriviz',
+        url: 'https://patriviz.com',
+      },
+      {
+        '@type': 'SoftwareApplication',
+        applicationCategory: 'FinanceApplication',
+        description: HOME_DESCRIPTION,
+        name: 'Patriviz',
+        offers: pricingPlans.map((plan) => ({
+          '@type': 'Offer',
+          name: plan.name,
+          price: plan.selectedPlan
+            ? BILLING_PLAN_MONTHLY_PRICES[plan.selectedPlan]
+            : BILLING_PLAN_MONTHLY_PRICES[BILLING_PLANS.free],
+          priceCurrency: 'EUR',
+        })),
+        operatingSystem: 'Web',
+        url: 'https://patriviz.com',
+      },
+    ],
+  };
 }
 
 function HeroSection() {

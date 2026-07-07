@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import HomePage from './page';
+import HomePage, { metadata } from './page';
 
 jest.mock('@/components/auth/sign-in-link-button', () => ({
   SignInLinkButton: ({
@@ -41,6 +41,15 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('HomePage', () => {
+  it('declares a clear search title for the landing page', () => {
+    expect(metadata.title).toBe(
+      'Suivi de patrimoine manuel sans connexion bancaire',
+    );
+    expect(metadata.description).toBe(
+      'Suivez PEA, assurance-vie, CTO, crypto et autres comptes dans un tableau de bord clair, sans connecter vos comptes financiers.',
+    );
+  });
+
   it('renders the public landing page and primary sign-in CTA', async () => {
     render(await HomePage());
 
@@ -122,6 +131,12 @@ describe('HomePage', () => {
     expect(
       screen.getByText(/Patriviz ne connecte pas vos comptes financiers/u),
     ).toBeVisible();
+    expect(
+      document.querySelector('script[type="application/ld+json"]'),
+    ).toHaveTextContent('SoftwareApplication');
+    expect(
+      document.querySelector('script[type="application/ld+json"]'),
+    ).toHaveTextContent('WebSite');
     expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
     expect(screen.getByText('+44 k€ cette année')).toBeVisible();

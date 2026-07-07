@@ -23,6 +23,12 @@ describe('PublicHeader', () => {
     );
     expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Usages' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Suivi de patrimoine' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine');
+    expect(
+      screen.getByRole('link', { name: 'Sans connexion bancaire' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
     expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
       'href',
       '/support',

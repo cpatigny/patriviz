@@ -18,6 +18,7 @@ describe('SiteFooter', () => {
     render(<SiteFooter />);
 
     expect(screen.getByRole('navigation', { name: 'Aide' })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Guides' })).toBeVisible();
     expect(
       screen.getByRole('navigation', { name: 'Conditions' }),
     ).toBeVisible();
@@ -28,6 +29,19 @@ describe('SiteFooter', () => {
       'href',
       '/support',
     );
+    expect(
+      screen.getByRole('link', { name: 'Suivi de patrimoine' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine');
+    expect(screen.getByRole('link', { name: 'Suivi manuel' })).toHaveAttribute(
+      'href',
+      '/suivi-patrimoine-manuel',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Sans connexion bancaire' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
+    expect(
+      screen.getByRole('link', { name: 'Alternative à Excel' }),
+    ).toHaveAttribute('href', '/alternative-excel-suivi-patrimoine');
     expect(
       screen.getByRole('link', { name: 'Conditions générales d’utilisation' }),
     ).toHaveAttribute('href', '/terms');

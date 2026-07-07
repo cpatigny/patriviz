@@ -23,6 +23,14 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
 
 const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
   {
+    href: APP_ROUTES.wealthTracking,
+    label: 'Suivi de patrimoine',
+  },
+  {
+    href: APP_ROUTES.noBankConnectionWealthTracking,
+    label: 'Sans connexion bancaire',
+  },
+  {
     href: APP_ROUTES.support,
     label: 'Support',
     kind: 'support',
