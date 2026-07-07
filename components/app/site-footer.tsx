@@ -13,7 +13,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-7 text-sm sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto_auto] lg:gap-12 lg:px-10">
+      <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-7 text-sm sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto_auto] lg:gap-12 lg:px-10">
         <div className="space-y-2">
           <p className="font-semibold text-foreground">Patriviz</p>
           <p>© {currentYear} Patriviz</p>
