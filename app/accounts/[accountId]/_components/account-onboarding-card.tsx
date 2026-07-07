@@ -34,6 +34,7 @@ import { isAccountOnboardingPending } from './account-onboarding-state';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { formatDateInputValue } from './portfolio-date-field';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 
 const ONBOARDING_PATH_QUICK = 'quick';
@@ -924,7 +925,10 @@ function AccountOnboardingActions({
               accountKind,
               accountOpenedAt,
               currentPlan,
-              initialValuedAt: accountOpenedAt,
+              initialValuedAt: getReusableInitialValuationDate({
+                accountOpenedAt,
+                positions,
+              }),
               initialValuesByPositionId: confirmableInitialValues,
               onValuationsCreated,
               positions,
@@ -1493,6 +1497,33 @@ function getConfirmableInitialValuationCopy(accountKind: PortfolioAccountKind) {
     reuseTitle: 'Réutiliser le solde de départ',
     reuseTriggerLabel: 'Réutiliser ce montant',
   };
+}
+
+function getReusableInitialValuationDate({
+  accountOpenedAt,
+  positions,
+}: {
+  accountOpenedAt?: string | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const latestHoldingTransactionAt = positions.reduce<Date | null>(
+    (latestDate, position) => {
+      if (!position.latestHoldingTransactionAt) {
+        return latestDate;
+      }
+
+      if (!latestDate || position.latestHoldingTransactionAt > latestDate) {
+        return position.latestHoldingTransactionAt;
+      }
+
+      return latestDate;
+    },
+    null,
+  );
+
+  return latestHoldingTransactionAt
+    ? formatDateInputValue(latestHoldingTransactionAt)
+    : accountOpenedAt;
 }
 
 function getInitialValuesByPositionIdFromHolding(
