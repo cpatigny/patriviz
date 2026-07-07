@@ -40,6 +40,12 @@ describe('SeoLandingPage', () => {
     ).toBeVisible();
     expect(screen.getByText('Continuer la lecture')).toBeVisible();
     expect(
+      screen.getByRole('link', { name: 'Voir le suivi manuel' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-manuel');
+    expect(
+      screen.queryByRole('link', { name: 'Contacter le support' }),
+    ).toBeNull();
+    expect(
       screen.queryByRole('link', {
         name: /Sans connexion bancaire/u,
       }),
@@ -107,6 +113,9 @@ describe('SeoLandingPage', () => {
     expect(
       screen.getByText(/Le PEA peut vite devenir difficile à relire/u),
     ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Voir le suivi sans connexion' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
     expect(screen.queryByText(/API/u)).toBeNull();
     expect(screen.queryByText(/architecture/u)).toBeNull();
   });

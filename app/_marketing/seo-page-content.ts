@@ -48,6 +48,10 @@ export type SeoPageConfig = {
   keywords: ReadonlyArray<string>;
   layout: 'pillar' | 'manual' | 'privacy' | 'spreadsheet';
   relatedLinks: ReadonlyArray<RelatedSeoLink>;
+  secondaryAction: {
+    href: string;
+    label: string;
+  };
   title: string;
 };
 
@@ -137,6 +141,10 @@ export const SEO_PAGES = {
     ],
     layout: 'spreadsheet',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.manualWealthTracking,
+      label: 'Voir le suivi manuel',
+    },
     title: 'Alternative Excel suivi patrimoine',
   },
   manualWealthTracking: {
@@ -195,6 +203,10 @@ export const SEO_PAGES = {
     ],
     layout: 'manual',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.portfolioCsvImport,
+      label: 'Voir les imports CSV',
+    },
     title: 'Suivi patrimoine manuel',
   },
   noBankConnectionWealthTracking: {
@@ -253,6 +265,10 @@ export const SEO_PAGES = {
     ],
     layout: 'privacy',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.manualWealthTracking,
+      label: 'Voir le suivi manuel',
+    },
     title: 'Suivi patrimoine sans connexion bancaire',
   },
   wealthTracking: {
@@ -311,6 +327,10 @@ export const SEO_PAGES = {
     ],
     layout: 'pillar',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.wealthDashboard,
+      label: 'Voir le tableau de bord',
+    },
     title: 'Suivi de patrimoine',
   },
   wealthDashboard: {
@@ -369,6 +389,10 @@ export const SEO_PAGES = {
     ],
     layout: 'pillar',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.wealthTracking,
+      label: 'Voir le suivi global',
+    },
     title: 'Tableau de bord patrimoine',
   },
   peaTracking: {
@@ -423,6 +447,10 @@ export const SEO_PAGES = {
     keywords: ['suivi PEA', 'application suivi PEA', 'tableau de bord PEA'],
     layout: 'manual',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.noBankConnectionWealthTracking,
+      label: 'Voir le suivi sans connexion',
+    },
     title: 'Suivi PEA sans connexion bancaire',
   },
   assuranceVieTracking: {
@@ -481,6 +509,10 @@ export const SEO_PAGES = {
     ],
     layout: 'privacy',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.noBankConnectionWealthTracking,
+      label: 'Voir le suivi sans connexion',
+    },
     title: 'Suivi assurance-vie manuel',
   },
   ctoTracking: {
@@ -535,6 +567,10 @@ export const SEO_PAGES = {
     keywords: ['suivi CTO', 'suivi compte titres', 'tableau de bord CTO'],
     layout: 'manual',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.capitalGainsTracking,
+      label: 'Voir les plus-values',
+    },
     title: 'Suivi CTO et compte-titres',
   },
   portfolioCsvImport: {
@@ -593,6 +629,10 @@ export const SEO_PAGES = {
     ],
     layout: 'spreadsheet',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.manualWealthTracking,
+      label: 'Voir le suivi manuel',
+    },
     title: 'Import CSV portefeuille',
   },
   capitalGainsTracking: {
@@ -651,6 +691,10 @@ export const SEO_PAGES = {
     ],
     layout: 'pillar',
     relatedLinks: coreRelatedLinks,
+    secondaryAction: {
+      href: APP_ROUTES.wealthDashboard,
+      label: 'Voir le tableau de bord',
+    },
     title: 'Suivi des plus-values',
   },
 } satisfies Record<SeoPageKey, SeoPageConfig>;
