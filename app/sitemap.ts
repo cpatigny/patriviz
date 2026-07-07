@@ -34,6 +34,46 @@ const indexableRoutes = [
     path: APP_ROUTES.excelAlternativeWealthTracking,
     priority: 0.75,
   },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.wealthDashboard,
+    priority: 0.8,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.peaTracking,
+    priority: 0.78,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.assuranceVieTracking,
+    priority: 0.78,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.ctoTracking,
+    priority: 0.76,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.portfolioCsvImport,
+    priority: 0.74,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.capitalGainsTracking,
+    priority: 0.74,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.about,
+    priority: 0.6,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.calculationMethod,
+    priority: 0.65,
+  },
 ] as const satisfies ReadonlyArray<{
   changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
   path: string;

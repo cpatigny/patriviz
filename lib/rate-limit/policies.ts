@@ -66,7 +66,7 @@ export const RATE_LIMIT_POLICIES = {
     windowMs: HOUR_MS,
   },
   [RATE_LIMIT_POLICY_NAMES.globalRequest]: {
-    limit: 3_000,
+    limit: 10_000,
     windowMs: 5 * MINUTE_MS,
   },
   [RATE_LIMIT_POLICY_NAMES.importApply]: {

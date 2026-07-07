@@ -297,7 +297,7 @@ body {
   .landing-preview-halo::before {
     content: '';
     position: absolute;
-    z-index: -1;
+    z-index: 0;
     inset: -2.5rem;
     pointer-events: none;
     border-radius: 2rem;
@@ -305,6 +305,8 @@ body {
   }
 
   .landing-preview-halo > div {
+    position: relative;
+    z-index: 1;
     box-shadow: none;
   }
 
