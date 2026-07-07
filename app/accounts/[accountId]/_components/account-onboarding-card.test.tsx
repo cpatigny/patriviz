@@ -759,6 +759,7 @@ describe('AccountOnboardingCard', () => {
             hasHoldingHistory: true,
             holdingMetric: 'QUANTITY',
             holdingValue: '2.00000000',
+            latestHoldingTransactionAt: new Date('2026-02-10T00:00:00.000Z'),
           }),
         ]}
         readOnly={false}
@@ -779,10 +780,10 @@ describe('AccountOnboardingCard', () => {
       'data-initial-values',
       JSON.stringify({ 'position-1': '1024.60' }),
     );
-    expect(reuseButton).toHaveAttribute('data-initial-valued-at', '2026-01-05');
+    expect(reuseButton).toHaveAttribute('data-initial-valued-at', '2026-02-10');
     expect(
       screen.getByRole('button', { name: 'Saisir une autre valorisation' }),
-    ).toBeVisible();
+    ).toHaveAttribute('data-initial-valued-at', '');
   });
 
   it('hides support onboarding once the support value is recorded', async () => {
