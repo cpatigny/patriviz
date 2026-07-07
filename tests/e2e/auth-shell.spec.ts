@@ -281,14 +281,22 @@ test('protected pages expose shared desktop navigation and hide admin links from
 
   await page.goto(APP_ROUTES.accounts);
 
+  const desktopNavigation = page.getByLabel('Navigation principale');
+
   await expect(
-    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[0].label }),
+    desktopNavigation.getByRole('link', {
+      name: APP_NAVIGATION_ITEMS[0].label,
+    }),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[1].label }),
+    desktopNavigation.getByRole('link', {
+      name: APP_NAVIGATION_ITEMS[1].label,
+    }),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
+    desktopNavigation.getByRole('link', {
+      name: APP_NAVIGATION_ITEMS[2].label,
+    }),
   ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),

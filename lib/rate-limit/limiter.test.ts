@@ -51,7 +51,7 @@ describe('enforceRateLimit', () => {
   });
 
   it('returns allowed Redis sliding-window results', async () => {
-    mockEval.mockResolvedValue([1, 2_999, 1_700_000_300_000, 0] as never);
+    mockEval.mockResolvedValue([1, 9_999, 1_700_000_300_000, 0] as never);
 
     const result = await enforceRateLimit({
       actor: '203.0.113.10',
@@ -62,14 +62,14 @@ describe('enforceRateLimit', () => {
     });
 
     expect(result).toMatchObject({
-      limit: 3_000,
+      limit: 10_000,
       ok: true,
       policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
-      remaining: 2_999,
+      remaining: 9_999,
     });
     expect(mockEval).toHaveBeenCalledWith(expect.any(String), {
       arguments: [
-        '3000',
+        '10000',
         '300000',
         '1700000000000',
         expect.stringMatching(/^1700000000000:/),
