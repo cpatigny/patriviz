@@ -22,7 +22,13 @@ describe('PublicHeader', () => {
       'page',
     );
     expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Usages' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Guides' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Suivi de patrimoine' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine');
+    expect(
+      screen.getByRole('link', { name: 'Sans connexion bancaire' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
     expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
       'href',
       '/support',
@@ -60,10 +66,21 @@ describe('PublicHeader', () => {
     expect(
       screen.getByRole('link', { name: 'Fonctionnalités' }),
     ).toHaveAttribute('href', '/#fonctionnalites');
-    expect(screen.getByRole('link', { name: 'Usages' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
       'href',
       '/#usages',
     );
+    expect(screen.getByRole('link', { name: 'Tarifs' })).toHaveAttribute(
+      'href',
+      '/#tarifs',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Suivi de patrimoine' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Sans connexion bancaire' }),
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Support' })).toBeNull();
   });
 
   it('renders injected authenticated navigation instead of public links', () => {

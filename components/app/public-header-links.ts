@@ -13,7 +13,7 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
   },
   {
     href: `${APP_ROUTES.home}#usages`,
-    label: 'Usages',
+    label: 'Guides',
   },
   {
     href: `${APP_ROUTES.home}#tarifs`,
@@ -22,6 +22,14 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
 ] as const;
 
 const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
+  {
+    href: APP_ROUTES.wealthTracking,
+    label: 'Suivi de patrimoine',
+  },
+  {
+    href: APP_ROUTES.noBankConnectionWealthTracking,
+    label: 'Sans connexion bancaire',
+  },
   {
     href: APP_ROUTES.support,
     label: 'Support',
@@ -37,6 +45,6 @@ const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
  */
 export function getPublicHeaderLinks(showLandingLinks: boolean) {
   return showLandingLinks
-    ? [...landingNavigationLinks, ...sharedPublicNavigationLinks]
+    ? [...landingNavigationLinks]
     : [...sharedPublicNavigationLinks];
 }

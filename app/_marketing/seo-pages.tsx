@@ -76,27 +76,39 @@ function PageShell({
   );
 }
 
-function HeroCopy({ config }: { config: SeoPageConfig }) {
+function HeroCopy({
+  align = 'start',
+  config,
+}: {
+  align?: 'center' | 'start';
+  config: SeoPageConfig;
+}) {
+  const centeredClassName = align === 'center' ? 'mx-auto' : '';
+
   return (
     <div>
       <Badge
         variant="surface"
         size="pill"
-        className="border-white/12 px-4 text-xs uppercase tracking-[0.14em]"
+        className="border-white/12 px-4 text-sm font-medium normal-case tracking-normal text-zinc-200"
       >
         {config.hero.eyebrow}
       </Badge>
-      <h1 className="mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+      <h1
+        className={`mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl ${centeredClassName}`}
+      >
         {config.hero.title}
       </h1>
-      <p className="mt-5 max-w-3xl text-pretty text-lg leading-8 text-zinc-300">
+      <p
+        className={`mt-5 max-w-3xl text-pretty text-lg leading-8 text-zinc-300 ${centeredClassName}`}
+      >
         {config.hero.subtitle}
       </p>
     </div>
   );
 }
 
-function HeroActions() {
+function HeroActions({ config }: { config: SeoPageConfig }) {
   return (
     <div className="mt-8 flex flex-col gap-3 sm:flex-row">
       <ActionLink
@@ -106,8 +118,8 @@ function HeroActions() {
       >
         Découvrir Patriviz
       </ActionLink>
-      <ActionLink href={APP_ROUTES.support} variant="surface">
-        Contacter le support
+      <ActionLink href={config.secondaryAction.href} variant="surface">
+        {config.secondaryAction.label}
       </ActionLink>
     </div>
   );
@@ -227,7 +239,7 @@ function PillarSeoPage({ config }: { config: SeoPageConfig }) {
           <div className="mt-4 grid gap-10 sm:mt-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(20rem,0.48fr)] lg:items-end">
             <div>
               <HeroCopy config={config} />
-              <HeroActions />
+              <HeroActions config={config} />
             </div>
             <HighlightsCard config={config} />
           </div>
@@ -263,7 +275,7 @@ function ManualSeoPage({ config }: { config: SeoPageConfig }) {
             <Badge
               variant="surface"
               size="pill"
-              className="border-white/12 px-4 text-xs uppercase tracking-[0.14em]"
+              className="border-white/12 px-4 text-sm font-medium normal-case tracking-normal text-zinc-200"
             >
               {config.hero.eyebrow}
             </Badge>
@@ -276,7 +288,7 @@ function ManualSeoPage({ config }: { config: SeoPageConfig }) {
               <p className="mt-5 max-w-3xl text-pretty text-lg leading-8 text-zinc-300">
                 {config.hero.subtitle}
               </p>
-              <HeroActions />
+              <HeroActions config={config} />
             </div>
             <ol className="grid gap-3 lg:pt-1">
               {config.highlights.map((highlight, index) => (
@@ -331,9 +343,9 @@ function PrivacySeoPage({ config }: { config: SeoPageConfig }) {
       <section className="border-b border-border" data-seo-layout="privacy">
         <PageShell className="pt-6 pb-10 lg:py-16">
           <div className="mx-auto mt-4 max-w-4xl text-center sm:mt-8">
-            <HeroCopy config={config} />
+            <HeroCopy align="center" config={config} />
             <div className="mx-auto mt-8 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
-              <HeroActions />
+              <HeroActions config={config} />
             </div>
           </div>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
@@ -386,7 +398,7 @@ function SpreadsheetSeoPage({ config }: { config: SeoPageConfig }) {
           <div className="mt-4 grid gap-10 sm:mt-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(20rem,0.58fr)] lg:items-center">
             <div>
               <HeroCopy config={config} />
-              <HeroActions />
+              <HeroActions config={config} />
             </div>
             <div className="grid gap-3">
               {comparisonSections.map((section, index) => (

@@ -9,7 +9,7 @@ export function AnalyticsPreferencesButton() {
   return (
     <button
       type="button"
-      className="font-medium text-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="text-left font-medium text-foreground transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       onClick={() => {
         window.dispatchEvent(new Event(ANALYTICS_PREFERENCES_EVENT));
       }}

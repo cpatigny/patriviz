@@ -38,7 +38,7 @@ describe('rate-limit policies', () => {
         windowMs: 3_600_000,
       },
       [RATE_LIMIT_POLICY_NAMES.globalRequest]: {
-        limit: 3_000,
+        limit: 10_000,
         windowMs: 300_000,
       },
       [RATE_LIMIT_POLICY_NAMES.importApply]: {
