@@ -76,7 +76,15 @@ function PageShell({
   );
 }
 
-function HeroCopy({ config }: { config: SeoPageConfig }) {
+function HeroCopy({
+  align = 'start',
+  config,
+}: {
+  align?: 'center' | 'start';
+  config: SeoPageConfig;
+}) {
+  const centeredClassName = align === 'center' ? 'mx-auto' : '';
+
   return (
     <div>
       <Badge
@@ -86,10 +94,14 @@ function HeroCopy({ config }: { config: SeoPageConfig }) {
       >
         {config.hero.eyebrow}
       </Badge>
-      <h1 className="mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+      <h1
+        className={`mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl ${centeredClassName}`}
+      >
         {config.hero.title}
       </h1>
-      <p className="mt-5 max-w-3xl text-pretty text-lg leading-8 text-zinc-300">
+      <p
+        className={`mt-5 max-w-3xl text-pretty text-lg leading-8 text-zinc-300 ${centeredClassName}`}
+      >
         {config.hero.subtitle}
       </p>
     </div>
@@ -331,7 +343,7 @@ function PrivacySeoPage({ config }: { config: SeoPageConfig }) {
       <section className="border-b border-border" data-seo-layout="privacy">
         <PageShell className="pt-6 pb-10 lg:py-16">
           <div className="mx-auto mt-4 max-w-4xl text-center sm:mt-8">
-            <HeroCopy config={config} />
+            <HeroCopy align="center" config={config} />
             <div className="mx-auto mt-8 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
               <HeroActions />
             </div>
