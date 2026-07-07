@@ -38,9 +38,9 @@ export function PublicHeader({
   showLandingLinks = false,
 }: PublicHeaderProps) {
   const publicNavigationLinks = getPublicHeaderLinks(showLandingLinks);
-  const supportLink = publicNavigationLinks.find(
-    (link) => link.kind === 'support',
-  );
+  const supportLink = showLandingLinks
+    ? undefined
+    : publicNavigationLinks.find((link) => link.kind === 'support');
 
   return (
     <header className="border-b border-border bg-background text-white">

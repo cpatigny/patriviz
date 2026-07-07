@@ -13,7 +13,7 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
   },
   {
     href: `${APP_ROUTES.home}#usages`,
-    label: 'Usages',
+    label: 'Guides',
   },
   {
     href: `${APP_ROUTES.home}#tarifs`,
@@ -45,6 +45,6 @@ const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
  */
 export function getPublicHeaderLinks(showLandingLinks: boolean) {
   return showLandingLinks
-    ? [...landingNavigationLinks, ...sharedPublicNavigationLinks]
+    ? [...landingNavigationLinks]
     : [...sharedPublicNavigationLinks];
 }

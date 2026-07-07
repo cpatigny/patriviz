@@ -30,7 +30,7 @@ jest.mock('@/components/app/public-header-server', () => ({
         {showLandingLinks ? (
           <>
             <Link href="/#fonctionnalites">Fonctionnalités</Link>
-            <Link href="/#usages">Usages</Link>
+            <Link href="/#usages">Guides</Link>
             <Link href="/#tarifs">Tarifs</Link>
           </>
         ) : null}
@@ -149,7 +149,7 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: 'Fonctionnalités' }),
     ).toHaveAttribute('href', '/#fonctionnalites');
-    expect(screen.getByRole('link', { name: 'Usages' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
       'href',
       '/#usages',
     );
