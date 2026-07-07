@@ -63,6 +63,18 @@ describe('SeoLandingPage', () => {
         'Patriviz aide à suivre son patrimoine manuellement, avec saisie contrôlée, imports CSV, correction des données et mise à jour à son rythme.',
       title: 'Suivi patrimoine manuel',
     });
+    expect(buildSeoPageMetadata(SEO_PAGES.peaTracking)).toMatchObject({
+      title: 'Suivi PEA sans connexion bancaire',
+    });
+    expect(buildSeoPageMetadata(SEO_PAGES.assuranceVieTracking)).toMatchObject({
+      title: 'Suivi assurance-vie manuel',
+    });
+    expect(buildSeoPageMetadata(SEO_PAGES.ctoTracking)).toMatchObject({
+      title: 'Suivi CTO et compte-titres',
+    });
+    expect(buildSeoPageMetadata(SEO_PAGES.capitalGainsTracking)).toMatchObject({
+      title: 'Suivi des plus-values',
+    });
   });
 
   it('keeps page angles editorially distinct', async () => {

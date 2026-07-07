@@ -35,10 +35,9 @@ describe('SiteFooter', () => {
     expect(
       screen.getByRole('link', { name: 'Suivi de patrimoine' }),
     ).toHaveAttribute('href', '/suivi-patrimoine');
-    expect(screen.getByRole('link', { name: 'Suivi manuel' })).toHaveAttribute(
-      'href',
-      '/suivi-patrimoine-manuel',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Suivi patrimoine manuel' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-manuel');
     expect(
       screen.getByRole('link', { name: 'Sans connexion bancaire' }),
     ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
@@ -52,22 +51,19 @@ describe('SiteFooter', () => {
       'href',
       '/suivi-pea',
     );
-    expect(screen.getByRole('link', { name: 'Assurance-vie' })).toHaveAttribute(
-      'href',
-      '/suivi-assurance-vie',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Suivi assurance-vie' }),
+    ).toHaveAttribute('href', '/suivi-assurance-vie');
     expect(screen.getByRole('link', { name: 'Suivi CTO' })).toHaveAttribute(
       'href',
       '/suivi-cto',
     );
-    expect(screen.getByRole('link', { name: 'Import CSV' })).toHaveAttribute(
-      'href',
-      '/import-csv-portefeuille',
-    );
-    expect(screen.getByRole('link', { name: 'Plus-values' })).toHaveAttribute(
-      'href',
-      '/suivi-plus-values',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Import CSV portefeuille' }),
+    ).toHaveAttribute('href', '/import-csv-portefeuille');
+    expect(
+      screen.getByRole('link', { name: 'Suivi plus-values' }),
+    ).toHaveAttribute('href', '/suivi-plus-values');
     expect(
       screen.getByRole('link', { name: 'Conditions générales d’utilisation' }),
     ).toHaveAttribute('href', '/terms');

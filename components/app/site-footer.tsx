@@ -44,7 +44,7 @@ function FooterGuidesColumn() {
         Suivi de patrimoine
       </FooterLink>
       <FooterLink href={APP_ROUTES.manualWealthTracking}>
-        Suivi manuel
+        Suivi patrimoine manuel
       </FooterLink>
       <FooterLink href={APP_ROUTES.noBankConnectionWealthTracking}>
         Sans connexion bancaire
@@ -65,12 +65,14 @@ function FooterAccountsColumn() {
       <FooterLink href={APP_ROUTES.wealthDashboard}>Tableau de bord</FooterLink>
       <FooterLink href={APP_ROUTES.peaTracking}>Suivi PEA</FooterLink>
       <FooterLink href={APP_ROUTES.assuranceVieTracking}>
-        Assurance-vie
+        Suivi assurance-vie
       </FooterLink>
       <FooterLink href={APP_ROUTES.ctoTracking}>Suivi CTO</FooterLink>
-      <FooterLink href={APP_ROUTES.portfolioCsvImport}>Import CSV</FooterLink>
+      <FooterLink href={APP_ROUTES.portfolioCsvImport}>
+        Import CSV portefeuille
+      </FooterLink>
       <FooterLink href={APP_ROUTES.capitalGainsTracking}>
-        Plus-values
+        Suivi plus-values
       </FooterLink>
     </FooterColumn>
   );

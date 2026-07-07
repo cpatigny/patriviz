@@ -423,7 +423,7 @@ export const SEO_PAGES = {
     keywords: ['suivi PEA', 'application suivi PEA', 'tableau de bord PEA'],
     layout: 'manual',
     relatedLinks: coreRelatedLinks,
-    title: 'Suivi PEA',
+    title: 'Suivi PEA sans connexion bancaire',
   },
   assuranceVieTracking: {
     canonicalPath: APP_ROUTES.assuranceVieTracking,
@@ -481,7 +481,7 @@ export const SEO_PAGES = {
     ],
     layout: 'privacy',
     relatedLinks: coreRelatedLinks,
-    title: 'Suivi assurance-vie',
+    title: 'Suivi assurance-vie manuel',
   },
   ctoTracking: {
     canonicalPath: APP_ROUTES.ctoTracking,
@@ -535,7 +535,7 @@ export const SEO_PAGES = {
     keywords: ['suivi CTO', 'suivi compte titres', 'tableau de bord CTO'],
     layout: 'manual',
     relatedLinks: coreRelatedLinks,
-    title: 'Suivi CTO',
+    title: 'Suivi CTO et compte-titres',
   },
   portfolioCsvImport: {
     canonicalPath: APP_ROUTES.portfolioCsvImport,
@@ -651,7 +651,7 @@ export const SEO_PAGES = {
     ],
     layout: 'pillar',
     relatedLinks: coreRelatedLinks,
-    title: 'Suivi plus-values',
+    title: 'Suivi des plus-values',
   },
 } satisfies Record<SeoPageKey, SeoPageConfig>;
 
