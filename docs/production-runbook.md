@@ -80,6 +80,16 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
   `invoice.payment_succeeded`, and `invoice.payment_failed`.
 - Configure Stripe Customer Portal so subscription changes can switch only
   between the live Essentiel and Pro Price IDs configured in production.
+- Configure Stripe Customer Portal so users can add and update payment methods
+  during an admin-granted trial. Before using the admin trial flow in live mode,
+  run this Stripe test-mode scenario end to end: grant a trial without a card,
+  accept Patriviz subscription terms if prompted, open the Customer Portal, add a
+  payment method, advance or wait for the trial end, then verify the
+  subscription moves from `trialing` to `active` on the same monthly Price ID.
+- When verifying an admin-granted trial in Stripe Dashboard, check the Customer,
+  Subscription, `trial_end`, default payment method, and metadata:
+  `profileId`, `userId`, `adminBillingOperationId`, `grantedBy`, and
+  `trialDays`.
 - For manual subscription grants on a Stripe customer or subscription that is
   not already linked to Patriviz, set `subscription.metadata.profileId` to the
   Patriviz profile id. Do not grant app access by matching customer email or

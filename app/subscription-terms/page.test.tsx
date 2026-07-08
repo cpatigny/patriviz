@@ -39,7 +39,11 @@ describe('SubscriptionTermsPage', () => {
       screen.getByText(/plafonds techniques de protection du service/u),
     ).toBeVisible();
     expect(screen.getByText('Droit de rétractation')).toBeVisible();
-    expect(screen.getByText('Version du 27 juin 2026')).toBeVisible();
+    expect(
+      screen.getByText(
+        `Version du ${formatFrenchLegalVersion(CURRENT_SUBSCRIPTION_TERMS_VERSION)}`,
+      ),
+    ).toBeVisible();
     expect(screen.getByText('Médiation et litiges')).toBeVisible();
     expect(screen.getByText('CM2C')).toBeVisible();
     expect(archive).toContain(
@@ -52,6 +56,15 @@ describe('SubscriptionTermsPage', () => {
     expect(archive).toContain('https://www.cm2c.net/declarer-un-litige.php');
     expect(archive).not.toContain('draft V1');
     expect(archive).not.toContain('mise en production payante');
-    expect(CURRENT_SUBSCRIPTION_TERMS_VERSION).toBe('2026-06-27');
+    expect(CURRENT_SUBSCRIPTION_TERMS_VERSION).toBe('2026-07-08');
   });
 });
+
+function formatFrenchLegalVersion(version: string) {
+  return new Date(`${version}T00:00:00.000Z`).toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+    year: 'numeric',
+  });
+}

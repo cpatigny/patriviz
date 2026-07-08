@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
+import type Stripe from 'stripe';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -28,6 +29,7 @@ import {
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
+import { getStripeClient } from '@/lib/billing/stripe';
 import { refreshBillingSubscriptionFromStripeForProfile } from '@/lib/billing/subscription-refresh';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -73,7 +75,16 @@ export default async function BillingSettingsPage({
   const status = getBillingStatusCopy(subscription);
   const scheduledCancellation = getScheduledBillingCancellation(subscription);
   const paymentIssue = getBillingPaymentIssue(subscription);
+  const trialState = getBillingTrialState(
+    subscription,
+    await hasTrialPaymentMethod(subscription),
+    user.requiresSubscriptionLegalAcceptance,
+  );
   const billingInterval = getCurrentBillingInterval(subscription);
+  const canOpenBillingPortal =
+    entitlements.hasPaidAccess &&
+    Boolean(subscription?.stripeCustomerId) &&
+    !user.requiresSubscriptionLegalAcceptance;
 
   return (
     <AppShell user={user}>
@@ -98,46 +109,15 @@ export default async function BillingSettingsPage({
           </div>
         </header>
 
-        {checkoutReturnState === 'success' ? (
-          <BillingCheckoutReturnBanner
-            accessPlan={entitlements.accessPlan}
-            checkoutState="success"
-            hasPaidAccess={entitlements.hasPaidAccess}
-            portfolioAccountLimit={entitlements.portfolioAccountLimit}
-            positionLimit={entitlements.positionLimit}
-            taxHistoryEntryLimit={entitlements.taxHistoryEntryLimit}
-            transactionLimit={entitlements.transactionLimit}
-            valuationLimit={entitlements.valuationLimit}
-          />
-        ) : null}
-        {checkoutReturnState === 'cancelled' ? (
-          <BillingCheckoutReturnBanner
-            accessPlan={entitlements.accessPlan}
-            checkoutState="cancelled"
-            hasPaidAccess={entitlements.hasPaidAccess}
-            portfolioAccountLimit={entitlements.portfolioAccountLimit}
-            positionLimit={entitlements.positionLimit}
-            taxHistoryEntryLimit={entitlements.taxHistoryEntryLimit}
-            transactionLimit={entitlements.transactionLimit}
-            valuationLimit={entitlements.valuationLimit}
-          />
-        ) : null}
-        <BillingPaymentIssueAlert paymentIssue={paymentIssue} />
-        {scheduledCancellation ? (
-          <BillingCancellationBanner
-            expiresOnLabel={scheduledCancellation.expiresOnLabel}
-            planLabel={BILLING_PLAN_LABELS[scheduledCancellation.plan]}
-          />
-        ) : null}
-        {billingRefresh.scheduledPlanChange ? (
-          <BillingScheduledPlanChangeBanner
-            currentInterval={billingRefresh.scheduledPlanChange.currentInterval}
-            currentPlan={billingRefresh.scheduledPlanChange.currentPlan}
-            effectiveAt={billingRefresh.scheduledPlanChange.effectiveAt}
-            targetInterval={billingRefresh.scheduledPlanChange.targetInterval}
-            targetPlan={billingRefresh.scheduledPlanChange.targetPlan}
-          />
-        ) : null}
+        <BillingSettingsAlerts
+          canOpenBillingPortal={canOpenBillingPortal}
+          checkoutReturnState={checkoutReturnState}
+          entitlements={entitlements}
+          paymentIssue={paymentIssue}
+          scheduledCancellation={scheduledCancellation}
+          scheduledPlanChange={billingRefresh.scheduledPlanChange}
+          trialState={trialState}
+        />
 
         <section className="flex flex-col gap-4">
           <Card>
@@ -161,20 +141,18 @@ export default async function BillingSettingsPage({
                   <status.icon aria-hidden="true" className="h-4 w-4" />
                   {status.label}
                 </div>
-                {entitlements.hasPaidAccess &&
-                subscription?.stripeCustomerId ? (
-                  <BillingPortalButton />
-                ) : null}
+                {canOpenBillingPortal ? <BillingPortalButton /> : null}
               </div>
             </CardHeader>
 
             <div className="border-b border-border px-6 py-5">
               <BillingMetric
                 label="Tarif actuel"
-                value={getBillingPlanPriceSummary(
-                  entitlements.accessPlan,
+                value={getCurrentBillingPriceSummary({
+                  accessPlan: entitlements.accessPlan,
                   billingInterval,
-                )}
+                  subscription,
+                })}
               />
             </div>
 
@@ -335,6 +313,111 @@ function BillingPaymentIssueAlert({
   );
 }
 
+function BillingTrialBanner({
+  canOpenBillingPortal,
+  endsOnLabel,
+  hasPaymentMethod,
+  planLabel,
+  requiresLegalAcceptance,
+}: {
+  canOpenBillingPortal: boolean;
+  endsOnLabel: string;
+  hasPaymentMethod: boolean;
+  planLabel: string;
+  requiresLegalAcceptance: boolean;
+}) {
+  return (
+    <StatusAlert
+      action={
+        canOpenBillingPortal ? (
+          <BillingPortalButton
+            buttonClassName="w-fit"
+            className="sm:items-start"
+            label={
+              hasPaymentMethod
+                ? 'Gérer mon abonnement'
+                : 'Ajouter un moyen de paiement'
+            }
+          />
+        ) : null
+      }
+      description={
+        requiresLegalAcceptance
+          ? `Votre essai ${planLabel} est actif jusqu'au ${endsOnLabel}. Acceptez les conditions d'abonnement affichées par Patriviz avant d'ajouter un moyen de paiement.`
+          : hasPaymentMethod
+            ? `Votre essai ${planLabel} est actif jusqu'au ${endsOnLabel}. Votre carte est enregistrée : l'abonnement continuera en mensuel payant à la fin de l'essai, sauf résiliation avant.`
+            : `Votre essai ${planLabel} est actif jusqu'au ${endsOnLabel}. Si vous ajoutez une carte, l'abonnement continuera en mensuel payant à la fin de l'essai, sauf résiliation avant.`
+      }
+      title="Période d'essai active"
+      variant="notice"
+    />
+  );
+}
+
+function BillingSettingsAlerts({
+  canOpenBillingPortal,
+  checkoutReturnState,
+  entitlements,
+  paymentIssue,
+  scheduledCancellation,
+  scheduledPlanChange,
+  trialState,
+}: {
+  canOpenBillingPortal: boolean;
+  checkoutReturnState: ReturnType<typeof getCheckoutReturnState>;
+  entitlements: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['entitlements'];
+  paymentIssue: ReturnType<typeof getBillingPaymentIssue>;
+  scheduledCancellation: ReturnType<typeof getScheduledBillingCancellation>;
+  scheduledPlanChange: Awaited<
+    ReturnType<typeof refreshBillingSubscriptionFromStripeForProfile>
+  >['scheduledPlanChange'];
+  trialState: ReturnType<typeof getBillingTrialState>;
+}) {
+  return (
+    <>
+      {checkoutReturnState ? (
+        <BillingCheckoutReturnBanner
+          accessPlan={entitlements.accessPlan}
+          checkoutState={checkoutReturnState}
+          hasPaidAccess={entitlements.hasPaidAccess}
+          portfolioAccountLimit={entitlements.portfolioAccountLimit}
+          positionLimit={entitlements.positionLimit}
+          taxHistoryEntryLimit={entitlements.taxHistoryEntryLimit}
+          transactionLimit={entitlements.transactionLimit}
+          valuationLimit={entitlements.valuationLimit}
+        />
+      ) : null}
+      <BillingPaymentIssueAlert paymentIssue={paymentIssue} />
+      {trialState ? (
+        <BillingTrialBanner
+          canOpenBillingPortal={canOpenBillingPortal}
+          endsOnLabel={trialState.endsOnLabel}
+          hasPaymentMethod={trialState.hasPaymentMethod}
+          planLabel={BILLING_PLAN_LABELS[trialState.plan]}
+          requiresLegalAcceptance={trialState.requiresLegalAcceptance}
+        />
+      ) : null}
+      {scheduledCancellation ? (
+        <BillingCancellationBanner
+          expiresOnLabel={scheduledCancellation.expiresOnLabel}
+          planLabel={BILLING_PLAN_LABELS[scheduledCancellation.plan]}
+        />
+      ) : null}
+      {scheduledPlanChange ? (
+        <BillingScheduledPlanChangeBanner
+          currentInterval={scheduledPlanChange.currentInterval}
+          currentPlan={scheduledPlanChange.currentPlan}
+          effectiveAt={scheduledPlanChange.effectiveAt}
+          targetInterval={scheduledPlanChange.targetInterval}
+          targetPlan={scheduledPlanChange.targetPlan}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function BillingPaymentIssueBanner({
   description,
   title,
@@ -450,6 +533,77 @@ function getScheduledBillingCancellation(
   };
 }
 
+function getBillingTrialState(
+  subscription: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['subscription'],
+  hasPaymentMethod: boolean,
+  requiresLegalAcceptance: boolean,
+) {
+  if (
+    !subscription?.currentPeriodEnd ||
+    subscription.plan === BILLING_PLANS.free ||
+    subscription.subscriptionStatus !== BILLING_SUBSCRIPTION_STATUSES.trialing
+  ) {
+    return null;
+  }
+
+  return {
+    endsOnLabel: subscription.currentPeriodEnd.toLocaleDateString('fr-FR'),
+    hasPaymentMethod,
+    plan: subscription.plan,
+    requiresLegalAcceptance,
+  };
+}
+
+async function hasTrialPaymentMethod(
+  subscription: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['subscription'],
+) {
+  if (
+    !subscription?.stripeCustomerId ||
+    subscription.subscriptionStatus !== BILLING_SUBSCRIPTION_STATUSES.trialing
+  ) {
+    return false;
+  }
+
+  try {
+    const stripe = getStripeClient();
+    const [customer, paymentMethods, stripeSubscription] = await Promise.all([
+      stripe.customers.retrieve(subscription.stripeCustomerId),
+      stripe.paymentMethods.list({
+        customer: subscription.stripeCustomerId,
+        limit: 1,
+        type: 'card',
+      }),
+      subscription.stripeSubscriptionId
+        ? stripe.subscriptions.retrieve(subscription.stripeSubscriptionId)
+        : Promise.resolve(null),
+    ]);
+
+    return (
+      hasCustomerDefaultPaymentMethod(customer) ||
+      paymentMethods.data.length > 0 ||
+      Boolean(stripeSubscription?.default_payment_method)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function hasCustomerDefaultPaymentMethod(
+  customer: Stripe.Customer | Stripe.DeletedCustomer,
+) {
+  return (
+    !('deleted' in customer && customer.deleted) &&
+    Boolean(
+      customer.invoice_settings.default_payment_method ||
+      customer.default_source,
+    )
+  );
+}
+
 function getBillingPaymentIssue(
   subscription: Awaited<
     ReturnType<typeof getProfileBillingUsage>
@@ -518,6 +672,28 @@ function getBillingPlanPriceSummary(
   }
 
   return `${BILLING_PLAN_ANNUAL_PRICES[plan]} € / an, soit ${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
+}
+
+function getCurrentBillingPriceSummary({
+  accessPlan,
+  billingInterval,
+  subscription,
+}: {
+  accessPlan: BillingPlan;
+  billingInterval: BillingInterval | null;
+  subscription: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['subscription'];
+}) {
+  if (
+    subscription?.subscriptionStatus ===
+      BILLING_SUBSCRIPTION_STATUSES.trialing &&
+    accessPlan !== BILLING_PLANS.free
+  ) {
+    return "0 € pendant l'essai";
+  }
+
+  return getBillingPlanPriceSummary(accessPlan, billingInterval);
 }
 
 function getCurrentBillingInterval(
@@ -678,6 +854,18 @@ function getBillingStatusCopy(
         'Vous utilisez la version gratuite. Les exports de données personnelles restent disponibles.',
       icon: CheckCircle2,
       label: 'Gratuit',
+    };
+  }
+
+  if (
+    subscription.subscriptionStatus === BILLING_SUBSCRIPTION_STATUSES.trialing
+  ) {
+    return {
+      description: subscription.currentPeriodEnd
+        ? `Votre essai est actif jusqu'au ${subscription.currentPeriodEnd.toLocaleDateString('fr-FR')}.`
+        : 'Votre essai est actif.',
+      icon: Clock3,
+      label: 'Essai actif',
     };
   }
 

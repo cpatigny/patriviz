@@ -29,6 +29,10 @@ import {
   grantPermanentFreeSubscriptionToUser,
 } from '@/lib/billing/admin-free-subscription';
 import {
+  GRANT_TEMPORARY_TRIAL_ERRORS,
+  grantTemporaryTrialToUser,
+} from '@/lib/billing/admin-temporary-trial';
+import {
   RECOVER_ACCOUNT_ACCESS_ERRORS,
   recoverPaidAccountAccess,
 } from '@/lib/billing/account-recovery';
@@ -59,6 +63,7 @@ import {
 } from '@/lib/validation/admin-user-role';
 import {
   parseGrantFreeSubscriptionFormData,
+  parseGrantTemporaryTrialFormData,
   parseRecoverAccountAccessFormData,
 } from '@/lib/validation/admin-billing';
 
@@ -71,6 +76,7 @@ export type UpdateAdminUserStatusState = UpdateAdminUserRoleState;
 export type ForceSignOutAdminUserState = UpdateAdminUserRoleState;
 export type DeleteAdminUserState = UpdateAdminUserRoleState;
 export type GrantFreeSubscriptionState = UpdateAdminUserRoleState;
+export type GrantTemporaryTrialState = UpdateAdminUserRoleState;
 export type RecoverAccountAccessState = UpdateAdminUserRoleState;
 
 /**
@@ -461,6 +467,84 @@ export async function grantFreeSubscriptionAction(
 }
 
 /**
+ * Grants a temporary free trial subscription to one user from the admin detail page.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns User-facing outcome for the billing trial grant action.
+ */
+export async function grantTemporaryTrialAction(
+  _previousState: GrantTemporaryTrialState,
+  formData: FormData,
+): Promise<GrantTemporaryTrialState> {
+  const user = await requireAuthenticatedAdminAppUser();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'grantTemporaryTrialAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('userId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
+  if (user.role !== USER_ROLES.owner) {
+    return {
+      message: 'Seul le propriétaire peut offrir un essai.',
+      status: 'error',
+    };
+  }
+
+  const parsedFormData = parseGrantTemporaryTrialFormData(formData);
+
+  if (!parsedFormData.success) {
+    return {
+      message:
+        'Renseignez un plan, une durée de 1 à 180 jours, une note interne et la confirmation CONFIRMER.',
+      status: 'error',
+    };
+  }
+
+  const sensitiveAuthResult = await consumeRecentAdminSensitiveAuth(
+    currentProfile.userId,
+  );
+
+  if (!sensitiveAuthResult.ok) {
+    return sensitiveAuthResult.state;
+  }
+
+  const result = await grantTemporaryTrialToUser({
+    adminUserId: currentProfile.userId,
+    internalNote: parsedFormData.data.internalNote,
+    plan: parsedFormData.data.plan,
+    trialDays: parsedFormData.data.trialDays,
+    userId: parsedFormData.data.userId,
+  });
+
+  if (!result.ok) {
+    return {
+      message: getGrantTemporaryTrialErrorMessage(result.code),
+      status: 'error',
+    };
+  }
+
+  revalidatePath(APP_ROUTES.adminAccounts);
+  revalidatePath(getAdminAccountRoute(parsedFormData.data.userId));
+
+  return {
+    message: 'Essai offert activé.',
+    status: 'success',
+  };
+}
+
+/**
  * Transfers paid Patriviz access from a lost login account to a new account.
  *
  * @param _previousState Previous form state returned by the server action.
@@ -780,6 +864,58 @@ function getGrantFreeSubscriptionErrorMessage(
 
   if (code === GRANT_FREE_SUBSCRIPTION_ERRORS.syncFailure) {
     return 'L’abonnement Stripe a été créé, mais la synchronisation locale a échoué.';
+  }
+
+  return 'Utilisateur introuvable ou déjà supprimé.';
+}
+
+function getGrantTemporaryTrialErrorMessage(
+  code:
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.alreadyPaid
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.configurationMissing
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.deletedOrDisabled
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.existingStripePaymentMethod
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.existingStripeSubscription
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.localBillingInconsistent
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.notFound
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.pendingDeletion
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.stripeFailure
+    | typeof GRANT_TEMPORARY_TRIAL_ERRORS.syncFailure,
+) {
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.alreadyPaid) {
+    return "Ce profil dispose déjà d'un abonnement payant ou d'un essai actif.";
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.configurationMissing) {
+    return 'La configuration Stripe mensuelle pour cet essai est incomplète.';
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.deletedOrDisabled) {
+    return 'Ce compte est supprimé, désactivé ou banni.';
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.pendingDeletion) {
+    return 'Une suppression administrateur est déjà en cours pour ce compte.';
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.existingStripeSubscription) {
+    return 'Stripe signale déjà une subscription non terminée pour ce client.';
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.existingStripePaymentMethod) {
+    return "Ce client Stripe a déjà un moyen de paiement enregistré. Vérifiez Stripe avant d'offrir un essai sans carte.";
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.localBillingInconsistent) {
+    return "L'état de facturation local est incohérent. Réconciliez Stripe avant d'offrir un essai.";
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.stripeFailure) {
+    return "Stripe n'a pas pu créer l'essai offert.";
+  }
+
+  if (code === GRANT_TEMPORARY_TRIAL_ERRORS.syncFailure) {
+    return "L'essai Stripe a été créé, mais la synchronisation locale a échoué.";
   }
 
   return 'Utilisateur introuvable ou déjà supprimé.';
