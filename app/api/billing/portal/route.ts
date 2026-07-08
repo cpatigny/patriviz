@@ -8,10 +8,12 @@ import { z } from 'zod';
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { BILLING_PLANS, isPaidBillingPlan } from '@/lib/billing/billing-plans';
+import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-repository';
 import { getStripeClient } from '@/lib/billing/stripe';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
+import { findCurrentLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
@@ -68,6 +70,25 @@ export async function POST(request: Request): Promise<NextResponse> {
       { message: 'Aucun abonnement Stripe n’est encore associé à ce profil.' },
       { status: 404 },
     );
+  }
+
+  if (
+    subscription.subscriptionStatus === BILLING_SUBSCRIPTION_STATUSES.trialing
+  ) {
+    const legalAcceptance = await findCurrentLegalAcceptance({
+      profileId: currentProfile.profile.id,
+      userId: currentProfile.userId,
+    });
+
+    if (!legalAcceptance) {
+      return NextResponse.json(
+        {
+          message:
+            "Acceptez les conditions d'abonnement avant d'ajouter un moyen de paiement.",
+        },
+        { status: 403 },
+      );
+    }
   }
 
   const body = await parsePortalRequestBody(request);

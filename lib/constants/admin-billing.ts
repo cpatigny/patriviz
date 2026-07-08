@@ -16,6 +16,7 @@ export const ADMIN_BILLING_OPERATION_ACTIONS = {
   adminDelete: 'ADMIN_DELETE',
   ban: 'BAN',
   grantFreeForever: 'GRANT_FREE_FOREVER',
+  grantTemporaryTrial: 'GRANT_TEMPORARY_TRIAL',
   reactivate: 'REACTIVATE',
 } as const;
 
@@ -63,6 +64,8 @@ export const ADMIN_BILLING_OPERATION_ACTION_LABELS = {
   [ADMIN_BILLING_OPERATION_ACTIONS.ban]: 'Suspension admin',
   [ADMIN_BILLING_OPERATION_ACTIONS.grantFreeForever]:
     'Abonnement offert permanent',
+  [ADMIN_BILLING_OPERATION_ACTIONS.grantTemporaryTrial]:
+    'Essai offert temporaire',
   [ADMIN_BILLING_OPERATION_ACTIONS.reactivate]: 'Réactivation',
 } as const satisfies Record<AdminBillingOperationAction, string>;
 

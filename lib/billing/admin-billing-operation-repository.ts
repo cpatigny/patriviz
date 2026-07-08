@@ -154,6 +154,29 @@ export async function findLatestBanAdminBillingOperationByTargetUserId(
 }
 
 /**
+ * Checks whether a target user has a non-finalized admin deletion operation.
+ *
+ * @param targetUserId Target user identifier.
+ * @returns True when an admin deletion operation is still pending.
+ */
+export async function hasPendingAdminDeleteBillingOperation(
+  targetUserId: string,
+) {
+  const operation = await prisma.adminBillingOperation.findFirst({
+    select: { id: true },
+    where: {
+      action: 'ADMIN_DELETE',
+      status: {
+        in: ['PENDING', 'STRIPE_CANCELED', 'REFUNDED'],
+      },
+      targetUserId,
+    },
+  });
+
+  return Boolean(operation);
+}
+
+/**
  * Builds the idempotency key used for Stripe calls belonging to one operation.
  *
  * @param operationId Durable operation identifier.

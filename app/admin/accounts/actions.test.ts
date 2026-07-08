@@ -28,6 +28,10 @@ const grantPermanentFreeSubscriptionToUserMock =
   jest.fn<
     (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
   >();
+const grantTemporaryTrialToUserMock =
+  jest.fn<
+    (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
+  >();
 const recoverPaidAccountAccessMock =
   jest.fn<
     (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
@@ -133,6 +137,22 @@ jest.mock('@/lib/billing/admin-free-subscription', () => ({
     grantPermanentFreeSubscriptionToUserMock,
 }));
 
+jest.mock('@/lib/billing/admin-temporary-trial', () => ({
+  GRANT_TEMPORARY_TRIAL_ERRORS: {
+    alreadyPaid: 'ALREADY_PAID',
+    configurationMissing: 'CONFIGURATION_MISSING',
+    deletedOrDisabled: 'DELETED_OR_DISABLED',
+    existingStripePaymentMethod: 'EXISTING_STRIPE_PAYMENT_METHOD',
+    existingStripeSubscription: 'EXISTING_STRIPE_SUBSCRIPTION',
+    localBillingInconsistent: 'LOCAL_BILLING_INCONSISTENT',
+    notFound: 'NOT_FOUND',
+    pendingDeletion: 'PENDING_DELETION',
+    stripeFailure: 'STRIPE_FAILURE',
+    syncFailure: 'SYNC_FAILURE',
+  },
+  grantTemporaryTrialToUser: grantTemporaryTrialToUserMock,
+}));
+
 jest.mock('@/lib/billing/account-recovery', () => ({
   RECOVER_ACCOUNT_ACCESS_ERRORS: {
     confirmationMismatch: 'CONFIRMATION_MISMATCH',
@@ -176,6 +196,7 @@ describe('updateAdminUserRoleAction', () => {
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
     deleteAdminAccountMock.mockResolvedValue({ ok: true });
     grantPermanentFreeSubscriptionToUserMock.mockResolvedValue({ ok: true });
+    grantTemporaryTrialToUserMock.mockResolvedValue({ ok: true });
     recoverPaidAccountAccessMock.mockResolvedValue({ ok: true });
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
       expiresAt: new Date(Date.now() + 300_000),
@@ -597,6 +618,119 @@ describe('grantFreeSubscriptionAction', () => {
       status: 'error',
     });
     expect(grantPermanentFreeSubscriptionToUserMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('grantTemporaryTrialAction', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'owner@example.com',
+      role: USER_ROLES.owner,
+    });
+    requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
+    grantTemporaryTrialToUserMock.mockResolvedValue({ ok: true });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
+    });
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
+  });
+
+  it('grants a temporary trial after owner and sensitive auth checks', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('internalNote', 'Recherche utilisateur juillet.');
+    formData.set('plan', 'PRO');
+    formData.set('trialDays', '30');
+    formData.set('userId', 'target-user');
+    const { grantTemporaryTrialAction } = await import('./actions');
+
+    await expect(
+      grantTemporaryTrialAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Essai offert activé.',
+      status: 'success',
+    });
+
+    expect(grantTemporaryTrialToUserMock).toHaveBeenCalledWith({
+      adminUserId: 'current-user',
+      internalNote: 'Recherche utilisateur juillet.',
+      plan: 'PRO',
+      trialDays: 30,
+      userId: 'target-user',
+    });
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
+    expect(revalidatePathMock).toHaveBeenCalledWith(
+      '/admin/accounts/target-user',
+    );
+  });
+
+  it('rejects temporary trial grants from non-owner admins', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'admin@example.com',
+      role: USER_ROLES.admin,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('internalNote', 'Recherche utilisateur juillet.');
+    formData.set('plan', 'PRO');
+    formData.set('trialDays', '30');
+    formData.set('userId', 'target-user');
+    const { grantTemporaryTrialAction } = await import('./actions');
+
+    await expect(
+      grantTemporaryTrialAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Seul le propriétaire peut offrir un essai.',
+      status: 'error',
+    });
+    expect(grantTemporaryTrialToUserMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid temporary trial payloads before calling Stripe', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('internalNote', 'trop court');
+    formData.set('plan', 'PRO');
+    formData.set('trialDays', '181');
+    formData.set('userId', 'target-user');
+    const { grantTemporaryTrialAction } = await import('./actions');
+
+    await expect(
+      grantTemporaryTrialAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'Renseignez un plan, une durée de 1 à 180 jours, une note interne et la confirmation CONFIRMER.',
+      status: 'error',
+    });
+    expect(grantTemporaryTrialToUserMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a dedicated error when Stripe already has a payment method', async () => {
+    grantTemporaryTrialToUserMock.mockResolvedValue({
+      code: 'EXISTING_STRIPE_PAYMENT_METHOD',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('internalNote', 'Recherche utilisateur juillet.');
+    formData.set('plan', 'PRO');
+    formData.set('trialDays', '30');
+    formData.set('userId', 'target-user');
+    const { grantTemporaryTrialAction } = await import('./actions');
+
+    await expect(
+      grantTemporaryTrialAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        "Ce client Stripe a déjà un moyen de paiement enregistré. Vérifiez Stripe avant d'offrir un essai sans carte.",
+      status: 'error',
+    });
   });
 });
 

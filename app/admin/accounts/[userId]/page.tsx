@@ -47,6 +47,7 @@ import {
   getAdminUserExportSensitiveAction,
   getAdminUserForceSignOutSensitiveAction,
   getAdminUserFreeSubscriptionSensitiveAction,
+  getAdminUserTemporaryTrialSensitiveAction,
   getAdminUserLegalAcceptanceProofSensitiveAction,
   getAdminUserRoleSensitiveAction,
   getAdminUserStatusSensitiveAction,
@@ -64,6 +65,7 @@ import {
 } from '@/lib/constants/admin-billing';
 
 import { AdminFreeSubscriptionForm } from '../admin-free-subscription-form';
+import { AdminTemporaryTrialForm } from '../admin-temporary-trial-form';
 import { AdminAccountRecoveryForm } from '../admin-account-recovery-form';
 import { AdminUserDeleteForm } from '../admin-user-delete-form';
 import { AdminUserExportButton } from '../admin-user-export-button';
@@ -463,6 +465,8 @@ function AdminAccountBillingSection({
 }) {
   const freeSubscriptionSensitiveAction =
     getAdminUserFreeSubscriptionSensitiveAction(account.id);
+  const temporaryTrialSensitiveAction =
+    getAdminUserTemporaryTrialSensitiveAction(account.id);
   const accountRecoverySensitiveAction =
     getAdminUserAccountRecoverySensitiveAction(account.id);
   const action = getAdminAccountBillingAction({
@@ -470,6 +474,7 @@ function AdminAccountBillingSection({
     account,
     currentUserRole,
     freeSubscriptionSensitiveAction,
+    temporaryTrialSensitiveAction,
     requestedSensitiveAction,
     sensitiveAuthExpiresAt,
     sensitiveAuthReady,
@@ -480,7 +485,7 @@ function AdminAccountBillingSection({
     <AdminTableCard
       eyebrow="Facturation"
       title="Abonnement"
-      description="État local de facturation et action propriétaire pour attribuer un abonnement offert permanent via Stripe."
+      description="État local de facturation et actions propriétaire pour attribuer un essai temporaire ou un abonnement offert permanent via Stripe."
       actions={action}
     >
       <DetailGrid>
@@ -497,6 +502,7 @@ function getAdminAccountBillingAction({
   account,
   currentUserRole,
   freeSubscriptionSensitiveAction,
+  temporaryTrialSensitiveAction,
   requestedSensitiveAction,
   sensitiveAuthExpiresAt,
   sensitiveAuthReady,
@@ -505,6 +511,7 @@ function getAdminAccountBillingAction({
   account: AdminAccountDetail;
   currentUserRole: AdminAccountDetail['role'];
   freeSubscriptionSensitiveAction: string;
+  temporaryTrialSensitiveAction: string;
   requestedSensitiveAction: string | null;
   sensitiveAuthExpiresAt: string | null;
   sensitiveAuthReady: boolean;
@@ -515,6 +522,18 @@ function getAdminAccountBillingAction({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <AdminTemporaryTrialForm
+        currentPlan={account.billingSubscription?.plan ?? 'FREE'}
+        sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
+        sensitiveActionReturnValue={temporaryTrialSensitiveAction}
+        sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+        sensitiveAuthReady={sensitiveAuthReady}
+        shouldAutoOpen={
+          requestedSensitiveAction === temporaryTrialSensitiveAction
+        }
+        userEmail={account.email}
+        userId={account.id}
+      />
       <AdminFreeSubscriptionForm
         currentPlan={account.billingSubscription?.plan ?? 'FREE'}
         sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
