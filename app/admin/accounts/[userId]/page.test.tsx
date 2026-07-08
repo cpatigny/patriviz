@@ -125,6 +125,12 @@ jest.mock('../admin-free-subscription-form', () => ({
   ),
 }));
 
+jest.mock('../admin-temporary-trial-form', () => ({
+  AdminTemporaryTrialForm: ({ userId }: { userId: string }) => (
+    <button type="button">Offrir un essai {userId}</button>
+  ),
+}));
+
 jest.mock('../admin-account-recovery-form', () => ({
   AdminAccountRecoveryForm: ({ sourceUserId }: { sourceUserId: string }) => (
     <button type="button">Récupérer l’accès {sourceUserId}</button>

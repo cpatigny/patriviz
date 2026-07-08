@@ -87,6 +87,16 @@ export function getAdminUserFreeSubscriptionSensitiveAction(userId: string) {
 }
 
 /**
+ * Builds the UI return marker for granting a temporary trial subscription.
+ *
+ * @param userId Persisted user id targeted by the billing action.
+ * @returns Stable query value used only to reopen the matching dialog.
+ */
+export function getAdminUserTemporaryTrialSensitiveAction(userId: string) {
+  return `admin-user-temporary-trial:${userId}`;
+}
+
+/**
  * Builds the UI return marker for transferring account access after recovery.
  *
  * @param userId Persisted source user id whose access is being recovered.

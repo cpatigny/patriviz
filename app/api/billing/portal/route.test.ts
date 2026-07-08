@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 const requireCurrentProfileMock = jest.fn();
 const enforceRateLimitMock = jest.fn();
 const findBillingSubscriptionByProfileIdMock = jest.fn();
+const findCurrentLegalAcceptanceMock = jest.fn();
 const getStripeClientMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -23,6 +24,10 @@ jest.mock('@/lib/billing/billing-repository', () => ({
 
 jest.mock('@/lib/billing/stripe', () => ({
   getStripeClient: getStripeClientMock,
+}));
+
+jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  findCurrentLegalAcceptance: findCurrentLegalAcceptanceMock,
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -48,6 +53,7 @@ describe('billing portal route', () => {
     requireCurrentProfileMock.mockReset();
     enforceRateLimitMock.mockReset();
     findBillingSubscriptionByProfileIdMock.mockReset();
+    findCurrentLegalAcceptanceMock.mockReset();
     getStripeClientMock.mockReset();
     stripeMock.billingPortal.sessions.create.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
@@ -63,6 +69,9 @@ describe('billing portal route', () => {
       resetAt: new Date('2026-01-01T00:00:00.000Z'),
     } as never);
     getStripeClientMock.mockReturnValue(stripeMock);
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date('2026-01-01T00:00:00.000Z'),
+    } as never);
   });
 
   it('rejects cross-origin requests before opening Stripe', async () => {
@@ -95,6 +104,7 @@ describe('billing portal route', () => {
   it('creates a Stripe Customer Portal session for the linked customer', async () => {
     findBillingSubscriptionByProfileIdMock.mockResolvedValue({
       stripeCustomerId: 'cus_123',
+      subscriptionStatus: 'ACTIVE',
     } as never);
     stripeMock.billingPortal.sessions.create.mockResolvedValue({
       url: 'https://billing.stripe.test/session',
@@ -117,6 +127,7 @@ describe('billing portal route', () => {
     findBillingSubscriptionByProfileIdMock.mockResolvedValue({
       stripeCustomerId: 'cus_123',
       stripeSubscriptionId: 'sub_123',
+      subscriptionStatus: 'ACTIVE',
     } as never);
     stripeMock.billingPortal.sessions.create.mockResolvedValue({
       url: 'https://billing.stripe.test/update',
@@ -145,6 +156,20 @@ describe('billing portal route', () => {
       },
       return_url: 'https://patriviz.test/settings/billing',
     });
+  });
+
+  it('requires current subscription terms before opening Portal for a trial', async () => {
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      stripeCustomerId: 'cus_123',
+      subscriptionStatus: 'TRIALING',
+    } as never);
+    findCurrentLegalAcceptanceMock.mockResolvedValue(null as never);
+    const { POST } = await import('./route');
+
+    const response = await POST(createRequest());
+
+    expect(response.status).toBe(403);
+    expect(stripeMock.billingPortal.sessions.create).not.toHaveBeenCalled();
   });
 });
 

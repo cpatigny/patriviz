@@ -6,6 +6,9 @@ const mockGetAuthenticatedAppUser = jest.fn();
 const mockRequireCurrentProfile = jest.fn();
 const mockGetProfileBillingUsage = jest.fn();
 const mockRefreshBillingSubscriptionFromStripeForProfile = jest.fn();
+const mockStripeCustomerRetrieve = jest.fn();
+const mockStripePaymentMethodsList = jest.fn();
+const mockStripeSubscriptionRetrieve = jest.fn();
 
 jest.mock('@/components/app/app-shell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -32,6 +35,20 @@ jest.mock('@/lib/billing/billing-usage', () => ({
 jest.mock('@/lib/billing/subscription-refresh', () => ({
   refreshBillingSubscriptionFromStripeForProfile:
     mockRefreshBillingSubscriptionFromStripeForProfile,
+}));
+
+jest.mock('@/lib/billing/stripe', () => ({
+  getStripeClient: () => ({
+    customers: {
+      retrieve: mockStripeCustomerRetrieve,
+    },
+    paymentMethods: {
+      list: mockStripePaymentMethodsList,
+    },
+    subscriptions: {
+      retrieve: mockStripeSubscriptionRetrieve,
+    },
+  }),
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -84,6 +101,7 @@ describe('billing settings page', () => {
   beforeEach(() => {
     mockGetAuthenticatedAppUser.mockResolvedValue({
       email: 'owner@example.com',
+      requiresSubscriptionLegalAcceptance: false,
       name: 'Owner',
       role: 'USER',
     });
@@ -94,6 +112,17 @@ describe('billing settings page', () => {
     mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue({
       refreshed: false,
       scheduledPlanChange: null,
+    });
+    mockStripeCustomerRetrieve.mockResolvedValue({
+      default_source: null,
+      deleted: false,
+      invoice_settings: {
+        default_payment_method: null,
+      },
+    });
+    mockStripePaymentMethodsList.mockResolvedValue({ data: [] });
+    mockStripeSubscriptionRetrieve.mockResolvedValue({
+      default_payment_method: null,
     });
   });
 
@@ -235,6 +264,62 @@ describe('billing settings page', () => {
         'Votre abonnement est impayé. Les limites gratuites s’appliquent jusqu’à régularisation du paiement dans Stripe.',
       ),
     ).toBeTruthy();
+    expect(
+      screen.getAllByRole('button', { name: 'Gérer mon abonnement' }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('renders a trial banner with payment-method continuation copy', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: new Date('2026-08-07T00:00:00.000Z'),
+          plan: 'PRO',
+          priceId: 'price_pro',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'TRIALING',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(screen.getAllByText('Essai actif').length).toBeGreaterThan(0);
+    expect(screen.getByText("Période d'essai active")).toBeTruthy();
+    expect(
+      screen.getByText(/Votre essai Pro est actif jusqu.*07\/08\/2026/u),
+    ).toBeTruthy();
+    expect(screen.getByText("0 € pendant l'essai")).toBeTruthy();
+    expect(screen.getByText(/continuera en mensuel payant/u)).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter un moyen de paiement' }),
+    ).toBeTruthy();
+  });
+
+  it('renders registered-card trial copy after a payment method is added', async () => {
+    mockStripePaymentMethodsList.mockResolvedValue({
+      data: [{ id: 'pm_card' }],
+    });
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: new Date('2026-08-07T00:00:00.000Z'),
+          plan: 'PRO',
+          priceId: 'price_pro',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'TRIALING',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(screen.getByText(/Votre carte est enregistrée/u)).toBeTruthy();
+    expect(screen.queryByText(/Si vous ajoutez une carte/u)).toBeNull();
     expect(
       screen.getAllByRole('button', { name: 'Gérer mon abonnement' }).length,
     ).toBeGreaterThan(0);
