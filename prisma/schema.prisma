@@ -530,6 +530,12 @@ model PortfolioAccountAnalyticsAggregate {
   feesTotal                        Decimal                           @default(0) @db.Decimal(20, 2)
   unrealizedGainLossAmount         Decimal?                          @db.Decimal(20, 2)
   unrealizedGainLossRate           Decimal?                          @db.Decimal(20, 8)
+  realizedGainLossAmount           Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossSalesProceeds    Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossCostBasis        Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossDirectFees       Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossTransactionCount Int?
+  realizedGainLossExcludedCount    Int?
   taxTrackingSummary               Json?
   unrealizedGainTaxTrackingSummary Json?
   annualPerformance                Json?
@@ -562,6 +568,12 @@ model PortfolioProfileAnalyticsAggregate {
   feesTotal                        Decimal                           @default(0) @db.Decimal(20, 2)
   unrealizedGainLossAmount         Decimal?                          @db.Decimal(20, 2)
   unrealizedGainLossRate           Decimal?                          @db.Decimal(20, 8)
+  realizedGainLossAmount           Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossSalesProceeds    Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossCostBasis        Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossDirectFees       Decimal?                          @db.Decimal(20, 2)
+  realizedGainLossTransactionCount Int?
+  realizedGainLossExcludedCount    Int?
   taxTrackingSummary               Json?
   unrealizedGainTaxTrackingSummary Json?
   annualPerformance                Json?

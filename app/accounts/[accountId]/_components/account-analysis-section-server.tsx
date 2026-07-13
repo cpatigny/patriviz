@@ -35,6 +35,7 @@ export async function AccountAnalysisSectionServer({
       currency={account.currency}
       hasAnyValuationSnapshots={accountAnalysisData.hasAnyValuationSnapshots}
       positions={accountAnalysisData.positions}
+      realizedGainLoss={accountAnalysisData.realizedGainLoss}
     />
   );
 }

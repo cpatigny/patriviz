@@ -14,6 +14,11 @@ import {
   calculatePortfolioUnrealizedGainLoss,
   type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
+import {
+  calculatePortfolioRealizedGainLoss,
+  getRealizedGainLossStatus,
+  type PortfolioRealizedGainLossSummary,
+} from '@/lib/portfolio/portfolio-realized-gain-loss';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
 import {
@@ -197,6 +202,7 @@ export type AccountAnalysisServerData = {
   chartDataVersion: string;
   hasAnyValuationSnapshots: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  realizedGainLoss: PortfolioRealizedGainLossSummary | null;
 };
 
 type AccountChartFreshnessSummary = {
@@ -619,6 +625,82 @@ export async function loadAccountAnalysisServerData({
       transactions,
       valuationSnapshots,
     ).filter((position) => !position.isArchived),
+    realizedGainLoss: createAccountRealizedGainLoss({
+      accountKind: account.kind,
+      aggregate,
+      positions: positionShells,
+      transactions,
+      valuationSnapshots,
+    }),
+  };
+}
+
+function createAccountRealizedGainLoss({
+  accountKind,
+  aggregate,
+  positions,
+  transactions,
+  valuationSnapshots,
+}: {
+  accountKind: PortfolioAccountDetail['kind'];
+  aggregate: PortfolioAccountAnalyticsAggregateSummary | null;
+  positions: readonly PortfolioPositionSummary[];
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+}): PortfolioRealizedGainLossSummary | null {
+  const aggregateSummary =
+    createAccountRealizedGainLossFromAggregate(aggregate);
+
+  if (aggregateSummary !== undefined) {
+    return aggregateSummary;
+  }
+
+  return calculatePortfolioRealizedGainLoss({
+    accountKind,
+    positions,
+    transactions,
+    valuationSnapshots,
+  });
+}
+
+function createAccountRealizedGainLossFromAggregate(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary | null,
+): PortfolioRealizedGainLossSummary | null | undefined {
+  if (
+    !aggregate ||
+    aggregate.realizedGainLossTransactionCount === null ||
+    aggregate.realizedGainLossExcludedCount === null
+  ) {
+    return undefined;
+  }
+
+  const transactionCount = aggregate.realizedGainLossTransactionCount;
+  const excludedCount = aggregate.realizedGainLossExcludedCount;
+
+  if (transactionCount === 0 && excludedCount === 0) {
+    return null;
+  }
+
+  const status = getRealizedGainLossStatus({
+    excludedCount,
+    transactionCount,
+  });
+  const hasComputableAmount = status !== 'not_computable';
+
+  return {
+    amount: hasComputableAmount ? aggregate.realizedGainLossAmount : null,
+    directFeesTotal: hasComputableAmount
+      ? aggregate.realizedGainLossDirectFees
+      : null,
+    excludedCount,
+    removedCostBasisTotal: hasComputableAmount
+      ? aggregate.realizedGainLossCostBasis
+      : null,
+    salesProceedsTotal: hasComputableAmount
+      ? aggregate.realizedGainLossSalesProceeds
+      : null,
+    status,
+    transactionCount,
   };
 }
 

@@ -51,6 +51,12 @@ type PersistPortfolioAnalyticsAggregateData = {
   latestTotalValue?: string | null;
   latestValuedAt?: Date | null;
   netCashContributions?: string;
+  realizedGainLossAmount?: string | null;
+  realizedGainLossCostBasis?: string | null;
+  realizedGainLossDirectFees?: string | null;
+  realizedGainLossExcludedCount?: number | null;
+  realizedGainLossSalesProceeds?: string | null;
+  realizedGainLossTransactionCount?: number | null;
   taxTrackingSummary?: unknown;
   unrealizedGainLossAmount?: string | null;
   unrealizedGainLossRate?: string | null;
@@ -72,6 +78,12 @@ export type PortfolioAnalyticsAggregateSummary = {
   latestValuedAt: Date | null;
   netCashContributions: string;
   profileId: string;
+  realizedGainLossAmount: string | null;
+  realizedGainLossCostBasis: string | null;
+  realizedGainLossDirectFees: string | null;
+  realizedGainLossExcludedCount: number | null;
+  realizedGainLossSalesProceeds: string | null;
+  realizedGainLossTransactionCount: number | null;
   staleReason: string | null;
   status: PortfolioAnalyticsAggregateStatus;
   taxTrackingSummary: PortfolioTaxEstimateSummary | null;
@@ -203,7 +215,9 @@ export async function listPrismaActivePortfolioAccountAnalyticsAggregateCoverage
         account.analyticsAggregate.status !==
           PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh ||
         account.analyticsAggregate.version !==
-          PORTFOLIO_ANALYTICS_AGGREGATE_VERSION
+          PORTFOLIO_ANALYTICS_AGGREGATE_VERSION ||
+        account.analyticsAggregate.realizedGainLossTransactionCount === null ||
+        account.analyticsAggregate.realizedGainLossExcludedCount === null
       ) {
         return [];
       }
@@ -246,6 +260,12 @@ export async function findUsablePrismaPortfolioAccountAnalyticsAggregate(
     where: {
       portfolioAccountId: input.portfolioAccountId,
       profileId: input.profileId,
+      realizedGainLossExcludedCount: {
+        not: null,
+      },
+      realizedGainLossTransactionCount: {
+        not: null,
+      },
       status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
       version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
     },
@@ -285,6 +305,12 @@ export async function findUsablePrismaPortfolioProfileAnalyticsAggregate(
   const aggregate = await prisma.portfolioProfileAnalyticsAggregate.findFirst({
     where: {
       profileId: input.profileId,
+      realizedGainLossExcludedCount: {
+        not: null,
+      },
+      realizedGainLossTransactionCount: {
+        not: null,
+      },
       status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
       version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
     },
@@ -558,6 +584,22 @@ function mapAggregateRecord(
     latestValuedAt: aggregate.latestValuedAt,
     netCashContributions: formatDecimalString(aggregate.netCashContributions),
     profileId: aggregate.profileId,
+    realizedGainLossAmount: formatNullableDecimalString(
+      aggregate.realizedGainLossAmount,
+    ),
+    realizedGainLossCostBasis: formatNullableDecimalString(
+      aggregate.realizedGainLossCostBasis,
+    ),
+    realizedGainLossDirectFees: formatNullableDecimalString(
+      aggregate.realizedGainLossDirectFees,
+    ),
+    realizedGainLossExcludedCount:
+      aggregate.realizedGainLossExcludedCount ?? null,
+    realizedGainLossSalesProceeds: formatNullableDecimalString(
+      aggregate.realizedGainLossSalesProceeds,
+    ),
+    realizedGainLossTransactionCount:
+      aggregate.realizedGainLossTransactionCount ?? null,
     staleReason: aggregate.staleReason,
     status: aggregate.status as PortfolioAnalyticsAggregateStatus,
     taxTrackingSummary: mapNullableAggregateJson<PortfolioTaxEstimateSummary>(
@@ -577,8 +619,10 @@ function mapAggregateRecord(
   };
 }
 
-function formatNullableDecimalString(value: DecimalLike | null) {
-  return value === null ? null : formatDecimalString(value);
+function formatNullableDecimalString(value: DecimalLike | null | undefined) {
+  return value === null || value === undefined
+    ? null
+    : formatDecimalString(value);
 }
 
 function formatDecimalString(value: DecimalLike) {
@@ -608,6 +652,12 @@ type PortfolioAnalyticsAggregateRecord = {
   latestValuedAt: Date | null;
   netCashContributions: DecimalLike;
   profileId: string;
+  realizedGainLossAmount?: DecimalLike | null;
+  realizedGainLossCostBasis?: DecimalLike | null;
+  realizedGainLossDirectFees?: DecimalLike | null;
+  realizedGainLossExcludedCount?: number | null;
+  realizedGainLossSalesProceeds?: DecimalLike | null;
+  realizedGainLossTransactionCount?: number | null;
   staleReason: string | null;
   status: string;
   taxTrackingSummary: unknown;
