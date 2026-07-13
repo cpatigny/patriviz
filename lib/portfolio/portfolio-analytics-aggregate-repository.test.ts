@@ -127,6 +127,12 @@ describe('portfolio analytics aggregate repository', () => {
       where: {
         portfolioAccountId: 'account-1',
         profileId: 'profile-1',
+        realizedGainLossExcludedCount: {
+          not: null,
+        },
+        realizedGainLossTransactionCount: {
+          not: null,
+        },
         status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
         version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
       },
@@ -379,6 +385,12 @@ describe('portfolio analytics aggregate repository', () => {
     ).toHaveBeenCalledWith({
       where: {
         profileId: 'profile-1',
+        realizedGainLossExcludedCount: {
+          not: null,
+        },
+        realizedGainLossTransactionCount: {
+          not: null,
+        },
         status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
         version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
       },

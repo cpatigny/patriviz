@@ -51,6 +51,11 @@ import {
   type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
 import {
+  calculatePortfolioRealizedGainLoss,
+  getRealizedGainLossStatus,
+  type PortfolioRealizedGainLossSummary,
+} from '@/lib/portfolio/portfolio-realized-gain-loss';
+import {
   listPrismaPortfolioPositionsByProfileId,
   type PortfolioPositionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-position-repository';
@@ -323,12 +328,35 @@ async function loadUncachedDashboardActivityServerData(
     listDashboardActiveAccounts(profile.id),
     listDashboardTransactionAggregates(profile.id),
   ]);
+  const accountCoverage =
+    await listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
+      profileId: profile.id,
+    });
   const transactionAggregatesByAccountId = new Map(
     transactionAggregates.map((row) => [row.accountId, row]),
   );
+  const accountAggregatesByAccountId = new Map(
+    accountCoverage.aggregates.map((aggregate) => [
+      aggregate.portfolioAccountId,
+      aggregate,
+    ]),
+  );
+  const hasCompleteAggregateCoverage =
+    accountCoverage.aggregates.length === accounts.length;
+  const realizedGainLossByAccountId = hasCompleteAggregateCoverage
+    ? new Map(
+        accounts.map((account) => [
+          account.id,
+          createDashboardRealizedGainLossFromAggregate(
+            accountAggregatesByAccountId.get(account.id) ?? null,
+          ),
+        ]),
+      )
+    : await loadDashboardRealizedGainLossByAccountId(profile.id);
 
   return createDashboardActivitySummary({
     accounts,
+    realizedGainLossByAccountId,
     transactionAggregatesByAccountId,
   });
 }
@@ -980,12 +1008,20 @@ function createDashboardActivitySummary(input: {
   accounts: Awaited<
     ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
   >;
+  realizedGainLossByAccountId: ReadonlyMap<
+    string,
+    PortfolioRealizedGainLossSummary | null
+  >;
   transactionAggregatesByAccountId: ReadonlyMap<
     string,
     PortfolioDashboardTransactionAggregateRow
   >;
 }) {
-  const { accounts, transactionAggregatesByAccountId } = input;
+  const {
+    accounts,
+    realizedGainLossByAccountId,
+    transactionAggregatesByAccountId,
+  } = input;
   const accountTransactionAggregates = accounts.map((account) =>
     getDashboardTransactionAggregateForAccount(
       transactionAggregatesByAccountId,
@@ -1027,6 +1063,25 @@ function createDashboardActivitySummary(input: {
     })
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
+  const realizedGainLossBreakdown = accounts
+    .flatMap((account) => {
+      const summary = realizedGainLossByAccountId.get(account.id);
+
+      if (!summary) {
+        return [];
+      }
+
+      return [
+        createDashboardAccountMetricBreakdownRow(
+          account.id,
+          account.kind,
+          account.name,
+          summary.amount,
+          summary.status,
+        ),
+      ];
+    })
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
 
   return {
     incomeAndFees: {
@@ -1040,6 +1095,130 @@ function createDashboardActivitySummary(input: {
     incomeBreakdown,
     netCashContributionBreakdown,
     netCashContributions: totalTransactionAggregate.netCashContributions,
+    realizedGainLoss: createDashboardRealizedGainLossSummary(
+      [...realizedGainLossByAccountId.values()].filter(
+        (summary): summary is PortfolioRealizedGainLossSummary =>
+          summary !== null,
+      ),
+    ),
+    realizedGainLossBreakdown,
+  };
+}
+
+async function loadDashboardRealizedGainLossByAccountId(profileId: string) {
+  const dataSources = await loadDashboardDataSources(profileId);
+  const positionsByAccountId = groupByAccountId(dataSources.allPositions);
+  const transactionsByAccountId = groupByAccountId(dataSources.allTransactions);
+  const valuationSnapshotsByAccountId = groupByAccountId(
+    dataSources.allValuationSnapshots,
+  );
+
+  return new Map(
+    dataSources.accounts.map((account) => [
+      account.id,
+      calculatePortfolioRealizedGainLoss({
+        accountKind: account.kind,
+        positions: positionsByAccountId.get(account.id) ?? [],
+        transactions: transactionsByAccountId.get(account.id) ?? [],
+        valuationSnapshots: valuationSnapshotsByAccountId.get(account.id) ?? [],
+      }),
+    ]),
+  );
+}
+
+function createDashboardRealizedGainLossFromAggregate(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary | null,
+): PortfolioRealizedGainLossSummary | null {
+  if (
+    !aggregate ||
+    aggregate.realizedGainLossTransactionCount === null ||
+    aggregate.realizedGainLossExcludedCount === null
+  ) {
+    return null;
+  }
+
+  const transactionCount = aggregate.realizedGainLossTransactionCount;
+  const excludedCount = aggregate.realizedGainLossExcludedCount;
+
+  if (transactionCount === 0 && excludedCount === 0) {
+    return null;
+  }
+
+  const status = getRealizedGainLossStatus({
+    excludedCount,
+    transactionCount,
+  });
+
+  return {
+    amount:
+      status === 'not_computable' ? null : aggregate.realizedGainLossAmount,
+    directFeesTotal:
+      status === 'not_computable' ? null : aggregate.realizedGainLossDirectFees,
+    excludedCount,
+    removedCostBasisTotal:
+      status === 'not_computable' ? null : aggregate.realizedGainLossCostBasis,
+    salesProceedsTotal:
+      status === 'not_computable'
+        ? null
+        : aggregate.realizedGainLossSalesProceeds,
+    status,
+    transactionCount,
+  };
+}
+
+function createDashboardRealizedGainLossSummary(
+  summaries: readonly PortfolioRealizedGainLossSummary[],
+): PortfolioRealizedGainLossSummary | null {
+  const transactionCount = summaries.reduce(
+    (total, summary) => total + summary.transactionCount,
+    0,
+  );
+  const excludedCount = summaries.reduce(
+    (total, summary) => total + summary.excludedCount,
+    0,
+  );
+
+  if (transactionCount === 0 && excludedCount === 0) {
+    return null;
+  }
+
+  const status = getRealizedGainLossStatus({
+    excludedCount,
+    transactionCount,
+  });
+
+  if (status === 'not_computable') {
+    return {
+      amount: null,
+      directFeesTotal: null,
+      excludedCount,
+      removedCostBasisTotal: null,
+      salesProceedsTotal: null,
+      status,
+      transactionCount,
+    };
+  }
+
+  const calculatedSummaries = summaries.filter(
+    (summary) => summary.transactionCount > 0,
+  );
+
+  return {
+    amount: sumDashboardNullableMoney(
+      calculatedSummaries.map((summary) => summary.amount),
+    ),
+    directFeesTotal: sumDashboardNullableMoney(
+      calculatedSummaries.map((summary) => summary.directFeesTotal),
+    ),
+    excludedCount,
+    removedCostBasisTotal: sumDashboardNullableMoney(
+      calculatedSummaries.map((summary) => summary.removedCostBasisTotal),
+    ),
+    salesProceedsTotal: sumDashboardNullableMoney(
+      calculatedSummaries.map((summary) => summary.salesProceedsTotal),
+    ),
+    status,
+    transactionCount,
   };
 }
 
@@ -1297,14 +1476,21 @@ function createDashboardAccountMetricBreakdownRow(
   accountId: string,
   accountKind: PortfolioAccountKind,
   accountName: string,
-  value: string,
+  value: string | null,
+  status?: DashboardAccountMetricBreakdownRow['status'],
 ): DashboardAccountMetricBreakdownRow {
-  return {
+  const row: DashboardAccountMetricBreakdownRow = {
     accountId,
     accountName,
     secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind],
     value,
   };
+
+  if (status) {
+    row.status = status;
+  }
+
+  return row;
 }
 
 /**
@@ -1316,7 +1502,7 @@ function createDashboardAccountMetricBreakdownRow(
 function isNonZeroDashboardAccountMetricBreakdownRow(
   row: DashboardAccountMetricBreakdownRow,
 ) {
-  return Number(row.value) !== 0;
+  return row.value !== null && Number(row.value) !== 0;
 }
 
 /**
@@ -1331,5 +1517,20 @@ function compareDashboardAccountMetricBreakdownRowsByAbsoluteValue(
   left: DashboardAccountMetricBreakdownRow,
   right: DashboardAccountMetricBreakdownRow,
 ) {
-  return Math.abs(Number(right.value)) - Math.abs(Number(left.value));
+  return Math.abs(Number(right.value ?? 0)) - Math.abs(Number(left.value ?? 0));
+}
+
+function sumDashboardNullableMoney(values: readonly (string | null)[]) {
+  const presentValues = values.filter(
+    (value): value is string => value !== null,
+  );
+
+  return presentValues.length > 0
+    ? centsToMoneyAmount(
+        presentValues.reduce(
+          (total, value) => total + moneyAmountToCents(value),
+          0,
+        ),
+      )
+    : null;
 }
