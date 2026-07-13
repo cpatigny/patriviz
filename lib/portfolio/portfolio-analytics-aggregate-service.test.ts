@@ -463,6 +463,101 @@ describe('portfolio analytics aggregate service', () => {
       },
     ]);
   });
+
+  it('materializes account realized gain/loss from sells', () => {
+    expect(
+      calculatePortfolioAccountAnalyticsAggregate({
+        account: createAccount(),
+        estimatedAt: ESTIMATED_AT,
+        positions: [createPosition()],
+        taxLots: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            executedAt: new Date('2026-01-01T00:00:00.000Z'),
+            id: 'buy-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+          createTransaction({
+            amount: '700.00',
+            executedAt: new Date('2026-02-01T00:00:00.000Z'),
+            feeAmount: '5.00',
+            id: 'sell-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+            portfolioPositionId: 'position-1',
+            quantity: '4.00000000',
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      realizedGainLossAmount: '300.00',
+      realizedGainLossCostBasis: '400.00',
+      realizedGainLossDirectFees: '5.00',
+      realizedGainLossExcludedCount: 0,
+      realizedGainLossSalesProceeds: '700.00',
+      realizedGainLossTransactionCount: 1,
+    });
+  });
+
+  it('aggregates profile realized gain/loss counters and nullable totals', () => {
+    const completeAccount = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({ id: 'account-1' }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition({ id: 'position-1' })],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          id: 'buy-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '10.00000000',
+        }),
+        createTransaction({
+          amount: '700.00',
+          executedAt: new Date('2026-02-01T00:00:00.000Z'),
+          id: 'sell-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-1',
+          quantity: '4.00000000',
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+    const nonComputableAccount = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({ id: 'account-2' }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition({ id: 'position-2' })],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '700.00',
+          executedAt: new Date('2026-02-01T00:00:00.000Z'),
+          id: 'sell-2',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-2',
+          quantity: '4.00000000',
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(
+      calculatePortfolioProfileAnalyticsAggregate({
+        accountAggregates: [completeAccount, nonComputableAccount],
+      }),
+    ).toMatchObject({
+      realizedGainLossAmount: '300.00',
+      realizedGainLossCostBasis: '400.00',
+      realizedGainLossDirectFees: '0.00',
+      realizedGainLossExcludedCount: 1,
+      realizedGainLossSalesProceeds: '700.00',
+      realizedGainLossTransactionCount: 1,
+    });
+  });
 });
 
 function createAccount(

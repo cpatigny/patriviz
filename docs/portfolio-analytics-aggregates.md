@@ -22,6 +22,13 @@ Rows include an explicit `method` value. Current rebuilds use
 anchors or denominator data are insufficient. The UI must not silently mix this
 with strict TWR.
 
+Realized gain/loss fields are nullable by contract. `null` means the aggregate
+was not computed or the realized result is not calculable; `0.00` means a
+computed realized result is exactly zero. The realized result is patrimonial,
+not fiscal: it uses weighted-average cost basis for sell-like movements and
+keeps direct sale fees as audit metadata because persisted sell amounts are
+already net of those fees.
+
 ## Freshness Contract
 
 The current version is `PORTFOLIO_ANALYTICS_AGGREGATE_VERSION`.

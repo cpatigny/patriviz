@@ -120,6 +120,9 @@ describe('dashboard server data split loaders', () => {
     readCacheMock.mockResolvedValue({ hit: false, value: null });
     writeCacheMock.mockResolvedValue(true);
     listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
       [],
     );
@@ -180,7 +183,7 @@ describe('dashboard server data split loaders', () => {
     ).toHaveBeenCalledWith('profile-1');
     expect(
       listPrismaPortfolioCalculationTransactionsByProfileIdMock,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalledWith('profile-1');
     expect(activityData.incomeAndFees).toEqual({
       couponsTotal: '20.00',
       distributionsTotal: '35.00',

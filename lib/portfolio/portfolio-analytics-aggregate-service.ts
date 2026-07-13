@@ -14,6 +14,10 @@ import type {
 } from '@/lib/types/portfolio';
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
+  calculatePortfolioRealizedGainLoss,
+  type PortfolioRealizedGainLossSummary,
+} from './portfolio-realized-gain-loss';
+import {
   calculatePortfolioMaterializedAnnualPerformance,
   getPortfolioAccountAnnualPerformanceFlowKind,
   type PortfolioMaterializedAnnualPerformance,
@@ -111,6 +115,12 @@ export function calculatePortfolioAccountAnalyticsAggregate({
       valuationSnapshots,
     },
   ]);
+  const realizedGainLoss = calculatePortfolioRealizedGainLoss({
+    accountKind: account.kind,
+    positions,
+    transactions,
+    valuationSnapshots,
+  });
   const taxProfile = createAggregateTaxProfile(profileTaxSettings);
   const taxTrackingSummary = createAccountTaxTrackingSummary({
     account,
@@ -130,6 +140,8 @@ export function calculatePortfolioAccountAnalyticsAggregate({
       taxProfile,
       unrealizedGainLoss,
     });
+  const realizedGainLossAggregateFields =
+    createRealizedGainLossAggregateFields(realizedGainLoss);
 
   return {
     annualPerformance: calculatePortfolioMaterializedAnnualPerformance(
@@ -174,10 +186,35 @@ export function calculatePortfolioAccountAnalyticsAggregate({
       transactions,
     ),
     portfolioAccountId: account.id,
+    ...realizedGainLossAggregateFields,
     taxTrackingSummary,
     unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
     unrealizedGainLossRate: formatNullableRate(unrealizedGainLoss?.rate),
     unrealizedGainTaxTrackingSummary,
+  };
+}
+
+function createRealizedGainLossAggregateFields(
+  realizedGainLoss: PortfolioRealizedGainLossSummary | null,
+) {
+  if (!realizedGainLoss) {
+    return {
+      realizedGainLossAmount: null,
+      realizedGainLossCostBasis: null,
+      realizedGainLossDirectFees: null,
+      realizedGainLossExcludedCount: 0,
+      realizedGainLossSalesProceeds: null,
+      realizedGainLossTransactionCount: 0,
+    };
+  }
+
+  return {
+    realizedGainLossAmount: realizedGainLoss.amount,
+    realizedGainLossCostBasis: realizedGainLoss.removedCostBasisTotal,
+    realizedGainLossDirectFees: realizedGainLoss.directFeesTotal,
+    realizedGainLossExcludedCount: realizedGainLoss.excludedCount,
+    realizedGainLossSalesProceeds: realizedGainLoss.salesProceedsTotal,
+    realizedGainLossTransactionCount: realizedGainLoss.transactionCount,
   };
 }
 
@@ -242,6 +279,16 @@ export function calculatePortfolioProfileAnalyticsAggregate({
     (aggregate) =>
       aggregate.unrealizedGainTaxTrackingSummary?.accountEstimates ?? [],
   );
+  const realizedGainLoss = consolidatePortfolioRealizedGainLoss(
+    accountAggregates.map((aggregate) => ({
+      amount: aggregate.realizedGainLossAmount,
+      directFeesTotal: aggregate.realizedGainLossDirectFees,
+      excludedCount: aggregate.realizedGainLossExcludedCount ?? 0,
+      removedCostBasisTotal: aggregate.realizedGainLossCostBasis,
+      salesProceedsTotal: aggregate.realizedGainLossSalesProceeds,
+      transactionCount: aggregate.realizedGainLossTransactionCount ?? 0,
+    })),
+  );
 
   return {
     annualPerformance,
@@ -270,6 +317,12 @@ export function calculatePortfolioProfileAnalyticsAggregate({
     netCashContributions: sumAggregateMoney(
       accountAggregates.map((aggregate) => aggregate.netCashContributions),
     ),
+    realizedGainLossAmount: realizedGainLoss.amount,
+    realizedGainLossCostBasis: realizedGainLoss.removedCostBasisTotal,
+    realizedGainLossDirectFees: realizedGainLoss.directFeesTotal,
+    realizedGainLossExcludedCount: realizedGainLoss.excludedCount,
+    realizedGainLossSalesProceeds: realizedGainLoss.salesProceedsTotal,
+    realizedGainLossTransactionCount: realizedGainLoss.transactionCount,
     taxTrackingSummary:
       taxEstimates.length > 0
         ? calculatePortfolioTaxEstimate(taxEstimates)
@@ -435,4 +488,67 @@ function nullableAggregateMoneySum(values: readonly (string | null)[]) {
 
 function sumAggregateMoney(values: readonly string[]) {
   return values.reduce((total, value) => addMoneyAmounts(total, value), '0.00');
+}
+
+function consolidatePortfolioRealizedGainLoss(
+  summaries: readonly Pick<
+    PortfolioRealizedGainLossSummary,
+    | 'amount'
+    | 'directFeesTotal'
+    | 'excludedCount'
+    | 'removedCostBasisTotal'
+    | 'salesProceedsTotal'
+    | 'transactionCount'
+  >[],
+): PortfolioRealizedGainLossSummary {
+  const transactionCount = summaries.reduce(
+    (total, summary) => total + summary.transactionCount,
+    0,
+  );
+  const excludedCount = summaries.reduce(
+    (total, summary) => total + summary.excludedCount,
+    0,
+  );
+
+  if (transactionCount === 0 && excludedCount > 0) {
+    return {
+      amount: null,
+      directFeesTotal: null,
+      excludedCount,
+      removedCostBasisTotal: null,
+      salesProceedsTotal: null,
+      status: 'not_computable',
+      transactionCount,
+    };
+  }
+
+  const calculatedSummaries = summaries.filter(
+    (summary) => summary.transactionCount > 0,
+  );
+
+  return {
+    amount: sumNullableRealizedMoney(
+      calculatedSummaries.map((summary) => summary.amount),
+    ),
+    directFeesTotal: sumNullableRealizedMoney(
+      calculatedSummaries.map((summary) => summary.directFeesTotal),
+    ),
+    excludedCount,
+    removedCostBasisTotal: sumNullableRealizedMoney(
+      calculatedSummaries.map((summary) => summary.removedCostBasisTotal),
+    ),
+    salesProceedsTotal: sumNullableRealizedMoney(
+      calculatedSummaries.map((summary) => summary.salesProceedsTotal),
+    ),
+    status: transactionCount > 0 && excludedCount > 0 ? 'partial' : 'complete',
+    transactionCount,
+  };
+}
+
+function sumNullableRealizedMoney(values: readonly (string | null)[]) {
+  const presentValues = values.filter(
+    (value): value is string => value !== null,
+  );
+
+  return presentValues.length > 0 ? sumAggregateMoney(presentValues) : null;
 }

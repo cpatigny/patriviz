@@ -8,10 +8,12 @@ import {
   AnnualPerformanceSection,
   type AnnualPerformanceSectionRow,
 } from '@/components/portfolio/annual-performance-section';
+import { RealizedGainLossCard } from '@/components/portfolio/realized-gain-loss-card';
 import { UnrealizedGainEvolutionChart } from '@/components/portfolio/unrealized-gain-evolution-chart';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
+import type { PortfolioRealizedGainLossSummary } from '@/lib/portfolio/portfolio-realized-gain-loss';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
@@ -31,6 +33,7 @@ export type AccountAnalysisSectionProps = {
   currency: string;
   hasAnyValuationSnapshots: boolean;
   positions: PortfolioPositionHoldingSummary[];
+  realizedGainLoss?: PortfolioRealizedGainLossSummary | null;
 };
 
 /**
@@ -47,6 +50,7 @@ export function AccountAnalysisSection({
   currency,
   hasAnyValuationSnapshots,
   positions,
+  realizedGainLoss = null,
 }: AccountAnalysisSectionProps) {
   const {
     accountValuationTimeline,
@@ -63,6 +67,7 @@ export function AccountAnalysisSection({
   });
   const shouldShowAnalysis =
     annualPerformanceRows.length > 0 ||
+    Boolean(realizedGainLoss) ||
     shouldShowAccountDetailCharts({
       accountKind,
       accountValuationTimeline,
@@ -97,6 +102,7 @@ export function AccountAnalysisSection({
         investmentValueTimelineLoading={investmentValueTimelineLoading}
         investmentValueTimeline={investmentValueTimeline}
         positions={positions}
+        realizedGainLoss={realizedGainLoss}
       />
       <AccountAnnualPerformanceSlot
         currency={currency}
@@ -138,6 +144,7 @@ function AccountDetailChartsSection({
   investmentValueTimelineLoading,
   investmentValueTimeline,
   positions,
+  realizedGainLoss,
 }: {
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
@@ -149,6 +156,7 @@ function AccountDetailChartsSection({
   investmentValueTimelineLoading: boolean;
   investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
   positions: PortfolioPositionHoldingSummary[];
+  realizedGainLoss: PortfolioRealizedGainLossSummary | null;
 }) {
   const { shouldShowAccountValuationChart, shouldShowPositionValuationChart } =
     getAccountDetailChartsVisibility({
@@ -168,6 +176,11 @@ function AccountDetailChartsSection({
 
   return (
     <div className="space-y-6">
+      <RealizedGainLossCard
+        currency={currency}
+        summary={realizedGainLoss}
+        title="Plus-values réalisées sur ventes"
+      />
       {shouldShowAccountValuationChart ? (
         <AccountValuationChart
           accountKind={accountKind}

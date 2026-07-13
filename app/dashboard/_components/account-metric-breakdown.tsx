@@ -29,7 +29,8 @@ export type DashboardAccountMetricBreakdownRow = {
   accountId: string;
   accountName: string;
   secondaryLabel: string;
-  value: string;
+  status?: 'complete' | 'not_computable' | 'partial';
+  value: string | null;
 };
 
 type AccountMetricBreakdownProps = {
@@ -109,7 +110,7 @@ function AccountMetricBreakdownRows({
   rows: readonly DashboardAccountMetricBreakdownRow[];
 }) {
   const totalAbsoluteValue = rows.reduce(
-    (total, row) => total + Math.abs(Number(row.value)),
+    (total, row) => total + Math.abs(Number(row.value ?? 0)),
     0,
   );
 
@@ -136,9 +137,14 @@ function AccountMetricBreakdownRow({
   row: DashboardAccountMetricBreakdownRow;
   totalAbsoluteValue: number;
 }) {
-  const value = Number(row.value);
+  const value = Number(row.value ?? 0);
   const percentage =
     totalAbsoluteValue > 0 ? (Math.abs(value) / totalAbsoluteValue) * 100 : 0;
+  const nonComputable = row.status === 'not_computable' || row.value === null;
+  const formattedValue =
+    row.value === null
+      ? 'Non calculable'
+      : formatMoneyCurrency(row.value, currency);
 
   return (
     <div className="space-y-2">
@@ -151,18 +157,24 @@ function AccountMetricBreakdownRow({
         </dt>
         <dd className="text-right">
           <span className="block font-mono text-xs font-medium tabular-nums text-white">
-            {formatMoneyCurrency(row.value, currency)}
+            {formattedValue}
           </span>
-          <span className="block text-xs tabular-nums text-muted-foreground">
-            {formatMetricSharePercentage(percentage)}
-          </span>
+          {nonComputable ? null : (
+            <span className="block text-xs tabular-nums text-muted-foreground">
+              {row.status === 'partial'
+                ? 'Estimation partielle'
+                : formatMetricSharePercentage(percentage)}
+            </span>
+          )}
         </dd>
       </div>
-      <MetricShareBar
-        label={`Part relative de ${row.accountName}`}
-        percentage={percentage}
-        tone={value < 0 ? 'negative' : 'positive'}
-      />
+      {nonComputable ? null : (
+        <MetricShareBar
+          label={`Part relative de ${row.accountName}`}
+          percentage={percentage}
+          tone={value < 0 ? 'negative' : 'positive'}
+        />
+      )}
     </div>
   );
 }

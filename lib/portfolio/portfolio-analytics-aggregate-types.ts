@@ -21,6 +21,12 @@ export type PortfolioAnalyticsAggregateCalculation = {
   latestTotalValue: string | null;
   latestValuedAt: Date | null;
   netCashContributions: string;
+  realizedGainLossAmount: string | null;
+  realizedGainLossCostBasis: string | null;
+  realizedGainLossDirectFees: string | null;
+  realizedGainLossExcludedCount: number | null;
+  realizedGainLossSalesProceeds: string | null;
+  realizedGainLossTransactionCount: number | null;
   taxTrackingSummary: PortfolioTaxEstimateSummary | null;
   unrealizedGainLossAmount: string | null;
   unrealizedGainLossRate: string | null;
