@@ -11,6 +11,7 @@ export const APP_ROUTES = {
   settingsBilling: '/settings/billing',
   authError: '/auth/error',
   login: '/login',
+  demo: '/demo',
   admin: '/admin',
   dashboard: '/dashboard',
   checkoutPlan: '/checkout/plan',

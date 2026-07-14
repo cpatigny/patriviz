@@ -13,7 +13,10 @@ import {
 } from './current-wealth-card';
 import { DashboardKpiDetailsCard } from './dashboard-kpi-details-card';
 import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
-import { loadDashboardKpiServerData } from '../_services/dashboard-server-data';
+import {
+  loadDashboardKpiServerData,
+  type DashboardKpiServerData,
+} from '../_services/dashboard-server-data';
 
 /**
  * Loads and renders the highest-priority dashboard KPI cards.
@@ -28,6 +31,20 @@ export async function DashboardKpiSection({
 }) {
   const dashboardData = await loadDashboardKpiServerData(profile);
 
+  return <DashboardKpiSectionView data={dashboardData} />;
+}
+
+/**
+ * Renders the highest-priority dashboard KPI cards from loaded data.
+ *
+ * @param data Current wealth, tax, cash, and unrealized gain KPI props.
+ * @returns KPI strip and KPI detail card.
+ */
+export function DashboardKpiSectionView({
+  data: dashboardData,
+}: {
+  data: DashboardKpiServerData;
+}) {
   return (
     <>
       <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
