@@ -12,6 +12,10 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
     label: 'Fonctionnalités',
   },
   {
+    href: APP_ROUTES.demo,
+    label: 'Démo',
+  },
+  {
     href: `${APP_ROUTES.home}#usages`,
     label: 'Guides',
   },

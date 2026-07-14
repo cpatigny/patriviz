@@ -23,6 +23,21 @@ export async function DashboardActivitySection({
   profile: ProfileSummary;
 }) {
   const dashboardData = await loadDashboardActivityServerData(profile);
+
+  return <DashboardActivitySectionView data={dashboardData} />;
+}
+
+/**
+ * Renders dashboard activity cards from loaded data.
+ *
+ * @param data Income, fees, realized gain/loss, and net contribution props.
+ * @returns Dashboard activity cards.
+ */
+export function DashboardActivitySectionView({
+  data: dashboardData,
+}: {
+  data: Awaited<ReturnType<typeof loadDashboardActivityServerData>>;
+}) {
   const hasRealizedGainLoss =
     dashboardData.realizedGainLoss !== null &&
     (dashboardData.realizedGainLoss.transactionCount > 0 ||

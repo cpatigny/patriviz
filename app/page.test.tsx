@@ -30,6 +30,7 @@ jest.mock('@/components/app/public-header-server', () => ({
         {showLandingLinks ? (
           <>
             <Link href="/#fonctionnalites">Fonctionnalités</Link>
+            <Link href="/demo">Démo</Link>
             <Link href="/#usages">Guides</Link>
             <Link href="/#tarifs">Tarifs</Link>
           </>
@@ -67,6 +68,14 @@ describe('HomePage', () => {
     expect(
       screen.getAllByRole('link', { name: 'Commencer gratuitement' }).length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('link', { name: 'Essayer la démo' }),
+    ).toHaveAttribute('href', '/demo');
+    expect(screen.getByText('Suivi patrimonial manuel')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Voir la démo' })).toHaveAttribute(
+      'href',
+      '/demo',
+    );
     expect(screen.getAllByText('Connexion').length).toBeGreaterThan(0);
     expect(screen.getByText('Pourquoi Patriviz')).toBeVisible();
     expect(screen.getByText('Ce que Patriviz couvre')).toBeVisible();
@@ -149,6 +158,10 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: 'Fonctionnalités' }),
     ).toHaveAttribute('href', '/#fonctionnalites');
+    expect(screen.getByRole('link', { name: 'Démo' })).toHaveAttribute(
+      'href',
+      '/demo',
+    );
     expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
       'href',
       '/#usages',
