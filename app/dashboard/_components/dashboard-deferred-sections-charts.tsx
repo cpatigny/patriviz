@@ -29,24 +29,68 @@ export function DashboardDeferredSectionsCharts({
 }: DashboardDeferredSectionsChartsProps) {
   return (
     <>
-      <WealthEvolutionChart
-        currency={currency}
-        timeline={data.wealthTimeline}
-      />
-      <InvestmentValueChart
-        currency={currency}
-        timeline={data.investmentValueTimeline}
-      />
-      <UnrealizedGainEvolutionChart
-        currency={currency}
-        scope="portfolio"
-        timeline={data.investmentValueTimeline}
-      />
-      <AnnualPerformanceSection
-        currency={currency}
-        rows={data.annualPerformanceRows}
-        scope="portfolio"
-      />
+      <DashboardMainWealthChart currency={currency} data={data} />
+      <DashboardSupplementaryCharts currency={currency} data={data} />
+      <DashboardAnnualPerformanceTable currency={currency} data={data} />
     </>
+  );
+}
+
+export function DashboardMainWealthChart({
+  currency,
+  data,
+}: DashboardDeferredSectionsChartsProps) {
+  return (
+    <WealthEvolutionChart currency={currency} timeline={data.wealthTimeline} />
+  );
+}
+
+export function DashboardAnnualPerformanceTable({
+  currency,
+  data,
+}: DashboardDeferredSectionsChartsProps) {
+  return (
+    <AnnualPerformanceSection
+      currency={currency}
+      rows={data.annualPerformanceRows}
+      scope="portfolio"
+    />
+  );
+}
+
+export function DashboardSupplementaryCharts({
+  currency,
+  data,
+}: DashboardDeferredSectionsChartsProps) {
+  return (
+    <>
+      <DashboardInvestmentValueChart currency={currency} data={data} />
+      <DashboardUnrealizedGainEvolutionChart currency={currency} data={data} />
+    </>
+  );
+}
+
+export function DashboardInvestmentValueChart({
+  currency,
+  data,
+}: DashboardDeferredSectionsChartsProps) {
+  return (
+    <InvestmentValueChart
+      currency={currency}
+      timeline={data.investmentValueTimeline}
+    />
+  );
+}
+
+export function DashboardUnrealizedGainEvolutionChart({
+  currency,
+  data,
+}: DashboardDeferredSectionsChartsProps) {
+  return (
+    <UnrealizedGainEvolutionChart
+      currency={currency}
+      scope="portfolio"
+      timeline={data.investmentValueTimeline}
+    />
   );
 }

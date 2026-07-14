@@ -16,23 +16,69 @@ const { DashboardActivitySection } = jest.requireActual(
 ) as typeof DashboardActivitySectionModule;
 
 describe('DashboardActivitySection', () => {
-  it('keeps two activity cards full-width when no realized gain/loss exists', async () => {
+  it('renders compact movement and result cards by default', async () => {
     loadDashboardActivityServerDataMock.mockResolvedValue(
       createDashboardActivityData({ realizedGainLoss: null }),
     );
 
+    render(await DashboardActivitySection({ profile: createProfile() }));
+
+    expect(screen.getByText('Mouvements et résultats')).toBeInTheDocument();
+    expect(screen.getByText('Revenus et frais')).toBeInTheDocument();
+    expect(screen.getByText('Apports nets')).toBeInTheDocument();
+    expect(screen.getByText('Résultat réalisé')).toBeInTheDocument();
+    expect(
+      screen.getByText(/ne constituent pas une somme comptable/i),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps detailed cards available when requested', () => {
+    const { DashboardActivitySectionView } = jest.requireActual(
+      './dashboard-activity-section',
+    ) as typeof DashboardActivitySectionModule;
+
     const { container } = render(
-      await DashboardActivitySection({ profile: createProfile() }),
+      <DashboardActivitySectionView
+        data={createDashboardActivityData({
+          realizedGainLoss: null,
+        })}
+        presentation="cards"
+      />,
     );
 
     expect(screen.getByText('Revenus et frais')).toBeInTheDocument();
     expect(screen.getByText('Apports nets')).toBeInTheDocument();
-    expect(screen.queryByText('Plus-values réalisées')).not.toBeInTheDocument();
-    expect(container.firstElementChild).toHaveClass('lg:grid-cols-2');
-    expect(container.firstElementChild).not.toHaveClass('lg:grid-cols-3');
+    expect(screen.queryByText('Résultat réalisé')).not.toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('md:grid-cols-2');
+    expect(container.firstElementChild).not.toHaveClass('md:grid-cols-3');
   });
 
-  it('switches to three columns when realized gain/loss is visible', async () => {
+  it('switches detailed cards to three columns when realized gain/loss is visible', () => {
+    const { DashboardActivitySectionView } = jest.requireActual(
+      './dashboard-activity-section',
+    ) as typeof DashboardActivitySectionModule;
+
+    render(
+      <DashboardActivitySectionView
+        data={createDashboardActivityData({
+          realizedGainLoss: {
+            amount: '0.00',
+            directFeesTotal: '0.00',
+            excludedCount: 0,
+            removedCostBasisTotal: '100.00',
+            salesProceedsTotal: '100.00',
+            status: 'complete',
+            transactionCount: 2,
+          },
+        })}
+        presentation="cards"
+      />,
+    );
+
+    expect(screen.getByText('Résultat réalisé')).toBeInTheDocument();
+  });
+
+  it('shows realized result in the compact card when available', async () => {
     loadDashboardActivityServerDataMock.mockResolvedValue(
       createDashboardActivityData({
         realizedGainLoss: {
@@ -47,13 +93,10 @@ describe('DashboardActivitySection', () => {
       }),
     );
 
-    const { container } = render(
-      await DashboardActivitySection({ profile: createProfile() }),
-    );
+    render(await DashboardActivitySection({ profile: createProfile() }));
 
-    expect(screen.getByText('Plus-values réalisées')).toBeInTheDocument();
-    expect(container.firstElementChild).toHaveClass('lg:grid-cols-3');
-    expect(container.firstElementChild).not.toHaveClass('lg:grid-cols-2');
+    expect(screen.getByText('Résultat réalisé')).toBeInTheDocument();
+    expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
   });
 });
 

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+﻿import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
 
@@ -49,11 +49,9 @@ describe('CurrentWealthCard', () => {
       </>,
     );
 
-    expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
+    expect(screen.getByText('Patrimoine brut')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
-    expect(
-      screen.getByText('Patrimoine après fiscalité estimée'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Après fiscalité estimée')).toBeInTheDocument();
     expect(
       screen.getByText(/Elles ne constituent pas un conseil fiscal/i),
     ).toBeInTheDocument();
@@ -464,7 +462,7 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Patrimoine après fiscalité estimée/i).length,
+      screen.getAllByText(/Après fiscalité estimée/i).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText('Données à compléter')).toHaveClass(
       'text-amber-900',
@@ -696,11 +694,9 @@ describe('CurrentWealthCard', () => {
       </>,
     );
 
-    expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
+    expect(screen.getByText('Patrimoine brut')).toBeInTheDocument();
     expect(screen.getAllByText('1 200,00 €')).toHaveLength(2);
-    expect(
-      screen.getByText('Patrimoine après fiscalité estimée'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Après fiscalité estimée')).toBeInTheDocument();
     expect(screen.queryByText('Montant brut, avant fiscalité.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Détail du patrimoine' }),

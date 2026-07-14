@@ -4,7 +4,7 @@
  * @fileoverview Shared presentation helpers for money-based charts.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { CartesianGrid, LineChart, XAxis, YAxis } from 'recharts';
 
@@ -60,18 +60,29 @@ export const MONEY_LINE_CHART_MARGIN = {
   right: 12,
   top: 12,
 } as const;
+export const MONEY_LINE_CHART_COMPACT_MARGIN = {
+  bottom: 4,
+  left: 0,
+  right: 6,
+  top: 12,
+} as const;
 
 /**
  * Shared Y axis spacing for compact money labels.
  */
 export const MONEY_LINE_CHART_Y_AXIS_WIDTH = 58;
+export const MONEY_LINE_CHART_COMPACT_Y_AXIS_WIDTH = 8;
 export const MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN = 8;
+export const MONEY_LINE_CHART_COMPACT_Y_AXIS_TICK_MARGIN = 0;
 export const MONEY_LINE_CHART_TOOLTIP_CURSOR = {
   stroke: 'var(--border)',
   strokeDasharray: '4 6',
 } as const;
 export const MONEY_LINE_CHART_LINE_TYPE: CurveType = 'monotone';
 const MONEY_LINE_CHART_SINGLE_POINT_DOMAIN_PADDING_MS = 24 * 60 * 60 * 1000;
+const MONEY_LINE_CHART_Y_AXIS_DOMAIN_PADDING_RATIO = 0.08;
+const MONEY_LINE_CHART_Y_AXIS_MIN_DOMAIN_PADDING = 1;
+const COMPACT_MONEY_CHART_MEDIA_QUERY = '(max-width: 39.999rem)';
 
 export type MoneyChartTimeRange = '1M' | '6M' | '1Y' | 'CUSTOM' | 'ALL';
 export const DEFAULT_MONEY_CHART_TIME_RANGE: MoneyChartTimeRange = '1Y';
@@ -310,21 +321,22 @@ export function MoneyChartNoDataInSelectedRange({
  */
 export function MoneyLineChartFrame<TData extends object>({
   children,
-  className = 'mt-5 h-[16.25rem] w-full',
+  className = 'mt-5 h-[21rem] w-full sm:h-[18.5rem]',
   config,
   currency,
   data,
 }: MoneyLineChartFrameProps<TData>) {
+  const chartLayout = useCompactMoneyChartLayout();
+
   return (
     <ChartContainer config={config} className={className}>
-      <LineChart
-        accessibilityLayer
-        data={data}
-        margin={MONEY_LINE_CHART_MARGIN}
-      >
+      <LineChart accessibilityLayer data={data} margin={chartLayout.margin}>
         <CartesianGrid vertical={false} strokeDasharray="4 6" />
         <MoneyLineChartXAxis />
-        <MoneyLineChartYAxis currency={currency} />
+        <MoneyLineChartYAxis
+          compact={chartLayout.isCompact}
+          currency={currency}
+        />
         {children}
       </LineChart>
     </ChartContainer>
@@ -370,18 +382,95 @@ function getMoneyLineChartXAxisDomain([dataMin, dataMax]: readonly [
  * @param currency ISO currency code used to format compact tick values.
  * @returns A right-sized Y axis with compact French money labels.
  */
-export function MoneyLineChartYAxis({ currency }: { currency: string }) {
+export function MoneyLineChartYAxis({
+  compact = false,
+  currency,
+}: {
+  compact?: boolean;
+  currency: string;
+}) {
   return (
     <YAxis
       axisLine={false}
       tickFormatter={(value) =>
         formatMoneyChartCompactCurrency(Number(value), currency)
       }
-      tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
+      tickMargin={
+        compact
+          ? MONEY_LINE_CHART_COMPACT_Y_AXIS_TICK_MARGIN
+          : MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN
+      }
       tickLine={false}
-      width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
+      width={
+        compact
+          ? MONEY_LINE_CHART_COMPACT_Y_AXIS_WIDTH
+          : MONEY_LINE_CHART_Y_AXIS_WIDTH
+      }
+      domain={getMoneyLineChartYAxisDomain}
+      {...(compact ? { tick: false } : {})}
     />
   );
+}
+
+/**
+ * Builds a Y axis domain around the actual visible data range.
+ *
+ * @param domain Recharts data min and max.
+ * @returns Padded domain that does not force zero into the chart.
+ */
+export function getMoneyLineChartYAxisDomain([dataMin, dataMax]: readonly [
+  number,
+  number,
+]): readonly [number, number] {
+  if (!Number.isFinite(dataMin) || !Number.isFinite(dataMax)) {
+    return [0, 1];
+  }
+
+  const range = Math.abs(dataMax - dataMin);
+  const padding = Math.max(
+    range * MONEY_LINE_CHART_Y_AXIS_DOMAIN_PADDING_RATIO,
+    MONEY_LINE_CHART_Y_AXIS_MIN_DOMAIN_PADDING,
+  );
+
+  if (dataMin === dataMax) {
+    const singleValuePadding = Math.max(Math.abs(dataMin) * 0.08, padding);
+
+    return [dataMin - singleValuePadding, dataMax + singleValuePadding];
+  }
+
+  return [dataMin - padding, dataMax + padding];
+}
+
+/**
+ * Tracks whether money charts should use their mobile plotting layout.
+ *
+ * @returns Compact axis and margin settings for narrow screens.
+ */
+export function useCompactMoneyChartLayout() {
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return;
+    }
+
+    const mediaQueryList = window.matchMedia(COMPACT_MONEY_CHART_MEDIA_QUERY);
+    const updateCompactState = () => setIsCompact(mediaQueryList.matches);
+
+    updateCompactState();
+    mediaQueryList.addEventListener('change', updateCompactState);
+
+    return () => {
+      mediaQueryList.removeEventListener('change', updateCompactState);
+    };
+  }, []);
+
+  return {
+    isCompact,
+    margin: isCompact
+      ? MONEY_LINE_CHART_COMPACT_MARGIN
+      : MONEY_LINE_CHART_MARGIN,
+  };
 }
 
 function startOfLocalDay(value: Date) {

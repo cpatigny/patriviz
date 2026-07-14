@@ -17,11 +17,11 @@ describe('RealizedGainLossCard', () => {
           status: 'complete',
           transactionCount: 1,
         }}
-        title="Plus-values réalisées"
+        title="Résultat réalisé"
       />,
     );
 
-    expect(screen.getByText('Plus-values réalisées')).toBeVisible();
+    expect(screen.getByText('Résultat réalisé')).toBeVisible();
     expect(screen.getByText('-300,00 €')).toBeVisible();
     expect(screen.getByText(/moins-value réalisée nette/i)).toBeVisible();
     expect(screen.getByText('Produits de cession')).toBeVisible();
@@ -42,13 +42,11 @@ describe('RealizedGainLossCard', () => {
           status: 'not_computable',
           transactionCount: 0,
         }}
-        title="Plus-values réalisées"
+        title="Résultat réalisé"
       />,
     );
 
-    expect(
-      screen.getByText('Plus-values réalisées non calculables'),
-    ).toBeVisible();
+    expect(screen.getByText('Résultat réalisé non calculable')).toBeVisible();
     expect(screen.getByText(/2 ventes exclues/i)).toBeVisible();
     expect(screen.queryByText('0,00 €')).not.toBeInTheDocument();
   });
@@ -58,7 +56,7 @@ describe('RealizedGainLossCard', () => {
       <RealizedGainLossCard
         currency="EUR"
         summary={null}
-        title="Plus-values réalisées"
+        title="Résultat réalisé"
       />,
     );
 

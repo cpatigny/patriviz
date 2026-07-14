@@ -3,15 +3,10 @@
  * current values, activity cards, and performance charts.
  */
 
-import { ActionArrowLink } from '@/components/ui/action';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-import { AccountAllocationCard } from './account-allocation-card';
-import { AccountTypeAllocationCard } from './account-type-allocation-card';
-import { AssetTypeAllocationCard } from './asset-type-allocation-card';
+import { DashboardAllocationTabs } from './dashboard-allocation-tabs';
 import {
   loadDashboardAllocationServerData,
   type DashboardAllocationServerData,
@@ -63,31 +58,10 @@ export function DashboardAllocationSectionView({
   data: DashboardAllocationServerData;
 }) {
   return (
-    <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <AccountAllocationCard
-        allocation={dashboardData.accountAllocation}
-        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-      />
-      <AccountTypeAllocationCard
-        allocation={dashboardData.accountTypeAllocation}
-        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-      />
-      <AssetTypeAllocationCard
-        allocation={dashboardData.assetTypeAllocation}
-        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-      />
-      <Card className="px-6 py-6">
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <CardLabel>Comptes</CardLabel>
-            <CardTitle size="lg">{accountCta.title}</CardTitle>
-            <CardDescription>{accountCta.description}</CardDescription>
-          </div>
-          <ActionArrowLink href={accountCta.href}>
-            {accountCta.label}
-          </ActionArrowLink>
-        </div>
-      </Card>
-    </section>
+    <DashboardAllocationTabs
+      accountCta={accountCta}
+      currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+      data={dashboardData}
+    />
   );
 }

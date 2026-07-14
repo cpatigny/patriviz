@@ -9,11 +9,9 @@ import { ActionLink } from '@/components/ui/action';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
-import type { ProfileSummary } from '@/lib/auth/profile';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { formatCompactMoneyCurrency } from '@/lib/formatters/money';
 import { countPrismaPortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import { countPrismaActivePortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
 import { countPrismaPortfolioTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -22,15 +20,17 @@ import { countPrismaActivePortfolioValuationSnapshotsByProfileId } from '@/lib/p
 import { DashboardActivitySection } from './_components/dashboard-activity-section';
 import { DashboardAllocationSection } from './_components/dashboard-allocation-section';
 import {
-  DashboardDeferredSections,
-  DashboardDeferredSectionsLoading,
+  DashboardAnnualPerformanceSection,
+  DashboardInvestmentCapitalSection,
+  DashboardKpiDetailsSection,
+  DashboardMainWealthChartSection,
+  DashboardUnrealizedGainsSection,
 } from './_components/dashboard-deferred-sections';
 import { DashboardKpiSection } from './_components/dashboard-kpi-section';
 import {
   DashboardOnboardingSection,
   DashboardSetupChecklistSection,
 } from './_components/dashboard-onboarding-section';
-import { loadDashboardSecondaryServerData } from './_services/dashboard-server-data';
 
 export const metadata: Metadata = {
   title: 'Tableau de bord',
@@ -46,12 +46,16 @@ const DASHBOARD_KPI_SECTION_SKELETON_KEYS = [
   'performance',
   'accounts',
 ] as const;
-const DASHBOARD_KPI_PANEL_SKELETON_KEYS = [
-  'portfolio',
-  'flows',
-  'performance',
+const DASHBOARD_ACTIVITY_SKELETON_KEYS = [
+  'net-cash-contributions',
+  'realized-result',
+  'income-and-fees',
 ] as const;
-
+const DASHBOARD_ALLOCATION_SKELETON_KEYS = [
+  'asset-class',
+  'account',
+  'envelope',
+] as const;
 /**
  * Renders the dashboard shell immediately, then streams dashboard sections in
  * top-to-bottom priority order.
@@ -85,16 +89,9 @@ export default async function DashboardPage() {
     hasPosition: portfolioPositionCount > 0,
     hasValuation: valuationSnapshotCount > 0,
   };
-  const yearPerformanceBadge = setupStatus.hasValuation
-    ? await loadDashboardYearPerformanceBadge({
-        currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-        profile: currentProfile.profile,
-      })
-    : null;
-
   return (
     <AppShell user={user}>
-      <AppPage className="gap-4 lg:gap-4">
+      <AppPage className="gap-6 lg:gap-7">
         <header className="border-b border-border pb-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="max-w-3xl space-y-4">
@@ -111,12 +108,6 @@ export default async function DashboardPage() {
                 soldes pour suivre leur évolution au même endroit.
               </p>
             </div>
-
-            {yearPerformanceBadge ? (
-              <span className="inline-flex w-fit max-w-full shrink-0 self-start rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent sm:mt-10">
-                {yearPerformanceBadge}
-              </span>
-            ) : null}
           </div>
           {setupStatus.hasAccount ? (
             <div className="mt-5 flex sm:justify-start">
@@ -142,21 +133,32 @@ export default async function DashboardPage() {
             <DashboardSetupChecklistSection setupStatus={setupStatus} />
 
             <Suspense fallback={<DashboardKpiSectionSkeleton />}>
-              <DashboardKpiSection profile={currentProfile.profile} />
+              <DashboardKpiSection
+                profile={currentProfile.profile}
+                showDetails={false}
+              />
+            </Suspense>
+
+            <Suspense fallback={<DashboardMainWealthChartSectionSkeleton />}>
+              <DashboardMainWealthChartSection
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                profile={currentProfile.profile}
+              />
             </Suspense>
 
             <Suspense fallback={<DashboardActivitySectionSkeleton />}>
               <DashboardActivitySection profile={currentProfile.profile} />
             </Suspense>
 
-            <Suspense
-              fallback={
-                <DashboardDeferredSectionsLoading
-                  currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-                />
-              }
-            >
-              <DashboardDeferredSections
+            <Suspense fallback={<DashboardAnnualPerformanceSectionSkeleton />}>
+              <DashboardAnnualPerformanceSection
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                profile={currentProfile.profile}
+              />
+            </Suspense>
+
+            <Suspense fallback={<DashboardUnrealizedGainsSectionSkeleton />}>
+              <DashboardUnrealizedGainsSection
                 currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
                 profile={currentProfile.profile}
               />
@@ -167,6 +169,20 @@ export default async function DashboardPage() {
                 profileId={currentProfile.profile.id}
               />
             </Suspense>
+
+            <Suspense fallback={<DashboardInvestmentCapitalSectionSkeleton />}>
+              <DashboardInvestmentCapitalSection
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                profile={currentProfile.profile}
+              />
+            </Suspense>
+
+            <Suspense fallback={<DashboardKpiDetailsSectionSkeleton />}>
+              <DashboardKpiDetailsSection
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                profile={currentProfile.profile}
+              />
+            </Suspense>
           </>
         )}
       </AppPage>
@@ -174,101 +190,155 @@ export default async function DashboardPage() {
   );
 }
 
-/**
- * Builds the compact current-year performance label displayed in the dashboard
- * header, using the same annual-performance data as the detailed section.
- *
- * @param currency Currency used for compact money formatting.
- * @param profile Profile whose dashboard performance should be loaded.
- * @returns Signed current-year gain/loss label, or null when unavailable.
- */
-async function loadDashboardYearPerformanceBadge({
-  currency,
-  profile,
-}: {
-  currency: string;
-  profile: ProfileSummary;
-}) {
-  const dashboardData = await loadDashboardSecondaryServerData(profile);
-  const currentYear = new Date().getUTCFullYear();
-  const currentYearPerformance = dashboardData.annualPerformanceRows.find(
-    (row) => row.year === currentYear,
-  );
-
-  if (!currentYearPerformance?.gainLossAmount) {
-    return null;
-  }
-
-  return `${formatSignedCompactCurrency(
-    Number(currentYearPerformance.gainLossAmount),
-    currency,
-  )} cette année`;
-}
-
 function DashboardKpiSectionSkeleton() {
   return (
-    <>
-      <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={DASHBOARD_KPI_SECTION_SKELETON_KEYS[index]}
-            className="min-w-0 px-5 py-4"
-          >
-            <div className="space-y-3">
-              <Skeleton className="h-4 w-36 rounded-full" />
-              <Skeleton className="h-7 w-44 rounded-full" />
-            </div>
-          </div>
-        ))}
-      </section>
-      <Card className="px-6 py-5">
-        <div className="space-y-5">
-          <Skeleton className="h-4 w-44 rounded-full" />
-          <div className="grid gap-5 lg:grid-cols-3">
-            {DASHBOARD_KPI_PANEL_SKELETON_KEYS.map((key) => (
-              <div key={key} className="space-y-3">
-                <Skeleton className="h-6 w-36 rounded-full" />
-                <Skeleton className="h-4 w-full rounded-full" />
-                <Skeleton className="h-4 w-4/5 rounded-full" />
-              </div>
-            ))}
+    <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div
+          key={DASHBOARD_KPI_SECTION_SKELETON_KEYS[index]}
+          className="min-w-0 px-5 py-4"
+        >
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-36 rounded-full" />
+            <Skeleton className="h-7 w-44 rounded-full" />
           </div>
         </div>
-      </Card>
-    </>
+      ))}
+    </section>
   );
-}
-
-function formatSignedCompactCurrency(amount: number, currency: string) {
-  if (amount === 0) {
-    return formatCompactMoneyCurrency(0, currency);
-  }
-
-  const formattedAmount = formatCompactMoneyCurrency(
-    Math.abs(amount),
-    currency,
-  );
-
-  return amount > 0 ? `+${formattedAmount}` : `-${formattedAmount}`;
 }
 
 function DashboardActivitySectionSkeleton() {
   return (
-    <section className="grid items-stretch gap-4 lg:grid-cols-2">
-      <DashboardSmallCardSkeleton />
-      <DashboardSmallCardSkeleton />
+    <section className="space-y-4">
+      <Card className="px-6 py-5">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-40 rounded-full" />
+          <Skeleton className="h-7 w-56 rounded-full" />
+          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+        </div>
+      </Card>
+      <div className="grid items-stretch gap-4 lg:grid-cols-3">
+        {DASHBOARD_ACTIVITY_SKELETON_KEYS.map((key) => (
+          <DashboardSmallCardSkeleton key={key} />
+        ))}
+      </div>
     </section>
+  );
+}
+
+function DashboardMainWealthChartSectionSkeleton() {
+  return <DashboardChartCardSkeleton titleWidthClassName="w-44" />;
+}
+
+function DashboardAnnualPerformanceSectionSkeleton() {
+  return (
+    <Card className="min-w-0 overflow-hidden px-6 py-6">
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-36 rounded-full" />
+        <Skeleton className="h-8 w-48 rounded-full" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+      </div>
+    </Card>
   );
 }
 
 function DashboardAllocationSectionSkeleton() {
   return (
-    <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <DashboardSmallCardSkeleton />
-      <DashboardSmallCardSkeleton />
-      <DashboardSmallCardSkeleton />
-      <DashboardSmallCardSkeleton />
+    <section className="space-y-4">
+      <Card className="px-6 py-6">
+        <div className="space-y-5">
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-40 rounded-full" />
+            <Skeleton className="h-7 w-56 rounded-full" />
+            <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+          </div>
+          <div className="flex gap-2">
+            {DASHBOARD_ALLOCATION_SKELETON_KEYS.map((key) => (
+              <Skeleton key={key} className="h-9 w-24 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-[20rem] w-full rounded-xl" />
+        </div>
+      </Card>
     </section>
+  );
+}
+
+function DashboardUnrealizedGainsSectionSkeleton() {
+  return (
+    <section className="space-y-4">
+      <DashboardSectionHeaderSkeleton
+        labelWidthClassName="w-28"
+        titleWidthClassName="w-64"
+      />
+      <DashboardChartCardSkeleton titleWidthClassName="w-44" />
+    </section>
+  );
+}
+
+function DashboardInvestmentCapitalSectionSkeleton() {
+  return (
+    <section className="space-y-4">
+      <DashboardSectionHeaderSkeleton
+        labelWidthClassName="w-36"
+        titleWidthClassName="w-72"
+      />
+      <DashboardChartCardSkeleton titleWidthClassName="w-52" />
+    </section>
+  );
+}
+
+function DashboardKpiDetailsSectionSkeleton() {
+  return (
+    <section className="space-y-4">
+      <DashboardSectionHeaderSkeleton
+        labelWidthClassName="w-44"
+        titleWidthClassName="w-72"
+      />
+      <Card className="px-6 py-5">
+        <div className="grid gap-5 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <DashboardSmallCardSkeleton key={index} />
+          ))}
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function DashboardSectionHeaderSkeleton({
+  labelWidthClassName,
+  titleWidthClassName,
+}: {
+  labelWidthClassName: string;
+  titleWidthClassName: string;
+}) {
+  return (
+    <div className="max-w-3xl space-y-3 px-1">
+      <Skeleton className={`h-4 ${labelWidthClassName} rounded-full`} />
+      <Skeleton className={`h-7 ${titleWidthClassName} rounded-full`} />
+      <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+    </div>
+  );
+}
+
+function DashboardChartCardSkeleton({
+  titleWidthClassName,
+}: {
+  titleWidthClassName: string;
+}) {
+  return (
+    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-40 rounded-full" />
+          <Skeleton className={`h-8 ${titleWidthClassName} rounded-full`} />
+          <Skeleton className="h-4 w-full max-w-md rounded-full" />
+        </div>
+        <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+      </div>
+    </Card>
   );
 }
 

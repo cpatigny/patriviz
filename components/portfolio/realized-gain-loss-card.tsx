@@ -46,9 +46,7 @@ export function RealizedGainLossCard({
             ) : null}
           </div>
           {nonComputable ? (
-            <CardTitle size="lg">
-              Plus-values réalisées non calculables
-            </CardTitle>
+            <CardTitle size="lg">{title} non calculable</CardTitle>
           ) : (
             <CardTitle
               size="xl"

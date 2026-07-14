@@ -34,7 +34,7 @@ export function RealizedGainLossCard({
       }
       currency={currency}
       summary={realizedGainLoss}
-      title="Plus-values réalisées"
+      title="Résultat réalisé"
     />
   );
 }

@@ -12,6 +12,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 - Patriviz is a public French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts.
 - UI, copy, and workflows should reflect a serious financial product rather than a generic consumer app.
+- The public `/demo` route is a product preview of the authenticated dashboard. When changing dashboard sections, KPI cards, charts, allocation/activity views, or related landing-page demo entry points, always review whether `/demo` must be updated in the same change so the public preview stays aligned with the real product.
 
 ## Security and Configuration
 
