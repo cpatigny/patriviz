@@ -15,7 +15,6 @@ import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
-import { Badge } from '@/components/ui/badge';
 import {
   Card,
   CardDescription,
@@ -338,13 +337,9 @@ function HeroSection() {
       <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-7xl flex-col px-6 pt-4 pb-6 lg:px-10">
         <div className="grid flex-1 items-center gap-10 pt-4 pb-8 sm:pt-8 lg:py-14 min-[75rem]:grid-cols-[minmax(0,33rem)_minmax(0,1fr)] min-[75rem]:gap-12">
           <div className="max-w-3xl min-[75rem]:max-w-none">
-            <Badge
-              variant="surface"
-              size="pill"
-              className="max-w-full justify-center border-white/12 px-3 text-center text-[0.78rem] normal-case leading-5 tracking-normal sm:justify-start sm:px-4 sm:text-sm"
-            >
+            <div className="inline-flex max-w-full items-center rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1.5 text-sm font-medium text-accent">
               Suivi patrimonial manuel
-            </Badge>
+            </div>
             <h1
               id="landing-title"
               className="mt-6 text-balance text-4xl font-semibold leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl"
@@ -365,13 +360,16 @@ function HeroSection() {
                 className="sm:min-w-[16rem]"
                 label="Commencer gratuitement"
               />
-              <a
-                href="#fonctionnalites"
-                className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              <Link
+                href={APP_ROUTES.demo}
+                className="group inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 dark:border-app-divider-accent-soft dark:bg-app-accent-muted/45 dark:text-app-accent-soft dark:hover:border-accent/60 dark:hover:bg-accent/14"
               >
-                Voir le produit
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </a>
+                Essayer la démo
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+                />
+              </Link>
             </div>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
@@ -606,6 +604,31 @@ function ProductPillarsSection() {
               <CardDescription className="mt-3">{description}</CardDescription>
             </Card>
           ))}
+        </div>
+
+        <div className="mt-8 flex flex-col gap-5 rounded-[1rem] border border-app-divider-accent-soft bg-app-accent-muted/30 px-5 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-6">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              Démonstration
+            </p>
+            <p className="mt-2 text-lg font-semibold tracking-tight text-white">
+              Explorez le tableau de bord avec des données fictives.
+            </p>
+            <p className="mt-2 text-sm leading-6 text-zinc-400">
+              Parcourez les indicateurs, graphiques et comptes sans créer
+              d’espace personnel.
+            </p>
+          </div>
+          <Link
+            href={APP_ROUTES.demo}
+            className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted px-4 text-sm font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 hover:text-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 sm:shrink-0"
+          >
+            Voir la démo
+            <ArrowRight
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+            />
+          </Link>
         </div>
       </div>
     </section>

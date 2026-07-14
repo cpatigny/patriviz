@@ -66,6 +66,10 @@ describe('PublicHeader', () => {
     expect(
       screen.getByRole('link', { name: 'Fonctionnalités' }),
     ).toHaveAttribute('href', '/#fonctionnalites');
+    expect(screen.getByRole('link', { name: 'Démo' })).toHaveAttribute(
+      'href',
+      '/demo',
+    );
     expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
       'href',
       '/#usages',
