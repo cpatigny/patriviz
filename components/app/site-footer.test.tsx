@@ -19,6 +19,7 @@ describe('SiteFooter', () => {
 
     expect(screen.getByRole('navigation', { name: 'Guides' })).toBeVisible();
     expect(screen.getByRole('navigation', { name: 'Comptes' })).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Outils' })).toBeVisible();
     expect(
       screen.getByRole('navigation', { name: 'Conditions' }),
     ).toBeVisible();
@@ -32,9 +33,21 @@ describe('SiteFooter', () => {
     expect(
       screen.getByRole('link', { name: 'Méthode de calcul' }),
     ).toHaveAttribute('href', '/methode-calculs');
-    expect(screen.getByRole('link', { name: 'Outils' })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: 'Tous les outils' }),
+    ).toHaveAttribute('href', '/outils');
+    expect(
+      screen.getByRole('link', { name: 'Performance portefeuille' }),
+    ).toHaveAttribute('href', '/calculateur-performance-portefeuille');
+    expect(
+      screen.getByRole('link', { name: 'Modified Dietz' }),
+    ).toHaveAttribute('href', '/calculateur-modified-dietz');
+    expect(
+      screen.getByRole('link', { name: 'TRI portefeuille' }),
+    ).toHaveAttribute('href', '/calculateur-tri-portefeuille');
+    expect(screen.getByRole('link', { name: 'TWR' })).toHaveAttribute(
       'href',
-      '/outils',
+      '/calculateur-twr',
     );
     expect(
       screen.getByRole('link', { name: 'Suivi de patrimoine' }),

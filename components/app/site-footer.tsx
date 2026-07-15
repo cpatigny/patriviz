@@ -18,9 +18,10 @@ export function SiteFooter() {
           <p className="font-semibold text-foreground">Patriviz</p>
           <p>© {currentYear} Patriviz</p>
         </div>
-        <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-5">
           <FooterColumnGroup>
             <FooterGuidesColumn />
+            <FooterToolsColumn />
             <FooterCompanyColumn />
           </FooterColumnGroup>
           <FooterColumnGroup>
@@ -55,7 +56,24 @@ function FooterGuidesColumn() {
       <FooterLink href={APP_ROUTES.calculationMethod}>
         Méthode de calcul
       </FooterLink>
-      <FooterLink href={APP_ROUTES.tools}>Outils</FooterLink>
+    </FooterColumn>
+  );
+}
+
+function FooterToolsColumn() {
+  return (
+    <FooterColumn label="Outils" className="xl:order-3">
+      <FooterLink href={APP_ROUTES.tools}>Tous les outils</FooterLink>
+      <FooterLink href={APP_ROUTES.performancePortfolioCalculator}>
+        Performance portefeuille
+      </FooterLink>
+      <FooterLink href={APP_ROUTES.modifiedDietzCalculator}>
+        Modified Dietz
+      </FooterLink>
+      <FooterLink href={APP_ROUTES.xirrPortfolioCalculator}>
+        TRI portefeuille
+      </FooterLink>
+      <FooterLink href={APP_ROUTES.twrCalculator}>TWR</FooterLink>
     </FooterColumn>
   );
 }
@@ -84,7 +102,7 @@ function FooterAccountsColumn() {
 
 function FooterTermsColumn() {
   return (
-    <FooterColumn label="Conditions" className="xl:order-3">
+    <FooterColumn label="Conditions" className="xl:order-4">
       <FooterLink href={APP_ROUTES.terms}>
         Conditions générales d’utilisation
       </FooterLink>
@@ -97,7 +115,7 @@ function FooterTermsColumn() {
 
 function FooterCompanyColumn() {
   return (
-    <FooterColumn label="Entreprise" className="xl:order-4">
+    <FooterColumn label="Entreprise" className="xl:order-5">
       <FooterLink href={APP_ROUTES.about}>À propos</FooterLink>
       <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
       <FooterLink href={APP_ROUTES.privacy}>
