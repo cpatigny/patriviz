@@ -233,35 +233,33 @@ const pricingPlans = [
 const useCaseLinks = [
   {
     description:
-      'Comprendre comment Patriviz rassemble comptes, placements et valorisations dans une vue patrimoniale consolidée.',
+      'Centraliser comptes, placements et valorisations dans une vue consolidée.',
     href: APP_ROUTES.wealthTracking,
     label: 'Vue d’ensemble',
     title: 'Suivi de patrimoine',
   },
   {
     description:
-      'Découvrir une approche basée sur la saisie contrôlée, les imports CSV et aucune récupération automatique.',
+      'Saisir et importer vos données sans récupération automatique.',
     href: APP_ROUTES.manualWealthTracking,
     label: 'Méthode',
     title: 'Suivi de patrimoine manuel',
   },
   {
-    description:
-      'Voir pourquoi Patriviz ne connecte pas vos banques, courtiers ou assurances-vie.',
+    description: 'Comprendre le choix d’un suivi sans connexion bancaire.',
     href: APP_ROUTES.noBankConnectionWealthTracking,
     label: 'Confidentialité',
     title: 'Sans connexion bancaire',
   },
   {
-    description:
-      'Comparer Patriviz à un fichier Excel ou Google Sheets pour un suivi patrimonial plus structuré.',
+    description: 'Comparer Patriviz à un tableur pour un suivi plus structuré.',
     href: APP_ROUTES.excelAlternativeWealthTracking,
     label: 'Organisation',
     title: 'Alternative à Excel',
   },
   {
     description:
-      'Suivre actions, ETF, PEA, CTO, liquidités, opérations et performance dans une même lecture.',
+      'Lire actions, ETF, PEA, CTO, opérations et performance ensemble.',
     href: APP_ROUTES.stockPortfolioTracking,
     label: 'Portefeuille',
     title: 'Suivi portefeuille bourse',
@@ -692,19 +690,21 @@ function UseCasesSection() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {useCaseLinks.map(({ description, href, label, title }) => (
             <Link
               key={href}
               href={href}
-              className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              className="group flex min-h-[17rem] flex-col rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
             >
               <CardLabel>{label}</CardLabel>
               <CardTitle className="mt-3" size="lg">
                 {title}
               </CardTitle>
-              <CardDescription className="mt-3">{description}</CardDescription>
-              <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
+              <CardDescription className="mt-3 max-w-sm">
+                {description}
+              </CardDescription>
+              <span className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
                 Lire la page
                 <ArrowRight
                   aria-hidden="true"
