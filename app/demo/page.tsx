@@ -10,7 +10,15 @@ import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { DashboardActivitySectionView } from '@/app/dashboard/_components/dashboard-activity-section';
 import { DashboardAllocationSectionView } from '@/app/dashboard/_components/dashboard-allocation-section';
-import { DashboardDeferredSectionsClient } from '@/app/dashboard/_components/dashboard-deferred-sections-client';
+import {
+  DashboardInvestmentCapitalView,
+  DashboardKpiDetailsView,
+  DashboardUnrealizedGainsView,
+} from '@/app/dashboard/_components/dashboard-deferred-sections';
+import {
+  DashboardAnnualPerformanceTable,
+  DashboardMainWealthChart,
+} from '@/app/dashboard/_components/dashboard-deferred-sections-charts';
 import { DashboardKpiSectionView } from '@/app/dashboard/_components/dashboard-kpi-section';
 
 import {
@@ -98,11 +106,22 @@ export default function DemoPage() {
 
         <section
           aria-label="Tableau de bord démo"
-          className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-6 py-6 lg:px-10"
+          className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-6 lg:gap-7 lg:px-10"
         >
-          <DashboardKpiSectionView data={demoDashboardKpiData} />
+          <DashboardKpiSectionView
+            data={demoDashboardKpiData}
+            showDetails={false}
+          />
+          <DashboardMainWealthChart
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            data={demoDashboardSecondaryData}
+          />
           <DashboardActivitySectionView data={demoDashboardActivityData} />
-          <DashboardDeferredSectionsClient
+          <DashboardAnnualPerformanceTable
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            data={demoDashboardSecondaryData}
+          />
+          <DashboardUnrealizedGainsView
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             data={demoDashboardSecondaryData}
           />
@@ -115,6 +134,14 @@ export default function DemoPage() {
               title: 'Passez à votre patrimoine',
             }}
             data={demoDashboardAllocationData}
+          />
+          <DashboardInvestmentCapitalView
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            data={demoDashboardSecondaryData}
+          />
+          <DashboardKpiDetailsView
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            kpiData={demoDashboardKpiData}
           />
         </section>
       </main>

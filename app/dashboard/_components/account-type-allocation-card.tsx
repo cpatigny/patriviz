@@ -53,9 +53,10 @@ export function AccountTypeAllocationCard({
       <div className="space-y-5">
         <div className="space-y-2">
           <CardLabel>Répartition</CardLabel>
-          <CardTitle size="lg">Valeur par type de compte</CardTitle>
+          <CardTitle size="lg">Par enveloppe</CardTitle>
           <CardDescription>
-            Vue consolidée de votre patrimoine par grande famille de comptes.
+            Vue consolidée par type patrimonial ou juridique : PEA, CTO,
+            assurance-vie, retraite, épargne bancaire ou crypto.
           </CardDescription>
         </div>
 

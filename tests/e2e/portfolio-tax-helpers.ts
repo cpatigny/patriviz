@@ -24,8 +24,8 @@ export async function resetPortfolioTaxE2EState() {
  * @param page - Playwright page under test.
  */
 export function dashboardKpiDetailsCard(page: Page) {
-  return page.locator('[data-slot="card"]').filter({
-    has: page.getByText(/D.tails des indicateurs/),
+  return page.locator('section:visible').filter({
+    has: page.getByText(/Comprendre les indicateurs cl.s/),
   });
 }
 

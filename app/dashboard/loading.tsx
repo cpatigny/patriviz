@@ -29,22 +29,23 @@ const DASHBOARD_ALLOCATION_ROW_KEYS = [
  */
 export default function DashboardLoading() {
   return (
-    <AppLoadingShell pageClassName="gap-4 lg:gap-4">
+    <AppLoadingShell pageClassName="gap-6 lg:gap-7">
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
       <DashboardKpiStripSkeleton />
-      <DashboardKpiDetailsSkeleton />
-      <section className="grid items-stretch gap-4 lg:grid-cols-2">
+      <DashboardChartSkeleton />
+      <section className="grid items-stretch gap-4 lg:grid-cols-3">
+        <DashboardSmallMetricCardSkeleton />
         <DashboardSmallMetricCardSkeleton />
         <DashboardSmallMetricCardSkeleton />
       </section>
+      <DashboardAnnualPerformanceSkeleton />
       <DashboardChartSkeleton />
-      <DashboardChartSkeleton />
-      <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section className="space-y-4">
+        <DashboardSectionHeaderSkeleton />
         <DashboardAllocationCardSkeleton />
-        <DashboardAllocationCardSkeleton />
-        <DashboardAllocationCardSkeleton />
-        <DashboardAccountsCardSkeleton />
       </section>
+      <DashboardChartSkeleton />
+      <DashboardKpiDetailsSectionSkeleton />
     </AppLoadingShell>
   );
 }
@@ -76,10 +77,6 @@ function DashboardKpiDetailsSkeleton() {
   return (
     <Card className="px-6 py-5">
       <div className="space-y-5">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-44 rounded-full" />
-          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-        </div>
         <div className="grid gap-5 lg:grid-cols-3">
           <DashboardKpiDetailPanelSkeleton actions={2} />
           <DashboardKpiDetailPanelSkeleton actions={1} />
@@ -109,6 +106,37 @@ function DashboardKpiDetailsSkeleton() {
             </div>
           </div>
         </div>
+      </div>
+    </Card>
+  );
+}
+
+function DashboardKpiDetailsSectionSkeleton() {
+  return (
+    <section className="space-y-4">
+      <DashboardSectionHeaderSkeleton />
+      <DashboardKpiDetailsSkeleton />
+    </section>
+  );
+}
+
+function DashboardSectionHeaderSkeleton() {
+  return (
+    <div className="max-w-3xl space-y-3 px-1">
+      <Skeleton className="h-4 w-40 rounded-full" />
+      <Skeleton className="h-7 w-72 rounded-full" />
+      <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+    </div>
+  );
+}
+
+function DashboardAnnualPerformanceSkeleton() {
+  return (
+    <Card className="min-w-0 overflow-hidden px-6 py-6">
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-36 rounded-full" />
+        <Skeleton className="h-8 w-48 rounded-full" />
+        <Skeleton className="h-28 w-full rounded-xl" />
       </div>
     </Card>
   );
@@ -236,24 +264,6 @@ function DashboardAllocationCardSkeleton() {
             </div>
           ))}
         </div>
-      </div>
-    </Card>
-  );
-}
-
-function DashboardAccountsCardSkeleton() {
-  return (
-    <Card className="px-6 py-6">
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-20 rounded-full" />
-          <Skeleton className="h-7 w-56 max-w-full rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-full rounded-full" />
-            <Skeleton className="h-4 w-4/5 rounded-full" />
-          </div>
-        </div>
-        <Skeleton className="h-11 w-40 rounded-xl" />
       </div>
     </Card>
   );

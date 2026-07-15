@@ -41,6 +41,8 @@ export type DashboardUnrealizedGainLossBreakdownRow = {
 type UnrealizedGainLossAccountBreakdownProps = {
   currency: string;
   rows: readonly DashboardUnrealizedGainLossBreakdownRow[];
+  showDivider?: boolean | undefined;
+  triggerLabel?: string | undefined;
   triggerVariant?: 'action' | 'icon';
 };
 
@@ -57,6 +59,8 @@ const UNREALIZED_GAIN_LOSS_ACCOUNT_BREAKDOWN_TITLE = 'Plus-value par compte';
 export function UnrealizedGainLossAccountBreakdown({
   currency,
   rows,
+  showDivider = true,
+  triggerLabel = UNREALIZED_GAIN_LOSS_ACCOUNT_BREAKDOWN_TITLE,
   triggerVariant = 'action',
 }: UnrealizedGainLossAccountBreakdownProps) {
   if (rows.length === 0) {
@@ -67,13 +71,19 @@ export function UnrealizedGainLossAccountBreakdown({
 
   return (
     <div
-      className={isIconTrigger ? undefined : 'border-t border-border/70 pt-3'}
+      className={
+        !isIconTrigger && showDivider
+          ? 'border-t border-border/70 pt-3'
+          : undefined
+      }
     >
       <Dialog>
         <DialogTrigger
           render={
             <Button
-              aria-label={`Voir le détail : ${UNREALIZED_GAIN_LOSS_ACCOUNT_BREAKDOWN_TITLE}`}
+              aria-label={
+                isIconTrigger ? `Voir le détail : ${triggerLabel}` : undefined
+              }
               size={isIconTrigger ? 'icon-xs' : 'default'}
               type="button"
               variant="ghost"
@@ -89,7 +99,7 @@ export function UnrealizedGainLossAccountBreakdown({
             <CircleQuestionMark aria-hidden="true" className="size-3.5" />
           ) : (
             <>
-              <span>{UNREALIZED_GAIN_LOSS_ACCOUNT_BREAKDOWN_TITLE}</span>
+              <span>{triggerLabel}</span>
               <ArrowRight aria-hidden="true" className="size-4" />
             </>
           )}

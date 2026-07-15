@@ -1,13 +1,15 @@
-import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, jest } from '@jest/globals';
+import { render, screen, waitFor } from '@testing-library/react';
 import { Line } from 'recharts';
 
 import { mockResizeObserver } from '@/tests/support/dom';
 
 import {
   filterMoneyChartTimelineByRange,
+  getMoneyLineChartYAxisDomain,
   MoneyLineChartFrame,
   MoneyChartTimeRangeSelector,
+  useCompactMoneyChartLayout,
   type MoneyChartTimeRange,
 } from './money-chart';
 
@@ -134,6 +136,14 @@ describe('MoneyChartTimeRangeSelector', () => {
 });
 
 describe('MoneyLineChartFrame', () => {
+  it('pads the Y axis around visible values without forcing zero', () => {
+    const [min, max] = getMoneyLineChartYAxisDomain([248000, 290000]);
+
+    expect(min).toBeGreaterThan(0);
+    expect(min).toBeLessThan(248000);
+    expect(max).toBeGreaterThan(290000);
+  });
+
   it('renders the shared money chart container with chart-specific lines', () => {
     mockResizeObserver();
 
@@ -158,6 +168,38 @@ describe('MoneyLineChartFrame', () => {
     );
 
     expect(container.querySelector('[data-slot="chart"]')).toBeInTheDocument();
+  });
+
+  it('uses compact plotting settings on narrow screens', async () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn((query: string) => ({
+        addEventListener: jest.fn(),
+        addListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+        matches: true,
+        media: query,
+        onchange: null,
+        removeEventListener: jest.fn(),
+        removeListener: jest.fn(),
+      })),
+    });
+
+    function CompactLayoutProbe() {
+      const layout = useCompactMoneyChartLayout();
+
+      return (
+        <output>
+          {layout.isCompact ? 'compact' : 'regular'}:{layout.margin.right}
+        </output>
+      );
+    }
+
+    render(<CompactLayoutProbe />);
+
+    await waitFor(() => {
+      expect(screen.getByText('compact:6')).toBeInTheDocument();
+    });
   });
 });
 

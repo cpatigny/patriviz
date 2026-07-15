@@ -391,14 +391,9 @@ test('dashboard reflects type-specific income buckets and ignores archived curre
   await expect(page.getByText(/6.?410,00/).first()).toBeVisible();
   await expect(page.getByText(/999.?999/)).toHaveCount(0);
   await expect(incomeCard).toContainText('120,00 €');
-  await expect(incomeCard).toContainText('Dividendes');
-  await expect(incomeCard).toContainText('40,00 €');
-  await expect(incomeCard).toContainText('Coupons');
-  await expect(incomeCard).toContainText('30,00 €');
-  await expect(incomeCard).toContainText('Distributions');
-  await expect(incomeCard).toContainText('50,00 €');
-  await expect(incomeCard).toContainText('Frais');
-  await expect(incomeCard).toContainText('10,00 €');
+  await expect(incomeCard).toContainText(
+    /Revenus renseign.s et frais pay.s dans l.historique/,
+  );
 
   await page.setViewportSize({ height: 844, width: 390 });
   await page.goto(APP_ROUTES.dashboard);

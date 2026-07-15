@@ -31,13 +31,16 @@ import {
   MoneyChartLegend,
   MoneyChartLegendItem,
   MONEY_LINE_CHART_LINE_TYPE,
-  MONEY_LINE_CHART_MARGIN,
+  MONEY_LINE_CHART_COMPACT_Y_AXIS_TICK_MARGIN,
+  MONEY_LINE_CHART_COMPACT_Y_AXIS_WIDTH,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN,
   MONEY_LINE_CHART_Y_AXIS_WIDTH,
+  getMoneyLineChartYAxisDomain,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   MoneyLineChartXAxis,
+  useCompactMoneyChartLayout,
   useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
@@ -146,8 +149,11 @@ export function UnrealizedGainEvolutionChart({
                 )
               : formatGainRate(latestPoint.gainRate)}
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="hidden sm:block">
             {copy.description} Dernier point : {latestPoint.dateLabel}.
+          </CardDescription>
+          <CardDescription className="text-xs sm:hidden">
+            Dernier point : {latestPoint.dateLabel}
           </CardDescription>
         </div>
         <div className="flex flex-col items-start gap-3 lg:items-end">
@@ -233,17 +239,14 @@ function UnrealizedGainEvolutionLineChart({
   mode: UnrealizedGainEvolutionChartMode;
 }) {
   const dataKey = mode === 'amount' ? 'gainAmount' : 'gainRate';
+  const chartLayout = useCompactMoneyChartLayout();
 
   return (
     <ChartContainer
       config={unrealizedGainEvolutionChartConfig}
-      className="mt-5 h-[17.5rem] w-full"
+      className="mt-5 h-[21rem] w-full sm:h-[18.5rem]"
     >
-      <LineChart
-        accessibilityLayer
-        data={data}
-        margin={MONEY_LINE_CHART_MARGIN}
-      >
+      <LineChart accessibilityLayer data={data} margin={chartLayout.margin}>
         <CartesianGrid vertical={false} strokeDasharray="4 6" />
         <MoneyLineChartXAxis />
         <YAxis
@@ -253,9 +256,19 @@ function UnrealizedGainEvolutionLineChart({
               ? formatMoneyChartCompactCurrency(Number(value), currency)
               : formatGainRate(Number(value))
           }
-          tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
+          tickMargin={
+            chartLayout.isCompact
+              ? MONEY_LINE_CHART_COMPACT_Y_AXIS_TICK_MARGIN
+              : MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN
+          }
           tickLine={false}
-          width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
+          width={
+            chartLayout.isCompact
+              ? MONEY_LINE_CHART_COMPACT_Y_AXIS_WIDTH
+              : MONEY_LINE_CHART_Y_AXIS_WIDTH
+          }
+          domain={getMoneyLineChartYAxisDomain}
+          {...(chartLayout.isCompact ? { tick: false } : {})}
         />
         <ChartTooltip
           cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}

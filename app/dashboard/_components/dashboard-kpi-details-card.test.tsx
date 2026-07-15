@@ -110,36 +110,36 @@ describe('DashboardKpiDetailsCard', () => {
     expect(screen.getByText('Composition')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Répartition entre placements valorisés, soldes bancaires et liquidités d’investissement.',
+        'Placements valorisés, soldes bancaires et liquidités d’investissement.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('Fiscalité du patrimoine')).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/Elles ne constituent pas un conseil fiscal/i).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
-    expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
-    expect(screen.getByText('350,00 €')).toBeInTheDocument();
     expect(screen.getByText('Brut')).toBeInTheDocument();
+    expect(screen.getByText('Net estimé')).toBeInTheDocument();
+    expect(screen.getByText('350,00 €')).toBeInTheDocument();
     expect(screen.getByText('+50 %')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Détail du patrimoine' }),
+      screen.getByRole('button', { name: 'Voir la composition' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', {
+      screen.getByRole('button', { name: 'Voir le détail fiscal' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Voir par compte' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
         name: 'Voir le détail : Liquidités d’investissement par compte',
       }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Méthode fiscale' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: 'Voir le détail : Plus-value par compte',
-      }),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Méthode fiscale' }));
+      screen.queryByText(/Elles ne constituent pas un conseil fiscal/i),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Voir le détail fiscal' }),
+    );
     expect(
       screen.getByText('Valeur retenue des placements'),
     ).toBeInTheDocument();

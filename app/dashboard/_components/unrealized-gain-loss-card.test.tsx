@@ -61,7 +61,7 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Plus-value par compte')).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Voir le détail : Plus-value par compte',
+        name: 'Plus-value par compte',
       }),
     );
     expect(screen.getAllByText('Assurance-vie')).toHaveLength(2);

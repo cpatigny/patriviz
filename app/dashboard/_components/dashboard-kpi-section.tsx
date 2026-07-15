@@ -26,12 +26,16 @@ import {
  */
 export async function DashboardKpiSection({
   profile,
+  showDetails = true,
 }: {
   profile: ProfileSummary;
+  showDetails?: boolean;
 }) {
   const dashboardData = await loadDashboardKpiServerData(profile);
 
-  return <DashboardKpiSectionView data={dashboardData} />;
+  return (
+    <DashboardKpiSectionView data={dashboardData} showDetails={showDetails} />
+  );
 }
 
 /**
@@ -42,8 +46,10 @@ export async function DashboardKpiSection({
  */
 export function DashboardKpiSectionView({
   data: dashboardData,
+  showDetails = true,
 }: {
   data: DashboardKpiServerData;
+  showDetails?: boolean;
 }) {
   return (
     <>
@@ -75,18 +81,22 @@ export function DashboardKpiSectionView({
         />
       </section>
 
-      <DashboardKpiDetailsCard
-        cashBalanceBreakdown={dashboardData.cashBalanceBreakdown}
-        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-        currentWealth={dashboardData.currentWealth}
-        estimatedAt={dashboardData.estimatedAt}
-        taxEstimateSummary={dashboardData.taxEstimateSummary}
-        unrealizedGainLoss={dashboardData.unrealizedGainLoss}
-        unrealizedGainLossBreakdown={dashboardData.unrealizedGainLossBreakdown}
-        unrealizedGainTaxEstimateSummary={
-          dashboardData.unrealizedGainTaxEstimateSummary
-        }
-      />
+      {showDetails ? (
+        <DashboardKpiDetailsCard
+          cashBalanceBreakdown={dashboardData.cashBalanceBreakdown}
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          currentWealth={dashboardData.currentWealth}
+          estimatedAt={dashboardData.estimatedAt}
+          taxEstimateSummary={dashboardData.taxEstimateSummary}
+          unrealizedGainLoss={dashboardData.unrealizedGainLoss}
+          unrealizedGainLossBreakdown={
+            dashboardData.unrealizedGainLossBreakdown
+          }
+          unrealizedGainTaxEstimateSummary={
+            dashboardData.unrealizedGainTaxEstimateSummary
+          }
+        />
+      ) : null}
     </>
   );
 }

@@ -75,9 +75,9 @@ describe('AnnualPerformanceSection', () => {
     ).toBe(true);
     expect(
       scrollAreas.some((scrollArea) =>
-        scrollArea.classList.contains('max-h-[32rem]'),
+        scrollArea.classList.contains('max-h-[28rem]'),
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       scrollAreas.every((scrollArea) => !scrollArea.contains(yearHeader)),
     ).toBe(true);
@@ -222,8 +222,8 @@ describe('AnnualPerformanceSection', () => {
     expect(screen.getByText('2025')).toBeInTheDocument();
     expect(screen.getByText('Valeur au début')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(document.querySelector('[data-slot="scroll-area"]')).toHaveClass(
-      'max-h-[32rem]',
+    expect(document.querySelector('[data-slot="scroll-area"]')).not.toHaveClass(
+      'max-h-[28rem]',
     );
     await flushScrollAreaMeasurement();
   });

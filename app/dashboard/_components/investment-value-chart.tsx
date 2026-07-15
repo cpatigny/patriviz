@@ -96,9 +96,12 @@ export function InvestmentValueChart({
           <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyChartCurrency(gainLossAmount.toFixed(2), currency)}
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="hidden sm:block">
             Écart entre capital investi et valeur actuelle au{' '}
             {latestPoint.dateLabel}.
+          </CardDescription>
+          <CardDescription className="text-xs sm:hidden">
+            Dernier point : {latestPoint.dateLabel}
           </CardDescription>
         </div>
         <MoneyChartTimeRangeSelector
@@ -115,7 +118,7 @@ export function InvestmentValueChart({
           config={investmentValueChartConfig}
           currency={currency}
           data={chartData}
-          className="mt-5 h-[17.5rem] w-full"
+          className="mt-5 h-[21rem] w-full sm:h-[18.5rem]"
         >
           <ChartTooltip
             cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}

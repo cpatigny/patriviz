@@ -12,23 +12,27 @@ const countPrismaPortfolioTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
 const countPrismaActivePortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
-const loadDashboardSecondaryServerDataMock = jest.fn<
-  () => Promise<{
-    annualPerformanceRows: Array<{
-      gainLossAmount: string | null;
-      year: number;
-    }>;
-  }>
->();
 const mockDashboardKpiSection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>KPI section</section>,
 );
 const mockDashboardActivitySection = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Activity section</section>);
-const mockDashboardDeferredSections = jest.fn<
+const mockDashboardMainWealthChartSection = jest.fn<
   (props: unknown) => React.ReactNode
->(() => <section>Deferred sections</section>);
+>(() => <section>Main wealth chart section</section>);
+const mockDashboardAnnualPerformanceSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Annual performance section</section>);
+const mockDashboardUnrealizedGainsSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Unrealized gains section</section>);
+const mockDashboardInvestmentCapitalSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Investment capital section</section>);
+const mockDashboardKpiDetailsSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>KPI details section</section>);
 const mockDashboardAllocationSection = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Allocation section</section>);
@@ -85,10 +89,6 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock,
 }));
 
-jest.mock('./_services/dashboard-server-data', () => ({
-  loadDashboardSecondaryServerData: loadDashboardSecondaryServerDataMock,
-}));
-
 jest.mock('./_components/dashboard-kpi-section', () => ({
   DashboardKpiSection: mockDashboardKpiSection,
 }));
@@ -98,8 +98,11 @@ jest.mock('./_components/dashboard-activity-section', () => ({
 }));
 
 jest.mock('./_components/dashboard-deferred-sections', () => ({
-  DashboardDeferredSections: mockDashboardDeferredSections,
-  DashboardDeferredSectionsLoading: () => <section>Deferred loading</section>,
+  DashboardAnnualPerformanceSection: mockDashboardAnnualPerformanceSection,
+  DashboardInvestmentCapitalSection: mockDashboardInvestmentCapitalSection,
+  DashboardKpiDetailsSection: mockDashboardKpiDetailsSection,
+  DashboardMainWealthChartSection: mockDashboardMainWealthChartSection,
+  DashboardUnrealizedGainsSection: mockDashboardUnrealizedGainsSection,
 }));
 
 jest.mock('./_components/dashboard-allocation-section', () => ({
@@ -130,14 +133,6 @@ describe('DashboardPage', () => {
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
       1,
     );
-    loadDashboardSecondaryServerDataMock.mockResolvedValue({
-      annualPerformanceRows: [
-        {
-          gainLossAmount: '44000.00',
-          year: new Date().getUTCFullYear(),
-        },
-      ],
-    });
   });
 
   it('renders the dashboard shell before section data resolves', async () => {
@@ -148,16 +143,25 @@ describe('DashboardPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Votre patrimoine' }),
     ).toBeVisible();
-    expect(screen.getByText('KPI section')).toBeVisible();
-    expect(screen.getByText('Activity section')).toBeVisible();
-    expect(screen.getByText('Deferred sections')).toBeVisible();
-    expect(screen.getByText('Allocation section')).toBeVisible();
+    const sectionTexts = screen
+      .getAllByText(
+        /KPI section|Main wealth chart section|Activity section|Annual performance section|Unrealized gains section|Allocation section|Investment capital section|KPI details section/u,
+      )
+      .map((node) => node.textContent);
+    expect(sectionTexts).toEqual([
+      'KPI section',
+      'Main wealth chart section',
+      'Activity section',
+      'Annual performance section',
+      'Unrealized gains section',
+      'Allocation section',
+      'Investment capital section',
+      'KPI details section',
+    ]);
     expect(
       screen.getByRole('link', { name: 'Gérer mes comptes' }),
     ).toHaveAttribute('href', '/accounts');
-    const yearPerformanceBadge = await screen.findByText('+44 k € cette année');
-    expect(yearPerformanceBadge).toBeVisible();
-    expect(yearPerformanceBadge).toHaveClass('w-fit', 'self-start');
+    expect(screen.queryByText(/cette année/u)).not.toBeInTheDocument();
   });
 
   it('passes profile scope to streamed dashboard sections', async () => {
@@ -167,16 +171,33 @@ describe('DashboardPage', () => {
 
     expect(mockDashboardKpiSection.mock.calls[0]?.[0]).toEqual({
       profile: { id: 'profile-1' },
+      showDetails: false,
+    });
+    expect(mockDashboardMainWealthChartSection.mock.calls[0]?.[0]).toEqual({
+      currency: 'EUR',
+      profile: { id: 'profile-1' },
     });
     expect(mockDashboardActivitySection.mock.calls[0]?.[0]).toEqual({
       profile: { id: 'profile-1' },
     });
-    expect(mockDashboardDeferredSections.mock.calls[0]?.[0]).toEqual({
+    expect(mockDashboardAnnualPerformanceSection.mock.calls[0]?.[0]).toEqual({
+      currency: 'EUR',
+      profile: { id: 'profile-1' },
+    });
+    expect(mockDashboardUnrealizedGainsSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
       profile: { id: 'profile-1' },
     });
     expect(mockDashboardAllocationSection.mock.calls[0]?.[0]).toEqual({
       profileId: 'profile-1',
+    });
+    expect(mockDashboardInvestmentCapitalSection.mock.calls[0]?.[0]).toEqual({
+      currency: 'EUR',
+      profile: { id: 'profile-1' },
+    });
+    expect(mockDashboardKpiDetailsSection.mock.calls[0]?.[0]).toEqual({
+      currency: 'EUR',
+      profile: { id: 'profile-1' },
     });
   });
 
