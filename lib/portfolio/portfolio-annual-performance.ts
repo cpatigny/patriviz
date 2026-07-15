@@ -12,6 +12,10 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
+import {
+  calculateModifiedDietzPerformance,
+  type ModifiedDietzFlow,
+} from './portfolio-period-performance';
 
 /**
  * Quality and calculability state for one annual performance row.
@@ -529,59 +533,29 @@ function calculateAnnualPerformanceModifiedDietz({
   performanceRate: number | null;
   status: PortfolioAnnualPerformanceStatus;
 } {
-  const periodLengthDays = getDaysBetweenDayKeys(yearStartKey, yearEndKey);
+  const result = calculateModifiedDietzPerformance({
+    endDate: new Date(`${yearEndKey}T00:00:00.000Z`),
+    endValue: endAnchor.value,
+    flows: periodTransactions.flatMap((transaction): ModifiedDietzFlow[] => {
+      const flowKind = flowKindResolver(transaction);
 
-  if (periodLengthDays <= 0) {
-    return {
-      performanceRate: null,
-      status: 'insufficient_performance_data',
-    };
-  }
-
-  const weightedFlowAmount = periodTransactions.reduce((total, transaction) => {
-    const flowKind = flowKindResolver(transaction);
-
-    if (!flowKind) {
-      return total;
-    }
-
-    const flowDayKey = getDayKey(transaction.executedAt);
-    const remainingDays = Math.max(
-      0,
-      getDaysBetweenDayKeys(flowDayKey, yearEndKey),
-    );
-    const weight = new Decimal(remainingDays).div(periodLengthDays);
-    const signedAmount =
-      flowKind === 'contribution'
-        ? new Decimal(transaction.amount)
-        : new Decimal(transaction.amount).negated();
-
-    return total.plus(signedAmount.times(weight));
-  }, new Decimal(0));
-  const denominator = startAnchor.value.plus(weightedFlowAmount);
-  const grossContributionsAmount = calculateAnnualPerformanceGrossContributions(
-    periodTransactions,
-    flowKindResolver,
-  );
-  const grossWithdrawalsAmount = calculateAnnualPerformanceGrossWithdrawals(
-    periodTransactions,
-    flowKindResolver,
-  );
-  const gainLossAmount = endAnchor.value
-    .minus(startAnchor.value)
-    .minus(grossContributionsAmount)
-    .plus(grossWithdrawalsAmount);
-
-  if (denominator.lte(0)) {
-    return {
-      performanceRate: null,
-      status: 'insufficient_performance_data',
-    };
-  }
+      return flowKind
+        ? [
+            {
+              amount: transaction.amount,
+              date: transaction.executedAt,
+              kind: flowKind,
+            },
+          ]
+        : [];
+    }),
+    startDate: new Date(`${yearStartKey}T00:00:00.000Z`),
+    startValue: startAnchor.value,
+  });
 
   return {
-    performanceRate: gainLossAmount.div(denominator).toNumber(),
-    status: 'complete',
+    performanceRate: result.performanceRate,
+    status: result.status,
   };
 }
 
@@ -796,11 +770,4 @@ function compareTimelinePointsAscending(
 
 function getDayKey(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-function getDaysBetweenDayKeys(startDayKey: string, endDayKey: string) {
-  const start = new Date(`${startDayKey}T00:00:00.000Z`).getTime();
-  const end = new Date(`${endDayKey}T00:00:00.000Z`).getTime();
-
-  return Math.round((end - start) / 86_400_000);
 }
