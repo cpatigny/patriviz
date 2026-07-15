@@ -259,6 +259,13 @@ const useCaseLinks = [
     label: 'Organisation',
     title: 'Alternative à Excel',
   },
+  {
+    description:
+      'Suivre actions, ETF, PEA, CTO, liquidités, opérations et performance dans une même lecture.',
+    href: APP_ROUTES.stockPortfolioTracking,
+    label: 'Portefeuille',
+    title: 'Suivi portefeuille bourse',
+  },
 ] as const;
 
 /**
@@ -685,7 +692,7 @@ function UseCasesSection() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {useCaseLinks.map(({ description, href, label, title }) => (
             <Link
               key={href}

@@ -7,5 +7,5 @@ import {
 export const metadata = buildSeoPageMetadata(SEO_PAGES.portfolioCsvImport);
 
 export default async function PortfolioCsvImportPage() {
-  return <SeoLandingPage pageKey="portfolioCsvImport" />;
+  return await SeoLandingPage({ pageKey: 'portfolioCsvImport' });
 }

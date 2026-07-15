@@ -10,5 +10,5 @@ export const metadata = buildSeoPageMetadata(SEO_PAGES.wealthTracking);
  * Public SEO page for broad wealth-tracking search intent.
  */
 export default async function WealthTrackingPage() {
-  return <SeoLandingPage pageKey="wealthTracking" />;
+  return await SeoLandingPage({ pageKey: 'wealthTracking' });
 }

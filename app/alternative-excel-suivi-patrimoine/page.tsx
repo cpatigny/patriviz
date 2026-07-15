@@ -12,5 +12,5 @@ export const metadata = buildSeoPageMetadata(
  * Public SEO page for users replacing spreadsheet-based wealth tracking.
  */
 export default async function ExcelAlternativeWealthTrackingPage() {
-  return <SeoLandingPage pageKey="excelAlternativeWealthTracking" />;
+  return await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' });
 }

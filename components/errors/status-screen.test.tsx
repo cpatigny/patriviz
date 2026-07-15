@@ -18,10 +18,13 @@ describe('StatusScreen', () => {
       'href',
       '/',
     );
-    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
       'href',
       '/login',
     );
+    expect(
+      screen.getByRole('link', { name: 'Commencer gratuitement' }),
+    ).toHaveAttribute('href', '/login');
     expect(
       screen.getByRole('heading', {
         level: 1,

@@ -185,8 +185,16 @@ describe('HomePage', () => {
       screen.getByRole('link', { name: /Alternative à Excel/u }),
     ).toHaveAttribute('href', '/alternative-excel-suivi-patrimoine');
     expect(
+      screen.getByRole('link', { name: /Suivi portefeuille bourse/u }),
+    ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
+    expect(
       screen.getByText(
         'Comparer Patriviz à un fichier Excel ou Google Sheets pour un suivi patrimonial plus structuré.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Suivre actions, ETF, PEA, CTO, liquidités, opérations et performance dans une même lecture.',
       ),
     ).toBeVisible();
   });

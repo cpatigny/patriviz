@@ -10,7 +10,7 @@ jest.mock('next/navigation', () => ({
 }));
 
 describe('PublicHeader', () => {
-  it('renders public navigation without landing-only links by default', () => {
+  it('renders marketing public navigation by default', () => {
     render(<PublicHeader />);
 
     expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
@@ -21,11 +21,27 @@ describe('PublicHeader', () => {
       'aria-current',
       'page',
     );
-    expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Guides' })).toBeNull();
     expect(
-      screen.getByRole('link', { name: 'Suivi de patrimoine' }),
-    ).toHaveAttribute('href', '/suivi-patrimoine');
+      screen.getByRole('link', { name: 'Fonctionnalités' }),
+    ).toHaveAttribute('href', '/#fonctionnalites');
+    expect(screen.getByRole('link', { name: 'Tarifs' })).toHaveAttribute(
+      'href',
+      '/#tarifs',
+    );
+    expect(screen.getByRole('link', { name: 'Démo' })).toHaveAttribute(
+      'href',
+      '/demo',
+    );
+    expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute(
+      'href',
+      '/suivi-patrimoine',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Suivi de patrimoine' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Portefeuille bourse' }),
+    ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
     expect(
       screen.getByRole('link', { name: 'Sans connexion bancaire' }),
     ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
@@ -33,10 +49,13 @@ describe('PublicHeader', () => {
       'href',
       '/support',
     );
-    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
       'href',
       '/login',
     );
+    expect(
+      screen.getByRole('link', { name: 'Commencer gratuitement' }),
+    ).toHaveAttribute('href', '/login');
     expect(
       screen.getByRole('button', { name: 'Ouvrir le menu public' }),
     ).toBeVisible();
@@ -79,11 +98,15 @@ describe('PublicHeader', () => {
       '/#tarifs',
     );
     expect(
-      screen.queryByRole('link', { name: 'Suivi de patrimoine' }),
+      screen.queryByRole('link', { name: 'Portefeuille bourse' }),
     ).toBeNull();
     expect(
       screen.queryByRole('link', { name: 'Sans connexion bancaire' }),
     ).toBeNull();
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
     expect(screen.queryByRole('link', { name: 'Support' })).toBeNull();
   });
 
@@ -102,6 +125,9 @@ describe('PublicHeader', () => {
     expect(
       screen.getByRole('link', { name: 'Tableau de bord' }),
     ).toHaveAttribute('href', '/dashboard');
-    expect(screen.queryByRole('link', { name: 'Connexion' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Se connecter' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Commencer gratuitement' }),
+    ).toBeNull();
   });
 });

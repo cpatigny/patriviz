@@ -1,11 +1,12 @@
 /**
- * @fileoverview Static content, metadata, and structured data contracts for
- * public Patriviz acquisition pages.
+ * @fileoverview Static editorial content, SEO metadata, and structured data
+ * helpers for public Patriviz acquisition pages.
  */
 
 import type { Metadata } from 'next';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { PORTFOLIO_IMPORT_LIMIT_HELP_TEXT } from '@/lib/portfolio/imports/portfolio-import-limits';
 
 const SITE_URL = 'https://patriviz.com';
 
@@ -15,6 +16,7 @@ export type SeoPageKey =
   | 'noBankConnectionWealthTracking'
   | 'excelAlternativeWealthTracking'
   | 'wealthDashboard'
+  | 'stockPortfolioTracking'
   | 'peaTracking'
   | 'assuranceVieTracking'
   | 'ctoTracking'
@@ -27,6 +29,13 @@ export type RelatedSeoLink = {
   label: string;
 };
 
+export type SeoPageSection = {
+  body: string;
+  items?: readonly string[];
+  label: string;
+  title: string;
+};
+
 export type SeoPageConfig = {
   canonicalPath: string;
   description: string;
@@ -34,20 +43,28 @@ export type SeoPageConfig = {
     answer: string;
     question: string;
   }>;
+  faqIntro: {
+    title: string;
+  };
   hero: {
     eyebrow: string;
     title: string;
     subtitle: string;
   };
   highlights: ReadonlyArray<string>;
-  intentSections: ReadonlyArray<{
-    body: string;
-    label: string;
-    title: string;
-  }>;
   keywords: ReadonlyArray<string>;
-  layout: 'pillar' | 'manual' | 'privacy' | 'spreadsheet';
+  layout: 'comparison' | 'documentation' | 'pillar' | 'process';
+  primarySections: ReadonlyArray<SeoPageSection>;
+  sectionIntro: {
+    eyebrow: string;
+    title: string;
+    body: string;
+  };
   relatedLinks: ReadonlyArray<RelatedSeoLink>;
+  relatedIntro: {
+    body: string;
+    title: string;
+  };
   secondaryAction: {
     href: string;
     label: string;
@@ -55,332 +72,536 @@ export type SeoPageConfig = {
   title: string;
 };
 
-const coreRelatedLinks = [
-  {
+export const SEO_CLUSTER_ROUTES = {
+  accounts: [
+    APP_ROUTES.wealthDashboard,
+    APP_ROUTES.stockPortfolioTracking,
+    APP_ROUTES.peaTracking,
+    APP_ROUTES.ctoTracking,
+    APP_ROUTES.assuranceVieTracking,
+  ],
+  calculations: [
+    APP_ROUTES.calculationMethod,
+    APP_ROUTES.capitalGainsTracking,
+    APP_ROUTES.wealthDashboard,
+  ],
+  manualPrivacy: [
+    APP_ROUTES.manualWealthTracking,
+    APP_ROUTES.noBankConnectionWealthTracking,
+    APP_ROUTES.portfolioCsvImport,
+    APP_ROUTES.excelAlternativeWealthTracking,
+  ],
+} as const;
+
+const relatedLinks = {
+  calculationMethod: {
     description:
-      'Voir comment regrouper PEA, CTO, assurance-vie, crypto et épargne salariale dans une vue consolidée.',
-    href: APP_ROUTES.wealthTracking,
-    label: 'Suivi de patrimoine',
+      'Voir comment Patriviz définit valeur brute, fiscalité estimée, performance et plus-values.',
+    href: APP_ROUTES.calculationMethod,
+    label: 'Méthode de calcul Patriviz',
   },
-  {
+  capitalGainsTracking: {
     description:
-      'Comprendre la saisie contrôlée, les imports CSV et les corrections possibles.',
-    href: APP_ROUTES.manualWealthTracking,
-    label: 'Suivi de patrimoine manuel',
+      'Distinguer plus-value latente, résultat réalisé, performance et fiscalité estimée.',
+    href: APP_ROUTES.capitalGainsTracking,
+    label: 'Comprendre les plus-values',
   },
-  {
+  ctoTracking: {
     description:
-      'Découvrir pourquoi Patriviz ne connecte pas vos banques, courtiers ou assurances-vie.',
-    href: APP_ROUTES.noBankConnectionWealthTracking,
-    label: 'Sans connexion bancaire',
+      'Suivre un compte-titres avec ses positions, ses liquidités et ses opérations.',
+    href: APP_ROUTES.ctoTracking,
+    label: 'Suivi CTO',
   },
-  {
+  stockPortfolioTracking: {
     description:
-      'Comparer un suivi par tableur avec un outil dédié aux comptes, mouvements et calculs patrimoniaux.',
+      'Suivre actions, ETF, PEA, CTO, liquidités, opérations et performance dans une vue portefeuille.',
+    href: APP_ROUTES.stockPortfolioTracking,
+    label: 'Suivi portefeuille bourse',
+  },
+  dashboard: {
+    description:
+      'Lire les KPI, graphiques et répartitions qui synthétisent les comptes suivis.',
+    href: APP_ROUTES.wealthDashboard,
+    label: 'Tableau de bord patrimoine',
+  },
+  excelAlternative: {
+    description:
+      'Comparer un tableur à un outil structuré quand les comptes et historiques s’accumulent.',
     href: APP_ROUTES.excelAlternativeWealthTracking,
     label: 'Alternative à Excel',
   },
-] as const;
+  manualTracking: {
+    description:
+      'Organiser saisie initiale, mises à jour, corrections et imports facultatifs.',
+    href: APP_ROUTES.manualWealthTracking,
+    label: 'Suivi manuel',
+  },
+  noBankConnection: {
+    description:
+      'Comprendre ce que change l’absence de connexion bancaire ou courtier.',
+    href: APP_ROUTES.noBankConnectionWealthTracking,
+    label: 'Sans connexion bancaire',
+  },
+  peaTracking: {
+    description:
+      'Suivre les positions, valorisations et plus-values d’un PEA dans la vue globale.',
+    href: APP_ROUTES.peaTracking,
+    label: 'Suivi PEA',
+  },
+  portfolioCsvImport: {
+    description:
+      'Utiliser les modèles CSV Patriviz pour supports, opérations et valorisations.',
+    href: APP_ROUTES.portfolioCsvImport,
+    label: 'Import CSV portefeuille',
+  },
+  wealthTracking: {
+    description:
+      'Repartir de la méthode générale pour consolider plusieurs enveloppes.',
+    href: APP_ROUTES.wealthTracking,
+    label: 'Suivi de patrimoine',
+  },
+  assuranceVieTracking: {
+    description:
+      'Suivre plusieurs contrats, supports et valorisations sans connecter les espaces assureurs.',
+    href: APP_ROUTES.assuranceVieTracking,
+    label: 'Suivi assurance-vie',
+  },
+} as const satisfies Record<string, RelatedSeoLink>;
 
 export const SEO_PAGES = {
-  excelAlternativeWealthTracking: {
-    canonicalPath: APP_ROUTES.excelAlternativeWealthTracking,
+  wealthTracking: {
+    canonicalPath: APP_ROUTES.wealthTracking,
     description:
-      'Une alternative structurée à Excel et Google Sheets pour suivre son patrimoine avec plusieurs comptes, placements, mouvements, graphiques et calculs.',
+      'Application de suivi de patrimoine manuel pour centraliser comptes, liquidités, allocation, historique, performance et tableau de bord consolidé.',
     faq: [
       {
         answer:
-          'Un tableur reste très souple et peut suffire au départ. Patriviz devient utile quand le suivi demande une structure dédiée: comptes, placements, mouvements, valorisations renseignées, graphiques et calculs cohérents dans le temps.',
-        question: 'Pourquoi utiliser Patriviz plutôt qu’un tableur ?',
+          'C’est le fait de regrouper comptes, supports, liquidités, mouvements et valorisations pour lire la valeur totale, la répartition et l’évolution du patrimoine financier.',
+        question: 'Qu’est-ce qu’un suivi de patrimoine ?',
       },
       {
         answer:
-          'Non. L’objectif n’est pas de dénigrer Excel ou Google Sheets, mais d’éviter de maintenir soi-même des feuilles, formules et graphiques quand le suivi patrimonial devient plus complet.',
-        question:
-          'Est-ce qu’Excel est un mauvais outil pour suivre son patrimoine ?',
+          'Une mise à jour mensuelle suffit souvent pour un suivi de pilotage. Un historique plus précis demande des valorisations et opérations plus régulières.',
+        question: 'À quelle fréquence mettre à jour son suivi ?',
       },
       {
         answer:
-          'Oui. Patriviz garde une logique manuelle: vous ajoutez les informations utiles et vous pouvez importer des fichiers CSV pour accélérer certaines mises à jour.',
-        question: 'Peut-on rester maître des données ajoutées ?',
+          'Oui, à condition d’accepter de renseigner ou importer les données nécessaires à votre suivi. Patriviz ne synchronise pas automatiquement les banques, courtiers ou assureurs.',
+        question: 'Un suivi manuel peut-il être fiable ?',
       },
     ],
+    faqIntro: {
+      title: 'Fréquence de mise à jour, historique et fiabilité des données.',
+    },
     hero: {
-      eyebrow: 'Alternative à Excel',
+      eyebrow: 'Page pilier',
       subtitle:
-        'Un tableur est pratique pour commencer. Patriviz apporte une structure dédiée quand vous suivez plusieurs comptes, placements, mouvements, valorisations renseignées, graphiques et calculs.',
+        'Patriviz est une application de suivi de patrimoine manuel : vous centralisez vos comptes, placements, liquidités et valorisations sans synchronisation bancaire automatique.',
       title:
-        'Une alternative à Excel pour un suivi patrimonial plus structuré.',
+        'Application de suivi de patrimoine : une vue consolidée de vos comptes',
     },
     highlights: [
-      'Moins de feuilles à maintenir',
-      'Import de fichiers CSV et saisie manuelle',
-      'Tableau de bord patrimonial dédié',
-    ],
-    intentSections: [
-      {
-        body: 'Excel ou Google Sheets donnent beaucoup de liberté. Le suivi devient surtout plus lourd quand il faut garder des comptes, placements, mouvements, valorisations renseignées, graphiques et calculs cohérents.',
-        label: 'Tableur',
-        title: 'Utile au départ, plus lourd avec le temps',
-      },
-      {
-        body: 'Patriviz remplace les feuilles dispersées par des écrans dédiés au suivi patrimonial. Les informations sont organisées par compte, placement, mouvement et valorisation renseignée.',
-        label: 'Organisation',
-        title: 'Une structure pensée pour le patrimoine',
-      },
-      {
-        body: 'Vous gardez un suivi manuel, mais vous n’avez plus à reconstruire les mêmes vues: répartition, évolution, performance, plus-values et fiscalité estimée restent accessibles dans le temps.',
-        label: 'Lecture',
-        title: 'Moins de maintenance, plus de lisibilité',
-      },
+      'Application patrimoniale sans connexion bancaire automatique',
+      'Valeur brute, liquidités et allocation au même endroit',
+      'PEA, CTO, assurance-vie, crypto, épargne salariale et livrets',
     ],
     keywords: [
-      'alternative Excel suivi patrimoine',
-      'tableau de bord patrimoine',
-      'suivi investissement personnel',
+      'application suivi patrimoine',
+      'logiciel suivi patrimoine',
+      'suivi de patrimoine',
+      'outil suivi patrimoine',
+      'suivi patrimonial',
+      'gestion de patrimoine en ligne',
     ],
-    layout: 'spreadsheet',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.manualWealthTracking,
-      label: 'Voir le suivi manuel',
+    layout: 'pillar',
+    primarySections: [
+      {
+        body: 'Patriviz sert à regrouper les informations nécessaires pour comprendre son patrimoine financier. L’outil de suivi patrimonial rassemble les enveloppes, les supports suivis, les opérations importantes et les valorisations qui donnent une lecture datée.',
+        items: [
+          'la valeur totale des comptes valorisés',
+          'les liquidités issues du suivi des opérations',
+          'la répartition par compte, catégorie ou support',
+          'l’évolution et la performance lorsque les données sont suffisantes',
+        ],
+        label: 'Définition',
+        title: 'Un suivi patrimonial relie plusieurs dimensions',
+      },
+      {
+        body: 'Un suivi lisible distingue ce que vous possédez, ce qui bouge et ce qui explique la variation. Une valeur totale seule peut masquer un versement récent, une concentration sur une enveloppe ou une valorisation trop ancienne.',
+        items: [
+          'valeur et liquidités pour connaître le niveau actuel',
+          'allocation pour repérer la répartition réelle',
+          'mouvements pour expliquer les variations',
+          'performance pour isoler le rendement lorsque les données le permettent',
+        ],
+        label: 'Lecture',
+        title:
+          'Valeur, allocation, mouvements et performance ne disent pas la même chose',
+      },
+      {
+        body: 'Contrairement à un logiciel d’agrégation automatique, Patriviz repose sur les données que vous choisissez de saisir ou d’importer. Cette approche demande une mise à jour volontaire, mais elle garde le périmètre de suivi sous votre contrôle.',
+        label: 'Logiciel',
+        title: 'Un logiciel de suivi patrimonial manuel',
+      },
+      {
+        body: 'Un PEA peut porter des ETF, un CTO des actions, une assurance-vie des fonds euros ou unités de compte, et des livrets une valeur de solde. La consolidation évite de lire chaque espace séparément sans comprendre le poids de chaque enveloppe.',
+        items: [
+          '80 000 € sur un PEA, 45 000 € sur un CTO, 120 000 € en assurance-vie',
+          '15 000 € sur livrets et 6 000 € de liquidités suivies',
+          'une allocation globale lisible sans ouvrir chaque espace',
+        ],
+        label: 'Exemple',
+        title: 'Pourquoi regrouper plusieurs enveloppes',
+      },
+      {
+        body: 'La méthode la plus simple consiste à vérifier les mouvements du mois, ajouter ou corriger les valorisations à suivre, puis relire la valeur totale, l’allocation et les écarts. Les chiffres restent dépendants des données saisies.',
+        label: 'Routine',
+        title: 'Une mise à jour mensuelle structurée',
+      },
+      {
+        body: 'Les erreurs les plus fréquentes viennent d’un historique incomplet : oublier une vente, mélanger versement et performance, garder une valorisation ancienne ou additionner deux fois une ligne de liquidités.',
+        label: 'Limites',
+        title: 'Ce qu’un historique incomplet peut fausser',
+      },
+      {
+        body: 'La page générale sert de point d’entrée. Les pages PEA, CTO, assurance-vie, CSV et calculs détaillent ensuite les cas qui demandent une lecture plus précise.',
+        items: [
+          'PEA et CTO pour les positions et opérations',
+          'assurance-vie pour les contrats et supports',
+          'import CSV pour accélérer certaines mises à jour',
+          'méthode de calcul pour comprendre les indicateurs',
+        ],
+        label: 'Orientation',
+        title: 'Aller vers le bon niveau de détail',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Méthode',
+      title: 'Les dimensions à suivre dans un patrimoine',
+      body: 'La page centrale pose la méthode : quoi suivre, comment consolider et quelles limites garder en tête avant d’interpréter les chiffres.',
     },
-    title: 'Alternative Excel suivi patrimoine',
+    relatedLinks: [
+      relatedLinks.manualTracking,
+      relatedLinks.noBankConnection,
+      relatedLinks.dashboard,
+      relatedLinks.calculationMethod,
+    ],
+    relatedIntro: {
+      title: 'Choisir la bonne méthode de suivi',
+      body: 'Passez de la vue d’ensemble à la saisie manuelle, à la confidentialité, au tableau de bord ou aux calculs selon ce que vous voulez vérifier ensuite.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.demo,
+      label: 'Explorer la démo',
+    },
+    title: 'Suivi de patrimoine : application et tableau de bord',
   },
   manualWealthTracking: {
     canonicalPath: APP_ROUTES.manualWealthTracking,
     description:
-      'Patriviz aide à suivre son patrimoine manuellement, avec saisie contrôlée, imports CSV, correction des données et mise à jour à son rythme.',
+      'Méthode de suivi de patrimoine manuel : saisie initiale, mises à jour, corrections, imports CSV facultatifs et limites concrètes.',
     faq: [
       {
         answer:
-          'Un suivi manuel permet de choisir précisément les informations ajoutées: comptes, placements, mouvements, valorisations renseignées ou éléments fiscaux utiles. Vous ne subissez pas une donnée récupérée automatiquement sans contexte.',
-        question: 'Pourquoi choisir un suivi patrimonial manuel ?',
+          'Il faut créer les comptes, ajouter les supports ou soldes suivis, puis renseigner les opérations et valorisations correspondant au niveau de détail souhaité.',
+        question: 'Quelles informations saisir au départ ?',
       },
       {
         answer:
-          'Oui. Les imports CSV servent à accélérer certaines mises à jour, tout en gardant une logique contrôlée: vous relisez, corrigez et appliquez les informations utiles.',
-        question: 'Le suivi manuel peut-il utiliser des imports ?',
+          'Oui. Les CSV servent à accélérer certaines saisies, mais le suivi reste volontaire : vous choisissez le fichier, prévisualisez les lignes et appliquez les données.',
+        question: 'Un suivi manuel peut-il utiliser des CSV ?',
       },
       {
         answer:
-          'Oui. Vous pouvez modifier les informations saisies ou importées, corriger une valeur et faire évoluer votre suivi au fil du temps.',
-        question: 'Peut-on corriger les données après coup ?',
+          'Elle convient moins si vous voulez une synchronisation automatique en temps réel ou si vous ne souhaitez jamais maintenir vos données vous-même.',
+        question: 'À qui cette méthode ne convient-elle pas ?',
       },
     ],
+    faqIntro: {
+      title: 'Questions avant de commencer.',
+    },
     hero: {
-      eyebrow: 'Suivi manuel',
+      eyebrow: 'Méthode manuelle',
       subtitle:
-        'Choisissez les informations que vous ajoutez, mettez vos valorisations à jour par vos soins et utilisez les imports CSV seulement lorsqu’ils vous font gagner du temps.',
-      title: 'Un suivi de patrimoine manuel que vous maîtrisez.',
+        'Le suivi manuel consiste à choisir les données que vous ajoutez, à corriger l’historique quand c’est nécessaire et à utiliser les CSV uniquement lorsqu’ils apportent un gain de temps.',
+      title: 'Suivre son patrimoine manuellement, sans automatisation bancaire',
     },
     highlights: [
-      'Saisie manuelle maîtrisée',
-      'Imports CSV lorsque c’est utile',
-      'Corrections possibles à tout moment',
-    ],
-    intentSections: [
-      {
-        body: 'Patriviz part d’un principe simple: vous choisissez les informations qui ont du sens pour votre suivi. Vous pouvez ajouter un compte, un placement, un mouvement ou une valorisation renseignée manuellement.',
-        label: 'Maîtrise',
-        title: 'Vous choisissez ce que vous ajoutez',
-      },
-      {
-        body: 'Quand un fichier CSV vous fait gagner du temps, vous pouvez l’importer, le relire et appliquer seulement ce qui doit entrer dans votre suivi.',
-        label: 'Imports',
-        title: 'Des fichiers CSV pour accélérer les mises à jour',
-      },
-      {
-        body: 'Une erreur de saisie, une valorisation à ajuster ou un historique à compléter: le suivi manuel reste modifiable et peut évoluer avec votre façon de gérer votre patrimoine.',
-        label: 'Corrections',
-        title: 'Un suivi qui reste ajustable',
-      },
+      'Saisie initiale puis mises à jour périodiques',
+      'Corrections possibles après coup',
+      'Imports CSV facultatifs pour accélérer certains volumes',
     ],
     keywords: [
       'suivi patrimoine manuel',
       'suivi patrimonial manuel',
-      'application suivi patrimoine manuel',
+      'saisie patrimoine',
     ],
-    layout: 'manual',
-    relatedLinks: coreRelatedLinks,
+    layout: 'process',
+    primarySections: [
+      {
+        body: 'Commencez par les enveloppes qui comptent vraiment dans votre patrimoine financier. Ajoutez ensuite les positions, supports ou soldes que vous voulez suivre, sans chercher à reconstruire dix ans d’historique dès le premier jour.',
+        items: [
+          'créer les comptes et enveloppes',
+          'ajouter les positions ou soldes de départ',
+          'enregistrer les opérations importantes',
+          'mettre à jour les valorisations à intervalle régulier',
+        ],
+        label: 'Procédure',
+        title: 'Une méthode simple en quatre étapes',
+      },
+      {
+        body: 'Au départ, saisissez les comptes, les supports suivis, les quantités ou montants, puis les valorisations qui donnent une base de lecture. Les opérations historiques peuvent être ajoutées progressivement si elles améliorent vraiment l’analyse.',
+        label: 'Démarrage',
+        title: 'Ce qu’il faut saisir au départ',
+      },
+      {
+        body: 'À chaque revue, vérifiez les mouvements du mois, ajoutez les valorisations récentes et corrigez les écarts visibles. Une fréquence mensuelle suffit souvent pour piloter, sauf si vous voulez un historique beaucoup plus fin.',
+        label: 'Mises à jour',
+        title: 'Entretenir le suivi sans tout ressaisir',
+      },
+      {
+        body: 'Les corrections rétroactives servent à nettoyer une erreur de saisie, un support mal associé ou une valorisation manquante. Les CSV accélèrent les volumes plus importants, mais ils ne remplacent pas la vérification des lignes prêtes, en erreur ou à associer.',
+        label: 'Corrections',
+        title:
+          'Corriger l’historique et utiliser les CSV quand ils font gagner du temps',
+      },
+      {
+        body: 'Pour quelques comptes, une mise à jour peut prendre quelques minutes. Avec plusieurs enveloppes, positions et opérations, le temps dépend surtout du niveau de détail retenu et de la qualité des relevés disponibles.',
+        label: 'Temps',
+        title: 'Un effort proportionnel au nombre de comptes suivis',
+      },
+      {
+        body: 'Cette approche est adaptée si vous privilégiez le contrôle et la confidentialité. Elle est moins adaptée si vous attendez un agrégateur automatique ou une photographie quotidienne sans saisie.',
+        label: 'Limites',
+        title: 'Une méthode contrôlée, mais pas automatique',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Procédure',
+      title: 'Une méthode concrète pour garder la main',
+      body: 'Le suivi manuel fonctionne quand la routine est simple : créer une base propre, mettre à jour les données qui comptent et corriger sans perdre la structure.',
+    },
+    relatedLinks: [
+      relatedLinks.portfolioCsvImport,
+      relatedLinks.noBankConnection,
+      relatedLinks.excelAlternative,
+      relatedLinks.wealthTracking,
+    ],
+    relatedIntro: {
+      title: 'Structurer un suivi manuel fiable',
+      body: 'Comparez la saisie, les imports CSV, l’absence de connexion bancaire et le passage depuis un tableur avant de choisir votre routine.',
+    },
     secondaryAction: {
       href: APP_ROUTES.portfolioCsvImport,
       label: 'Voir les imports CSV',
     },
-    title: 'Suivi patrimoine manuel',
+    title: 'Suivi patrimoine manuel : méthode, CSV et limites',
   },
   noBankConnectionWealthTracking: {
     canonicalPath: APP_ROUTES.noBankConnectionWealthTracking,
     description:
-      'Suivez votre patrimoine sans connexion bancaire, sans récupération automatique et sans donner accès à vos comptes financiers.',
+      'Patriviz permet un suivi de patrimoine sans connexion bancaire, sans accès courtier ou assureur, avec saisie et imports choisis par l’utilisateur.',
     faq: [
       {
         answer:
-          'Non. Patriviz ne connecte pas vos banques, courtiers ou assurances-vie et ne récupère pas automatiquement les informations de vos comptes.',
-        question: 'Patriviz propose-t-il une connexion bancaire ?',
+          'Non. Patriviz ne demande pas vos identifiants bancaires, ne se connecte pas aux courtiers et ne récupère pas automatiquement les contrats d’assurance-vie.',
+        question: 'Patriviz connecte-t-il mes comptes financiers ?',
       },
       {
         answer:
-          'C’est un choix produit: limiter l’exposition de données sensibles, éviter de confier des accès financiers et laisser l’utilisateur décider quelles informations sont ajoutées.',
-        question: 'Pourquoi suivre son patrimoine sans connexion bancaire ?',
+          'Vous mettez à jour les comptes par saisie manuelle ou en important un CSV Patriviz lorsque c’est pertinent.',
+        question: 'Comment les données sont-elles mises à jour ?',
       },
       {
         answer:
-          'La mise à jour se fait par saisie manuelle ou import de fichiers CSV. Vous gardez le contrôle sur les données ajoutées et sur le moment où elles sont mises à jour.',
-        question: 'Comment mettre à jour son suivi sans connexion bancaire ?',
+          'Non. L’absence de connexion réduit certains accès externes, mais ne supprime pas tous les risques liés au stockage ou à la qualité des données saisies.',
+        question: 'Est-ce que cela supprime tous les risques ?',
       },
     ],
+    faqIntro: {
+      title: 'Ce que vous gagnez et ce que vous devez gérer vous-même.',
+    },
     hero: {
-      eyebrow: 'Sans connexion bancaire',
+      eyebrow: 'Sans agrégation',
       subtitle:
-        'Patriviz est volontairement manuel: pas de connexion à vos banques, courtiers ou assurances-vie, pas de récupération automatique de vos comptes.',
-      title: 'Suivez votre patrimoine sans connecter vos comptes.',
+        'Patriviz ne synchronise pas vos banques, courtiers ou assureurs. Les données viennent des informations que vous saisissez ou des fichiers CSV que vous choisissez d’utiliser.',
+      title: 'Suivre son patrimoine sans connecter ses comptes',
     },
     highlights: [
-      'Pas de connexion bancaire',
-      'Pas de récupération automatique',
-      'Saisie manuelle et import de fichiers CSV',
-    ],
-    intentSections: [
-      {
-        body: 'Patriviz ne demande pas d’identifiants bancaires, ne se connecte pas à vos courtiers et ne branche pas vos contrats d’assurance-vie. Les informations viennent de ce que vous ajoutez.',
-        label: 'Choix produit',
-        title: 'Aucun accès externe à vos comptes',
-      },
-      {
-        body: 'Moins d’accès externes signifie moins d’exposition pour vos informations financières. Patriviz limite les données traitées à celles que vous décidez de renseigner.',
-        label: 'Confidentialité',
-        title: 'Moins d’exposition de données sensibles',
-      },
-      {
-        body: 'Vous gardez la main sur les comptes, placements, mouvements, valorisations renseignées et éléments fiscaux ajoutés. Rien n’est récupéré automatiquement sans votre action.',
-        label: 'Contrôle',
-        title: 'Vous décidez ce qui entre dans le suivi',
-      },
+      'Aucun identifiant bancaire demandé',
+      'Aucune récupération automatique des comptes',
+      'Mises à jour réalisées par l’utilisateur',
     ],
     keywords: [
-      'suivi patrimoine sans connexion bancaire',
-      'suivi patrimoine sans agrégation bancaire',
       'application patrimoine sans connexion bancaire',
+      'suivi sans agrégation bancaire',
+      'patrimoine sans connexion bancaire',
     ],
-    layout: 'privacy',
-    relatedLinks: coreRelatedLinks,
+    layout: 'process',
+    primarySections: [
+      {
+        body: 'Une application sans connexion bancaire ne lit pas directement vos espaces financiers. Vous renseignez les comptes, supports, opérations ou valorisations que vous souhaitez suivre.',
+        label: 'Principe',
+        title: 'Ce que signifie l’absence de connexion',
+      },
+      {
+        body: 'L’avantage principal est le contrôle du périmètre : aucune donnée n’entre dans Patriviz sans action de votre part. La contrepartie est simple : le suivi doit être entretenu.',
+        label: 'Compromis',
+        title: 'Moins d’automatisation, plus de contrôle',
+      },
+      {
+        body: 'Les imports CSV ne sont pas une synchronisation. Ils accélèrent une mise à jour lorsque vous disposez d’un fichier compatible avec les modèles Patriviz.',
+        label: 'CSV',
+        title: 'Des imports choisis, pas une connexion permanente',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Fonctionnement',
+      title: 'Ce qui entre dans Patriviz dépend de vous',
+      body: 'Sans connexion bancaire, le parcours repose sur une action volontaire : saisie, import choisi, prévisualisation puis lecture consolidée.',
+    },
+    relatedLinks: [
+      relatedLinks.manualTracking,
+      relatedLinks.portfolioCsvImport,
+      relatedLinks.excelAlternative,
+      relatedLinks.wealthTracking,
+    ],
+    relatedIntro: {
+      title: 'Suivre sans synchronisation automatique',
+      body: 'Approfondissez la saisie manuelle, les imports CSV et la comparaison avec Excel pour mesurer l’effort réel à prévoir.',
+    },
     secondaryAction: {
       href: APP_ROUTES.manualWealthTracking,
-      label: 'Voir le suivi manuel',
+      label: 'Voir la méthode manuelle',
     },
-    title: 'Suivi patrimoine sans connexion bancaire',
+    title: 'Application patrimoine sans connexion bancaire',
   },
-  wealthTracking: {
-    canonicalPath: APP_ROUTES.wealthTracking,
+  excelAlternativeWealthTracking: {
+    canonicalPath: APP_ROUTES.excelAlternativeWealthTracking,
     description:
-      'Patriviz centralise le suivi de patrimoine: PEA, CTO, assurance-vie, crypto, épargne salariale, valorisations renseignées, répartition, performance et fiscalité estimée.',
+      'Comparatif entre Excel, Google Sheets et Patriviz pour suivre plusieurs comptes, opérations, valorisations, graphiques et historiques patrimoniaux.',
     faq: [
       {
         answer:
-          'Le suivi de patrimoine consiste à regrouper ses comptes, placements, valorisations renseignées et chiffres clés pour comprendre l’évolution globale de son patrimoine financier.',
-        question: 'Qu’est-ce que le suivi de patrimoine ?',
+          'Oui. Un tableur suffit souvent pour un petit nombre de comptes et quelques lignes mises à jour ponctuellement.',
+        question: 'Excel peut-il suffire pour suivre son patrimoine ?',
       },
       {
         answer:
-          'Patriviz peut regrouper PEA, CTO, assurance-vie, crypto, épargne salariale et autres placements suivis manuellement.',
-        question: 'Quels comptes peut-on regrouper ?',
+          'Quand les comptes, supports, opérations, valorisations et graphiques se multiplient, la maintenance des formules devient le principal coût caché.',
+        question: 'Quand un outil dédié devient-il pertinent ?',
       },
       {
         answer:
-          'La page de suivi permet de relire la valeur totale, la répartition, l’évolution, la performance et certaines estimations fiscales à partir des informations ajoutées.',
-        question: 'Quels éléments le tableau de bord aide-t-il à lire ?',
+          'Oui. Certains utilisateurs gardent un fichier pour des analyses personnelles tout en utilisant Patriviz comme tableau de bord structuré.',
+        question: 'Peut-on conserver un tableur à côté ?',
       },
     ],
+    faqIntro: {
+      title: 'Choisir le bon outil.',
+    },
     hero: {
-      eyebrow: 'Suivi de patrimoine',
+      eyebrow: 'Comparatif',
       subtitle:
-        'Regroupez PEA, CTO, assurance-vie, crypto, épargne salariale, valorisations renseignées manuellement, répartition, performance et fiscalité estimée dans une vue patrimoniale consolidée.',
-      title: 'Un suivi de patrimoine clair, consolidé et maîtrisé.',
+        'Excel et Google Sheets restent souples. Patriviz devient pertinent quand vous voulez moins maintenir les formules et plus lire vos comptes, mouvements, valorisations et graphiques.',
+      title: 'Une alternative à Excel pour structurer votre suivi patrimonial',
     },
     highlights: [
-      'Vue consolidée du patrimoine',
-      'PEA, CTO, assurance-vie, crypto',
-      'Répartition, performance et fiscalité estimée',
-    ],
-    intentSections: [
-      {
-        body: 'Patriviz rassemble les principaux comptes et placements que vous voulez suivre: PEA, CTO, assurance-vie, crypto, épargne salariale et autres comptes patrimoniaux.',
-        label: 'Consolidation',
-        title: 'Une vision globale de vos comptes et placements',
-      },
-      {
-        body: 'Les valorisations que vous ajoutez, les mouvements et les historiques alimentent une lecture globale: valeur totale, répartition, évolution et performance.',
-        label: 'Lecture',
-        title: 'Des chiffres clés pour comprendre l’évolution',
-      },
-      {
-        body: 'Patriviz aide aussi à relire certains éléments fiscaux estimés, utiles pour obtenir une lecture indicative après fiscalité à partir des données renseignées.',
-        label: 'Analyse',
-        title: 'Une lecture patrimoniale plus complète',
-      },
+      'Excel reste plus flexible',
+      'Patriviz réduit la maintenance',
+      'Une migration progressive est possible',
     ],
     keywords: [
-      'suivi de patrimoine',
-      'suivi patrimonial',
-      'tableau de bord patrimoine',
+      'alternative Excel suivi patrimoine',
+      'Google Sheets patrimoine',
+      'tableau suivi patrimoine',
+      'tableau Excel de suivi de patrimoine',
+      'fichier Excel de patrimoine',
     ],
-    layout: 'pillar',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.wealthDashboard,
-      label: 'Voir le tableau de bord',
+    layout: 'comparison',
+    primarySections: [
+      {
+        body: 'Un tableau Excel de suivi de patrimoine est excellent pour démarrer, tester ses propres colonnes ou faire des calculs très personnalisés. Il devient plus fragile quand plusieurs enveloppes, historiques et graphiques doivent rester cohérents dans un même fichier Excel de patrimoine.',
+        label: 'Excel',
+        title: 'Souple au départ, plus exigeant avec le volume',
+      },
+      {
+        body: 'Patriviz impose une structure patrimoniale : comptes, supports, opérations, valorisations et indicateurs. Vous perdez une partie de la liberté brute, mais vous gagnez une lecture plus stable.',
+        label: 'Patriviz',
+        title: 'Une structure pensée pour le suivi financier personnel',
+      },
+      {
+        body: 'La migration peut commencer par les comptes principaux, puis les supports et valorisations récentes. L’objectif n’est pas de tout reprendre immédiatement, mais de créer une base facile à relire.',
+        items: [
+          'reprendre les enveloppes principales',
+          'ajouter les positions et soldes actuels',
+          'importer ou saisir seulement l’historique qui améliore la lecture',
+          'conserver le tableur pour les analyses très personnalisées',
+        ],
+        label: 'Migration',
+        title: 'Passer d’un tableur à un suivi structuré',
+      },
+      {
+        body: 'Excel reste le meilleur choix si vous voulez un modèle entièrement libre, des simulations très personnelles ou un fichier gratuit sans inscription. Patriviz vise plutôt la lecture récurrente d’un patrimoine déjà structuré.',
+        label: 'Limites',
+        title: 'Ce que Patriviz ne remplace pas',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Comparatif',
+      title: 'Quand un tableur devient difficile à maintenir',
+      body: 'La question n’est pas de remplacer Excel dans tous les cas, mais de savoir quand la maintenance des formules et graphiques prend plus de place que la lecture du patrimoine.',
     },
-    title: 'Suivi de patrimoine',
+    relatedLinks: [
+      relatedLinks.manualTracking,
+      relatedLinks.portfolioCsvImport,
+      relatedLinks.dashboard,
+      relatedLinks.wealthTracking,
+    ],
+    relatedIntro: {
+      title: 'Choisir entre tableur, saisie et tableau de bord',
+      body: 'Comparez Excel, les imports CSV, la saisie manuelle et la vue consolidée pour garder un suivi lisible dans la durée.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.demo,
+      label: 'Voir la démo',
+    },
+    title: 'Alternative Excel pour suivre son patrimoine',
   },
   wealthDashboard: {
     canonicalPath: APP_ROUTES.wealthDashboard,
     description:
-      'Un tableau de bord patrimoine pour suivre la valeur totale, la répartition, l’évolution et les plus-values de vos comptes suivis manuellement.',
+      'Présentation du tableau de bord Patriviz : KPI, patrimoine brut, valeur après fiscalité estimée, liquidités, évolution, activité et allocations.',
     faq: [
       {
         answer:
-          'Il rassemble les chiffres utiles pour relire votre patrimoine: valeur totale, comptes, répartition, évolution, performance et plus-values estimées selon les données ajoutées.',
+          'Il sert à lire rapidement la valeur totale, les liquidités, les plus-values latentes, l’évolution, les mouvements et la répartition des comptes suivis.',
         question: 'À quoi sert un tableau de bord patrimoine ?',
       },
       {
         answer:
-          'Oui. Patriviz permet de suivre plusieurs comptes comme un PEA, un CTO, une assurance-vie, de la crypto ou d’autres enveloppes renseignées manuellement.',
-        question: 'Peut-on suivre plusieurs comptes au même endroit ?',
+          'La vue globale consolide les comptes. Les détails de compte servent à comprendre les positions, opérations et valorisations propres à une enveloppe.',
+        question: 'Quelle différence avec le détail d’un compte ?',
       },
       {
         answer:
-          'Non. Les chiffres dépendent des informations que vous ajoutez ou importez. Patriviz ne récupère pas automatiquement vos comptes financiers.',
-        question: 'Le tableau de bord se met-il à jour tout seul ?',
+          'Non. Les indicateurs dépendent des informations saisies ou importées. Une valorisation absente ou ancienne limite la lecture.',
+        question: 'Les indicateurs sont-ils toujours complets ?',
       },
     ],
+    faqIntro: {
+      title: 'Lire les indicateurs sans tirer de mauvaise conclusion.',
+    },
     hero: {
-      eyebrow: 'Tableau de bord',
+      eyebrow: 'Dashboard',
       subtitle:
-        'Regroupez vos comptes suivis manuellement dans une vue claire pour relire votre patrimoine, sa répartition et son évolution sans ouvrir plusieurs fichiers.',
-      title: 'Un tableau de bord pour suivre votre patrimoine.',
+        'Le tableau de bord Patriviz rassemble les indicateurs nécessaires pour lire votre patrimoine sans ouvrir chaque compte séparément.',
+      title: 'Un tableau de bord pour lire votre patrimoine',
     },
     highlights: [
-      'Valeur totale du patrimoine',
-      'Répartition par compte et type d’actif',
-      'Évolution et plus-values estimées',
-    ],
-    intentSections: [
-      {
-        body: 'Patriviz rassemble les comptes que vous renseignez afin de donner une lecture globale, au lieu de relire chaque enveloppe séparément.',
-        label: 'Vue globale',
-        title: 'Tout relire au même endroit',
-      },
-      {
-        body: 'Les vues de répartition aident à comprendre le poids de chaque compte, de chaque support et des grandes familles d’actifs.',
-        label: 'Répartition',
-        title: 'Voir ce qui pèse dans votre patrimoine',
-      },
-      {
-        body: 'Les historiques que vous ajoutez permettent de suivre l’évolution, les gains latents et les mouvements importants dans le temps.',
-        label: 'Évolution',
-        title: 'Garder une trace lisible',
-      },
+      'Patrimoine brut et valeur après fiscalité estimée',
+      'Liquidités, évolution, activité et performance annuelle',
+      'Répartition par compte, catégorie et type d’actif',
     ],
     keywords: [
       'tableau de bord patrimoine',
@@ -388,314 +609,653 @@ export const SEO_PAGES = {
       'suivi patrimoine graphique',
     ],
     layout: 'pillar',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.wealthTracking,
-      label: 'Voir le suivi global',
+    primarySections: [
+      {
+        body: 'Les KPI donnent une première lecture : valeur totale, estimation après fiscalité lorsque possible, plus-values latentes et liquidités issues du suivi des opérations. Une valeur brute en hausse ne signifie pas forcément que les investissements ont performé : la hausse peut aussi venir de nouveaux versements.',
+        label: 'KPI',
+        title: 'Les indicateurs à lire en premier',
+      },
+      {
+        body: 'Les graphiques montrent l’évolution de la valeur, le capital investi, les plus-values latentes et la performance annuelle lorsque les données historiques sont suffisantes. Une plus-value latente positive ne correspond pas au résultat déjà réalisé sur des positions vendues.',
+        label: 'Historique',
+        title: 'Comprendre l’évolution, pas seulement le solde',
+      },
+      {
+        body: 'Les allocations montrent la place de chaque compte, catégorie ou actif. Une allocation de 40 % en actions indique une répartition, pas une recommandation. Elle aide surtout à repérer une concentration ou un déséquilibre par rapport à votre propre lecture.',
+        label: 'Allocation',
+        title: 'Lire la composition du patrimoine',
+      },
+      {
+        body: 'Le détail d’un compte sert à expliquer une enveloppe précise : positions, liquidités suivies, opérations et valorisations. Le tableau de bord global sert à vérifier l’effet de cette enveloppe sur l’ensemble.',
+        label: 'Global',
+        title: 'Passer de la vue globale au détail du compte',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Lecture',
+      title: 'Les informations essentielles au même endroit',
+      body: 'Un tableau de bord patrimonial doit aider à lire les variations, pas seulement afficher des montants isolés.',
     },
-    title: 'Tableau de bord patrimoine',
+    relatedLinks: [
+      relatedLinks.wealthTracking,
+      relatedLinks.stockPortfolioTracking,
+      relatedLinks.calculationMethod,
+      relatedLinks.capitalGainsTracking,
+      relatedLinks.peaTracking,
+    ],
+    relatedIntro: {
+      title: 'Relier les KPI aux comptes et aux calculs',
+      body: 'Passez du tableau de bord aux méthodes de suivi, aux plus-values et aux comptes comme le PEA pour comprendre l’origine des chiffres.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.demo,
+      label: 'Explorer la démo',
+    },
+    title: 'Tableau de bord patrimoine : KPI, évolution et allocation',
+  },
+  stockPortfolioTracking: {
+    canonicalPath: APP_ROUTES.stockPortfolioTracking,
+    description:
+      'Suivre un portefeuille boursier composé d’actions et d’ETF avec PEA, CTO, positions, liquidités, opérations, dividendes, plus-values, performance et CSV.',
+    faq: [
+      {
+        answer:
+          'Un portefeuille boursier regroupe les positions cotées que vous suivez : actions, ETF, fonds ou supports assimilés, souvent répartis entre un PEA et un CTO.',
+        question: 'Qu’est-ce qu’un portefeuille boursier dans Patriviz ?',
+      },
+      {
+        answer:
+          'Oui. Patriviz permet de suivre un PEA et un CTO séparément, puis de lire leur poids dans la vue consolidée du patrimoine.',
+        question: 'Peut-on suivre PEA et CTO ensemble ?',
+      },
+      {
+        answer:
+          'Les imports CSV peuvent accélérer la saisie de supports, opérations et valorisations, mais ils restent des imports volontaires avec prévisualisation.',
+        question: 'Le CSV remplace-t-il une connexion courtier ?',
+      },
+    ],
+    faqIntro: {
+      title: 'Portefeuille, comptes et indicateurs.',
+    },
+    hero: {
+      eyebrow: 'Portefeuille boursier',
+      subtitle:
+        'Patriviz aide à suivre un portefeuille boursier composé d’actions et d’ETF, qu’il soit réparti entre PEA et CTO, avec positions, liquidités, opérations, valorisations et indicateurs séparés.',
+      title: 'Suivre un portefeuille boursier composé d’actions et d’ETF',
+    },
+    highlights: [
+      'Actions, ETF, fonds et liquidités suivies',
+      'PEA et CTO lus séparément puis consolidés',
+      'Achats, ventes, dividendes, frais, plus-values et performance',
+    ],
+    keywords: [
+      'suivi portefeuille bourse',
+      'application suivi portefeuille',
+      'tracker portefeuille',
+      'suivi portefeuille actions',
+      'suivi portefeuille ETF',
+      'portefeuille boursier',
+      'suivi actions ETF',
+      'application portefeuille PEA CTO',
+    ],
+    layout: 'pillar',
+    primarySections: [
+      {
+        body: 'Le patrimoine global additionne plusieurs enveloppes : assurance-vie, livrets, PEA, CTO ou autres comptes. Le portefeuille boursier se concentre sur les positions de marché, leurs liquidités suivies, leurs opérations et leur contribution au patrimoine total.',
+        label: 'Périmètre',
+        title:
+          'Portefeuille boursier et patrimoine global ne répondent pas à la même question',
+      },
+      {
+        body: 'Un même investisseur peut avoir un PEA pour des ETF éligibles, un CTO pour des actions internationales et une position de type Liquidités pour suivre le solde disponible. Patriviz garde ces enveloppes séparées tout en affichant leur poids consolidé.',
+        items: [
+          'PEA : ETF Monde, action européenne, liquidités suivies',
+          'CTO : actions US, ETF Europe, dividendes et frais',
+          'vue globale : allocation actions, ETF, liquidités et autres actifs',
+        ],
+        label: 'Comptes',
+        title: 'Suivre plusieurs PEA et CTO dans une même lecture',
+      },
+      {
+        body: 'Les positions d’actions, ETF ou fonds sont suivies avec leurs opérations et valorisations. Les liquidités peuvent être ajoutées comme position de type Liquidités si vous voulez les suivre.',
+        label: 'Positions',
+        title: 'Positions détenues, liquidités et valorisations',
+      },
+      {
+        body: 'Les achats, ventes, dividendes, frais, apports et retraits donnent le contexte nécessaire pour lire les variations. Sans ces mouvements, une hausse de valeur peut être confondue avec une vraie performance.',
+        label: 'Opérations',
+        title: 'Achats, ventes, dividendes et frais expliquent les variations',
+      },
+      {
+        body: 'La plus-value latente concerne les positions encore détenues. Le résultat réalisé concerne les ventes dont les données sont suffisantes. La performance annuelle utilise Modified Dietz lorsque les valeurs de début, de fin et les mouvements de la période permettent le calcul.',
+        label: 'Indicateurs',
+        title: 'Plus-values, résultat réalisé et performance restent séparés',
+      },
+      {
+        body: 'Les modèles CSV Patriviz peuvent accélérer la saisie de supports, opérations et valorisations. Les lignes passent par une prévisualisation avec statuts avant application, ce qui évite de transformer le CSV en synchronisation opaque.',
+        label: 'CSV',
+        title: 'Importer sans connecter le courtier',
+      },
+      {
+        body: 'Commencez par créer les enveloppes PEA et CTO, ajoutez les positions détenues, ajoutez les liquidités suivies si nécessaire, renseignez les opérations importantes, mettez à jour les valorisations, puis relisez le portefeuille dans le tableau de bord global.',
+        items: [
+          'créer PEA, CTO ou autres comptes boursiers',
+          'ajouter actions, ETF, fonds et liquidités suivies',
+          'renseigner achats, ventes, dividendes et frais',
+          'suivre plus-values, résultat réalisé, performance et allocation',
+        ],
+        label: 'Procédure',
+        title: 'Comment suivre un portefeuille boursier étape par étape',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Actions et ETF',
+      title: 'Suivre un portefeuille boursier sans mélanger les enveloppes',
+      body: 'PEA, CTO, actions, ETF, liquidités, plus-values et CSV restent séparés pour garder une lecture claire du portefeuille.',
+    },
+    relatedLinks: [
+      relatedLinks.peaTracking,
+      relatedLinks.ctoTracking,
+      relatedLinks.assuranceVieTracking,
+      relatedLinks.capitalGainsTracking,
+      relatedLinks.portfolioCsvImport,
+      relatedLinks.dashboard,
+      relatedLinks.calculationMethod,
+    ],
+    relatedIntro: {
+      title: 'Passer du portefeuille aux enveloppes',
+      body: 'Ouvrez les pages PEA, CTO, plus-values, CSV et tableau de bord pour lire chaque partie du portefeuille avec le bon niveau de détail.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.portfolioCsvImport,
+      label: 'Voir les imports CSV',
+    },
+    title: 'Suivi portefeuille bourse : actions, ETF, PEA et CTO',
   },
   peaTracking: {
     canonicalPath: APP_ROUTES.peaTracking,
     description:
-      'Suivez votre PEA dans Patriviz avec supports, opérations, valorisations, répartition et plus-values estimées, sans connexion bancaire.',
+      'Suivre un PEA dans Patriviz avec positions, valorisations, opérations, liquidités suivies, plus-values latentes, résultat réalisé et performance.',
     faq: [
       {
         answer:
-          'Vous pouvez ajouter le PEA comme compte, puis renseigner les supports détenus, les mouvements et les valorisations utiles à votre suivi.',
-        question: 'Comment suivre son PEA dans Patriviz ?',
+          'Vous créez une enveloppe PEA, ajoutez les positions suivies, puis renseignez opérations et valorisations selon le niveau d’historique souhaité.',
+        question: 'Comment suivre un PEA dans Patriviz ?',
       },
       {
         answer:
-          'Oui. Le PEA peut être suivi avec d’autres enveloppes comme un CTO, une assurance-vie ou de la crypto pour obtenir une vue consolidée.',
-        question: 'Le PEA peut-il être comparé aux autres comptes ?',
+          'Patriviz peut afficher une plus-value latente sur positions valorisées, un résultat réalisé sur ventes lorsque le coût est calculable, et une performance annuelle distincte.',
+        question: 'Quelles plus-values peut-on lire ?',
       },
       {
         answer:
-          'Non. Le suivi reste manuel ou basé sur des fichiers que vous choisissez d’importer. Patriviz ne demande pas vos identifiants bancaires.',
-        question: 'Faut-il connecter sa banque ou son courtier ?',
+          'Non. Les estimations Patriviz ne remplacent pas les documents du courtier ni une analyse fiscale personnalisée.',
+        question: 'Est-ce un calcul fiscal officiel du PEA ?',
       },
     ],
+    faqIntro: {
+      title: 'Plus-values, fiscalité et limites.',
+    },
     hero: {
       eyebrow: 'PEA',
       subtitle:
-        'Ajoutez votre PEA, ses supports, ses opérations et ses valorisations pour garder une lecture claire de son poids dans votre patrimoine.',
-      title: 'Suivez votre PEA sans connecter votre courtier.',
+        'Patriviz aide à suivre les positions, opérations, valorisations et liquidités renseignées pour replacer le PEA dans votre patrimoine global.',
+      title: 'Suivre son PEA dans son patrimoine global',
     },
     highlights: [
-      'Suivi des supports détenus',
-      'Opérations et valorisations historisées',
-      'Lecture dans le patrimoine global',
+      'Positions et valorisations historisées',
+      'Liquidités suivies comme support de type liquidités si vous les ajoutez',
+      'Plus-value latente, résultat réalisé et performance distingués',
     ],
-    intentSections: [
+    keywords: [
+      'suivi PEA',
+      'tableau suivi PEA',
+      'portefeuille PEA',
+      'positions PEA',
+      'valorisation PEA',
+      'performance PEA',
+      'application PEA',
+    ],
+    layout: 'process',
+    primarySections: [
       {
-        body: 'Le PEA peut vite devenir difficile à relire si les achats, ventes et valorisations sont dispersés. Patriviz les regroupe dans un compte dédié.',
-        label: 'Organisation',
-        title: 'Un espace clair pour votre PEA',
+        body: 'Le PEA est suivi comme une enveloppe de positions. Les actions, ETF ou autres supports sont ajoutés par l’utilisateur, avec leurs opérations et valorisations.',
+        label: 'Enveloppe',
+        title: 'Un suivi centré sur les positions détenues',
       },
       {
-        body: 'Vous voyez le poids du PEA dans l’ensemble de votre patrimoine, à côté de vos autres enveloppes suivies manuellement.',
-        label: 'Consolidation',
-        title: 'Le PEA dans la vue globale',
+        body: 'Les liquidités peuvent être suivies comme une position de type Liquidités lorsque vous choisissez de les ajouter.',
+        label: 'Liquidités',
+        title: 'Respecter le modèle réel des espèces',
       },
       {
-        body: 'Les plus-values restent des estimations basées sur vos données. Elles servent à mieux relire la situation, pas à remplacer un conseil fiscal.',
-        label: 'Lecture',
-        title: 'Des repères utiles, sans conseil personnalisé',
+        body: 'La vue PEA agit comme un tableau de suivi du PEA : elle regroupe portefeuille PEA, liquidités, valorisations et indicateurs. La plus-value latente compare la valorisation du PEA au coût d’achat reconstitué à partir des opérations. Le résultat réalisé porte sur les ventes dont les données sont suffisantes. La performance annuelle neutralise les flux avec Modified Dietz quand les données le permettent.',
+        label: 'Indicateurs',
+        title: 'Ne pas confondre plus-value, résultat et performance',
+      },
+      {
+        body: 'Par exemple, un PEA peut contenir un ETF Monde, une action européenne et une position de type Liquidités. Patriviz permet de suivre la valeur de chaque ligne, les opérations ajoutées et la place du PEA dans le patrimoine global.',
+        label: 'Cas concret',
+        title: 'Lire un PEA composé de plusieurs lignes',
+      },
+      {
+        body: 'Créez l’enveloppe PEA, ajoutez les positions détenues, ajoutez les liquidités si vous les suivez, enregistrez les opérations importantes, mettez à jour les valorisations, puis relisez le PEA dans la vue globale.',
+        items: [
+          'créer l’enveloppe PEA',
+          'ajouter les positions détenues',
+          'ajouter les liquidités suivies si nécessaire',
+          'mettre à jour les valorisations et lire les indicateurs',
+        ],
+        label: 'Procédure',
+        title: 'Comment suivre un PEA dans Patriviz',
       },
     ],
-    keywords: ['suivi PEA', 'application suivi PEA', 'tableau de bord PEA'],
-    layout: 'manual',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.noBankConnectionWealthTracking,
-      label: 'Voir le suivi sans connexion',
+    sectionIntro: {
+      eyebrow: 'PEA',
+      title: 'Positions, liquidités suivies et indicateurs séparés',
+      body: 'La page PEA explique comment lire l’enveloppe sans mélanger valorisation, plus-value latente, résultat réalisé et performance.',
     },
-    title: 'Suivi PEA sans connexion bancaire',
+    relatedLinks: [
+      relatedLinks.stockPortfolioTracking,
+      relatedLinks.capitalGainsTracking,
+      relatedLinks.calculationMethod,
+      relatedLinks.dashboard,
+      relatedLinks.portfolioCsvImport,
+    ],
+    relatedIntro: {
+      title: 'Lire le PEA avec les bons indicateurs',
+      body: 'Vérifiez les plus-values, la méthode de calcul, le tableau de bord et les imports CSV pour relier positions, valorisations et performance.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.capitalGainsTracking,
+      label: 'Comprendre les plus-values',
+    },
+    title: 'Suivi PEA : positions, valorisations et plus-values',
   },
   assuranceVieTracking: {
     canonicalPath: APP_ROUTES.assuranceVieTracking,
     description:
-      'Suivez vos contrats d’assurance-vie manuellement avec supports, mouvements, valorisations et lecture consolidée de votre patrimoine.',
+      'Suivre plusieurs contrats d’assurance-vie avec supports, fonds euros, unités de compte, arbitrages supportés, valorisations et consolidation.',
     faq: [
       {
         answer:
-          'Oui. Vous pouvez créer un compte assurance-vie et y suivre les supports, mouvements et valorisations que vous voulez historiser.',
-        question: 'Peut-on suivre une assurance-vie dans Patriviz ?',
+          'Oui. Chaque contrat peut être créé comme un compte distinct afin de lire son évolution et son poids dans le patrimoine global.',
+        question: 'Peut-on suivre plusieurs assurances-vie ?',
       },
       {
         answer:
-          'Oui. Chaque contrat peut être ajouté comme un compte distinct afin de relire son poids et son évolution séparément.',
-        question: 'Peut-on suivre plusieurs contrats ?',
+          'Oui, lorsque vous ajoutez ces supports : Patriviz distingue notamment les fonds euros et les supports en unités de compte dans les types disponibles.',
+        question: 'Les fonds euros et unités de compte sont-ils suivis ?',
       },
       {
         answer:
-          'Non. Patriviz ne se connecte pas à votre assureur. Vous gardez la main sur les données ajoutées.',
-        question: 'Patriviz récupère-t-il les données chez l’assureur ?',
+          'Non. Les estimations restent indicatives et dépendent des données de contrat, supports, historique et fiscalité renseignées.',
+        question: 'Les estimations fiscales sont-elles officielles ?',
       },
     ],
+    faqIntro: {
+      title: 'Contrats, supports et estimations.',
+    },
     hero: {
       eyebrow: 'Assurance-vie',
       subtitle:
-        'Renseignez vos contrats, supports et valorisations pour suivre leur place dans votre patrimoine sans donner accès à votre espace assureur.',
-      title: 'Un suivi manuel pour vos assurances-vie.',
+        'Ajoutez vos contrats, supports et valorisations pour lire chaque assurance-vie séparément, sans connecter vos espaces assureurs.',
+      title: 'Suivre plusieurs assurances-vie dans une vue globale',
     },
     highlights: [
-      'Contrats suivis séparément',
-      'Supports et valorisations au même endroit',
-      'Vue consolidée avec les autres comptes',
-    ],
-    intentSections: [
-      {
-        body: 'Chaque contrat peut avoir ses propres supports et mouvements. Patriviz aide à garder une lecture ordonnée dans le temps.',
-        label: 'Contrats',
-        title: 'Séparer les contrats sans perdre la vue globale',
-      },
-      {
-        body: 'Vous pouvez relire la valeur renseignée, les mouvements et l’évolution à partir des informations que vous ajoutez.',
-        label: 'Suivi',
-        title: 'Une lecture simple des mises à jour',
-      },
-      {
-        body: 'Le suivi manuel évite de confier des accès sensibles à un service externe et laisse l’utilisateur choisir ce qui doit entrer dans Patriviz.',
-        label: 'Contrôle',
-        title: 'Aucun accès assureur demandé',
-      },
+      'Contrats séparés, vue globale conservée',
+      'Fonds euros et unités de compte lorsque vous les ajoutez',
+      'Arbitrages disponibles sur les enveloppes qui les supportent',
     ],
     keywords: [
-      'suivi assurance vie',
-      'tableau de bord assurance vie',
-      'application suivi assurance vie',
+      'suivi assurance-vie',
+      'suivre plusieurs assurances-vie',
+      'tableau assurance-vie',
+      'tableau suivi assurances-vie',
+      'fonds euros',
+      'unités de compte',
+      'valorisation assurance-vie',
     ],
-    layout: 'privacy',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.noBankConnectionWealthTracking,
-      label: 'Voir le suivi sans connexion',
+    layout: 'process',
+    primarySections: [
+      {
+        body: 'Chaque contrat est suivi séparément dans Patriviz afin de comparer son évolution dans un tableau de suivi des assurances-vie et de lire sa contribution au patrimoine global.',
+        label: 'Contrats',
+        title: 'Séparer les contrats sans disperser la lecture',
+      },
+      {
+        body: 'Les supports sont suivis en montants. Vous pouvez ajouter des fonds euros, des unités de compte ou d’autres supports disponibles, puis renseigner les valorisations périodiques.',
+        label: 'Supports',
+        title: 'Valoriser les supports du contrat',
+      },
+      {
+        body: 'Patriviz ne se connecte pas à l’assureur. Les données viennent de vos saisies et des fichiers que vous choisissez d’utiliser.',
+        label: 'Manuel',
+        title: 'Un suivi sans accès à l’espace assureur',
+      },
+      {
+        body: 'Vous pouvez suivre deux ou trois contrats avec des fonds euros, des unités de compte et des valorisations périodiques. Chaque contrat reste lisible séparément, puis contribue à la consolidation globale.',
+        label: 'Cas concret',
+        title: 'Comparer plusieurs contrats sans perdre la vue globale',
+      },
+      {
+        body: 'Créez un compte par contrat, ajoutez les supports suivis, distinguez fonds euros et unités de compte quand c’est utile, renseignez les valorisations périodiques, puis comparez les contrats dans le tableau assurance-vie global.',
+        items: [
+          'créer un compte pour chaque contrat',
+          'ajouter fonds euros, unités de compte ou autres supports',
+          'renseigner les valorisations périodiques',
+          'conserver une lecture par contrat et une consolidation globale',
+        ],
+        label: 'Procédure',
+        title: 'Comment suivre plusieurs contrats d’assurance-vie',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Contrats',
+      title: 'Lire plusieurs assurances-vie sans les fusionner',
+      body: 'Chaque contrat garde son identité, ses supports et ses valorisations, tout en contribuant à la vue patrimoniale globale.',
     },
-    title: 'Suivi assurance-vie manuel',
+    relatedLinks: [
+      relatedLinks.dashboard,
+      relatedLinks.manualTracking,
+      relatedLinks.noBankConnection,
+      relatedLinks.calculationMethod,
+    ],
+    relatedIntro: {
+      title: 'Replacer les contrats dans la vue globale',
+      body: 'Passez des assurances-vie au tableau de bord, à la saisie manuelle et aux calculs pour comprendre leur poids dans le patrimoine.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.demo,
+      label: 'Voir la vue globale',
+    },
+    title: 'Suivi assurance-vie : contrats, supports et valorisations',
   },
   ctoTracking: {
     canonicalPath: APP_ROUTES.ctoTracking,
     description:
-      'Suivez un CTO avec positions, opérations, valorisations et plus-values estimées dans une vue patrimoniale consolidée.',
+      'Suivre un CTO ou compte-titres dans Patriviz avec portefeuille boursier, positions, liquidités, opérations de bourse, résultat des ventes et consolidation.',
     faq: [
       {
         answer:
-          'Vous pouvez ajouter un CTO, renseigner les positions détenues, les transactions et les valorisations importantes pour votre suivi.',
+          'Vous créez une enveloppe CTO, ajoutez les positions suivies et renseignez les opérations et valorisations nécessaires à votre historique.',
         question: 'Comment suivre un CTO dans Patriviz ?',
       },
       {
         answer:
-          'Oui. Le CTO peut être suivi avec un PEA, une assurance-vie ou d’autres comptes pour obtenir une vue globale.',
-        question: 'Le CTO apparaît-il dans le patrimoine total ?',
+          'Le CTO n’a pas le même cadre qu’un PEA. Dans Patriviz, la différence éditoriale porte surtout sur l’enveloppe, les positions suivies et sa place dans la consolidation.',
+        question: 'En quoi le CTO diffère-t-il du PEA ici ?',
       },
       {
         answer:
-          'Patriviz peut aider à relire des plus-values estimées à partir des données saisies. Ces repères restent indicatifs.',
-        question: 'Patriviz aide-t-il à lire les plus-values ?',
+          'Les liquidités peuvent être suivies comme position de type Liquidités si vous choisissez de les ajouter, selon le même modèle que les autres positions.',
+        question: 'Comment suivre les liquidités du CTO ?',
       },
     ],
+    faqIntro: {
+      title: 'Positions, opérations et liquidités.',
+    },
     hero: {
       eyebrow: 'CTO',
       subtitle:
-        'Gardez une trace des positions, opérations et valorisations de votre compte-titres ordinaire dans le même tableau de bord que vos autres comptes.',
-      title: 'Suivez votre CTO dans votre patrimoine global.',
+        'Patriviz permet de suivre un compte-titres ordinaire, ou CTO, avec ses positions, ses liquidités, ses opérations de bourse et ses valorisations. Le CTO reste suivi séparément, puis intégré à la vue globale du patrimoine, sans connexion au courtier.',
+      title: 'Suivre un CTO dans son patrimoine global',
     },
     highlights: [
-      'Positions et transactions suivies',
-      'Historique des valorisations',
-      'Plus-values estimées à relire',
+      'Positions et valorisations organisées',
+      'Liquidités suivies comme position si vous les ajoutez',
+      'Lecture consolidée avec PEA, assurance-vie et autres comptes',
     ],
-    intentSections: [
+    keywords: [
+      'suivi CTO',
+      'suivi compte titres',
+      'compte-titres ordinaire',
+      'portefeuille boursier',
+      'opérations de bourse',
+      'positions et liquidités',
+      'résultat des ventes',
+      'tableau CTO',
+      'tableau suivi CTO',
+    ],
+    layout: 'process',
+    primarySections: [
       {
-        body: 'Un CTO peut contenir beaucoup de lignes et de mouvements. Patriviz aide à garder une structure claire sans repartir d’un tableur vide.',
+        body: 'Le CTO est une enveloppe de suivi distincte. Patriviz vous aide à organiser les positions et opérations du portefeuille boursier dans un tableau de suivi CTO, puis à le replacer à côté des autres enveloppes.',
+        label: 'Enveloppe',
+        title: 'Un compte-titres à lire séparément puis globalement',
+      },
+      {
+        body: 'Les positions peuvent être des actions, ETF, fonds ou autres supports disponibles. Les valorisations datées permettent de suivre leur évolution dans le temps.',
         label: 'Positions',
-        title: 'Une structure pour les lignes détenues',
+        title: 'Structurer les lignes suivies',
       },
       {
-        body: 'Les transactions et valorisations renseignées alimentent la lecture de performance et de plus-values dans le temps.',
-        label: 'Historique',
-        title: 'Relire les mouvements importants',
+        body: 'Les liquidités sont représentées selon le modèle Patriviz : si vous voulez les suivre, vous pouvez les ajouter comme position de type Liquidités.',
+        label: 'Liquidités',
+        title: 'Ne pas confondre liquidités et compte séparé',
       },
       {
-        body: 'Le CTO reste lisible à côté du PEA, de l’assurance-vie et des autres comptes suivis dans Patriviz.',
-        label: 'Patrimoine',
-        title: 'Comparer le CTO aux autres enveloppes',
+        body: 'Un CTO peut contenir plusieurs actions, un ETF et une position de type Liquidités. Les achats, ventes, dividendes et frais donnent le contexte nécessaire pour lire les positions et leur contribution à la vue globale.',
+        label: 'Cas concret',
+        title: 'Suivre plusieurs lignes et leurs opérations',
+      },
+      {
+        body: 'Quand les informations sont suffisantes, les ventes peuvent produire un résultat réalisé distinct des gains encore latents sur les positions détenues. Ce résultat n’est pas présenté comme propre au CTO : il s’agit d’un indicateur transversal quand les données le permettent.',
+        label: 'Ventes',
+        title: 'Ventes et résultat réalisé',
+      },
+      {
+        body: 'Créez l’enveloppe compte-titres, ajoutez les actions, ETF ou autres supports suivis, renseignez les liquidités si vous les suivez, enregistrez achats, ventes, dividendes et frais, puis mettez à jour les valorisations.',
+        items: [
+          'créer l’enveloppe compte-titres',
+          'ajouter actions, ETF ou autres supports suivis',
+          'enregistrer achats, ventes, dividendes et frais',
+          'relire positions, ventes avec données suffisantes et allocation globale',
+        ],
+        label: 'Procédure',
+        title: 'Comment suivre un compte-titres étape par étape',
       },
     ],
-    keywords: ['suivi CTO', 'suivi compte titres', 'tableau de bord CTO'],
-    layout: 'manual',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.capitalGainsTracking,
-      label: 'Voir les plus-values',
+    sectionIntro: {
+      eyebrow: 'CTO',
+      title: 'Une enveloppe distincte dans la consolidation',
+      body: 'Le CTO se distingue par son cadre, ses positions, ses opérations et ses liquidités suivies, puis par son poids dans le patrimoine global.',
     },
-    title: 'Suivi CTO et compte-titres',
-  },
-  portfolioCsvImport: {
-    canonicalPath: APP_ROUTES.portfolioCsvImport,
-    description:
-      'Importez des fichiers CSV dans Patriviz pour accélérer la mise à jour de vos comptes, positions, transactions et valorisations.',
-    faq: [
-      {
-        answer:
-          'Les imports CSV servent à accélérer certaines mises à jour tout en gardant une étape de contrôle avant d’intégrer les données.',
-        question: 'Pourquoi importer un CSV dans un suivi patrimonial ?',
-      },
-      {
-        answer:
-          'Patriviz prévoit des imports pour les données de portefeuille et les éléments fiscaux utiles selon les limites de votre plan.',
-        question: 'Quels imports Patriviz peut-il aider à traiter ?',
-      },
-      {
-        answer:
-          'Non. L’import CSV reste une action choisie par l’utilisateur. Vous pouvez continuer avec une saisie manuelle quand c’est plus simple.',
-        question: 'L’import remplace-t-il la saisie manuelle ?',
-      },
+    relatedLinks: [
+      relatedLinks.stockPortfolioTracking,
+      relatedLinks.peaTracking,
+      relatedLinks.dashboard,
+      relatedLinks.capitalGainsTracking,
+      relatedLinks.calculationMethod,
     ],
-    hero: {
-      eyebrow: 'Import CSV',
-      subtitle:
-        'Utilisez les fichiers CSV quand ils vous font gagner du temps, tout en gardant un suivi manuel que vous pouvez relire et corriger.',
-      title: 'Accélérez votre suivi patrimoine avec des imports CSV.',
+    relatedIntro: {
+      title: 'Comparer le CTO avec les autres enveloppes',
+      body: 'Passez du compte-titres au PEA, aux plus-values et au tableau de bord pour comprendre ce que chaque vue apporte.',
     },
-    highlights: [
-      'Mises à jour plus rapides',
-      'Contrôle avant intégration',
-      'Saisie manuelle toujours possible',
-    ],
-    intentSections: [
-      {
-        body: 'Un fichier CSV évite de retaper certaines lignes quand l’historique devient long. Il sert surtout à gagner du temps sur les mises à jour répétées.',
-        label: 'Gain de temps',
-        title: 'Moins de saisie quand le volume augmente',
-      },
-      {
-        body: 'L’objectif n’est pas d’ajouter des données sans contrôle. Vous gardez une logique de relecture et de correction.',
-        label: 'Contrôle',
-        title: 'Importer sans perdre la main',
-      },
-      {
-        body: 'Les imports complètent la saisie manuelle. Vous pouvez choisir la méthode la plus pratique selon le compte et le moment.',
-        label: 'Souplesse',
-        title: 'CSV ou saisie selon le besoin',
-      },
-    ],
-    keywords: [
-      'import CSV portefeuille',
-      'import CSV patrimoine',
-      'suivi patrimoine CSV',
-    ],
-    layout: 'spreadsheet',
-    relatedLinks: coreRelatedLinks,
-    secondaryAction: {
-      href: APP_ROUTES.manualWealthTracking,
-      label: 'Voir le suivi manuel',
-    },
-    title: 'Import CSV portefeuille',
-  },
-  capitalGainsTracking: {
-    canonicalPath: APP_ROUTES.capitalGainsTracking,
-    description:
-      'Suivez vos plus-values estimées dans Patriviz à partir des positions, opérations, valorisations et données fiscales renseignées.',
-    faq: [
-      {
-        answer:
-          'Patriviz aide à relire des plus-values estimées selon les informations ajoutées. Ces chiffres restent des repères et ne remplacent pas un conseil fiscal.',
-        question: 'Patriviz calcule-t-il les plus-values ?',
-      },
-      {
-        answer:
-          'Les estimations peuvent s’appuyer sur les positions, transactions, valorisations et éléments fiscaux que vous renseignez.',
-        question: 'Quelles données alimentent les estimations ?',
-      },
-      {
-        answer:
-          'Oui. La lecture peut aider à comparer valeur investie, valeur actuelle et gains latents selon les données disponibles.',
-        question: 'Peut-on suivre les gains latents ?',
-      },
-    ],
-    hero: {
-      eyebrow: 'Plus-values',
-      subtitle:
-        'Relisez vos gains latents et vos plus-values estimées à partir des données que vous ajoutez dans Patriviz.',
-      title: 'Un suivi plus clair de vos plus-values estimées.',
-    },
-    highlights: [
-      'Plus-values latentes à relire',
-      'Données fiscales manuelles possibles',
-      'Repères indicatifs, sans conseil fiscal',
-    ],
-    intentSections: [
-      {
-        body: 'Patriviz donne une lecture indicative des gains à partir de vos positions, transactions et valorisations renseignées.',
-        label: 'Repères',
-        title: 'Comprendre les gains visibles',
-      },
-      {
-        body: 'Les données fiscales ajoutées manuellement peuvent compléter la lecture quand vous voulez garder un historique plus précis.',
-        label: 'Fiscalité',
-        title: 'Ajouter les éléments utiles',
-      },
-      {
-        body: 'Les résultats restent liés à la qualité des données saisies. Patriviz aide à relire, mais ne remplace pas un professionnel pour une décision fiscale.',
-        label: 'Limites',
-        title: 'Des estimations à utiliser avec prudence',
-      },
-    ],
-    keywords: [
-      'suivi plus values',
-      'plus value latente portefeuille',
-      'suivi fiscalité patrimoine',
-    ],
-    layout: 'pillar',
-    relatedLinks: coreRelatedLinks,
     secondaryAction: {
       href: APP_ROUTES.wealthDashboard,
       label: 'Voir le tableau de bord',
     },
-    title: 'Suivi des plus-values',
+    title: 'Suivi CTO : positions, opérations et patrimoine global',
+  },
+  portfolioCsvImport: {
+    canonicalPath: APP_ROUTES.portfolioCsvImport,
+    description:
+      'Importer des CSV Patriviz pour supports, opérations et valorisations avec dépôt de fichier, collage, prévisualisation, validations et limites techniques.',
+    faq: [
+      {
+        answer:
+          'Vous pouvez déposer un fichier CSV ou coller le contenu dans la zone prévue, puis prévisualiser les lignes avant toute écriture.',
+        question: 'Peut-on déposer un fichier ou coller le CSV ?',
+      },
+      {
+        answer:
+          'Les imports portefeuille utilisent des modèles Patriviz stricts pour supports, opérations et valorisations. Il ne s’agit pas d’une compatibilité annoncée avec un courtier précis.',
+        question: 'Quels formats sont acceptés ?',
+      },
+      {
+        answer:
+          'Les lignes prêtes peuvent être appliquées. Les lignes en erreur, ignorées ou à associer ne sont pas appliquées tant qu’elles ne sont pas corrigées ou retraitées.',
+        question: 'Que se passe-t-il si certaines lignes posent problème ?',
+      },
+    ],
+    faqIntro: {
+      title: 'Formats, limites et statuts.',
+    },
+    hero: {
+      eyebrow: 'Import CSV',
+      subtitle:
+        'Les imports CSV Patriviz accélèrent la saisie de supports, opérations et valorisations, tout en conservant une étape de contrôle avant écriture.',
+      title: 'Importer un CSV de portefeuille dans Patriviz',
+    },
+    highlights: [
+      'Dépôt de fichier CSV ou collage manuel',
+      'Prévisualisation avant application',
+      'Modèles Patriviz stricts, pas de correspondance libre de colonnes',
+    ],
+    keywords: [
+      'import CSV portefeuille',
+      'CSV patrimoine',
+      'import opérations portefeuille',
+    ],
+    layout: 'documentation',
+    primarySections: [
+      {
+        body: 'Le parcours suit six étapes : choisir le modèle Patriviz, préparer les données, déposer le fichier ou coller le contenu, prévisualiser les lignes, corriger les erreurs ou supports à associer, puis appliquer les lignes prêtes.',
+        items: [
+          'choisir le modèle Patriviz adapté',
+          'préparer les données dans le format attendu',
+          'déposer le fichier ou coller le contenu',
+          'prévisualiser les lignes avant toute écriture',
+          'corriger les erreurs ou supports à associer',
+          'appliquer les lignes prêtes',
+        ],
+        label: 'Procédure',
+        title: 'Vue d’ensemble du flux CSV',
+      },
+      {
+        body: 'Les modèles disponibles couvrent les supports, les opérations et les valorisations. Les en-têtes sont stricts et le séparateur attendu est le point-virgule.',
+        items: [
+          'supports : libellé, type, symbole, ISIN et informations complémentaires',
+          'opérations : date, type, support, quantité, montant, frais, devise, identifiant externe',
+          'valorisations : date, support, valeur et devise',
+        ],
+        label: 'Formats',
+        title: 'Des modèles Patriviz, pas un import courtier universel',
+      },
+      {
+        body: `${PORTFOLIO_IMPORT_LIMIT_HELP_TEXT} Patriviz vérifie notamment les identifiants disponibles et certaines caractéristiques essentielles des lignes déjà importées afin de limiter les doublons. Selon le type de donnée et les informations disponibles, une ligne peut être bloquée, ignorée ou demander une vérification.`,
+        label: 'Contrôle',
+        title: 'Limites techniques, résolutions et doublons',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Validation',
+      title: 'Prévisualiser les lignes avant toute application',
+      body: 'L’import CSV sert à accélérer la saisie, mais le contrôle reste visible : formats stricts, statuts de lignes, doublons et limites techniques.',
+    },
+    relatedLinks: [
+      relatedLinks.manualTracking,
+      relatedLinks.excelAlternative,
+      relatedLinks.stockPortfolioTracking,
+      relatedLinks.peaTracking,
+      relatedLinks.ctoTracking,
+    ],
+    relatedIntro: {
+      title: 'Préparer un import CSV fiable',
+      body: 'Retrouvez la méthode de suivi manuel, les formats CSV et les comptes concernés avant d’appliquer vos lignes dans Patriviz.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.manualWealthTracking,
+      label: 'Voir le suivi manuel',
+    },
+    title: 'Import CSV portefeuille : formats Patriviz et validation',
+  },
+  capitalGainsTracking: {
+    canonicalPath: APP_ROUTES.capitalGainsTracking,
+    description:
+      'Comprendre les plus-values dans Patriviz : valeur investie, valeur actuelle, plus-value latente, résultat réalisé, performance et fiscalité estimée.',
+    faq: [
+      {
+        answer:
+          'La plus-value latente compare la valeur actuelle de positions valorisées au coût d’achat reconstitué à partir des opérations disponibles. Elle ne dit pas ce qui a déjà été vendu.',
+        question: 'Qu’est-ce qu’une plus-value latente ?',
+      },
+      {
+        answer:
+          'Le résultat réalisé porte sur les ventes et arbitrages sortants dont les données sont suffisantes. Il peut être complet, partiel ou impossible à calculer selon les informations disponibles.',
+        question: 'Qu’est-ce que le résultat réalisé ?',
+      },
+      {
+        answer:
+          'Non. La performance annuelle neutralise les flux avec Modified Dietz quand c’est possible. Elle répond à une autre question que la plus-value.',
+        question: 'La performance est-elle la même chose ?',
+      },
+    ],
+    faqIntro: {
+      title:
+        'Plus-value latente, résultat réalisé et performance : les différences.',
+    },
+    hero: {
+      eyebrow: 'Plus-values',
+      subtitle:
+        'Une plus-value latente, un résultat réalisé et une performance annuelle ne racontent pas la même chose. Patriviz les sépare pour éviter les lectures trop rapides.',
+      title: 'Comprendre vos plus-values sans confondre les indicateurs',
+    },
+    highlights: [
+      'Plus-value latente sur positions valorisées',
+      'Résultat réalisé sur ventes avec données suffisantes',
+      'Performance annuelle distincte des gains',
+    ],
+    keywords: [
+      'suivi plus-values portefeuille',
+      'plus-value latente',
+      'résultat réalisé portefeuille',
+    ],
+    layout: 'documentation',
+    primarySections: [
+      {
+        body: 'La valeur investie correspond au coût d’achat reconstitué à partir des opérations disponibles. La valeur actuelle vient des dernières valorisations. La différence forme une plus-value ou moins-value latente lorsque les données sont cohérentes.',
+        label: 'Latent',
+        title: 'Ce qui est encore détenu',
+      },
+      {
+        body: 'Le résultat réalisé concerne les ventes et arbitrages sortants. Patriviz retire le coût moyen correspondant aux titres vendus lorsque les quantités ou montants permettent un calcul fiable.',
+        label: 'Réalisé',
+        title: 'Ce qui a déjà été vendu',
+      },
+      {
+        body: 'La performance annuelle utilise des points de départ et de fin, puis neutralise les apports et retraits. Elle peut être impossible à calculer si une valeur de départ, une valeur de fin ou des mouvements nécessaires manquent.',
+        label: 'Performance',
+        title: 'Une mesure de rendement, pas un gain fiscal',
+      },
+      {
+        body: 'Dans l’exemple, 68 000 € de valeur actuelle moins 55 600 € de coût d’achat reconstitué donnent 12 400 € de plus-value latente sur les positions encore détenues. Le résultat réalisé de 1 850 € reste séparé, car il vient de ventes déjà effectuées. La performance de 5,8 % répond encore à une autre question : elle cherche à mesurer le rendement de la période après prise en compte des apports et retraits.',
+        label: 'Exemple concret',
+        title: 'Pourquoi les trois chiffres ne s’additionnent pas',
+      },
+    ],
+    sectionIntro: {
+      eyebrow: 'Définitions',
+      title: 'Séparer les gains potentiels, réalisés et la performance',
+      body: 'Les plus-values ne répondent pas toutes à la même question. Cette page clarifie ce qui est encore détenu, ce qui a été vendu et ce qui mesure un rendement.',
+    },
+    relatedLinks: [
+      relatedLinks.calculationMethod,
+      relatedLinks.stockPortfolioTracking,
+      relatedLinks.peaTracking,
+      relatedLinks.ctoTracking,
+      relatedLinks.dashboard,
+    ],
+    relatedIntro: {
+      title: 'Relier les plus-values aux comptes et aux calculs',
+      body: 'Consultez la méthode de calcul, les pages PEA et CTO, puis le tableau de bord pour lire latent, réalisé et performance ensemble.',
+    },
+    secondaryAction: {
+      href: APP_ROUTES.calculationMethod,
+      label: 'Voir la méthode complète',
+    },
+    title: 'Suivi des plus-values : latent, réalisé et performance',
   },
 } satisfies Record<SeoPageKey, SeoPageConfig>;
 
@@ -729,28 +1289,53 @@ export function buildSeoPageMetadata(config: SeoPageConfig): Metadata {
   };
 }
 
+/**
+ * Builds schema.org structured data for a visible SEO page.
+ *
+ * @param config SEO page content.
+ * @returns JSON-LD graph with breadcrumbs and visible FAQ only.
+ */
 export function buildSeoPageJsonLd(config: SeoPageConfig) {
+  const graph = [
+    buildBreadcrumbList(config.canonicalPath, config.hero.title),
+    ...(config.faq.length > 0
+      ? [
+          {
+            '@type': 'FAQPage',
+            mainEntity: config.faq.map(({ answer, question }) => ({
+              '@type': 'Question',
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: answer,
+              },
+              name: question,
+            })),
+          },
+        ]
+      : []),
+  ];
+
   return {
     '@context': 'https://schema.org',
-    '@graph': [
+    '@graph': graph,
+  };
+}
+
+export function buildBreadcrumbList(path: string, name: string) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
       {
-        '@type': 'SoftwareApplication',
-        applicationCategory: 'FinanceApplication',
-        description: config.description,
-        name: 'Patriviz',
-        operatingSystem: 'Web',
-        url: `${SITE_URL}${config.canonicalPath}`,
+        '@type': 'ListItem',
+        item: SITE_URL,
+        name: 'Accueil',
+        position: 1,
       },
       {
-        '@type': 'FAQPage',
-        mainEntity: config.faq.map(({ answer, question }) => ({
-          '@type': 'Question',
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: answer,
-          },
-          name: question,
-        })),
+        '@type': 'ListItem',
+        item: `${SITE_URL}${path}`,
+        name,
+        position: 2,
       },
     ],
   };

@@ -7,5 +7,5 @@ import {
 export const metadata = buildSeoPageMetadata(SEO_PAGES.capitalGainsTracking);
 
 export default async function CapitalGainsTrackingPage() {
-  return <SeoLandingPage pageKey="capitalGainsTracking" />;
+  return await SeoLandingPage({ pageKey: 'capitalGainsTracking' });
 }

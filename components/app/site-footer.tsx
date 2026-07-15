@@ -63,6 +63,9 @@ function FooterAccountsColumn() {
   return (
     <FooterColumn label="Comptes" className="xl:order-2">
       <FooterLink href={APP_ROUTES.wealthDashboard}>Tableau de bord</FooterLink>
+      <FooterLink href={APP_ROUTES.stockPortfolioTracking}>
+        Portefeuille bourse
+      </FooterLink>
       <FooterLink href={APP_ROUTES.peaTracking}>Suivi PEA</FooterLink>
       <FooterLink href={APP_ROUTES.assuranceVieTracking}>
         Suivi assurance-vie

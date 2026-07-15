@@ -90,13 +90,19 @@ export function PublicHeader({
                 </div>
               ) : null}
               <ThemeModeSelector />
+              <Link
+                href={APP_ROUTES.login}
+                className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              >
+                Se connecter
+              </Link>
               <div>
                 {authCta ?? (
                   <Link
                     href={APP_ROUTES.login}
                     className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-background/70 px-4 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
                   >
-                    Connexion
+                    Commencer gratuitement
                   </Link>
                 )}
               </div>
