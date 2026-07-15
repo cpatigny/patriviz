@@ -695,7 +695,7 @@ function UseCasesSection() {
             <Link
               key={href}
               href={href}
-              className="group flex min-h-[17rem] flex-col rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
             >
               <CardLabel>{label}</CardLabel>
               <CardTitle className="mt-3" size="lg">
@@ -704,7 +704,7 @@ function UseCasesSection() {
               <CardDescription className="mt-3 max-w-sm">
                 {description}
               </CardDescription>
-              <span className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
                 Lire la page
                 <ArrowRight
                   aria-hidden="true"
