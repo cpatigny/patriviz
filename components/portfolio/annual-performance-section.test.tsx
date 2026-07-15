@@ -151,12 +151,18 @@ describe('AnnualPerformanceSection', () => {
     );
     expect(
       await screen.findByRole('heading', {
-        name: 'Comprendre la performance estimée',
+        name: 'Comprendre les indicateurs de performance',
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Modified Dietz donne une estimation stable/i),
-    ).toBeInTheDocument();
+      screen.getAllByText(/Performance ajustée des flux/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Rendement personnel annualisé/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Performance hors effet des flux/i).length,
+    ).toBeGreaterThan(0);
     await flushScrollAreaMeasurement();
   });
 
