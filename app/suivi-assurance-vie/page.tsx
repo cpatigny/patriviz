@@ -7,5 +7,5 @@ import {
 export const metadata = buildSeoPageMetadata(SEO_PAGES.assuranceVieTracking);
 
 export default async function AssuranceVieTrackingPage() {
-  return <SeoLandingPage pageKey="assuranceVieTracking" />;
+  return await SeoLandingPage({ pageKey: 'assuranceVieTracking' });
 }

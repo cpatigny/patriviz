@@ -27,8 +27,24 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
 
 const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
   {
+    href: `${APP_ROUTES.home}#fonctionnalites`,
+    label: 'Fonctionnalités',
+  },
+  {
+    href: `${APP_ROUTES.home}#tarifs`,
+    label: 'Tarifs',
+  },
+  {
+    href: APP_ROUTES.demo,
+    label: 'Démo',
+  },
+  {
     href: APP_ROUTES.wealthTracking,
-    label: 'Suivi de patrimoine',
+    label: 'Guides',
+  },
+  {
+    href: APP_ROUTES.stockPortfolioTracking,
+    label: 'Portefeuille bourse',
   },
   {
     href: APP_ROUTES.noBankConnectionWealthTracking,

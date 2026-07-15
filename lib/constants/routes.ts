@@ -35,6 +35,7 @@ export const APP_ROUTES = {
   noBankConnectionWealthTracking: '/suivi-patrimoine-sans-connexion-bancaire',
   excelAlternativeWealthTracking: '/alternative-excel-suivi-patrimoine',
   wealthDashboard: '/tableau-de-bord-patrimoine',
+  stockPortfolioTracking: '/suivi-portefeuille-bourse',
   peaTracking: '/suivi-pea',
   assuranceVieTracking: '/suivi-assurance-vie',
   ctoTracking: '/suivi-cto',

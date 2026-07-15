@@ -7,5 +7,5 @@ import {
 export const metadata = buildSeoPageMetadata(SEO_PAGES.wealthDashboard);
 
 export default async function WealthDashboardPage() {
-  return <SeoLandingPage pageKey="wealthDashboard" />;
+  return await SeoLandingPage({ pageKey: 'wealthDashboard' });
 }

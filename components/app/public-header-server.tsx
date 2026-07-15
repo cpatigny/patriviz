@@ -23,9 +23,13 @@ export async function PublicHeaderServer({
 
   return (
     <PublicHeader
-      authCta={<SignInLinkButton variant="header" />}
+      authCta={
+        <SignInLinkButton label="Commencer gratuitement" variant="header" />
+      }
       homeHref={user ? APP_ROUTES.dashboard : APP_ROUTES.home}
-      mobileAuthCta={<SignInLinkButton variant="menu" />}
+      mobileAuthCta={
+        <SignInLinkButton label="Commencer gratuitement" variant="menu" />
+      }
       showLandingLinks={showLandingLinks}
       authenticatedMenu={
         user ? <AuthenticatedPublicHeaderMenu user={user} /> : undefined
