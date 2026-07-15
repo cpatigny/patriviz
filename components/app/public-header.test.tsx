@@ -40,15 +40,12 @@ describe('PublicHeader', () => {
       screen.queryByRole('link', { name: 'Suivi de patrimoine' }),
     ).toBeNull();
     expect(
-      screen.getByRole('link', { name: 'Portefeuille bourse' }),
-    ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
+      screen.queryByRole('link', { name: 'Portefeuille bourse' }),
+    ).toBeNull();
     expect(
-      screen.getByRole('link', { name: 'Sans connexion bancaire' }),
-    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
-    expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
-      'href',
-      '/support',
-    );
+      screen.queryByRole('link', { name: 'Sans connexion bancaire' }),
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Support' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute(
       'href',
       '/login',
@@ -77,6 +74,15 @@ describe('PublicHeader', () => {
     expect(
       within(dialog).getByRole('link', { name: 'Accueil' }),
     ).toHaveAttribute('aria-current', 'page');
+    expect(
+      within(dialog).getByRole('link', { name: 'Portefeuille bourse' }),
+    ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
+    expect(
+      within(dialog).getByRole('link', { name: 'Sans connexion bancaire' }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
+    expect(
+      within(dialog).getByRole('link', { name: 'Support' }),
+    ).toHaveAttribute('href', '/support');
   });
 
   it('renders landing navigation links when requested', () => {
