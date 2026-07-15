@@ -1,0 +1,121 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import AlternativeExcelPage, {
+  metadata as alternativeExcelMetadata,
+} from '@/app/alternative-excel-suivi-patrimoine/page';
+import AssuranceVieTrackingPage, {
+  metadata as assuranceVieMetadata,
+} from '@/app/suivi-assurance-vie/page';
+import CtoTrackingPage, { metadata as ctoMetadata } from '@/app/suivi-cto/page';
+import ImportCsvPage, {
+  metadata as importCsvMetadata,
+} from '@/app/import-csv-portefeuille/page';
+import ManualTrackingPage, {
+  metadata as manualMetadata,
+} from '@/app/suivi-patrimoine-manuel/page';
+import NoBankConnectionPage, {
+  metadata as noBankConnectionMetadata,
+} from '@/app/suivi-patrimoine-sans-connexion-bancaire/page';
+import PeaTrackingPage, { metadata as peaMetadata } from '@/app/suivi-pea/page';
+import StockPortfolioTrackingPage, {
+  metadata as stockPortfolioMetadata,
+} from '@/app/suivi-portefeuille-bourse/page';
+import WealthDashboardPage, {
+  metadata as dashboardMetadata,
+} from '@/app/tableau-de-bord-patrimoine/page';
+import WealthTrackingPage, {
+  metadata as wealthMetadata,
+} from '@/app/suivi-patrimoine/page';
+import CapitalGainsPage, {
+  metadata as capitalGainsMetadata,
+} from '@/app/suivi-plus-values/page';
+
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => <div data-testid="public-header" />,
+}));
+
+const routePages = [
+  {
+    component: WealthTrackingPage,
+    h1: 'Application de suivi de patrimoine : une vue consolidée de vos comptes',
+    metadata: wealthMetadata,
+    path: '/suivi-patrimoine',
+  },
+  {
+    component: ManualTrackingPage,
+    h1: 'Suivre son patrimoine manuellement, sans automatisation bancaire',
+    metadata: manualMetadata,
+    path: '/suivi-patrimoine-manuel',
+  },
+  {
+    component: NoBankConnectionPage,
+    h1: 'Suivre son patrimoine sans connecter ses comptes',
+    metadata: noBankConnectionMetadata,
+    path: '/suivi-patrimoine-sans-connexion-bancaire',
+  },
+  {
+    component: AlternativeExcelPage,
+    h1: 'Une alternative à Excel pour structurer votre suivi patrimonial',
+    metadata: alternativeExcelMetadata,
+    path: '/alternative-excel-suivi-patrimoine',
+  },
+  {
+    component: WealthDashboardPage,
+    h1: 'Un tableau de bord pour lire votre patrimoine',
+    metadata: dashboardMetadata,
+    path: '/tableau-de-bord-patrimoine',
+  },
+  {
+    component: StockPortfolioTrackingPage,
+    h1: 'Suivre un portefeuille boursier composé d’actions et d’ETF',
+    metadata: stockPortfolioMetadata,
+    path: '/suivi-portefeuille-bourse',
+  },
+  {
+    component: PeaTrackingPage,
+    h1: 'Suivre son PEA dans son patrimoine global',
+    metadata: peaMetadata,
+    path: '/suivi-pea',
+  },
+  {
+    component: AssuranceVieTrackingPage,
+    h1: 'Suivre plusieurs assurances-vie dans une vue globale',
+    metadata: assuranceVieMetadata,
+    path: '/suivi-assurance-vie',
+  },
+  {
+    component: CtoTrackingPage,
+    h1: 'Suivre un CTO dans son patrimoine global',
+    metadata: ctoMetadata,
+    path: '/suivi-cto',
+  },
+  {
+    component: ImportCsvPage,
+    h1: 'Importer un CSV de portefeuille dans Patriviz',
+    metadata: importCsvMetadata,
+    path: '/import-csv-portefeuille',
+  },
+  {
+    component: CapitalGainsPage,
+    h1: 'Comprendre vos plus-values sans confondre les indicateurs',
+    metadata: capitalGainsMetadata,
+    path: '/suivi-plus-values',
+  },
+] as const;
+
+describe('SEO route pages', () => {
+  it('renders each public SEO route with its expected H1 and canonical metadata', async () => {
+    for (const route of routePages) {
+      const { container, unmount } = render(await route.component());
+
+      expect(container.querySelectorAll('h1')).toHaveLength(1);
+      expect(
+        screen.getByRole('heading', { level: 1, name: route.h1 }),
+      ).toBeVisible();
+      expect(route.metadata.alternates?.canonical).toBe(route.path);
+
+      unmount();
+    }
+  });
+});

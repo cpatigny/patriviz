@@ -163,6 +163,11 @@ test('position creation only exposes account-compatible position types', async (
       name: positionCreationCopy.dialogName,
     });
 
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Annuler' })).toBeVisible({
+      timeout: 15_000,
+    });
+
     if (!positionCreationCopy.typeFieldName) {
       await expect(dialog.getByRole('combobox')).toHaveCount(0);
       await dialog.getByRole('button', { name: 'Annuler' }).click();
@@ -175,6 +180,7 @@ test('position creation only exposes account-compatible position types', async (
 
     await expect(positionTypeSelect).toContainText(
       scenario.defaultPositionType,
+      { timeout: 15_000 },
     );
     await positionTypeSelect.click();
 

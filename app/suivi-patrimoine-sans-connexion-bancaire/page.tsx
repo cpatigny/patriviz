@@ -12,5 +12,5 @@ export const metadata = buildSeoPageMetadata(
  * Public SEO page for no-bank-connection wealth-tracking search intent.
  */
 export default async function NoBankConnectionWealthTrackingPage() {
-  return <SeoLandingPage pageKey="noBankConnectionWealthTracking" />;
+  return await SeoLandingPage({ pageKey: 'noBankConnectionWealthTracking' });
 }

@@ -7,5 +7,5 @@ import {
 export const metadata = buildSeoPageMetadata(SEO_PAGES.ctoTracking);
 
 export default async function CtoTrackingPage() {
-  return <SeoLandingPage pageKey="ctoTracking" />;
+  return await SeoLandingPage({ pageKey: 'ctoTracking' });
 }

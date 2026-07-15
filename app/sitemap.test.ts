@@ -39,6 +39,11 @@ describe('sitemap', () => {
       },
       {
         changeFrequency: 'monthly',
+        priority: 0.8,
+        url: 'https://patriviz.com/suivi-portefeuille-bourse',
+      },
+      {
+        changeFrequency: 'monthly',
         priority: 0.78,
         url: 'https://patriviz.com/suivi-pea',
       },

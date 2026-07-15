@@ -47,6 +47,9 @@ describe('SiteFooter', () => {
     expect(
       screen.getByRole('link', { name: 'Tableau de bord' }),
     ).toHaveAttribute('href', '/tableau-de-bord-patrimoine');
+    expect(
+      screen.getByRole('link', { name: 'Portefeuille bourse' }),
+    ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
     expect(screen.getByRole('link', { name: 'Suivi PEA' })).toHaveAttribute(
       'href',
       '/suivi-pea',

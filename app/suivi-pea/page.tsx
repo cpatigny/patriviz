@@ -7,5 +7,5 @@ import {
 export const metadata = buildSeoPageMetadata(SEO_PAGES.peaTracking);
 
 export default async function PeaTrackingPage() {
-  return <SeoLandingPage pageKey="peaTracking" />;
+  return await SeoLandingPage({ pageKey: 'peaTracking' });
 }
