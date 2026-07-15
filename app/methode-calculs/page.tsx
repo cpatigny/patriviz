@@ -225,6 +225,12 @@ export default async function CalculationMethodPage() {
                 >
                   Comprendre les plus-values
                 </ActionLink>
+                <ActionLink
+                  href={APP_ROUTES.performancePortfolioCalculator}
+                  variant="surface"
+                >
+                  Calculer une performance
+                </ActionLink>
               </div>
             </div>
             <Card className="h-fit px-6 py-6 lg:sticky lg:top-24">

@@ -30,6 +30,19 @@ import WealthTrackingPage, {
 import CapitalGainsPage, {
   metadata as capitalGainsMetadata,
 } from '@/app/suivi-plus-values/page';
+import ToolsPage, { metadata as toolsMetadata } from '@/app/outils/page';
+import PortfolioPerformanceCalculatorPage, {
+  metadata as portfolioPerformanceCalculatorMetadata,
+} from '@/app/calculateur-performance-portefeuille/page';
+import ModifiedDietzCalculatorPage, {
+  metadata as modifiedDietzCalculatorMetadata,
+} from '@/app/calculateur-modified-dietz/page';
+import XirrPortfolioCalculatorPage, {
+  metadata as xirrPortfolioCalculatorMetadata,
+} from '@/app/calculateur-tri-portefeuille/page';
+import TwrCalculatorPage, {
+  metadata as twrCalculatorMetadata,
+} from '@/app/calculateur-twr/page';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => <div data-testid="public-header" />,
@@ -101,6 +114,36 @@ const routePages = [
     h1: 'Comprendre vos plus-values sans confondre les indicateurs',
     metadata: capitalGainsMetadata,
     path: '/suivi-plus-values',
+  },
+  {
+    component: ToolsPage,
+    h1: 'Calculateurs de performance de portefeuille',
+    metadata: toolsMetadata,
+    path: '/outils',
+  },
+  {
+    component: PortfolioPerformanceCalculatorPage,
+    h1: 'Calculateur de performance de portefeuille avec versements et retraits',
+    metadata: portfolioPerformanceCalculatorMetadata,
+    path: '/calculateur-performance-portefeuille',
+  },
+  {
+    component: ModifiedDietzCalculatorPage,
+    h1: 'Calculateur Modified Dietz pour mesurer la performance d’un portefeuille',
+    metadata: modifiedDietzCalculatorMetadata,
+    path: '/calculateur-modified-dietz',
+  },
+  {
+    component: XirrPortfolioCalculatorPage,
+    h1: 'Calculateur de TRI pour un portefeuille avec des flux datés',
+    metadata: xirrPortfolioCalculatorMetadata,
+    path: '/calculateur-tri-portefeuille',
+  },
+  {
+    component: TwrCalculatorPage,
+    h1: 'Calculateur TWR : mesurer une performance sans l’effet des versements',
+    metadata: twrCalculatorMetadata,
+    path: '/calculateur-twr',
   },
 ] as const;
 

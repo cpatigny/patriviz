@@ -82,6 +82,10 @@ export const SEO_CLUSTER_ROUTES = {
   ],
   calculations: [
     APP_ROUTES.calculationMethod,
+    APP_ROUTES.performancePortfolioCalculator,
+    APP_ROUTES.modifiedDietzCalculator,
+    APP_ROUTES.xirrPortfolioCalculator,
+    APP_ROUTES.twrCalculator,
     APP_ROUTES.capitalGainsTracking,
     APP_ROUTES.wealthDashboard,
   ],
@@ -99,6 +103,12 @@ const relatedLinks = {
       'Voir comment Patriviz définit valeur brute, fiscalité estimée, performance et plus-values.',
     href: APP_ROUTES.calculationMethod,
     label: 'Méthode de calcul Patriviz',
+  },
+  performanceCalculator: {
+    description:
+      'Calculer une performance de portefeuille avec apports, retraits, Modified Dietz, TRI/XIRR et TWR.',
+    href: APP_ROUTES.performancePortfolioCalculator,
+    label: 'Calculateur de performance',
   },
   capitalGainsTracking: {
     description:
@@ -761,6 +771,7 @@ export const SEO_PAGES = {
       relatedLinks.portfolioCsvImport,
       relatedLinks.dashboard,
       relatedLinks.calculationMethod,
+      relatedLinks.performanceCalculator,
     ],
     relatedIntro: {
       title: 'Passer du portefeuille aux enveloppes',
@@ -1242,6 +1253,7 @@ export const SEO_PAGES = {
     },
     relatedLinks: [
       relatedLinks.calculationMethod,
+      relatedLinks.performanceCalculator,
       relatedLinks.stockPortfolioTracking,
       relatedLinks.peaTracking,
       relatedLinks.ctoTracking,
