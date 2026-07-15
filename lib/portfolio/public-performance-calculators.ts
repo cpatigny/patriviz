@@ -22,7 +22,11 @@ export type PublicPeriodFlow = {
   kind: PublicPeriodFlowKind;
 };
 
-export type PublicXirrFlowKind = 'income' | 'investment';
+export type PublicXirrFlowKind =
+  | 'final_value'
+  | 'income'
+  | 'investment'
+  | 'withdrawal';
 
 export type PublicXirrFlow = {
   amount: number;

@@ -11,7 +11,7 @@ describe('PerformanceCalculatorClient', () => {
     expect(screen.getByText('Rendement personnel annualisé')).toBeVisible();
     expect(
       screen.getByRole('button', {
-        name: 'Ajouter les valorisations pour calculer le TWR',
+        name: 'Compléter les valorisations pour calculer le TWR',
       }),
     ).toBeVisible();
     expect(
@@ -20,7 +20,7 @@ describe('PerformanceCalculatorClient', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Ajouter les valorisations pour calculer le TWR',
+        name: 'Compléter les valorisations pour calculer le TWR',
       }),
     );
 
@@ -44,7 +44,7 @@ describe('PerformanceCalculatorClient', () => {
     const nextAmountInputs = screen.getAllByLabelText('Montant');
     const nextDateInputs = screen.getAllByLabelText('Date');
     const nextTypeSelects = container.querySelectorAll('select');
-    fireEvent.change(nextTypeSelects[3]!, { target: { value: 'income' } });
+    fireEvent.change(nextTypeSelects[3]!, { target: { value: 'final_value' } });
     fireEvent.change(nextAmountInputs[3]!, { target: { value: '500' } });
     fireEvent.change(nextDateInputs[3]!, { target: { value: '2027-06-01' } });
 
@@ -68,7 +68,7 @@ describe('PerformanceCalculatorClient', () => {
     const dateInputs = screen.getAllByLabelText('Date');
     fireEvent.change(amountInputs[0]!, { target: { value: '1000' } });
     fireEvent.change(dateInputs[0]!, { target: { value: '2026-01-01' } });
-    fireEvent.change(typeSelects[1]!, { target: { value: 'income' } });
+    fireEvent.change(typeSelects[1]!, { target: { value: 'final_value' } });
     fireEvent.change(amountInputs[1]!, { target: { value: '1100' } });
     fireEvent.change(dateInputs[1]!, { target: { value: '2026-02-01' } });
 
@@ -76,5 +76,26 @@ describe('PerformanceCalculatorClient', () => {
       screen.getByText(/Ce taux annualise une période courte/u),
     ).toBeVisible();
     expect(screen.getByText('Durée mesurée : 31 jours.')).toBeVisible();
+  });
+
+  it('shows export and sharing actions without asking for negative amounts', () => {
+    render(<PerformanceCalculatorClient mode="tri" />);
+
+    expect(screen.getAllByText('Argent investi').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Retrait').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Revenu').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('Valeur finale du portefeuille').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: /Exporter le résultat/u }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: /Partager/u })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Copier un lien prérempli/u }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Enregistrer sur cet appareil/u }),
+    ).toBeVisible();
   });
 });

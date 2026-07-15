@@ -31,7 +31,9 @@ type CalculatorPageConfig = {
   faq: ReadonlyArray<{ answer: string; question: string }>;
   h1: string;
   intro: string;
+  primaryCta: string;
   related: ReadonlyArray<{ href: string; label: string; text: string }>;
+  secondaryCta: string;
   title: string;
 };
 
@@ -65,6 +67,7 @@ export const CALCULATOR_PAGES = {
     h1: 'Calculateur de performance de portefeuille avec versements et retraits',
     intro:
       'Calculez une performance de portefeuille sans confondre apports, retraits et rendement. La page vous aide à choisir entre Modified Dietz, TRI/XIRR et TWR.',
+    primaryCta: 'Commencer le calcul',
     related: [
       {
         href: APP_ROUTES.modifiedDietzCalculator,
@@ -82,6 +85,7 @@ export const CALCULATOR_PAGES = {
         text: 'Calculer une performance hors effet des flux.',
       },
     ],
+    secondaryCta: 'Découvrir le suivi de portefeuille',
     title: 'Calculateur performance portefeuille : apports, retraits et TRI',
   },
   modifiedDietz: {
@@ -113,6 +117,7 @@ export const CALCULATOR_PAGES = {
     h1: 'Calculateur Modified Dietz pour mesurer la performance d’un portefeuille',
     intro:
       'Utilisez Modified Dietz pour estimer une performance de période quand votre portefeuille a connu des versements ou retraits datés.',
+    primaryCta: 'Calculer avec Modified Dietz',
     related: [
       {
         href: APP_ROUTES.performancePortfolioCalculator,
@@ -130,6 +135,7 @@ export const CALCULATOR_PAGES = {
         text: 'Utiliser des valorisations autour des flux.',
       },
     ],
+    secondaryCta: 'Suivre mes performances dans Patriviz',
     title:
       'Calculateur Modified Dietz : formule et performance de portefeuille',
   },
@@ -162,6 +168,7 @@ export const CALCULATOR_PAGES = {
     h1: 'Calculateur de TRI pour un portefeuille avec des flux datés',
     intro:
       'Calculez un rendement personnel annualisé avec la logique XIRR, proche de TRI.PAIEMENTS dans Excel.',
+    primaryCta: 'Calculer mon TRI',
     related: [
       {
         href: APP_ROUTES.performancePortfolioCalculator,
@@ -179,6 +186,7 @@ export const CALCULATOR_PAGES = {
         text: 'Isoler les investissements des apports.',
       },
     ],
+    secondaryCta: 'Découvrir le suivi de portefeuille',
     title: 'Calculateur TRI portefeuille : XIRR et flux datés',
   },
   twr: {
@@ -210,6 +218,7 @@ export const CALCULATOR_PAGES = {
     h1: 'Calculateur TWR : mesurer une performance sans l’effet des versements',
     intro:
       'Calculez un TWR calculable avec les valorisations nécessaires, sans interpoler silencieusement les valeurs manquantes.',
+    primaryCta: 'Calculer un TWR',
     related: [
       {
         href: APP_ROUTES.performancePortfolioCalculator,
@@ -227,6 +236,7 @@ export const CALCULATOR_PAGES = {
         text: 'Mesurer le rendement personnel annualisé.',
       },
     ],
+    secondaryCta: 'Suivre mes performances dans Patriviz',
     title: 'Calculateur TWR : performance hors versements et retraits',
   },
 } as const satisfies Record<CalculatorPageKey, CalculatorPageConfig>;
@@ -295,10 +305,10 @@ export async function PerformanceCalculatorPage({
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ActionLink href="#calculateur" variant="primary">
-                  Utiliser le calculateur
+                  {config.primaryCta}
                 </ActionLink>
                 <ActionLink href={APP_ROUTES.demo} variant="surface">
-                  Voir Patriviz
+                  {config.secondaryCta}
                 </ActionLink>
               </div>
             </div>
@@ -319,6 +329,8 @@ export async function PerformanceCalculatorPage({
             <PerformanceCalculatorClient mode={config.calculatorMode} />
           </div>
         </section>
+
+        <CalculatorEducationSection pageKey={pageKey} />
 
         <section className="border-b border-border">
           <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
@@ -359,7 +371,7 @@ export async function PerformanceCalculatorPage({
                     {link.text}
                   </span>
                   <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium">
-                    Ouvrir
+                    {getRelatedCtaLabel(link.href)}
                     <ArrowRight
                       aria-hidden="true"
                       className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -396,6 +408,185 @@ function CalculatorBreadcrumbs({ config }: { config: CalculatorPageConfig }) {
       </ol>
     </nav>
   );
+}
+
+function CalculatorEducationSection({
+  pageKey,
+}: {
+  pageKey: CalculatorPageKey;
+}) {
+  if (pageKey === 'global') {
+    return <GlobalMethodComparisonSection />;
+  }
+
+  if (pageKey === 'modifiedDietz') {
+    return <ModifiedDietzEducationSection />;
+  }
+
+  if (pageKey === 'tri') {
+    return <TriEducationSection />;
+  }
+
+  return <TwrEducationSection />;
+}
+
+function GlobalMethodComparisonSection() {
+  const rows = [
+    {
+      advantage: 'Simple avec peu de données.',
+      limit: 'Reste une estimation si les flux sont très importants.',
+      method: 'Modified Dietz',
+      need: 'Mesurer la performance d’une période avec apports ou retraits.',
+      requiredData: 'Valeur initiale, valeur finale, flux datés.',
+    },
+    {
+      advantage: 'Reflète le calendrier réel de votre argent.',
+      limit: 'Peut être ambigu avec plusieurs changements de signe.',
+      method: 'TRI/XIRR',
+      need: 'Lire le rendement annualisé personnel.',
+      requiredData: 'Investissements, retraits, revenus, valeur finale.',
+    },
+    {
+      advantage: 'Isole mieux la performance des investissements.',
+      limit: 'Demande des valorisations autour des flux.',
+      method: 'TWR',
+      need: 'Neutraliser l’effet des versements et retraits.',
+      requiredData: 'Valeurs avant/après flux et fins de sous-périodes.',
+    },
+  ];
+
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10 lg:py-16">
+        <CardLabel>Orientation</CardLabel>
+        <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+          Quelle méthode utiliser ?
+        </h2>
+        <div className="mt-6 overflow-x-auto rounded-[1rem] border border-border bg-card">
+          <table className="min-w-full text-left text-sm">
+            <thead className="text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3">Besoin</th>
+                <th className="px-4 py-3">Méthode</th>
+                <th className="px-4 py-3">Données nécessaires</th>
+                <th className="px-4 py-3">Avantage</th>
+                <th className="px-4 py-3">Limite</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.method} className="border-t border-border">
+                  <td className="px-4 py-3">{row.need}</td>
+                  <td className="px-4 py-3 font-semibold">{row.method}</td>
+                  <td className="px-4 py-3">{row.requiredData}</td>
+                  <td className="px-4 py-3">{row.advantage}</td>
+                  <td className="px-4 py-3">{row.limit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ModifiedDietzEducationSection() {
+  return (
+    <StaticEducationShell
+      eyebrow="Formule"
+      title="Comment lire Modified Dietz"
+      items={[
+        'Formule : performance = gain ou perte hors flux / capital pondéré.',
+        'Le gain hors flux correspond à valeur finale − valeur initiale − versements + retraits.',
+        'Chaque flux reçoit un poids temporel : jours restants dans la période / durée totale.',
+        'Un versement en début de période pèse plus dans le dénominateur qu’un versement tardif.',
+        'La méthode reste une performance de période, pas une annualisation automatique.',
+        'Elle diffère du TRI, qui mesure le rendement personnel annualisé, et du TWR, qui chaîne des sous-périodes valorisées.',
+      ]}
+    />
+  );
+}
+
+function TriEducationSection() {
+  return (
+    <StaticEducationShell
+      eyebrow="Annualisation"
+      title="TRI classique, XIRR et flux datés"
+      items={[
+        'Le TRI classique suppose souvent des périodes régulières. XIRR accepte des dates irrégulières.',
+        'Le calcul cherche le taux qui annule la valeur actuelle nette des flux investisseur.',
+        'Les investissements sont négatifs ; retraits, revenus et valeur finale sont positifs.',
+        'Sur une période courte, le taux annualisé peut amplifier fortement le résultat observé.',
+        'Sans changement de signe, aucune solution exploitable n’existe.',
+        'Avec plusieurs changements de signe, plusieurs taux mathématiques peuvent exister.',
+        'Dans Excel, la logique correspond à TRI.PAIEMENTS avec des montants datés.',
+      ]}
+    />
+  );
+}
+
+function TwrEducationSection() {
+  return (
+    <StaticEducationShell
+      eyebrow="Chaînage"
+      title="Sous-périodes et valorisations nécessaires"
+      items={[
+        'Le TWR découpe la période à chaque flux externe.',
+        'Une sous-période mesure la variation entre deux valorisations, sans transformer un versement en performance.',
+        'Les rendements de sous-période sont chaînés géométriquement : (1+r1) × (1+r2) × … − 1.',
+        'Les valeurs juste avant et juste après flux évitent de confondre marché, frais, arrondis et mouvement d’argent.',
+        'Sans ces valorisations, le TWR ne doit pas être présenté comme un calcul exact.',
+        'Modified Dietz est plus simple mais reste une approximation quand les valorisations intermédiaires manquent.',
+      ]}
+    />
+  );
+}
+
+function StaticEducationShell({
+  eyebrow,
+  items,
+  title,
+}: {
+  eyebrow: string;
+  items: readonly string[];
+  title: string;
+}) {
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
+        <div>
+          <CardLabel>{eyebrow}</CardLabel>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+            {title}
+          </h2>
+        </div>
+        <Card className="px-6 py-6">
+          <ul className="grid gap-3 text-sm leading-6 text-muted-foreground">
+            {items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+    </section>
+  );
+}
+
+function getRelatedCtaLabel(href: string) {
+  if (href === APP_ROUTES.modifiedDietzCalculator) {
+    return 'Calculer avec Modified Dietz';
+  }
+
+  if (href === APP_ROUTES.xirrPortfolioCalculator) {
+    return 'Calculer mon TRI';
+  }
+
+  if (href === APP_ROUTES.twrCalculator) {
+    return 'Calculer un TWR';
+  }
+
+  return 'Commencer le calcul';
 }
 
 function buildCalculatorJsonLd(config: CalculatorPageConfig) {

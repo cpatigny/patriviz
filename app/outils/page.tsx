@@ -35,23 +35,39 @@ export const metadata: Metadata = {
 
 const toolLinks = [
   {
+    data: 'Valeur initiale, valeur finale, versements et retraits.',
     href: APP_ROUTES.performancePortfolioCalculator,
     label: 'Calculateur de performance portefeuille',
+    level: 'Simple · Environ 2 minutes',
+    question:
+      'Vous disposez d’une valeur initiale, d’une valeur finale et de quelques versements ou retraits.',
     text: 'Comparer Modified Dietz, TRI/XIRR et TWR à partir d’un cas simple.',
   },
   {
+    data: 'Flux datés, valeur de départ et valeur de fin.',
     href: APP_ROUTES.modifiedDietzCalculator,
     label: 'Calculateur Modified Dietz',
+    level: 'Intermédiaire',
+    question:
+      'Vous voulez mesurer une performance de période en tenant compte de la date des flux.',
     text: 'Estimer une performance de période avec apports et retraits datés.',
   },
   {
+    data: 'Investissements, retraits, revenus et valeur finale.',
     href: APP_ROUTES.xirrPortfolioCalculator,
     label: 'Calculateur TRI portefeuille',
+    level: 'Flux datés',
+    question:
+      'Vous voulez connaître le rendement annualisé réellement obtenu par votre argent.',
     text: 'Calculer un rendement personnel annualisé à partir de flux datés.',
   },
   {
+    data: 'Valorisations autour de chaque versement ou retrait.',
     href: APP_ROUTES.twrCalculator,
     label: 'Calculateur TWR',
+    level: 'Avancé · Plus de données',
+    question:
+      'Vous disposez de valorisations autour de chaque versement ou retrait.',
     text: 'Chaîner des rendements lorsque les valorisations nécessaires existent.',
   },
 ] as const;
@@ -115,9 +131,22 @@ export default async function ToolsPage() {
                 <CardTitle className="mt-3" size="lg">
                   {tool.label}
                 </CardTitle>
+                <p className="mt-3 text-sm font-medium text-foreground">
+                  {tool.question}
+                </p>
                 <CardDescription className="mt-3">{tool.text}</CardDescription>
+                <dl className="mt-4 grid gap-2 text-sm leading-6">
+                  <div>
+                    <dt className="font-semibold">Données nécessaires</dt>
+                    <dd className="text-muted-foreground">{tool.data}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold">Niveau</dt>
+                    <dd className="text-muted-foreground">{tool.level}</dd>
+                  </div>
+                </dl>
                 <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium">
-                  Ouvrir l’outil
+                  {getToolCtaLabel(tool.href)}
                   <ArrowRight
                     aria-hidden="true"
                     className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -167,4 +196,20 @@ export default async function ToolsPage() {
       </main>
     </>
   );
+}
+
+function getToolCtaLabel(href: string) {
+  if (href === APP_ROUTES.modifiedDietzCalculator) {
+    return 'Calculer avec Modified Dietz';
+  }
+
+  if (href === APP_ROUTES.xirrPortfolioCalculator) {
+    return 'Calculer mon TRI';
+  }
+
+  if (href === APP_ROUTES.twrCalculator) {
+    return 'Calculer un TWR';
+  }
+
+  return 'Commencer le calcul';
 }
