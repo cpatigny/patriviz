@@ -44,9 +44,9 @@ export function PublicHeader({
 
   return (
     <header className="border-b border-border bg-background text-white">
-      <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4 lg:px-10">
+      <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 lg:px-10 2xl:grid-cols-[auto_minmax(0,1fr)_auto] 2xl:gap-4">
         {authenticatedMenu ? null : (
-          <div className="flex items-center justify-start md:hidden">
+          <div className="flex items-center justify-start 2xl:hidden">
             <PublicHeaderMobileMenu
               authCta={mobileAuthCta}
               links={publicNavigationLinks}
@@ -55,25 +55,25 @@ export function PublicHeader({
         )}
         <Link
           href={homeHref}
-          className="col-start-2 row-start-1 inline-flex min-h-11 items-center justify-center justify-self-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:col-auto md:row-auto md:min-h-0 md:shrink-0 md:justify-self-auto"
+          className="col-start-2 row-start-1 inline-flex min-h-11 items-center justify-center justify-self-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 2xl:col-auto 2xl:row-auto 2xl:min-h-0 2xl:shrink-0 2xl:justify-self-auto"
         >
           <PatrivizLogo size="sm" wordmarkClassName="leading-none" />
         </Link>
 
         {authenticatedMenu ? null : (
-          <div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
+          <div className="col-start-3 row-start-1 flex items-center justify-end 2xl:hidden">
             <ThemeModeSelector />
           </div>
         )}
 
         {authenticatedMenu ?? (
           <>
-            <div className="hidden justify-self-center md:block">
+            <div className="hidden justify-self-center 2xl:block">
               <PublicHeaderDesktopNavigation links={publicNavigationLinks} />
             </div>
             <nav
               aria-label="Navigation publique secondaire"
-              className="hidden items-center justify-end gap-4 text-sm text-zinc-300 md:flex sm:gap-6"
+              className="hidden items-center justify-end gap-4 text-sm text-zinc-300 2xl:flex"
             >
               {supportLink ? (
                 <div>

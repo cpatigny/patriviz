@@ -7,10 +7,10 @@ import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -59,13 +59,7 @@ function SeoHero({ config }: { config: SeoPageConfig }) {
     <section className="border-b border-border" data-seo-layout={config.layout}>
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(20rem,0.45fr)] lg:px-10 lg:py-16">
         <div>
-          <Badge
-            variant="surface"
-            size="pill"
-            className="border-white/12 px-4 text-sm font-medium normal-case tracking-normal text-zinc-200"
-          >
-            {config.hero.eyebrow}
-          </Badge>
+          <PublicHeroBadge>{config.hero.eyebrow}</PublicHeroBadge>
           <h1 className="mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
             {config.hero.title}
           </h1>

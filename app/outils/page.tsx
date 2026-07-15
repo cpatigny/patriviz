@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -106,9 +106,7 @@ export default async function ToolsPage() {
         <JsonLdScript data={toolsJsonLd} />
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10 lg:py-16">
-            <Badge variant="surface" size="pill">
-              Outils gratuits
-            </Badge>
+            <PublicHeroBadge>Outils gratuits</PublicHeroBadge>
             <h1 className="mt-6 max-w-4xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Calculateurs de performance de portefeuille
             </h1>
