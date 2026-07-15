@@ -219,7 +219,7 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
 
   await page.goto(APP_ROUTES.dashboard);
 
-  const wealthChart = page.locator('[data-slot="card"]').filter({
+  const wealthChart = page.locator('[data-slot="card"]:visible').filter({
     has: page.getByText('Évolution du patrimoine', { exact: true }),
   });
 
@@ -229,45 +229,45 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   await expect(wealthChart).toContainText('3 comptes valorisés');
   await expect(wealthChart.locator('[data-chart]')).toBeVisible();
 
-  const investmentValueChart = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Capital investi et valeur actuelle', { exact: true }),
-  });
+  const investmentValueChart = page
+    .locator('[data-slot="card"]:visible')
+    .filter({
+      has: page.getByText('Capital investi et valeur actuelle', {
+        exact: true,
+      }),
+    });
   await expect(investmentValueChart).toContainText('200,00');
   await expect(investmentValueChart).toContainText('Capital investi');
   await expect(investmentValueChart).toContainText(
     'Valeur actuelle des investissements',
   );
 
-  await expect(page.getByText('Valeur du patrimoine')).toBeVisible();
-  await expect(page.getByText(/Patrimoine après fiscalité/)).toBeVisible();
-  const kpiDetailsCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText(/D.tails des indicateurs/),
+  await expect(page.getByText('Patrimoine brut')).toBeVisible();
+  await expect(page.getByText(/Apr.s fiscalit. estim.e/)).toBeVisible();
+  const kpiDetailsCard = page.locator('section:visible').filter({
+    has: page.getByText(/Comprendre les indicateurs cl.s/),
   });
   await expect(kpiDetailsCard).toContainText('Composition');
-  await expect(kpiDetailsCard).toContainText(/Fiscalit. du patrimoine/);
+  await expect(kpiDetailsCard).toContainText(/Fiscalit. estim.e/);
   await expect(kpiDetailsCard).toContainText(
-    /R.partition entre placements valoris.s, soldes bancaires et liquidit.s d.investissement/,
+    /Placements valoris.s, soldes bancaires et liquidit.s d.investissement/,
   );
 
-  const allocationCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur par compte', { exact: true }),
+  const allocationSection = page.locator('section:visible').filter({
+    has: page.getByText(/O. votre patrimoine est investi/),
   });
-  await expect(allocationCard).toContainText('Titres et supports');
-  await expect(allocationCard).toContainText('Supports valorisés');
-  await expect(allocationCard).toContainText('Solde bancaire');
+  await expect(allocationSection).toContainText('ETF');
+  await expect(allocationSection).toContainText('Fonds');
 
-  const accountTypeAllocationCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur par type de compte', { exact: true }),
-  });
-  await expect(accountTypeAllocationCard).toContainText('Bourse');
-  await expect(accountTypeAllocationCard).toContainText('Assurance-vie');
-  await expect(accountTypeAllocationCard).toContainText('Épargne bancaire');
+  await allocationSection.getByRole('tab', { name: /Par compte/i }).click();
+  await expect(allocationSection).toContainText('Titres et supports');
+  await expect(allocationSection).toContainText(/Supports valoris.s/);
+  await expect(allocationSection).toContainText('Solde bancaire');
 
-  const assetTypeAllocationCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur par type d’actif', { exact: true }),
-  });
-  await expect(assetTypeAllocationCard).toContainText('ETF');
-  await expect(assetTypeAllocationCard).toContainText('Fonds');
+  await allocationSection.getByRole('tab', { name: /Par enveloppe/i }).click();
+  await expect(allocationSection).toContainText('Bourse');
+  await expect(allocationSection).toContainText('Assurance-vie');
+  await expect(allocationSection).toContainText(/.pargne bancaire/);
 });
 
 test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({

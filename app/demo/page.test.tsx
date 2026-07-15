@@ -29,10 +29,21 @@ jest.mock('@/app/dashboard/_components/dashboard-activity-section', () => ({
   DashboardActivitySectionView: () => <section>Activité démo</section>,
 }));
 
+jest.mock('@/app/dashboard/_components/dashboard-deferred-sections', () => ({
+  DashboardInvestmentCapitalView: () => <section>Capital investi démo</section>,
+  DashboardKpiDetailsView: () => <section>Détail indicateurs démo</section>,
+  DashboardUnrealizedGainsView: () => <section>Plus-values démo</section>,
+}));
+
 jest.mock(
-  '@/app/dashboard/_components/dashboard-deferred-sections-client',
+  '@/app/dashboard/_components/dashboard-deferred-sections-charts',
   () => ({
-    DashboardDeferredSectionsClient: () => <section>Graphiques démo</section>,
+    DashboardAnnualPerformanceTable: () => (
+      <section>Performance annuelle démo</section>
+    ),
+    DashboardMainWealthChart: () => (
+      <section>Évolution du patrimoine démo</section>
+    ),
   }),
 );
 
@@ -63,9 +74,20 @@ describe('DemoPage', () => {
     expect(
       screen.getByRole('link', { name: "Retour à l'accueil" }),
     ).toHaveAttribute('href', '/');
-    expect(screen.getByText('KPI démo')).toBeVisible();
-    expect(screen.getByText('Activité démo')).toBeVisible();
-    expect(screen.getByText('Graphiques démo')).toBeVisible();
-    expect(screen.getByText('Allocation démo')).toBeVisible();
+    const sectionTexts = screen
+      .getAllByText(
+        /KPI démo|Évolution du patrimoine démo|Activité démo|Performance annuelle démo|Plus-values démo|Allocation démo|Capital investi démo|Détail indicateurs démo/u,
+      )
+      .map((node) => node.textContent);
+    expect(sectionTexts).toEqual([
+      'KPI démo',
+      'Évolution du patrimoine démo',
+      'Activité démo',
+      'Performance annuelle démo',
+      'Plus-values démo',
+      'Allocation démo',
+      'Capital investi démo',
+      'Détail indicateurs démo',
+    ]);
   });
 });

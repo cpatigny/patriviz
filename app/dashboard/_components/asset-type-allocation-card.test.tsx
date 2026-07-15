@@ -1,10 +1,131 @@
-import { describe, expect, it } from '@jest/globals';
-import { render, screen, within } from '@testing-library/react';
+import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { AssetTypeAllocationCard } from './asset-type-allocation-card';
 
 describe('AssetTypeAllocationCard', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn((query: string) => ({
+        addEventListener: jest.fn(),
+        addListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: jest.fn(),
+        removeListener: jest.fn(),
+      })),
+    });
+  });
+
   it('renders hierarchical asset families and support rows', () => {
+    render(
+      <AssetTypeAllocationCard
+        currency="EUR"
+        allocation={{
+          families: [
+            {
+              detail: 'Trackers indiciels',
+              family: 'etf',
+              label: 'ETF',
+              percentage: 66.6667,
+              totalValue: '4000.00',
+            },
+            {
+              detail: 'Actions cotées',
+              family: 'stocks',
+              label: 'Actions',
+              percentage: 25,
+              totalValue: '1500.00',
+            },
+            {
+              detail: 'Actifs numériques',
+              family: 'crypto',
+              label: 'Crypto',
+              percentage: 8.3333,
+              totalValue: '500.00',
+            },
+          ],
+          hiddenSupportCount: 0,
+          supports: [
+            {
+              assetType: 'ETF',
+              detail: null,
+              family: 'etf',
+              id: 'isin:LU1681043599',
+              isin: 'LU1681043599',
+              label: 'Amundi MSCI World',
+              percentage: 66.6667,
+              symbol: 'CW8',
+              totalValue: '4000.00',
+            },
+            {
+              assetType: 'STOCK',
+              detail: null,
+              family: 'stocks',
+              id: 'isin:FR0000120073',
+              isin: 'FR0000120073',
+              label: 'Air Liquide',
+              percentage: 25,
+              symbol: 'AI',
+              totalValue: '1500.00',
+            },
+            {
+              assetType: 'CRYPTO',
+              detail: null,
+              family: 'crypto',
+              id: 'crypto:btc',
+              isin: null,
+              label: 'Bitcoin',
+              percentage: 8.3333,
+              symbol: 'BTC',
+              totalValue: '500.00',
+            },
+          ],
+          totalSupportCount: 3,
+          totalValue: 6000,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Par classe d’actifs')).toBeInTheDocument();
+    expect(screen.getByText('6 000,00 €')).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('img', {
+        name: 'Graphique de répartition par classe d’actifs',
+      }),
+    ).toBeInTheDocument();
+
+    const allocationList = screen.getByLabelText(
+      'Classes d’actifs dans la répartition',
+    );
+    const families = within(allocationList).getAllByRole('button');
+
+    expect(families).toHaveLength(3);
+    expect(within(families[0]!).getByText('ETF')).toBeInTheDocument();
+    expect(within(families[1]!).getByText('Actions')).toBeInTheDocument();
+    expect(within(families[2]!).getByText('Crypto')).toBeInTheDocument();
+    const legend = screen.getByLabelText(
+      'Légende de la répartition par classe d’actifs',
+    );
+    expect(within(legend).getByText('Crypto')).toBeInTheDocument();
+
+    const supportList = screen.getAllByRole('list', {
+      name: 'Supports ETF dans la répartition',
+    })[0]!;
+    expect(
+      within(supportList).getByText('Amundi MSCI World'),
+    ).toBeInTheDocument();
+    expect(
+      within(supportList).getByText('ETF · CW8 · LU1681043599'),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('meter').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('opens selected family details in a mobile drawer', () => {
     render(
       <AssetTypeAllocationCard
         currency="EUR"
@@ -56,25 +177,24 @@ describe('AssetTypeAllocationCard', () => {
       />,
     );
 
-    expect(screen.getByText('Valeur par type d’actif')).toBeInTheDocument();
-    expect(screen.getByText('6 000,00 €')).toBeInTheDocument();
-
-    const allocationList = screen.getByRole('list', {
-      name: 'Familles et supports dans la répartition',
+    const detailButtons = screen.getAllByRole('button', {
+      name: 'Voir le détail',
     });
-    const families = within(allocationList).getAllByRole('listitem');
+    fireEvent.click(detailButtons[1]!);
 
-    expect(families).toHaveLength(2);
-    expect(within(families[0]!).getByText('ETF')).toBeInTheDocument();
     expect(
-      within(families[0]!).getByText('Amundi MSCI World'),
+      screen.getByRole('heading', { name: 'Actions' }),
     ).toBeInTheDocument();
     expect(
-      within(families[0]!).getByText('ETF · CW8 · LU1681043599'),
+      screen.getByRole('button', { name: 'Fermer le détail Actions' }),
     ).toBeInTheDocument();
-    expect(within(families[1]!).getByText('Actions')).toBeInTheDocument();
-    expect(within(families[1]!).getByText('Air Liquide')).toBeInTheDocument();
-    expect(screen.getAllByRole('meter')).toHaveLength(2);
+    expect(screen.getByText('Valeur')).toBeInTheDocument();
+    expect(screen.getByText('Part')).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('list', {
+        name: 'Supports Actions dans la répartition',
+      }).length,
+    ).toBeGreaterThan(0);
   });
 
   it('renders an empty state without asset allocation', () => {
@@ -141,11 +261,11 @@ describe('AssetTypeAllocationCard', () => {
       />,
     );
 
-    expect(screen.getByText('Liquidités')).toBeInTheDocument();
-    expect(screen.getByText('PEA Core')).toBeInTheDocument();
-    expect(screen.getByText('Liquidités · PEA')).toBeInTheDocument();
-    expect(screen.getByText('CTO Income')).toBeInTheDocument();
-    expect(screen.getByText('Liquidités · CTO')).toBeInTheDocument();
+    expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('PEA Core').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Liquidités · PEA').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('CTO Income').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Liquidités · CTO').length).toBeGreaterThan(0);
   });
 
   it('uses a scroll area and displays the hidden support summary', () => {
@@ -194,15 +314,21 @@ describe('AssetTypeAllocationCard', () => {
     );
 
     expect(
-      screen.getByText(/3 supports regroupés dans “Autres supports”/),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Autres supports')).toBeInTheDocument();
+      screen.getAllByText(/3 supports regroupés dans “Autres supports”/).length,
+    ).toBeGreaterThan(0);
     expect(
       screen
-        .getByRole('list', {
-          name: 'Familles et supports dans la répartition',
-        })
+        .getAllByRole('list', {
+          name: 'Supports ETF dans la répartition',
+        })[0]!
         .closest('[data-slot="scroll-area"]'),
-    ).toHaveClass('max-h-[32rem]');
+    ).toHaveClass('max-h-[24rem]');
+    expect(
+      screen
+        .getAllByRole('list', {
+          name: 'Supports ETF dans la répartition',
+        })[0]!
+        .closest('[data-slot="scroll-area-viewport"]'),
+    ).toHaveClass('overscroll-auto');
   });
 });

@@ -37,7 +37,7 @@ describe('AccountTypeAllocationCard', () => {
       />,
     );
 
-    expect(screen.getByText('Valeur par type de compte')).toBeInTheDocument();
+    expect(screen.getByText('Par enveloppe')).toBeInTheDocument();
     expect(screen.getByText('54 000,00 €')).toBeInTheDocument();
 
     const allocationList = screen.getByRole('list', {

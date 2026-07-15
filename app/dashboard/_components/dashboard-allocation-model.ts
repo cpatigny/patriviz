@@ -76,16 +76,14 @@ const ACCOUNT_TYPE_ALLOCATION_DETAILS = {
   retirement: 'PER individuel',
 } as const satisfies Record<DashboardAccountTypeAllocationFamily, string>;
 
-const DASHBOARD_ACCOUNT_TYPE_ALLOCATION_COLORS = [
-  '#2dd4bf',
-  '#f97316',
-  '#38bdf8',
-  '#a78bfa',
-  '#facc15',
-  '#fb7185',
-  '#84cc16',
-  '#f472b6',
-] as const;
+const DASHBOARD_ACCOUNT_TYPE_ALLOCATION_COLORS = {
+  bankSavings: '#f97316',
+  brokerage: '#a78bfa',
+  crypto: '#60a5fa',
+  employeeSavings: '#ec4899',
+  lifeInsurance: '#2dd4bf',
+  retirement: '#facc15',
+} as const satisfies Record<DashboardAccountTypeAllocationFamily, string>;
 
 /**
  * Builds current account allocation rows from the latest wealth point.
@@ -245,7 +243,7 @@ function getAccountTypeAllocationRows(
 
   return [...totalsByFamily.entries()]
     .map(([family, totalValue]) => ({
-      color: '',
+      color: DASHBOARD_ACCOUNT_TYPE_ALLOCATION_COLORS[family],
       detail: ACCOUNT_TYPE_ALLOCATION_DETAILS[family],
       family,
       label: ACCOUNT_TYPE_ALLOCATION_LABELS[family],
@@ -256,14 +254,7 @@ function getAccountTypeAllocationRows(
       (left, right) =>
         right.totalValue - left.totalValue ||
         left.label.localeCompare(right.label),
-    )
-    .map((row, index) => ({
-      ...row,
-      color:
-        DASHBOARD_ACCOUNT_TYPE_ALLOCATION_COLORS[
-          index % DASHBOARD_ACCOUNT_TYPE_ALLOCATION_COLORS.length
-        ]!,
-    }));
+    );
 }
 
 function getAccountAllocationFamilyLabel(

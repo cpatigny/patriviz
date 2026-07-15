@@ -43,7 +43,7 @@ describe('AccountAllocationCard', () => {
     });
     const rows = within(allocationList).getAllByRole('listitem');
 
-    expect(screen.getByLabelText(/^Valeur par compte :/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Par compte :/)).toBeInTheDocument();
     expect(allocationList.closest('[data-slot="scroll-area"]')).toHaveClass(
       'max-h-[28rem]',
       'data-[overflow-y-end]:after:opacity-100',
@@ -82,6 +82,34 @@ describe('AccountAllocationCard', () => {
       screen.getByText(/Ajoutez une valorisation ou un solde sur un compte/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Voir les comptes')).toBeInTheDocument();
+  });
+
+  it('shows negative account values outside the visual distribution', () => {
+    render(
+      <AccountAllocationCard
+        currency="EUR"
+        allocation={{
+          hasValuationData: true,
+          rows: [
+            {
+              detail: 'Titres et supports',
+              id: 'account-negative',
+              label: 'PEA test',
+              percentage: -4.9,
+              totalValue: -555,
+            },
+          ],
+          totalValue: 11345,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('-555,00 €')).toHaveClass('text-red-300');
+    expect(
+      screen.getByText('Solde négatif · Hors répartition'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('-4,9 %')).not.toBeInTheDocument();
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
   });
 
   it('explains when valuation data exists but allocation percentages are not meaningful', () => {

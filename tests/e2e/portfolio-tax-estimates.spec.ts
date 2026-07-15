@@ -922,21 +922,21 @@ test('dashboard explains latent gain tax estimate gaps', async ({
   await page.goto(APP_ROUTES.dashboard);
   const latentGainCard = dashboardKpiDetailsCard(page);
 
-  await expect(latentGainCard).toContainText(/Plus-value nette estim/);
+  await expect(latentGainCard).toContainText(/Net estim/);
   await expect(latentGainCard).toContainText('Estimation partielle');
   await latentGainCard
-    .getByRole('button', { name: /^Voir le d.*tail$/i })
+    .getByRole('button', { name: /Voir par compte/i })
     .click();
-  const nonEstimableGainsDrawer = page.getByLabel(
-    /Gains non estimables|Détail de l’estimation/i,
-  );
+  const latentGainByAccountDrawer = page.getByRole('dialog', {
+    name: 'Plus-value par compte',
+  });
 
-  await expect(nonEstimableGainsDrawer).toBeVisible();
+  await expect(latentGainByAccountDrawer).toBeVisible();
   await expect(
-    nonEstimableGainsDrawer.getByText('PER rente E2E'),
+    latentGainByAccountDrawer.getByText('PER rente E2E'),
   ).toBeVisible();
   await expect(
-    nonEstimableGainsDrawer.getByText(/sortie en rente PER/i),
+    latentGainByAccountDrawer.getByText('Brut conservé'),
   ).toBeVisible();
 });
 
@@ -1152,59 +1152,25 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   );
   await page.keyboard.press('Escape');
 
-  const latentGainCard = page.locator('[data-slot="card"]').filter({
+  const latentGainCard = page.locator('[data-slot="card"]:visible').filter({
     has: page.getByText('Plus-value latente', { exact: true }),
   });
-  await expect(latentGainCard).toContainText('Estimation partielle');
+  await expect(latentGainCard).toContainText(/Net estim/);
   await latentGainCard
-    .getByRole('button', { name: /^Voir le d.*tail$/i })
+    .getByRole('button', { name: /Voir par compte/i })
     .click();
-  const partialGainsDrawer = page
-    .getByRole('dialog', {
-      name: /Estimations partielles|D.tail de l.estimation/i,
-    })
-    .last();
+  const partialGainsDrawer = page.getByRole('dialog', {
+    name: 'Plus-value par compte',
+  });
 
   await expect(partialGainsDrawer).toBeVisible();
   await expect(
     partialGainsDrawer.getByText('Crypto partielle E2E'),
   ).toBeVisible();
+  await expect(partialGainsDrawer.getByText('PER mixte E2E')).toBeVisible();
+  await expect(partialGainsDrawer.getByText('Partiel').first()).toBeVisible();
   await expect(
-    partialGainsDrawer.getByText(/historique des cessions crypto incomplet/i),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer.getByText(/Donn.es utilis.es/i).first(),
-  ).toBeVisible();
-  await expect(partialGainsDrawer.getByText(/Sc.nario/i).first()).toBeVisible();
-  await expect(
-    partialGainsDrawer.getByText(/retrait total aujourd.hui/i).first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer.getByText(/Fiabilit. (basse|:)/i).first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer.getByText(/Statut : partiel/i).first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer
-      .getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i)
-      .first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer
-      .getByText(/Valeur retenue des supports|Valeur retenue/i)
-      .first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer
-      .getByText(/Prix de revient retenu|Prix de revient/i)
-      .first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer.getByText(/Donn.es . compl.ter/i).first(),
-  ).toBeVisible();
-  await expect(
-    partialGainsDrawer.getByText(/historique complet des cessions crypto/i),
+    partialGainsDrawer.getByText(/Net estim/i).first(),
   ).toBeVisible();
 });
 

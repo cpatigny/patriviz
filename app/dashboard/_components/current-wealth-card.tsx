@@ -72,7 +72,7 @@ export function CurrentWealthCard({
   if (presentation === 'strip') {
     return (
       <DashboardKpiStripCell
-        label="Valeur du patrimoine"
+        label="Patrimoine brut"
         value={
           currentWealth ? (
             formatMoneyCurrency(currentWealth.totalValue, currency)
@@ -89,7 +89,7 @@ export function CurrentWealthCard({
       <Card className="h-full px-6 py-6">
         <div className="space-y-4">
           <div className="space-y-2">
-            <CardLabel>Valeur du patrimoine</CardLabel>
+            <CardLabel>Patrimoine brut</CardLabel>
             <CardTitle size="xl">Aucune valorisation</CardTitle>
             <CardDescription>
               Ajoutez une première valorisation pour afficher la valeur totale
@@ -108,7 +108,7 @@ export function CurrentWealthCard({
     <Card className="h-full px-6 py-6">
       <div className="flex h-full flex-col gap-4">
         <div className="space-y-2">
-          <CardLabel>Valeur du patrimoine</CardLabel>
+          <CardLabel>Patrimoine brut</CardLabel>
           <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyCurrency(currentWealth.totalValue, currency)}
           </CardTitle>
@@ -146,7 +146,7 @@ export function AfterTaxWealthCard({
 
     return (
       <DashboardKpiStripCell
-        label="Patrimoine après fiscalité estimée"
+        label="Après fiscalité estimée"
         value={display ? display.amount : <DashboardEmptyValue />}
       />
     );
@@ -156,7 +156,7 @@ export function AfterTaxWealthCard({
     return (
       <Card className="h-full px-6 py-6">
         <div className="space-y-2">
-          <CardLabel>Patrimoine après fiscalité estimée</CardLabel>
+          <CardLabel>Après fiscalité estimée</CardLabel>
           <CardTitle size="xl">
             <DashboardEmptyValue />
           </CardTitle>
@@ -176,10 +176,10 @@ export function AfterTaxWealthCard({
       <div className="flex h-full flex-col gap-4">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5">
-            <CardLabel>Patrimoine après fiscalité estimée</CardLabel>
+            <CardLabel>Après fiscalité estimée</CardLabel>
             <ResponsiveHelp
               description={TAX_ESTIMATE_HELP_TEXT}
-              label="Patrimoine après fiscalité estimée"
+              label="Après fiscalité estimée"
             />
           </div>
           <CardTitle size="xl" className="font-mono tabular-nums">
@@ -329,11 +329,13 @@ export function CurrentWealthTaxDetailsTrigger({
   currency,
   estimatedAt,
   taxEstimateSummary,
+  triggerLabel,
   triggerVariant = 'action',
 }: {
   currency: string;
   estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
+  triggerLabel?: string | undefined;
   triggerVariant?: 'action' | 'icon';
 }) {
   if (!taxEstimateSummary.hasPartialOrNonEstimableAccounts) {
@@ -343,7 +345,7 @@ export function CurrentWealthTaxDetailsTrigger({
         estimatedAt={estimatedAt}
         taxEstimateSummary={taxEstimateSummary}
         title="Méthode de calcul fiscal"
-        triggerLabel="Méthode fiscale"
+        triggerLabel={triggerLabel ?? 'Méthode fiscale'}
         triggerVariant={triggerVariant}
       />
     );
@@ -355,6 +357,7 @@ export function CurrentWealthTaxDetailsTrigger({
         currency={currency}
         estimatedAt={estimatedAt}
         taxEstimateSummary={taxEstimateSummary}
+        triggerLabel={triggerLabel}
         triggerVariant={triggerVariant}
       />
     );
@@ -365,6 +368,7 @@ export function CurrentWealthTaxDetailsTrigger({
       currency={currency}
       estimatedAt={estimatedAt}
       taxEstimateSummary={taxEstimateSummary}
+      triggerLabel={triggerLabel}
       triggerVariant={triggerVariant}
     />
   ) : (
@@ -372,6 +376,7 @@ export function CurrentWealthTaxDetailsTrigger({
       currency={currency}
       estimatedAt={estimatedAt}
       taxEstimateSummary={taxEstimateSummary}
+      triggerLabel={triggerLabel}
       triggerVariant={triggerVariant}
     />
   );
@@ -386,10 +391,12 @@ export function CurrentWealthTaxDetailsTrigger({
 export function CurrentWealthBreakdownDialog({
   currency,
   currentWealth,
+  triggerLabel = 'Détail du patrimoine',
   triggerVariant = 'action',
 }: {
   currency: string;
   currentWealth: PortfolioCurrentWealthValueSummary;
+  triggerLabel?: string | undefined;
   triggerVariant?: 'action' | 'icon';
 }) {
   const isIconTrigger = triggerVariant === 'icon';
@@ -415,7 +422,7 @@ export function CurrentWealthBreakdownDialog({
           <CircleQuestionMark aria-hidden="true" className="size-3.5" />
         ) : (
           <>
-            <span>Détail du patrimoine</span>
+            <span>{triggerLabel}</span>
             <ArrowRight aria-hidden="true" className="size-4" />
           </>
         )}
@@ -450,11 +457,13 @@ function NonEstimableDetailsDrawer({
   currency,
   estimatedAt,
   taxEstimateSummary,
+  triggerLabel = 'Voir pourquoi',
   triggerVariant = 'action',
 }: {
   currency: string;
   estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
+  triggerLabel?: string | undefined;
   triggerVariant?: 'action' | 'icon';
 }) {
   const details = getNonEstimableAccountDetails(
@@ -481,7 +490,7 @@ function NonEstimableDetailsDrawer({
         amountLabel: 'Valeur brute non estimable',
       }}
       title="Comptes non estimables"
-      triggerLabel="Voir pourquoi"
+      triggerLabel={triggerLabel}
       triggerVariant={triggerVariant}
     />
   );
@@ -534,11 +543,13 @@ function MixedEstimateDetailsDrawer({
   currency,
   estimatedAt,
   taxEstimateSummary,
+  triggerLabel = 'Détail fiscal',
   triggerVariant = 'action',
 }: {
   currency: string;
   estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
+  triggerLabel?: string | undefined;
   triggerVariant?: 'action' | 'icon';
 }) {
   const details = [
@@ -565,7 +576,7 @@ function MixedEstimateDetailsDrawer({
         amountLabel: 'Valeur affichée après fiscalité estimée',
       }}
       title="Détail de l’estimation"
-      triggerLabel="Détail fiscal"
+      triggerLabel={triggerLabel}
       triggerVariant={triggerVariant}
     />
   );

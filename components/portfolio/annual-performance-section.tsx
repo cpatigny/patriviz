@@ -93,7 +93,9 @@ export function AnnualPerformanceSection({
               <CardTitle id={titleId} size="lg">
                 {title}
               </CardTitle>
-              <CardDescription>{description}</CardDescription>
+              <CardDescription className="hidden sm:block">
+                {description}
+              </CardDescription>
             </div>
             <div className="flex flex-col items-start gap-3 sm:items-end">
               <AnnualPerformanceHelpDrawer />
@@ -103,7 +105,7 @@ export function AnnualPerformanceSection({
                 </p>
               ) : null}
               {scope === 'portfolio' ? (
-                <p className="max-w-sm text-xs leading-5 text-muted-foreground sm:text-right">
+                <p className="hidden max-w-sm text-xs leading-5 text-muted-foreground sm:block sm:text-right">
                   Les virements entre vos comptes peuvent être comptés comme des
                   flux externes, ce qui peut rendre cette estimation moins
                   précise.
@@ -198,22 +200,31 @@ function AnnualPerformanceMobileRows({
   rows: readonly AnnualPerformanceSectionRow[];
 }) {
   const className = displayMode === 'cards' ? 'mt-5' : 'mt-5 xl:hidden';
+  const shouldConstrainRows = rows.length > 3;
 
   return (
-    <ScrollArea
-      className={`${className} max-h-[32rem] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100`}
-      contentClassName="min-w-0 space-y-3"
-      viewportClassName="pr-3"
+    <div
+      className={`${className} overflow-hidden rounded-xl border border-border bg-background/35`}
     >
-      {rows.map((row) => (
-        <AnnualPerformanceMobileRow
-          key={row.year}
-          currency={currency}
-          row={row}
-        />
-      ))}
-      <ScrollBar keepMounted={false} />
-    </ScrollArea>
+      <ScrollArea
+        className={
+          shouldConstrainRows
+            ? 'max-h-[28rem] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100'
+            : undefined
+        }
+        contentClassName="min-w-0 divide-y divide-border/70"
+        viewportClassName="overscroll-auto"
+      >
+        {rows.map((row) => (
+          <AnnualPerformanceMobileRow
+            key={row.year}
+            currency={currency}
+            row={row}
+          />
+        ))}
+        {shouldConstrainRows ? <ScrollBar keepMounted={false} /> : null}
+      </ScrollArea>
+    </div>
   );
 }
 
@@ -341,12 +352,15 @@ function AnnualPerformanceMobileRow({
   row: AnnualPerformanceSectionRow;
 }) {
   return (
-    <article className="rounded-xl border border-border bg-card px-4 py-4">
-      <div className="space-y-1">
-        <h3 className="font-medium text-white">{row.label}</h3>
-        {row.usesCarriedEndValue ? <CarriedValueHelp /> : null}
+    <article className="px-4 py-3.5 sm:px-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <h3 className="font-medium text-white">{row.label}</h3>
+          {row.usesCarriedEndValue ? <CarriedValueHelp /> : null}
+        </div>
+        <MobilePerformanceValue row={row} />
       </div>
-      <dl className="mt-4 grid gap-3 border-t border-border/60 pt-3 text-sm">
+      <dl className="mt-3 grid gap-2.5 text-sm min-[30rem]:grid-cols-3">
         <AnnualPerformanceMobileMetric
           label="Valeur au début"
           value={
@@ -370,13 +384,31 @@ function AnnualPerformanceMobileRow({
           label="Gain/perte"
           value={formatNullableSignedCurrency(row.gainLossAmount, currency)}
         />
-        <AnnualPerformanceMobileMetric
-          label="Performance estimée"
-          value={<PerformanceCell row={row} />}
-          help={<AnnualPerformanceDetailHelp />}
-        />
       </dl>
     </article>
+  );
+}
+
+function MobilePerformanceValue({ row }: { row: AnnualPerformanceSectionRow }) {
+  if (row.performanceRate !== null) {
+    return (
+      <p
+        className={`shrink-0 font-mono text-lg font-semibold tabular-nums ${
+          row.performanceRate >= 0 ? 'text-accent' : 'text-destructive'
+        }`}
+      >
+        {PERCENT_FORMATTER.format(row.performanceRate)}
+      </p>
+    );
+  }
+
+  return (
+    <span className="inline-flex shrink-0 flex-col items-end gap-0.5 text-right">
+      <span className="font-medium text-muted-foreground">Non calculable</span>
+      <span className="text-xs font-normal leading-5 text-muted-foreground">
+        {getUnavailablePerformanceShortReason(row.status)}
+      </span>
+    </span>
   );
 }
 
@@ -390,12 +422,14 @@ function AnnualPerformanceMobileMetric({
   value: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
-      <dt className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
+    <div className="min-w-0 space-y-0.5">
+      <dt className="inline-flex min-w-0 items-center gap-1 text-xs leading-5 text-muted-foreground">
         {label}
         {help}
       </dt>
-      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+      <dd className="break-words font-mono text-sm font-medium tabular-nums text-zinc-100">
+        {value}
+      </dd>
     </div>
   );
 }

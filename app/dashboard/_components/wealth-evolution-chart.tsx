@@ -31,15 +31,25 @@ import {
   MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
-  MAX_SELECTABLE_MONEY_CHART_SERIES,
-  SELECTABLE_MONEY_CHART_SERIES_COLORS,
+  useCompactMoneyChartLayout,
   useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { cn } from '@/lib/utils';
 
 const TOTAL_WEALTH_CHART_COLOR = 'var(--accent)';
-const MAX_VISIBLE_ACCOUNT_SERIES = MAX_SELECTABLE_MONEY_CHART_SERIES;
+const MAX_VISIBLE_ACCOUNT_SERIES = 3;
+const MAX_VISIBLE_MOBILE_ACCOUNT_SERIES = 2;
+const WEALTH_ACCOUNT_SERIES_COLOR_CLASSES =
+  '[--wealth-account-series-1:#f97316] [--wealth-account-series-2:#0ea5e9] [--wealth-account-series-3:#d946ef] [--wealth-account-series-4:#f59e0b] [--wealth-account-series-5:#f43f5e] dark:[--wealth-account-series-1:#f97316] dark:[--wealth-account-series-2:#38bdf8] dark:[--wealth-account-series-3:#e879f9] dark:[--wealth-account-series-4:#facc15] dark:[--wealth-account-series-5:#fb7185]';
+const WEALTH_ACCOUNT_SERIES_COLORS = [
+  'var(--wealth-account-series-1)',
+  'var(--wealth-account-series-2)',
+  'var(--wealth-account-series-3)',
+  'var(--wealth-account-series-4)',
+  'var(--wealth-account-series-5)',
+] as const;
 
 export type DashboardWealthEvolutionTimelinePoint = {
   accounts: Array<{
@@ -83,17 +93,18 @@ export function WealthEvolutionChart({
   currency,
   timeline,
 }: WealthEvolutionChartProps) {
+  const chartLayout = useCompactMoneyChartLayout();
+  const maxVisibleAccountSeries = chartLayout.isCompact
+    ? MAX_VISIBLE_MOBILE_ACCOUNT_SERIES
+    : MAX_VISIBLE_ACCOUNT_SERIES;
   const allAccountSeries = useMemo(
     () => getWealthEvolutionAccountSeries(timeline),
     [timeline],
   );
   const defaultSelectedAccountIds = useMemo(
     () =>
-      getDefaultChartSeriesSelection(
-        allAccountSeries,
-        MAX_VISIBLE_ACCOUNT_SERIES,
-      ),
-    [allAccountSeries],
+      getDefaultChartSeriesSelection(allAccountSeries, maxVisibleAccountSeries),
+    [allAccountSeries, maxVisibleAccountSeries],
   );
   const [selectedAccountIds, setSelectedAccountIds] = useState(
     () => defaultSelectedAccountIds,
@@ -111,10 +122,15 @@ export function WealthEvolutionChart({
       reconcileChartSeriesSelection({
         availableSeries: allAccountSeries,
         defaultSelectedSeriesIds: defaultSelectedAccountIds,
-        maxSelected: MAX_VISIBLE_ACCOUNT_SERIES,
+        maxSelected: maxVisibleAccountSeries,
         selectedSeriesIds: selectedAccountIds,
       }),
-    [allAccountSeries, defaultSelectedAccountIds, selectedAccountIds],
+    [
+      allAccountSeries,
+      defaultSelectedAccountIds,
+      maxVisibleAccountSeries,
+      selectedAccountIds,
+    ],
   );
   const selectedAccountIdSet = useMemo(
     () => new Set(effectiveSelectedAccountIds),
@@ -142,7 +158,12 @@ export function WealthEvolutionChart({
     getWealthEvolutionChartData([latestUnfilteredPoint], accountSeries).at(-1)!;
 
   return (
-    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
+    <Card
+      className={cn(
+        'min-w-0 overflow-hidden px-5 py-5 sm:px-6',
+        WEALTH_ACCOUNT_SERIES_COLOR_CLASSES,
+      )}
+    >
       <WealthEvolutionChartHeader
         currency={currency}
         customTimeRange={customTimeRange}
@@ -156,6 +177,7 @@ export function WealthEvolutionChart({
         accountSeries={accountSeries}
         allAccountSeries={allAccountSeries}
         effectiveSelectedAccountIds={effectiveSelectedAccountIds}
+        maxVisibleAccountSeries={maxVisibleAccountSeries}
         onSelectedAccountIdsChange={setSelectedAccountIds}
       />
 
@@ -205,7 +227,7 @@ function WealthEvolutionChartHeader({
             currency,
           )}
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-xs sm:text-sm">
           Dernier point : {latestPoint.dateLabel}
         </CardDescription>
       </div>
@@ -217,7 +239,7 @@ function WealthEvolutionChartHeader({
           onRangeChange={onTimeRangeChange}
           range={selectedTimeRange}
         />
-        <span className="inline-flex w-fit rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
+        <span className="hidden w-fit rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent sm:inline-flex">
           {latestPoint.accounts.length} compte
           {latestPoint.accounts.length > 1 ? 's' : ''} valorisé
           {latestPoint.accounts.length > 1 ? 's' : ''}
@@ -231,14 +253,16 @@ function WealthEvolutionSeriesSelector({
   accountSeries,
   allAccountSeries,
   effectiveSelectedAccountIds,
+  maxVisibleAccountSeries,
   onSelectedAccountIdsChange,
 }: {
   accountSeries: WealthEvolutionAccountSeries[];
   allAccountSeries: WealthEvolutionAccountSeries[];
   effectiveSelectedAccountIds: string[];
+  maxVisibleAccountSeries: number;
   onSelectedAccountIdsChange: Dispatch<SetStateAction<string[]>>;
 }) {
-  if (allAccountSeries.length <= MAX_VISIBLE_ACCOUNT_SERIES) {
+  if (allAccountSeries.length <= maxVisibleAccountSeries) {
     return null;
   }
 
@@ -247,9 +271,9 @@ function WealthEvolutionSeriesSelector({
       align="start"
       availableSeries={allAccountSeries}
       className="mt-4"
-      description={`Jusqu’à ${MAX_VISIBLE_ACCOUNT_SERIES} comptes pour garder le graphique lisible.`}
+      description={`Jusqu’à ${maxVisibleAccountSeries} comptes pour garder le graphique lisible.`}
       emptyMessage="Aucun compte trouvé."
-      maxSelected={MAX_VISIBLE_ACCOUNT_SERIES}
+      maxSelected={maxVisibleAccountSeries}
       onSelectedSeriesIdsChange={onSelectedAccountIdsChange}
       searchLabel="Rechercher un compte"
       searchPlaceholder="Rechercher un compte"
@@ -285,7 +309,7 @@ function WealthEvolutionChartBody({
       config={chartConfig}
       currency={currency}
       data={chartData}
-      className="mt-5 h-[17.5rem] w-full"
+      className="mt-5 h-[21rem] w-full sm:h-[18.5rem]"
     >
       <ChartTooltip
         cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
@@ -314,6 +338,7 @@ function WealthEvolutionChartBody({
           name={series.label}
           stroke={`var(--color-${series.dataKey})`}
           strokeDasharray="4 6"
+          strokeWidth={1.5}
           type={MONEY_LINE_CHART_LINE_TYPE}
         />
       ))}
@@ -518,8 +543,8 @@ function getWealthEvolutionAccountSeries(
     .sort((left, right) => right[1].value - left[1].value)
     .map(([accountId, account], index) => ({
       color:
-        SELECTABLE_MONEY_CHART_SERIES_COLORS[
-          index % SELECTABLE_MONEY_CHART_SERIES_COLORS.length
+        WEALTH_ACCOUNT_SERIES_COLORS[
+          index % WEALTH_ACCOUNT_SERIES_COLORS.length
         ]!,
       dataKey: `account_${index}`,
       id: accountId,
