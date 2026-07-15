@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PerformanceCalculatorClient } from './performance-calculator-client';
+import { encodeScenarioHash } from './scenarios/scenario-serialization';
 
 describe('PerformanceCalculatorClient', () => {
   it('keeps the global calculator simple until TWR valuations are requested', () => {
@@ -78,7 +79,7 @@ describe('PerformanceCalculatorClient', () => {
     expect(screen.getByText('Durée mesurée : 31 jours.')).toBeVisible();
   });
 
-  it('shows export and sharing actions without asking for negative amounts', () => {
+  it('shows scenario and sharing actions without asking for negative amounts', () => {
     render(<PerformanceCalculatorClient mode="tri" />);
 
     expect(screen.getAllByText('Argent investi').length).toBeGreaterThan(0);
@@ -88,14 +89,70 @@ describe('PerformanceCalculatorClient', () => {
       screen.getAllByText('Valeur finale du portefeuille').length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getByRole('button', { name: /Exporter le résultat/u }),
-    ).toBeVisible();
-    expect(screen.getByRole('button', { name: /Partager/u })).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: /Copier un lien prérempli/u }),
-    ).toBeVisible();
-    expect(
       screen.getByRole('button', { name: /Enregistrer sur cet appareil/u }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Partager le calculateur vide/u }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: /Partager ce scénario avec ses données/u,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: /Ouvrir mes scénarios/u }),
+    ).toBeVisible();
+  });
+
+  it('loads a shared scenario from the URL fragment without removing it', () => {
+    const hash = encodeScenarioHash({
+      calculator: 'xirr',
+      input: {
+        flows: [
+          {
+            amount: '1234',
+            date: '2026-01-01',
+            id: 'investment',
+            kind: 'investment',
+          },
+          {
+            amount: '1400',
+            date: '2026-03-01',
+            id: 'final-value',
+            kind: 'final_value',
+          },
+        ],
+      },
+      version: 1,
+    });
+
+    expect(hash).not.toBeNull();
+    window.history.replaceState(
+      null,
+      '',
+      `/calculateur-tri-portefeuille${hash}`,
+    );
+
+    render(<PerformanceCalculatorClient mode="tri" />);
+
+    expect(screen.getByDisplayValue('1234')).toBeVisible();
+    expect(screen.getByText('Scénario chargé depuis un lien')).toBeVisible();
+    expect(window.location.hash).toBe(hash);
+
+    fireEvent.change(screen.getAllByLabelText('Montant')[0]!, {
+      target: { value: '1250' },
+    });
+
+    expect(
+      screen.getByText('Scénario partagé modifié — non enregistré'),
+    ).toBeVisible();
+    expect(window.location.hash).toBe(hash);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Retirer les données du lien/u }),
+    );
+
+    expect(window.location.hash).toBe('');
+    expect(screen.getByDisplayValue('1250')).toBeVisible();
   });
 });

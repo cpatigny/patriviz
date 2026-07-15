@@ -4,17 +4,7 @@
  * @fileoverview Interactive public performance calculator forms.
  */
 
-import {
-  Clipboard,
-  Copy,
-  Download,
-  FileText,
-  Plus,
-  RotateCcw,
-  Save,
-  Share2,
-  Trash2,
-} from 'lucide-react';
+import { Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -34,6 +24,17 @@ import {
   type PublicXirrFlowKind,
 } from '@/lib/portfolio/public-performance-calculators';
 import type { PeriodPerformanceFlowKind } from '@/lib/portfolio/portfolio-period-performance';
+
+import { CalculatorScenarioActions } from './scenarios/calculator-scenario-actions';
+import { decodeScenarioHash } from './scenarios/scenario-serialization';
+import {
+  type CalculatorScenarioInput,
+  type CalculatorScenarioKind,
+  type CalculatorScenarioSource,
+  type PeriodScenarioInput,
+  type TwrScenarioInput,
+  type XirrScenarioInput,
+} from './scenarios/scenario-types';
 
 type CalculatorMode = 'global' | 'modified-dietz' | 'tri' | 'twr';
 
@@ -69,19 +70,6 @@ type TwrStepRow = {
   valueBeforeFlow: string;
 };
 
-type CalculatorScenario = {
-  endDate?: string | undefined;
-  endValue?: string | undefined;
-  flows?: PeriodFlowRow[] | undefined;
-  initialDate?: string | undefined;
-  initialValue?: string | undefined;
-  mode: CalculatorMode;
-  startDate?: string | undefined;
-  startValue?: string | undefined;
-  steps?: TwrStepRow[] | undefined;
-  xirrFlows?: XirrFlowRow[] | undefined;
-};
-
 const PERCENT_FORMATTER = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 2,
   minimumFractionDigits: 2,
@@ -106,11 +94,6 @@ const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
   month: '2-digit',
   year: 'numeric',
 });
-
-const SCENARIO_PARAM = 'scenario';
-const MAX_PREFILLED_SCENARIO_LENGTH = 6000;
-const LOCAL_SCENARIO_STORAGE_KEY = 'patriviz.publicCalculatorScenarios.v1';
-const MAX_LOCAL_SCENARIOS = 5;
 
 const GLOBAL_EXAMPLE = {
   endDate: '2026-12-15',
@@ -208,12 +191,15 @@ function PeriodPerformanceForm({
   const [startValue, setStartValue] = useState(initialState.startValue);
   const [endValue, setEndValue] = useState(initialState.endValue);
   const [flows, setFlows] = useState<PeriodFlowRow[]>(initialState.flows);
-  const [loadedFromLink, setLoadedFromLink] = useState(
-    initialState.loadedFromLink,
-  );
+  const [scenarioSource, setScenarioSource] =
+    useState<CalculatorScenarioSource>(initialState.source);
   const [showTwr, setShowTwr] = useState(false);
   const parsedInput = useMemo(
     () => parsePeriodInput({ endDate, endValue, flows, startDate, startValue }),
+    [endDate, endValue, flows, startDate, startValue],
+  );
+  const scenarioInput = useMemo(
+    () => ({ endDate, endValue, flows, startDate, startValue }),
     [endDate, endValue, flows, startDate, startValue],
   );
 
@@ -223,13 +209,27 @@ function PeriodPerformanceForm({
     setStartValue(example.startValue);
     setEndValue(example.endValue);
     setFlows(example.flows);
-    setLoadedFromLink(false);
+    setScenarioSource('session');
     setShowTwr(false);
+  }
+
+  function applyScenarioInput(input: CalculatorScenarioInput) {
+    if (!isPeriodScenarioInput(input)) {
+      return;
+    }
+
+    setStartDate(input.startDate);
+    setEndDate(input.endDate);
+    setStartValue(input.startValue);
+    setEndValue(input.endValue);
+    setFlows(input.flows);
   }
 
   return (
     <div className="grid gap-6">
-      {loadedFromLink ? <SharedScenarioNotice onReset={resetForm} /> : null}
+      {scenarioSource === 'shared' ? (
+        <SharedScenarioNotice onReset={resetForm} />
+      ) : null}
       <CalculatorFormShell
         description="Saisissez les valeurs de début et de fin, puis les apports et retraits datés. Les montants restent dans votre navigateur."
         title="Données de la période"
@@ -307,27 +307,15 @@ function PeriodPerformanceForm({
         onShowTwr={() => setShowTwr(true)}
         parsedInput={parsedInput}
       />
-      <ScenarioActionPanel
-        csvRows={buildPeriodCsvRows(parsedInput)}
-        fileBaseName={
-          focus === 'modified-dietz'
-            ? 'modified-dietz'
-            : 'performance-portefeuille'
+      <CalculatorScenarioActions
+        calculator={getPeriodCalculatorKind(focus)}
+        currentInput={scenarioInput}
+        defaultName={getPeriodScenarioDefaultName(focus, startDate, endDate)}
+        getResultSummary={(input) =>
+          getPeriodScenarioResultSummary(focus, input)
         }
-        methodLabel={
-          focus === 'modified-dietz'
-            ? 'Modified Dietz'
-            : 'Performance portefeuille'
-        }
-        scenario={{
-          endDate,
-          endValue,
-          flows,
-          mode: focus === 'modified-dietz' ? 'modified-dietz' : 'global',
-          startDate,
-          startValue,
-        }}
-        shareSummary={buildPeriodShareSummary(focus, parsedInput)}
+        initialSource={scenarioSource}
+        onApplyInput={applyScenarioInput}
       />
 
       {showTwr ? <TwrSubperiodForm initiallyOpen /> : null}
@@ -706,9 +694,9 @@ function FlowWaterfallChart({
 function XirrCashFlowForm() {
   const [initialState] = useState(getInitialXirrState);
   const [flows, setFlows] = useState<XirrFlowRow[]>(initialState.flows);
-  const [loadedFromLink, setLoadedFromLink] = useState(
-    initialState.loadedFromLink,
-  );
+  const [scenarioSource, setScenarioSource] =
+    useState<CalculatorScenarioSource>(initialState.source);
+  const scenarioInput = useMemo(() => ({ flows }), [flows]);
   const parsedFlows = useMemo(() => parseXirrFlows(flows), [flows]);
   const hasFinalValue =
     parsedFlows?.some((flow) => flow.kind === 'final_value') ?? false;
@@ -719,11 +707,11 @@ function XirrCashFlowForm() {
 
   return (
     <div className="grid gap-6">
-      {loadedFromLink ? (
+      {scenarioSource === 'shared' ? (
         <SharedScenarioNotice
           onReset={() => {
             setFlows(TRI_EXAMPLE);
-            setLoadedFromLink(false);
+            setScenarioSource('session');
           }}
         />
       ) : null}
@@ -790,12 +778,17 @@ function XirrCashFlowForm() {
         </>
       ) : null}
       <InterpretedFlowsTable flows={parsedFlows ?? []} />
-      <ScenarioActionPanel
-        csvRows={buildXirrCsvRows(parsedFlows)}
-        fileBaseName="tri-portefeuille"
-        methodLabel="TRI portefeuille"
-        scenario={{ mode: 'tri', xirrFlows: flows }}
-        shareSummary={buildXirrShareSummary(result)}
+      <CalculatorScenarioActions
+        calculator="xirr"
+        currentInput={scenarioInput}
+        defaultName="TRI du portefeuille"
+        getResultSummary={getXirrScenarioResultSummary}
+        initialSource={scenarioSource}
+        onApplyInput={(input) => {
+          if (isXirrScenarioInput(input)) {
+            setFlows(input.flows);
+          }
+        }}
       />
     </div>
   );
@@ -806,8 +799,11 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
   const [initialDate, setInitialDate] = useState(initialState.initialDate);
   const [initialValue, setInitialValue] = useState(initialState.initialValue);
   const [steps, setSteps] = useState<TwrStepRow[]>(initialState.steps);
-  const [loadedFromLink, setLoadedFromLink] = useState(
-    initialState.loadedFromLink,
+  const [scenarioSource, setScenarioSource] =
+    useState<CalculatorScenarioSource>(initialState.source);
+  const scenarioInput = useMemo(
+    () => ({ initialDate, initialValue, steps }),
+    [initialDate, initialValue, steps],
   );
   const parsedInput = useMemo(
     () => parseTwrInput(initialDate, initialValue, steps),
@@ -821,13 +817,13 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
 
   return (
     <div className="grid gap-6">
-      {loadedFromLink ? (
+      {scenarioSource === 'shared' ? (
         <SharedScenarioNotice
           onReset={() => {
             setInitialDate(TWR_EXAMPLE.initialDate);
             setInitialValue(TWR_EXAMPLE.initialValue);
             setSteps(TWR_EXAMPLE.steps);
-            setLoadedFromLink(false);
+            setScenarioSource('session');
           }}
         />
       ) : null}
@@ -921,12 +917,19 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
           <TwrReturnBreakdown periodReturns={result.periodReturns} />
         ) : null}
       </Card>
-      <ScenarioActionPanel
-        csvRows={buildTwrCsvRows(parsedInput, result)}
-        fileBaseName="twr"
-        methodLabel="TWR"
-        scenario={{ initialDate, initialValue, mode: 'twr', steps }}
-        shareSummary={buildTwrShareSummary(result)}
+      <CalculatorScenarioActions
+        calculator="twr"
+        currentInput={scenarioInput}
+        defaultName="Scénario TWR"
+        getResultSummary={getTwrScenarioResultSummary}
+        initialSource={scenarioSource}
+        onApplyInput={(input) => {
+          if (isTwrScenarioInput(input)) {
+            setInitialDate(input.initialDate);
+            setInitialValue(input.initialValue);
+            setSteps(input.steps);
+          }
+        }}
       />
     </div>
   );
@@ -1684,161 +1687,6 @@ function FormActions({
   );
 }
 
-function ScenarioActionPanel({
-  csvRows,
-  fileBaseName,
-  methodLabel,
-  scenario,
-  shareSummary,
-}: {
-  csvRows: readonly string[][];
-  fileBaseName: string;
-  methodLabel: string;
-  scenario: CalculatorScenario;
-  shareSummary: string;
-}) {
-  const [message, setMessage] = useState<string | null>(null);
-
-  function handleCsvExport() {
-    downloadTextFile(
-      `${fileBaseName}-${getTodayFileDate()}.csv`,
-      toCsv(csvRows),
-      'text/csv;charset=utf-8',
-    );
-    setMessage('Export CSV généré depuis les données affichées.');
-  }
-
-  function handlePdfExport() {
-    const printWindow = window.open('', '_blank', 'noopener,noreferrer');
-
-    if (!printWindow) {
-      setMessage('La fenêtre PDF a été bloquée par le navigateur.');
-      return;
-    }
-
-    printWindow.document.write(buildPrintableHtml(methodLabel, shareSummary));
-    printWindow.document.close();
-    printWindow.print();
-    setMessage('Préparation PDF ouverte dans une fenêtre d’impression.');
-  }
-
-  async function handleCopySummary() {
-    await navigator.clipboard?.writeText(shareSummary);
-    setMessage('Résumé textuel copié.');
-  }
-
-  async function handleShareResult() {
-    const url = new URL(window.location.href);
-    url.searchParams.delete(SCENARIO_PARAM);
-
-    if (navigator.share) {
-      await navigator.share({
-        text: shareSummary,
-        title: methodLabel,
-        url: url.toString(),
-      });
-      setMessage('Partage du résultat ouvert sans données monétaires.');
-      return;
-    }
-
-    await navigator.clipboard?.writeText(url.toString());
-    setMessage('Lien sans montants copié.');
-  }
-
-  async function handlePrefilledLink() {
-    const confirmed = window.confirm(
-      'Les montants et les dates seront inclus dans le lien. Toute personne disposant de ce lien pourra les consulter.',
-    );
-
-    if (!confirmed) {
-      setMessage('Lien prérempli non créé.');
-      return;
-    }
-
-    const encodedScenario = encodeScenario(scenario);
-
-    if (!encodedScenario) {
-      setMessage('Le scénario est trop volumineux pour être placé dans l’URL.');
-      return;
-    }
-
-    const url = new URL(window.location.href);
-    url.searchParams.set(SCENARIO_PARAM, encodedScenario);
-    await navigator.clipboard?.writeText(url.toString());
-    setMessage('Lien prérempli copié avec les données du scénario.');
-  }
-
-  function handleSave() {
-    const savedScenario = {
-      id: crypto.randomUUID(),
-      methodLabel,
-      name: `${methodLabel} — ${new Date().toLocaleString('fr-FR')}`,
-      scenario,
-      updatedAt: new Date().toISOString(),
-    };
-    const existingScenarios = readLocalScenarios();
-    writeLocalScenarios(
-      [savedScenario, ...existingScenarios].slice(0, MAX_LOCAL_SCENARIOS),
-    );
-    setMessage(
-      'Scénario enregistré uniquement dans ce navigateur. Il peut être perdu si vous effacez les données du site ou changez d’appareil.',
-    );
-  }
-
-  function handleDuplicate() {
-    const savedScenario = {
-      id: crypto.randomUUID(),
-      methodLabel,
-      name: 'Scénario B — copie',
-      scenario,
-      updatedAt: new Date().toISOString(),
-    };
-    const existingScenarios = readLocalScenarios();
-    writeLocalScenarios(
-      [savedScenario, ...existingScenarios].slice(0, MAX_LOCAL_SCENARIOS),
-    );
-    setMessage('Copie locale créée pour comparer une hypothèse.');
-  }
-
-  return (
-    <Card className="px-5 py-5">
-      <CardTitle size="lg">Exporter et partager</CardTitle>
-      <CardDescription className="mt-3">
-        Les actions publiques ne placent pas les montants dans l’URL. Le lien
-        prérempli contenant les données demande une confirmation séparée.
-      </CardDescription>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button type="button" variant="secondary" onClick={handleCsvExport}>
-          <Download aria-hidden="true" /> Exporter le résultat
-        </Button>
-        <Button type="button" variant="outline" onClick={handlePdfExport}>
-          <FileText aria-hidden="true" /> Préparer le PDF
-        </Button>
-        <Button type="button" variant="outline" onClick={handleShareResult}>
-          <Share2 aria-hidden="true" /> Partager
-        </Button>
-        <Button type="button" variant="outline" onClick={handleCopySummary}>
-          <Clipboard aria-hidden="true" /> Copier le résumé
-        </Button>
-        <Button type="button" variant="outline" onClick={handlePrefilledLink}>
-          <Copy aria-hidden="true" /> Copier un lien prérempli
-        </Button>
-        <Button type="button" variant="outline" onClick={handleDuplicate}>
-          <Copy aria-hidden="true" /> Dupliquer ce scénario
-        </Button>
-        <Button type="button" variant="outline" onClick={handleSave}>
-          <Save aria-hidden="true" /> Enregistrer sur cet appareil
-        </Button>
-      </div>
-      {message ? (
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">
-          {message}
-        </p>
-      ) : null}
-    </Card>
-  );
-}
-
 function InterpretedFlowsTable({
   flows,
 }: {
@@ -1914,42 +1762,228 @@ function getPeriodExample(focus: 'global' | 'modified-dietz') {
   return focus === 'modified-dietz' ? DIETZ_EXAMPLE : GLOBAL_EXAMPLE;
 }
 
+function getPeriodCalculatorKind(
+  focus: 'global' | 'modified-dietz',
+): CalculatorScenarioKind {
+  return focus === 'modified-dietz'
+    ? 'modified-dietz'
+    : 'portfolio-performance';
+}
+
+function getPeriodScenarioDefaultName(
+  focus: 'global' | 'modified-dietz',
+  startDate: string,
+  endDate: string,
+) {
+  if (focus === 'modified-dietz') {
+    return 'Calcul Modified Dietz';
+  }
+
+  const parsedStartDate = parsePublicDate(startDate);
+  const parsedEndDate = parsePublicDate(endDate);
+
+  return parsedStartDate && parsedEndDate
+    ? `Performance du ${DATE_FORMATTER.format(parsedStartDate)} au ${DATE_FORMATTER.format(parsedEndDate)}`
+    : 'Performance du portefeuille';
+}
+
+function getPeriodResultSummary(
+  focus: 'global' | 'modified-dietz',
+  input: ReturnType<typeof parsePeriodInput>,
+) {
+  if (!input) {
+    return {
+      label: 'Non calculable',
+      status: 'Données incomplètes',
+      value: null,
+    };
+  }
+
+  const result = calculatePublicModifiedDietz(input);
+
+  return result.status === 'complete'
+    ? {
+        label:
+          focus === 'modified-dietz'
+            ? PERCENT_FORMATTER.format(result.performanceRate)
+            : PERCENT_FORMATTER.format(result.performanceRate),
+        status: 'Calculable',
+        value: result.performanceRate,
+      }
+    : {
+        label: 'Non calculable',
+        status: getUnavailableLabel(result.status),
+        value: null,
+      };
+}
+
+function getPeriodScenarioResultSummary(
+  focus: 'global' | 'modified-dietz',
+  input: CalculatorScenarioInput,
+) {
+  return getPeriodResultSummary(
+    focus,
+    isPeriodScenarioInput(input) ? parsePeriodInput(input) : null,
+  );
+}
+
+function getXirrResultSummary(
+  result: ReturnType<typeof calculatePublicXirrFromSpecializedForm> | null,
+) {
+  return result?.status === 'available'
+    ? {
+        label: PERCENT_FORMATTER.format(result.value),
+        status: 'Calculable',
+        value: result.value,
+      }
+    : {
+        label: 'Non calculable',
+        status: result
+          ? getUnavailableLabel(result.status)
+          : 'Données incomplètes',
+        value: null,
+      };
+}
+
+function getXirrScenarioResultSummary(input: CalculatorScenarioInput) {
+  if (!isXirrScenarioInput(input)) {
+    return getXirrResultSummary(null);
+  }
+
+  const parsedFlows = parseXirrFlows(input.flows);
+  const hasFinalValue =
+    parsedFlows?.some((flow) => flow.kind === 'final_value') ?? false;
+
+  return getXirrResultSummary(
+    parsedFlows && hasFinalValue
+      ? calculatePublicXirrFromSpecializedForm(parsedFlows)
+      : null,
+  );
+}
+
+function getTwrResultSummary(
+  result: ReturnType<typeof calculatePublicTwr> | null,
+) {
+  return result?.status === 'available'
+    ? {
+        label: PERCENT_FORMATTER.format(result.value),
+        status: 'Calculable',
+        value: result.value,
+      }
+    : {
+        label: 'Non calculable',
+        status: result
+          ? getUnavailableLabel(result.status)
+          : 'Données incomplètes',
+        value: null,
+      };
+}
+
+function getTwrScenarioResultSummary(input: CalculatorScenarioInput) {
+  if (!isTwrScenarioInput(input)) {
+    return getTwrResultSummary(null);
+  }
+
+  const parsedInput = parseTwrInput(
+    input.initialDate,
+    input.initialValue,
+    input.steps,
+  );
+
+  return getTwrResultSummary(
+    parsedInput ? calculatePublicTwr(parsedInput) : null,
+  );
+}
+
+function isPeriodScenarioInput(
+  input: CalculatorScenarioInput,
+): input is PeriodScenarioInput {
+  return 'startDate' in input && 'endDate' in input && 'flows' in input;
+}
+
+function isXirrScenarioInput(
+  input: CalculatorScenarioInput,
+): input is XirrScenarioInput {
+  return 'flows' in input && !('startDate' in input);
+}
+
+function isTwrScenarioInput(
+  input: CalculatorScenarioInput,
+): input is TwrScenarioInput {
+  return 'initialDate' in input && 'steps' in input;
+}
+
 function getInitialPeriodState(
   focus: 'global' | 'modified-dietz',
   example: typeof GLOBAL_EXAMPLE,
 ) {
-  const scenario = readScenarioFromUrl(
-    focus === 'modified-dietz' ? 'modified-dietz' : 'global',
-  );
+  const calculator = getPeriodCalculatorKind(focus);
+  const scenario = readSharedScenarioFromHash(calculator);
+  const input =
+    scenario && isPeriodScenarioInput(scenario.input) ? scenario.input : null;
+
+  return buildInitialPeriodState(input, example);
+}
+
+function buildInitialPeriodState(
+  input: PeriodScenarioInput | null,
+  example: typeof GLOBAL_EXAMPLE,
+) {
+  if (input) {
+    return {
+      endDate: input.endDate,
+      endValue: input.endValue,
+      flows: input.flows,
+      source: 'shared' as const,
+      startDate: input.startDate,
+      startValue: input.startValue,
+    };
+  }
 
   return {
-    endDate: scenario?.endDate ?? example.endDate,
-    endValue: scenario?.endValue ?? example.endValue,
-    flows: scenario?.flows ?? example.flows,
-    loadedFromLink: Boolean(scenario),
-    startDate: scenario?.startDate ?? example.startDate,
-    startValue: scenario?.startValue ?? example.startValue,
+    endDate: example.endDate,
+    endValue: example.endValue,
+    flows: example.flows,
+    source: 'session' as const,
+    startDate: example.startDate,
+    startValue: example.startValue,
   };
 }
 
 function getInitialXirrState() {
-  const scenario = readScenarioFromUrl('tri');
+  const scenario = readSharedScenarioFromHash('xirr');
+  const input =
+    scenario && isXirrScenarioInput(scenario.input) ? scenario.input : null;
 
   return {
-    flows: scenario?.xirrFlows ?? TRI_EXAMPLE,
-    loadedFromLink: Boolean(scenario),
+    flows: input?.flows ?? TRI_EXAMPLE,
+    source: input ? ('shared' as const) : ('session' as const),
   };
 }
 
 function getInitialTwrState() {
-  const scenario = readScenarioFromUrl('twr');
+  const scenario = readSharedScenarioFromHash('twr');
+  const input =
+    scenario && isTwrScenarioInput(scenario.input) ? scenario.input : null;
 
   return {
-    initialDate: scenario?.initialDate ?? TWR_EXAMPLE.initialDate,
-    initialValue: scenario?.initialValue ?? TWR_EXAMPLE.initialValue,
-    loadedFromLink: Boolean(scenario),
-    steps: scenario?.steps ?? TWR_EXAMPLE.steps,
+    initialDate: input?.initialDate ?? TWR_EXAMPLE.initialDate,
+    initialValue: input?.initialValue ?? TWR_EXAMPLE.initialValue,
+    source: input ? ('shared' as const) : ('session' as const),
+    steps: input?.steps ?? TWR_EXAMPLE.steps,
   };
+}
+
+function readSharedScenarioFromHash(calculator: CalculatorScenarioKind) {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  const result = decodeScenarioHash(window.location.hash);
+
+  return result.status === 'loaded' && result.payload.calculator === calculator
+    ? result.payload
+    : null;
 }
 
 function parseXirrFlows(flows: readonly XirrFlowRow[]) {
@@ -2198,290 +2232,6 @@ function getXirrInterpretedConvention(kind: PublicXirrFlowKind) {
   return kind === 'investment'
     ? `${naturalLabel} : flux négatif`
     : `${naturalLabel} : flux positif`;
-}
-
-function buildPeriodCsvRows(
-  input: ReturnType<typeof parsePeriodInput>,
-): string[][] {
-  if (!input) {
-    return [['type', 'date', 'montant']];
-  }
-
-  return [
-    ['type', 'date', 'montant'],
-    ['valeur_initiale', toIsoDate(input.startDate), String(input.startValue)],
-    ...input.flows.map((flow) => [
-      flow.kind === 'deposit' ? 'versement' : 'retrait',
-      toIsoDate(flow.date),
-      String(flow.amount),
-    ]),
-    ['valeur_finale', toIsoDate(input.endDate), String(input.endValue)],
-  ];
-}
-
-function buildXirrCsvRows(flows: readonly PublicXirrFlow[] | null): string[][] {
-  return [
-    ['type', 'date', 'montant', 'convention_tri'],
-    ...(flows ?? []).map((flow) => [
-      flow.kind,
-      toIsoDate(flow.date),
-      String(flow.amount),
-      flow.kind === 'investment' ? 'negatif' : 'positif',
-    ]),
-  ];
-}
-
-function buildTwrCsvRows(
-  input: ReturnType<typeof parseTwrInput>,
-  result: ReturnType<typeof calculatePublicTwr> | null,
-): string[][] {
-  return [
-    ['type', 'rang', 'valeur'],
-    ['valeur_initiale', '0', input ? String(input.initialValue) : ''],
-    ...((input?.steps ?? []).flatMap((step, index) => [
-      ['valeur_debut', String(index + 1), String(step.startValue)],
-      ['valeur_avant_flux', String(index + 1), String(step.valueBeforeFlow)],
-      ['flux', String(index + 1), String(step.flowAmount)],
-      [
-        'valeur_apres_flux',
-        String(index + 1),
-        String(step.valueAfterFlow ?? ''),
-      ],
-      ['valeur_fin', String(index + 1), String(step.endValue)],
-    ]) satisfies string[][]),
-    ...((result?.status === 'available'
-      ? result.periodReturns.map((periodReturn, index) => [
-          'rendement_sous_periode',
-          String(index + 1),
-          String(periodReturn),
-        ])
-      : []) satisfies string[][]),
-  ];
-}
-
-function buildPeriodShareSummary(
-  focus: 'global' | 'modified-dietz',
-  input: ReturnType<typeof parsePeriodInput>,
-) {
-  if (!input) {
-    return 'Simulation Patriviz : scénario incomplet.';
-  }
-
-  const result = calculatePublicModifiedDietz(input);
-  const deposits = sumPeriodFlows(input.flows, 'deposit');
-  const withdrawals = sumPeriodFlows(input.flows, 'withdrawal');
-  const label =
-    focus === 'modified-dietz' ? 'Performance Modified Dietz' : 'Performance';
-
-  return result.status === 'complete'
-    ? `${label} : ${PERCENT_FORMATTER.format(result.performanceRate)} sur la période du ${DATE_FORMATTER.format(input.startDate)} au ${DATE_FORMATTER.format(input.endDate)}, avec ${MONEY_FORMATTER.format(deposits)} de versements et ${MONEY_FORMATTER.format(withdrawals)} de retraits.`
-    : `${label} non calculable sur la période du ${DATE_FORMATTER.format(input.startDate)} au ${DATE_FORMATTER.format(input.endDate)}.`;
-}
-
-function buildXirrShareSummary(
-  result: ReturnType<typeof calculatePublicXirrFromPeriodForm> | null,
-) {
-  if (result?.status !== 'available') {
-    return 'TRI/XIRR Patriviz non calculable ou potentiellement ambigu avec ces flux.';
-  }
-
-  return `Rendement personnel annualisé TRI/XIRR : ${PERCENT_FORMATTER.format(result.value)} sur une durée mesurée de ${result.periodDays} jours.`;
-}
-
-function buildTwrShareSummary(
-  result: ReturnType<typeof calculatePublicTwr> | null,
-) {
-  if (result?.status !== 'available') {
-    return 'TWR Patriviz non calculable sans les valorisations nécessaires.';
-  }
-
-  return `Performance TWR hors effet des flux : ${PERCENT_FORMATTER.format(result.value)} par chaînage des sous-périodes valorisées.`;
-}
-
-function toCsv(rows: readonly string[][]) {
-  return rows
-    .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
-    .join('\n');
-}
-
-function downloadTextFile(fileName: string, content: string, type: string) {
-  const blob = new Blob([content], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-function buildPrintableHtml(methodLabel: string, summary: string) {
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${methodLabel}</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{font-size:24px}p{line-height:1.5}.notice{margin-top:32px;font-size:12px;color:#555}</style></head><body><h1>${methodLabel}</h1><p>Date de génération : ${new Date().toLocaleDateString('fr-FR')}</p><p>${summary}</p><p class="notice">Ce document est une simulation informative et ne constitue pas un relevé officiel, un conseil en investissement ou un calcul fiscal.</p></body></html>`;
-}
-
-function encodeScenario(scenario: CalculatorScenario) {
-  const json = JSON.stringify(scenario);
-
-  if (json.length > MAX_PREFILLED_SCENARIO_LENGTH) {
-    return null;
-  }
-
-  return window.btoa(encodeURIComponent(json));
-}
-
-function readScenarioFromUrl(mode: CalculatorMode): CalculatorScenario | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  const rawScenario = new URLSearchParams(window.location.search).get(
-    SCENARIO_PARAM,
-  );
-
-  if (!rawScenario || rawScenario.length > MAX_PREFILLED_SCENARIO_LENGTH) {
-    return null;
-  }
-
-  try {
-    const parsed = JSON.parse(
-      decodeURIComponent(window.atob(rawScenario)),
-    ) as CalculatorScenario | null;
-
-    return parsed?.mode === mode ? sanitizeScenario(parsed) : null;
-  } catch {
-    return null;
-  }
-}
-
-function sanitizeScenario(scenario: CalculatorScenario): CalculatorScenario {
-  return {
-    endDate:
-      typeof scenario.endDate === 'string' ? scenario.endDate : undefined,
-    endValue:
-      typeof scenario.endValue === 'string' ? scenario.endValue : undefined,
-    flows: Array.isArray(scenario.flows)
-      ? scenario.flows.filter(isPeriodFlowRow).slice(0, 20)
-      : undefined,
-    initialDate:
-      typeof scenario.initialDate === 'string'
-        ? scenario.initialDate
-        : undefined,
-    initialValue:
-      typeof scenario.initialValue === 'string'
-        ? scenario.initialValue
-        : undefined,
-    mode: scenario.mode,
-    startDate:
-      typeof scenario.startDate === 'string' ? scenario.startDate : undefined,
-    startValue:
-      typeof scenario.startValue === 'string' ? scenario.startValue : undefined,
-    steps: Array.isArray(scenario.steps)
-      ? scenario.steps.filter(isTwrStepRow).slice(0, 10)
-      : undefined,
-    xirrFlows: Array.isArray(scenario.xirrFlows)
-      ? scenario.xirrFlows.filter(isXirrFlowRow).slice(0, 30)
-      : undefined,
-  };
-}
-
-function readLocalScenarios(): {
-  id: string;
-  methodLabel: string;
-  name: string;
-  scenario: CalculatorScenario;
-  updatedAt: string;
-}[] {
-  try {
-    const rawScenarios = window.localStorage.getItem(
-      LOCAL_SCENARIO_STORAGE_KEY,
-    );
-    const parsed = rawScenarios ? JSON.parse(rawScenarios) : [];
-
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_LOCAL_SCENARIOS) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocalScenarios(scenarios: ReturnType<typeof readLocalScenarios>) {
-  window.localStorage.setItem(
-    LOCAL_SCENARIO_STORAGE_KEY,
-    JSON.stringify(scenarios.slice(0, MAX_LOCAL_SCENARIOS)),
-  );
-}
-
-function isPeriodFlowRow(value: unknown): value is PeriodFlowRow {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const row = value as Partial<PeriodFlowRow>;
-
-  return (
-    typeof row.id === 'string' &&
-    typeof row.date === 'string' &&
-    typeof row.amount === 'string' &&
-    (row.kind === 'deposit' || row.kind === 'withdrawal')
-  );
-}
-
-function isXirrFlowRow(value: unknown): value is XirrFlowRow {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const row = value as Partial<XirrFlowRow>;
-
-  return (
-    typeof row.id === 'string' &&
-    typeof row.date === 'string' &&
-    typeof row.amount === 'string' &&
-    (row.kind === 'investment' ||
-      row.kind === 'withdrawal' ||
-      row.kind === 'income' ||
-      row.kind === 'final_value')
-  );
-}
-
-function isTwrStepRow(value: unknown): value is TwrStepRow {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const row = value as Partial<TwrStepRow>;
-
-  return (
-    hasTwrStepStringFields(row) &&
-    typeof row.overrideAfterFlow === 'boolean' &&
-    typeof row.overrideStartValue === 'boolean' &&
-    isTwrFlowKind(row.flowKind)
-  );
-}
-
-function hasTwrStepStringFields(row: Partial<TwrStepRow>) {
-  return [
-    row.id,
-    row.startValue,
-    row.valueBeforeFlow,
-    row.flowAmount,
-    row.endValue,
-    row.flowDate,
-    row.endDate,
-    row.valueAfterFlow,
-  ].every((value) => typeof value === 'string');
-}
-
-function isTwrFlowKind(
-  value: PeriodPerformanceFlowKind | undefined,
-): value is PeriodPerformanceFlowKind {
-  return value === 'contribution' || value === 'withdrawal';
-}
-
-function toIsoDate(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function getTodayFileDate() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function getUnavailableLabel(status: string) {
