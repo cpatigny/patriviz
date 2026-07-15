@@ -32,6 +32,10 @@ describe('SiteFooter', () => {
     expect(
       screen.getByRole('link', { name: 'Méthode de calcul' }),
     ).toHaveAttribute('href', '/methode-calculs');
+    expect(screen.getByRole('link', { name: 'Outils' })).toHaveAttribute(
+      'href',
+      '/outils',
+    );
     expect(
       screen.getByRole('link', { name: 'Suivi de patrimoine' }),
     ).toHaveAttribute('href', '/suivi-patrimoine');

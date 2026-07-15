@@ -55,6 +55,7 @@ function FooterGuidesColumn() {
       <FooterLink href={APP_ROUTES.calculationMethod}>
         Méthode de calcul
       </FooterLink>
+      <FooterLink href={APP_ROUTES.tools}>Outils</FooterLink>
     </FooterColumn>
   );
 }
