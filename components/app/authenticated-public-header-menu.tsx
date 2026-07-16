@@ -26,7 +26,7 @@ export function AuthenticatedPublicHeaderMenu({
 
   return (
     <>
-      <div className="hidden flex-1 justify-center md:flex">
+      <div className="hidden flex-1 justify-center 2xl:flex">
         <AppShellNav
           billingPlan={user.billingPlan}
           isAdmin={user.isAdmin}
@@ -39,11 +39,12 @@ export function AuthenticatedPublicHeaderMenu({
         />
       </div>
 
-      <div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
+      <div className="col-start-1 row-start-1 flex items-center justify-start 2xl:hidden">
         <AppShellNav
           billingPlan={user.billingPlan}
           isAdmin={user.isAdmin}
           mode="mobile"
+          mobileMenuClassName="2xl:hidden"
           items={navigationItems}
           role={user.role}
           signOutButton={
@@ -53,12 +54,12 @@ export function AuthenticatedPublicHeaderMenu({
           userName={user.name}
         />
       </div>
-      <div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
+      <div className="col-start-3 row-start-1 flex items-center justify-end 2xl:hidden">
         <ThemeModeSelector />
       </div>
-      <div className="hidden items-center justify-end gap-3 md:ml-auto md:flex">
+      <div className="hidden items-center justify-end gap-3 2xl:ml-auto 2xl:flex">
         <ThemeModeSelector />
-        <div className="hidden md:flex">
+        <div className="hidden 2xl:flex">
           <AppUserMenu
             billingPlan={user.billingPlan}
             isAdmin={user.isAdmin}

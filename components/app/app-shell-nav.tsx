@@ -45,6 +45,7 @@ type AppShellNavProps = {
   billingPlan: BillingPlan;
   isAdmin: boolean;
   mode?: 'all' | 'desktop' | 'mobile';
+  mobileMenuClassName?: string;
   items: readonly AppNavigationItem[];
   role: UserRole;
   signOutButton: ReactNode;
@@ -91,6 +92,7 @@ function AppShellMobileMenu({
   billingPlan,
   isAdmin,
   items,
+  mobileMenuClassName,
   pathname,
   role,
   signOutButton,
@@ -104,7 +106,7 @@ function AppShellMobileMenu({
       : USER_ROLE_LABELS[USER_ROLES.admin];
 
   return (
-    <div className="md:hidden">
+    <div className={mobileMenuClassName ?? 'md:hidden'}>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           render={

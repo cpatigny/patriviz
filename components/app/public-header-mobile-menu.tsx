@@ -49,7 +49,7 @@ export function PublicHeaderMobileMenu({
   ] as const;
 
   return (
-    <div className="md:hidden">
+    <div className="2xl:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           render={

@@ -20,6 +20,10 @@ const pageKeys = Object.keys(SEO_PAGES) as Array<keyof typeof SEO_PAGES>;
 const knownSeoRoutes = new Set<string>([
   ...Object.values(SEO_PAGES).map((page) => page.canonicalPath),
   APP_ROUTES.calculationMethod,
+  APP_ROUTES.performancePortfolioCalculator,
+  APP_ROUTES.modifiedDietzCalculator,
+  APP_ROUTES.xirrPortfolioCalculator,
+  APP_ROUTES.twrCalculator,
 ]);
 
 describe('SeoLandingPage', () => {

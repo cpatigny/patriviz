@@ -74,6 +74,31 @@ describe('sitemap', () => {
       },
       {
         changeFrequency: 'monthly',
+        priority: 0.72,
+        url: 'https://patriviz.com/outils',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.78,
+        url: 'https://patriviz.com/calculateur-performance-portefeuille',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.74,
+        url: 'https://patriviz.com/calculateur-modified-dietz',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.74,
+        url: 'https://patriviz.com/calculateur-tri-portefeuille',
+      },
+      {
+        changeFrequency: 'monthly',
+        priority: 0.72,
+        url: 'https://patriviz.com/calculateur-twr',
+      },
+      {
+        changeFrequency: 'monthly',
         priority: 0.65,
         url: 'https://patriviz.com/methode-calculs',
       },

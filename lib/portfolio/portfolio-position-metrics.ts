@@ -31,12 +31,11 @@ import {
   moneyAmountToCents,
 } from './tax/shared/portfolio-tax-money';
 import type { PortfolioPositionInternalRateOfReturnStatus } from './portfolio-position-metric-display';
+import {
+  calculateTwrFromValuationPeriods,
+  calculateXirr,
+} from './portfolio-period-performance';
 
-const DAYS_PER_YEAR = 365;
-const IRR_MIN_RATE = -0.9999;
-const IRR_MAX_RATE = 1000;
-const IRR_MAX_ITERATIONS = 100;
-const IRR_TOLERANCE = 0.0000001;
 const IRR_MIN_DISPLAY_HISTORY_DAYS = 365;
 const IRR_ONE_YEAR_TARGET_DAYS = 365;
 const IRR_ONE_YEAR_ANCHOR_MIN_DAYS = 335;
@@ -360,7 +359,11 @@ function calculateTimeWeightedReturn(
     return null;
   }
 
-  let compoundedReturn = 1;
+  const periods: Array<{
+    endValue: number;
+    netFlow: number;
+    startValue: number;
+  }> = [];
 
   for (let index = 1; index < sortedValuations.length; index += 1) {
     const startValuation = sortedValuations[index - 1];
@@ -372,10 +375,6 @@ function calculateTimeWeightedReturn(
 
     const startValue = moneyAmountToCents(startValuation.value);
     const endValue = moneyAmountToCents(endValuation.value);
-
-    if (startValue <= 0) {
-      return null;
-    }
 
     const netFlow = transactions
       .filter(
@@ -389,16 +388,12 @@ function calculateTimeWeightedReturn(
           total + getTimeWeightedReturnFlowAmount(transaction),
         0,
       );
-    const periodFactor = (endValue - netFlow) / startValue;
-
-    if (periodFactor < 0) {
-      return null;
-    }
-
-    compoundedReturn *= periodFactor;
+    periods.push({ endValue, netFlow, startValue });
   }
 
-  return compoundedReturn - 1;
+  const result = calculateTwrFromValuationPeriods(periods);
+
+  return result.status === 'available' ? result.value : null;
 }
 
 function calculateInternalRateOfReturn(
@@ -433,13 +428,18 @@ function calculateInternalRateOfReturn(
     return createInternalRateOfReturnResult(null, 'short_history');
   }
 
-  const value = solveAnnualizedInternalRateOfReturn(cashFlows);
+  const value = calculateXirr(
+    cashFlows.map((cashFlow) => ({
+      amount: cashFlow.amount,
+      date: cashFlow.occurredAt,
+    })),
+  );
 
-  if (value === null) {
+  if (value.status !== 'available') {
     return createInternalRateOfReturnResult(null, 'not_calculable');
   }
 
-  return createInternalRateOfReturnResult(value, 'available');
+  return createInternalRateOfReturnResult(value.value, 'available');
 }
 
 function calculateOneYearInternalRateOfReturn(
@@ -499,13 +499,18 @@ function calculateOneYearInternalRateOfReturn(
     return createInternalRateOfReturnResult(null, 'not_calculable');
   }
 
-  const value = solveAnnualizedInternalRateOfReturn(cashFlows);
+  const value = calculateXirr(
+    cashFlows.map((cashFlow) => ({
+      amount: cashFlow.amount,
+      date: cashFlow.occurredAt,
+    })),
+  );
 
-  if (value === null) {
+  if (value.status !== 'available') {
     return createInternalRateOfReturnResult(null, 'not_calculable');
   }
 
-  return createInternalRateOfReturnResult(value, 'available');
+  return createInternalRateOfReturnResult(value.value, 'available');
 }
 
 function findOneYearStartValuation(
@@ -570,80 +575,6 @@ function hasShortInternalRateOfReturnHistory(
     (24 * 60 * 60 * 1000);
 
   return historyDays < IRR_MIN_DISPLAY_HISTORY_DAYS;
-}
-
-function solveAnnualizedInternalRateOfReturn(cashFlows: PositionCashFlow[]) {
-  const sortedCashFlows = [...cashFlows].sort(
-    (left, right) => left.occurredAt.getTime() - right.occurredAt.getTime(),
-  );
-  const firstCashFlowDate = sortedCashFlows[0]?.occurredAt;
-
-  if (!firstCashFlowDate) {
-    return null;
-  }
-
-  let lowRate = IRR_MIN_RATE;
-  let highRate = 1;
-  let lowValue = calculateNetPresentValue(
-    sortedCashFlows,
-    firstCashFlowDate,
-    lowRate,
-  );
-  let highValue = calculateNetPresentValue(
-    sortedCashFlows,
-    firstCashFlowDate,
-    highRate,
-  );
-
-  while (lowValue * highValue > 0 && highRate < IRR_MAX_RATE) {
-    highRate *= 2;
-    highValue = calculateNetPresentValue(
-      sortedCashFlows,
-      firstCashFlowDate,
-      highRate,
-    );
-  }
-
-  if (lowValue * highValue > 0) {
-    return null;
-  }
-
-  for (let index = 0; index < IRR_MAX_ITERATIONS; index += 1) {
-    const midRate = (lowRate + highRate) / 2;
-    const midValue = calculateNetPresentValue(
-      sortedCashFlows,
-      firstCashFlowDate,
-      midRate,
-    );
-
-    if (Math.abs(midValue) < IRR_TOLERANCE) {
-      return midRate;
-    }
-
-    if (lowValue * midValue <= 0) {
-      highRate = midRate;
-      continue;
-    }
-
-    lowRate = midRate;
-    lowValue = midValue;
-  }
-
-  return (lowRate + highRate) / 2;
-}
-
-function calculateNetPresentValue(
-  cashFlows: readonly PositionCashFlow[],
-  firstCashFlowDate: Date,
-  rate: number,
-) {
-  return cashFlows.reduce((total, cashFlow) => {
-    const years =
-      (cashFlow.occurredAt.getTime() - firstCashFlowDate.getTime()) /
-      (DAYS_PER_YEAR * 24 * 60 * 60 * 1000);
-
-    return total + cashFlow.amount / (1 + rate) ** years;
-  }, 0);
 }
 
 function getTimeWeightedReturnFlowAmount(

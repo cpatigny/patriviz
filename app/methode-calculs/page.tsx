@@ -3,9 +3,9 @@ import Link from 'next/link';
 import { CircleAlert } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -199,13 +199,7 @@ export default async function CalculationMethodPage() {
         <section className="border-b border-border">
           <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(18rem,0.42fr)] lg:px-10 lg:py-16">
             <div>
-              <Badge
-                variant="surface"
-                size="pill"
-                className="border-white/12 px-4 text-sm font-medium normal-case tracking-normal text-zinc-200"
-              >
-                Méthode de calcul
-              </Badge>
+              <PublicHeroBadge>Méthode de calcul</PublicHeroBadge>
               <h1 className="mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
                 Comment Patriviz calcule ses indicateurs
               </h1>
@@ -224,6 +218,12 @@ export default async function CalculationMethodPage() {
                   variant="surface"
                 >
                   Comprendre les plus-values
+                </ActionLink>
+                <ActionLink
+                  href={APP_ROUTES.performancePortfolioCalculator}
+                  variant="surface"
+                >
+                  Calculer une performance
                 </ActionLink>
               </div>
             </div>
