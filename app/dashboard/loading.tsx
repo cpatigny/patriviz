@@ -217,10 +217,22 @@ function DashboardChartSkeleton() {
               ))}
             </div>
             <div className="absolute inset-x-0 top-[22%] h-[42%]">
-              <Skeleton className="absolute left-[2%] top-[58%] h-2 w-[28%] rotate-[-8deg] rounded-full" />
-              <Skeleton className="absolute left-[28%] top-[43%] h-2 w-[24%] rotate-[-16deg] rounded-full" />
-              <Skeleton className="absolute left-[50%] top-[34%] h-2 w-[24%] rotate-[10deg] rounded-full" />
-              <Skeleton className="absolute left-[72%] top-[41%] h-2 w-[25%] rotate-[-6deg] rounded-full" />
+              <svg
+                aria-hidden="true"
+                className="h-full w-full overflow-visible"
+                data-testid="dashboard-chart-skeleton-line"
+                preserveAspectRatio="none"
+                viewBox="0 0 100 100"
+              >
+                <polyline
+                  className="fill-none stroke-slate-400/35 dark:stroke-muted-foreground/16"
+                  points="2,78 12,55 24,70 36,32 48,64 60,24 72,56 84,30 98,48"
+                  strokeLinecap="butt"
+                  strokeLinejoin="miter"
+                  strokeWidth="4.5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
             </div>
             <div className="absolute inset-x-0 bottom-0 flex justify-between">
               <Skeleton className="h-3 w-12 rounded-full" />
