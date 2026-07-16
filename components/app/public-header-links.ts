@@ -1,6 +1,7 @@
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 export type PublicHeaderLink = {
+  desktop?: boolean;
   href: string;
   label: string;
   kind?: 'support';
@@ -45,14 +46,17 @@ const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
   {
     href: APP_ROUTES.stockPortfolioTracking,
     label: 'Portefeuille bourse',
+    desktop: false,
   },
   {
     href: APP_ROUTES.noBankConnectionWealthTracking,
     label: 'Sans connexion bancaire',
+    desktop: false,
   },
   {
     href: APP_ROUTES.support,
     label: 'Support',
+    desktop: false,
     kind: 'support',
   },
 ] as const;

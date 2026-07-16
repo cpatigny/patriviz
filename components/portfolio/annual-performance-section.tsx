@@ -498,11 +498,12 @@ function AnnualPerformanceDrawerContent() {
               Performance annuelle
             </p>
             <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
-              Comprendre la performance estimée
+              Comprendre les indicateurs de performance
             </DrawerTitle>
             <DrawerDescription className="leading-6 text-muted-foreground">
-              Patriviz utilise Modified Dietz pour estimer une performance
-              annuelle cohérente avec des valorisations périodiques.
+              Patriviz utilise Modified Dietz pour la performance annuelle du
+              dashboard. Le TRI et le TWR apparaissent surtout dans les
+              métriques de position lorsque les données nécessaires existent.
             </DrawerDescription>
           </div>
           <DrawerClose
@@ -521,30 +522,33 @@ function AnnualPerformanceDrawerContent() {
         <div className="space-y-5">
           <div className="rounded-lg border border-app-accent/30 bg-app-accent-muted/15 px-4 py-4 text-sm leading-6 text-muted-foreground">
             <p className="font-medium text-zinc-100">
-              Pourquoi une performance estimée ?
+              Les indicateurs ne répondent pas à la même question
             </p>
             <p className="mt-2">
-              Une performance TWR exacte demande une valorisation à chaque
-              versement ou retrait. Avec une saisie mensuelle ou trimestrielle,
-              ce serait souvent vide. Modified Dietz donne une estimation stable
-              sans mélanger performance et apports.
+              La performance annuelle affichée ici est une performance ajustée
+              des flux. Le rendement personnel annualisé et la performance hors
+              effet des flux demandent d’autres conventions et ne sont pas des
+              synonymes.
             </p>
           </div>
           <AnnualPerformanceHelpPanel
-            title="À quoi ça sert"
-            body="L’indicateur montre ce que le portefeuille, le compte ou le support a gagné ou perdu en pourcentage sur une année, en neutralisant les apports et retraits."
+            eyebrow="Méthode Modified Dietz"
+            title="Performance ajustée des flux"
+            body="Cette méthode pondère les apports et retraits selon leur date. Elle permet d’estimer la performance de la période lorsque le portefeuille n’est pas valorisé autour de chaque flux. Patriviz l’utilise pour la performance annuelle du dashboard quand les valeurs de début, de fin et les flux sont disponibles."
           />
           <AnnualPerformanceHelpPanel
-            title="Comment le calcul fonctionne"
-            body="Le gain/perte en euros est d’abord calculé avec valeur de fin - valeur de début - flux entrants neutralisés + flux sortants neutralisés. Ce gain est ensuite divisé par le capital moyen exposé, où chaque flux est pondéré selon le temps passé dans la période."
+            eyebrow="TRI à dates irrégulières / XIRR"
+            title="Rendement personnel annualisé"
+            body="Il mesure le rendement annualisé obtenu par votre argent selon les dates d’investissement, de retrait, de revenu et de dernière valorisation. Dans Patriviz, il concerne surtout les métriques de position et peut être absent si les flux ne permettent pas un taux interprétable."
+          />
+          <AnnualPerformanceHelpPanel
+            eyebrow="TWR"
+            title="Performance hors effet des flux"
+            body="Elle cherche à isoler la performance des investissements de vos apports et retraits. Son calcul nécessite des valorisations autour des flux ; sinon Patriviz ne doit pas le présenter comme directement calculable."
           />
           <AnnualPerformanceHelpPanel
             title="Apports nets"
             body="La colonne Apports nets affiche uniquement les versements cash moins les retraits cash. Le calcul de performance peut aussi neutraliser des flux non cash comme les positions initiales importées, afin qu’elles ne soient pas comptées comme un gain."
-          />
-          <AnnualPerformanceHelpPanel
-            title="Valeur au début"
-            body="Valeur utilisée au début de l’année pour calculer la performance. Elle peut différer de la position initiale saisie dans les opérations."
           />
           <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-4 py-4 text-sm leading-6">
             <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
@@ -560,7 +564,7 @@ function AnnualPerformanceDrawerContent() {
           </div>
           <AnnualPerformanceHelpPanel
             title="Quand rester prudent"
-            body="C’est une estimation : elle est adaptée aux valorisations périodiques, mais elle ne remplace pas un TWR exact si vous disposez d’une valorisation fiable à chaque flux. Les virements entre vos comptes peuvent être comptés comme des flux externes dans la performance consolidée."
+            body="Modified Dietz donne une performance sur la période, le TRI/XIRR donne un rendement personnel annualisé, et le TWR demande des valorisations autour des flux. Les virements entre vos comptes peuvent être comptés comme des flux externes dans la performance consolidée."
           />
         </div>
         <ScrollBar />
@@ -587,13 +591,20 @@ function CarriedValueHelp({ align = 'start' }: { align?: 'end' | 'start' }) {
 
 function AnnualPerformanceHelpPanel({
   body,
+  eyebrow,
   title,
 }: {
   body: string;
+  eyebrow?: string;
   title: string;
 }) {
   return (
     <section className="text-sm leading-6">
+      {eyebrow ? (
+        <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+          {eyebrow}
+        </p>
+      ) : null}
       <h3 className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
         {title}
       </h3>

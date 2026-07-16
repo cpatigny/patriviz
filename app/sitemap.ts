@@ -76,6 +76,31 @@ const indexableRoutes = [
   },
   {
     changeFrequency: 'monthly',
+    path: APP_ROUTES.tools,
+    priority: 0.72,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.performancePortfolioCalculator,
+    priority: 0.78,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.modifiedDietzCalculator,
+    priority: 0.74,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.xirrPortfolioCalculator,
+    priority: 0.74,
+  },
+  {
+    changeFrequency: 'monthly',
+    path: APP_ROUTES.twrCalculator,
+    priority: 0.72,
+  },
+  {
+    changeFrequency: 'monthly',
     path: APP_ROUTES.calculationMethod,
     priority: 0.65,
   },

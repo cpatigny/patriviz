@@ -1,0 +1,85 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+import ToolsPage, { metadata } from './page';
+
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => <div data-testid="public-header" />,
+}));
+
+describe('ToolsPage', () => {
+  it('keeps metadata and renders one H1', async () => {
+    const { container } = render(await ToolsPage());
+
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Calculateurs de performance de portefeuille',
+      }),
+    ).toBeVisible();
+    expect(metadata.alternates?.canonical).toBe(APP_ROUTES.tools);
+  });
+
+  it('prioritizes the global calculator before specialized calculators', async () => {
+    const { container } = render(await ToolsPage());
+    const text = container.textContent ?? '';
+    const globalIndex = text.indexOf(
+      'Calculateur de performance de portefeuille',
+    );
+    const modifiedDietzIndex = text.indexOf('Calculateur Modified Dietz');
+    const xirrIndex = text.indexOf('Calculateur TRI portefeuille');
+    const twrIndex = text.indexOf('Calculateur TWR');
+
+    expect(screen.getByText('Recommandé pour commencer')).toBeVisible();
+    expect(globalIndex).toBeGreaterThan(-1);
+    expect(modifiedDietzIndex).toBeGreaterThan(globalIndex);
+    expect(xirrIndex).toBeGreaterThan(globalIndex);
+    expect(twrIndex).toBeGreaterThan(globalIndex);
+  });
+
+  it('uses contextual CTAs and crawlable links for all calculators', async () => {
+    render(await ToolsPage());
+
+    expect(
+      screen.getByRole('link', { name: /Commencer le calcul/u }),
+    ).toHaveAttribute('href', APP_ROUTES.performancePortfolioCalculator);
+    expect(
+      screen.getAllByRole('link', { name: /Calculer avec Modified Dietz/u })[0],
+    ).toHaveAttribute('href', APP_ROUTES.modifiedDietzCalculator);
+    expect(
+      screen.getAllByRole('link', { name: /Calculer mon TRI/u })[0],
+    ).toHaveAttribute('href', APP_ROUTES.xirrPortfolioCalculator);
+    expect(
+      screen.getAllByRole('link', { name: /Calculer un TWR/u })[0],
+    ).toHaveAttribute('href', APP_ROUTES.twrCalculator);
+  });
+
+  it('renders orientation and comparison content', async () => {
+    render(await ToolsPage());
+
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'De quelles données disposez-vous ?',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Quelle question voulez-vous résoudre ?',
+      }),
+    ).toBeVisible();
+    expect(screen.getAllByText('Votre question').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Méthode').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Données nécessaires').length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByText('Niveau').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/Ces méthodes répondent à des questions différentes/u),
+    ).toBeVisible();
+  });
+});

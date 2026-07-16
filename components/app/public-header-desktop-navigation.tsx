@@ -24,13 +24,16 @@ export function PublicHeaderDesktopNavigation({
 }: PublicHeaderDesktopNavigationProps) {
   const pathname = usePathname();
   const currentPathname = pathname ?? APP_ROUTES.home;
+  const desktopLinks = links.filter(
+    (link) => link.kind !== 'support' && link.desktop !== false,
+  );
   const navigationLinks = [
     {
       href: APP_ROUTES.home,
       label: 'Accueil',
       kind: 'home',
     },
-    ...links.filter((link) => link.kind !== 'support'),
+    ...desktopLinks,
   ] as const;
 
   return (

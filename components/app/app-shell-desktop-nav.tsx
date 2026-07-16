@@ -28,7 +28,7 @@ export function AppShellDesktopNav({ items }: AppShellDesktopNavProps) {
 
   return (
     <nav
-      className="hidden items-center gap-2 md:flex"
+      className="hidden items-center gap-2 min-[56rem]:flex"
       aria-label="Navigation principale"
     >
       {items.map((item) => {

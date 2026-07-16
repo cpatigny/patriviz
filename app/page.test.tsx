@@ -189,12 +189,12 @@ describe('HomePage', () => {
     ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
     expect(
       screen.getByText(
-        'Comparer Patriviz à un fichier Excel ou Google Sheets pour un suivi patrimonial plus structuré.',
+        'Comparer Patriviz à un tableur pour un suivi plus structuré.',
       ),
     ).toBeVisible();
     expect(
       screen.getByText(
-        'Suivre actions, ETF, PEA, CTO, liquidités, opérations et performance dans une même lecture.',
+        'Lire actions, ETF, PEA, CTO, opérations et performance ensemble.',
       ),
     ).toBeVisible();
   });
