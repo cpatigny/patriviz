@@ -695,7 +695,7 @@ function UseCasesSection() {
             <Link
               key={href}
               href={href}
-              className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
             >
               <CardLabel>{label}</CardLabel>
               <CardTitle className="mt-3" size="lg">

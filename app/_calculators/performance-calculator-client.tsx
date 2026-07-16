@@ -4,12 +4,33 @@
  * @fileoverview Interactive public performance calculator forms.
  */
 
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import {
+  ChevronDown,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { DatePickerField } from '@/components/ui/date-picker-field';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { appFormControlClassName } from '@/lib/styles/form-controls';
 import {
   calculatePublicModifiedDietz,
   calculatePublicTwr,
@@ -95,6 +116,9 @@ const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
 });
 
+const CALCULATOR_SECONDARY_BUTTON_CLASS =
+  'min-h-10 border-border bg-transparent px-4 py-2 text-foreground hover:bg-foreground/5 dark:bg-transparent dark:text-white dark:hover:bg-white/[0.06]';
+
 const GLOBAL_EXAMPLE = {
   endDate: '2026-12-15',
   endValue: '12350',
@@ -104,6 +128,20 @@ const GLOBAL_EXAMPLE = {
   ] satisfies PeriodFlowRow[],
   startDate: '2026-01-15',
   startValue: '10000',
+};
+
+const EMPTY_PERIOD_STATE = {
+  endDate: '',
+  endValue: '',
+  flows: [{ amount: '', date: '', id: 'flow-empty-1', kind: 'deposit' }],
+  startDate: '',
+  startValue: '',
+} satisfies {
+  endDate: string;
+  endValue: string;
+  flows: PeriodFlowRow[];
+  startDate: string;
+  startValue: string;
 };
 
 const DIETZ_EXAMPLE = {
@@ -120,6 +158,11 @@ const TRI_EXAMPLE = [
   { amount: '4000', date: '2026-01-01', id: 'xirr-1', kind: 'investment' },
   { amount: '1500', date: '2026-10-01', id: 'xirr-2', kind: 'investment' },
   { amount: '6100', date: '2027-01-01', id: 'xirr-3', kind: 'final_value' },
+] satisfies XirrFlowRow[];
+
+const EMPTY_TRI_STATE = [
+  { amount: '', date: '', id: 'xirr-empty-1', kind: 'investment' },
+  { amount: '', date: '', id: 'xirr-empty-2', kind: 'final_value' },
 ] satisfies XirrFlowRow[];
 
 const TWR_EXAMPLE = {
@@ -155,6 +198,16 @@ const TWR_EXAMPLE = {
   ] satisfies TwrStepRow[],
 };
 
+const EMPTY_TWR_STATE = {
+  initialDate: '',
+  initialValue: '',
+  steps: [createEmptyTwrStepRow('twr-empty-1')],
+} satisfies {
+  initialDate: string;
+  initialValue: string;
+  steps: TwrStepRow[];
+};
+
 /**
  * Renders the requested public calculator mode.
  *
@@ -185,7 +238,7 @@ function PeriodPerformanceForm({
   focus: 'global' | 'modified-dietz';
 }) {
   const example = getPeriodExample(focus);
-  const [initialState] = useState(() => getInitialPeriodState(focus, example));
+  const [initialState] = useState(() => getInitialPeriodState(focus));
   const [startDate, setStartDate] = useState(initialState.startDate);
   const [endDate, setEndDate] = useState(initialState.endDate);
   const [startValue, setStartValue] = useState(initialState.startValue);
@@ -194,6 +247,11 @@ function PeriodPerformanceForm({
   const [scenarioSource, setScenarioSource] =
     useState<CalculatorScenarioSource>(initialState.source);
   const [showTwr, setShowTwr] = useState(false);
+  const [appliedScenarioLabel, setAppliedScenarioLabel] = useState<
+    string | null
+  >(null);
+  const calculatorStartRef = useRef<HTMLDivElement | null>(null);
+  const twrSectionRef = useRef<HTMLDivElement | null>(null);
   const parsedInput = useMemo(
     () => parsePeriodInput({ endDate, endValue, flows, startDate, startValue }),
     [endDate, endValue, flows, startDate, startValue],
@@ -202,15 +260,48 @@ function PeriodPerformanceForm({
     () => ({ endDate, endValue, flows, startDate, startValue }),
     [endDate, endValue, flows, startDate, startValue],
   );
+  const modifiedDietzResult = parsedInput
+    ? calculatePublicModifiedDietz(parsedInput)
+    : null;
 
   function resetForm() {
+    setStartDate(EMPTY_PERIOD_STATE.startDate);
+    setEndDate(EMPTY_PERIOD_STATE.endDate);
+    setStartValue(EMPTY_PERIOD_STATE.startValue);
+    setEndValue(EMPTY_PERIOD_STATE.endValue);
+    setFlows(EMPTY_PERIOD_STATE.flows);
+    setScenarioSource('session');
+    setAppliedScenarioLabel(null);
+    setShowTwr(false);
+  }
+
+  function useExample() {
     setStartDate(example.startDate);
     setEndDate(example.endDate);
     setStartValue(example.startValue);
     setEndValue(example.endValue);
     setFlows(example.flows);
     setScenarioSource('session');
+    setAppliedScenarioLabel(null);
     setShowTwr(false);
+  }
+
+  function revealTwrValuations() {
+    setShowTwr(true);
+    window.setTimeout(() => {
+      twrSectionRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 0);
+  }
+
+  function handleScenarioApplied(label: string) {
+    setAppliedScenarioLabel(label);
+    calculatorStartRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   }
 
   function applyScenarioInput(input: CalculatorScenarioInput) {
@@ -225,100 +316,129 @@ function PeriodPerformanceForm({
     setFlows(input.flows);
   }
 
-  return (
-    <div className="grid gap-6">
+  const formSection = (
+    <div className="grid min-w-0 gap-6">
+      <div ref={calculatorStartRef} className="scroll-mt-24" />
+      {appliedScenarioLabel ? (
+        <AppliedScenarioNotice
+          label={appliedScenarioLabel}
+          onDismiss={() => setAppliedScenarioLabel(null)}
+        />
+      ) : null}
       {scenarioSource === 'shared' ? (
         <SharedScenarioNotice onReset={resetForm} />
       ) : null}
-      <CalculatorFormShell
-        description="Saisissez les valeurs de début et de fin, puis les apports et retraits datés. Les montants restent dans votre navigateur."
-        title="Données de la période"
-      >
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField
-            label="Date de début"
-            type="date"
-            value={startDate}
-            onChange={setStartDate}
-          />
-          <TextField
-            label="Valeur initiale"
-            description="Valeur totale du portefeuille à cette date. Les versements et retraits renseignés ci-dessous sont pris en compte séparément."
-            value={startValue}
-            onChange={setStartValue}
-          />
-          <TextField
-            label="Date de fin"
-            type="date"
-            value={endDate}
-            onChange={setEndDate}
-          />
-          <TextField
-            label="Valeur finale"
-            description="Valeur totale du portefeuille à cette date. Les versements et retraits renseignés ci-dessous sont pris en compte séparément."
-            value={endValue}
-            onChange={setEndValue}
-          />
-        </div>
-        <div className="mt-6 grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-semibold text-foreground dark:text-white">
-              Apports et retraits
-            </h3>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() =>
-                setFlows((currentFlows) => [
-                  ...currentFlows,
-                  createPeriodFlowRow(),
-                ])
-              }
-            >
-              <Plus aria-hidden="true" /> Ajouter une ligne
-            </Button>
-          </div>
-          {flows.map((flow) => (
-            <PeriodFlowFields
-              key={flow.id}
-              flow={flow}
-              onChange={(nextFlow) =>
-                setFlows((currentFlows) =>
-                  currentFlows.map((currentFlow) =>
-                    currentFlow.id === flow.id ? nextFlow : currentFlow,
-                  ),
-                )
-              }
-              onRemove={() =>
-                setFlows((currentFlows) =>
-                  currentFlows.filter(
-                    (currentFlow) => currentFlow.id !== flow.id,
-                  ),
-                )
-              }
-            />
-          ))}
-        </div>
-        <FormActions onExample={() => resetForm()} onReset={resetForm} />
-      </CalculatorFormShell>
-
-      <PeriodPerformanceResults
-        focus={focus}
-        onShowTwr={() => setShowTwr(true)}
-        parsedInput={parsedInput}
-      />
-      <CalculatorScenarioActions
-        calculator={getPeriodCalculatorKind(focus)}
-        currentInput={scenarioInput}
-        defaultName={getPeriodScenarioDefaultName(focus, startDate, endDate)}
-        getResultSummary={(input) =>
-          getPeriodScenarioResultSummary(focus, input)
+      <PeriodFormFields
+        compactHelp={focus === 'global'}
+        endDate={endDate}
+        endValue={endValue}
+        flows={flows}
+        startDate={startDate}
+        startValue={startValue}
+        onAddFlow={() =>
+          setFlows((currentFlows) => [...currentFlows, createPeriodFlowRow()])
         }
-        initialSource={scenarioSource}
-        onApplyInput={applyScenarioInput}
+        onChangeEndDate={setEndDate}
+        onChangeEndValue={setEndValue}
+        onChangeFlow={(nextFlow) =>
+          setFlows((currentFlows) =>
+            currentFlows.map((currentFlow) =>
+              currentFlow.id === nextFlow.id ? nextFlow : currentFlow,
+            ),
+          )
+        }
+        onChangeStartDate={setStartDate}
+        onChangeStartValue={setStartValue}
+        onExample={useExample}
+        onRemoveFlow={(flowId) =>
+          setFlows((currentFlows) =>
+            currentFlows.filter((currentFlow) => currentFlow.id !== flowId),
+          )
+        }
+        onReset={resetForm}
       />
+    </div>
+  );
 
-      {showTwr ? <TwrSubperiodForm initiallyOpen /> : null}
+  const resultSection = (
+    <PeriodPerformanceResults
+      focus={focus}
+      onShowTwr={revealTwrValuations}
+      parsedInput={parsedInput}
+      showFinancialSummary={focus !== 'global'}
+      showHeader={focus !== 'global'}
+      showTwr={showTwr}
+    />
+  );
+
+  const scenarioActions = (
+    <CalculatorScenarioActions
+      calculator={getPeriodCalculatorKind(focus)}
+      currentInput={scenarioInput}
+      defaultName={getPeriodScenarioDefaultName(focus, startDate, endDate)}
+      getResultSummary={(input) => getPeriodScenarioResultSummary(focus, input)}
+      initialSource={scenarioSource}
+      onApplyInput={applyScenarioInput}
+      onScenarioApplied={handleScenarioApplied}
+    />
+  );
+
+  if (focus === 'global') {
+    return (
+      <div className="grid min-w-0 gap-8">
+        <GuidedCalculatorStep
+          eyebrow="Étape 1"
+          title="Vos données"
+          description="Renseignez uniquement ce qui est nécessaire pour obtenir les deux premiers résultats."
+        >
+          {formSection}
+        </GuidedCalculatorStep>
+        <GuidedCalculatorStep
+          eyebrow="Étape 2"
+          title="Vos résultats"
+          description="Lisez d’abord la performance sur la période. Les autres indicateurs répondent à des questions différentes."
+        >
+          {resultSection}
+        </GuidedCalculatorStep>
+        {showTwr ? (
+          <GuidedCalculatorStep
+            eyebrow="Option avancée"
+            title="Valorisations TWR"
+            description="Complétez ces données seulement si vous connaissez les valeurs du portefeuille autour des apports et retraits."
+          >
+            <div id="twr-valuations-form" ref={twrSectionRef}>
+              <TwrSubperiodForm initiallyOpen />
+            </div>
+          </GuidedCalculatorStep>
+        ) : null}
+        <GlobalSecondarySections
+          input={parsedInput}
+          result={modifiedDietzResult}
+          scenarioActions={scenarioActions}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid min-w-0 gap-6">
+      {formSection}
+      <div className="grid min-w-0 gap-6">
+        {resultSection}
+        <ModifiedDietzDetailsBlock
+          input={parsedInput}
+          result={modifiedDietzResult}
+        />
+      </div>
+      <div className="grid min-w-0 gap-6">
+        {showTwr ? (
+          <div id="twr-valuations-form" ref={twrSectionRef}>
+            <TwrSubperiodForm initiallyOpen />
+          </div>
+        ) : null}
+
+        {scenarioActions}
+      </div>
     </div>
   );
 }
@@ -327,10 +447,16 @@ function PeriodPerformanceResults({
   focus,
   onShowTwr,
   parsedInput,
+  showFinancialSummary = true,
+  showHeader = true,
+  showTwr,
 }: {
   focus: 'global' | 'modified-dietz';
   onShowTwr: () => void;
   parsedInput: ReturnType<typeof parsePeriodInput>;
+  showFinancialSummary?: boolean;
+  showHeader?: boolean;
+  showTwr: boolean;
 }) {
   const modifiedDietzResult = parsedInput
     ? calculatePublicModifiedDietz(parsedInput)
@@ -346,8 +472,11 @@ function PeriodPerformanceResults({
 
   return (
     <>
-      <GlobalFinancialSummaryBlock input={parsedInput} isGlobal={isGlobal} />
-      <section aria-label="Résultats" className="grid gap-4 lg:grid-cols-3">
+      <PeriodResultsHeader visible={showHeader} />
+      <section
+        aria-label="Résultats"
+        className={getPeriodResultsGridClass(isGlobal)}
+      >
         <ModifiedDietzResultCard
           isAnnualPeriod={isAnnualPeriod}
           result={modifiedDietzResult}
@@ -357,15 +486,256 @@ function PeriodPerformanceResults({
         <GlobalResultCards
           isGlobal={isGlobal}
           onShowTwr={onShowTwr}
+          showTwr={showTwr}
           xirrResult={xirrResult}
         />
       </section>
       <GlobalIndicatorNotice isGlobal={isGlobal} />
-      <ModifiedDietzDetailsBlock
-        input={parsedInput}
-        result={modifiedDietzResult}
-      />
+      {showFinancialSummary ? (
+        <GlobalFinancialSummaryBlock input={parsedInput} isGlobal={isGlobal} />
+      ) : null}
     </>
+  );
+}
+
+function PeriodResultsHeader({ visible }: { visible: boolean }) {
+  if (!visible) {
+    return null;
+  }
+
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">
+        Résultats
+      </p>
+      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground dark:text-white">
+        Ce que disent vos données
+      </h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+        La performance sur la période répond à la question principale. Le
+        TRI/XIRR et le TWR apportent un autre angle, avec leurs propres
+        conditions.
+      </p>
+    </div>
+  );
+}
+
+function getPeriodResultsGridClass(isGlobal: boolean) {
+  return isGlobal
+    ? 'grid gap-4 lg:grid-cols-3'
+    : 'grid gap-4 md:grid-cols-[minmax(0,26rem)]';
+}
+
+function PeriodFormFields({
+  compactHelp = false,
+  endDate,
+  endValue,
+  flows,
+  onAddFlow,
+  onChangeEndDate,
+  onChangeEndValue,
+  onChangeFlow,
+  onChangeStartDate,
+  onChangeStartValue,
+  onExample,
+  onRemoveFlow,
+  onReset,
+  startDate,
+  startValue,
+}: {
+  compactHelp?: boolean;
+  endDate: string;
+  endValue: string;
+  flows: PeriodFlowRow[];
+  onAddFlow: () => void;
+  onChangeEndDate: (value: string) => void;
+  onChangeEndValue: (value: string) => void;
+  onChangeFlow: (flow: PeriodFlowRow) => void;
+  onChangeStartDate: (value: string) => void;
+  onChangeStartValue: (value: string) => void;
+  onExample: () => void;
+  onRemoveFlow: (flowId: string) => void;
+  onReset: () => void;
+  startDate: string;
+  startValue: string;
+}) {
+  return (
+    <CalculatorFormShell
+      description="Indiquez la valeur du portefeuille au début et à la fin, puis les apports et retraits intervenus entre les deux dates. Les montants restent dans votre navigateur."
+      title="Données de la période"
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <DatePickerField
+          label="Date de début"
+          reserveDescriptionSpace
+          value={startDate}
+          onChange={onChangeStartDate}
+        />
+        <TextField
+          label="Valeur initiale"
+          reserveDescriptionSpace
+          description={
+            compactHelp
+              ? undefined
+              : 'Valeur totale du portefeuille à la date de début, avant de prendre en compte les mouvements listés ci-dessous.'
+          }
+          value={startValue}
+          onChange={onChangeStartValue}
+        />
+        <DatePickerField
+          label="Date de fin"
+          reserveDescriptionSpace
+          value={endDate}
+          onChange={onChangeEndDate}
+        />
+        <TextField
+          label="Valeur finale"
+          reserveDescriptionSpace
+          description={
+            compactHelp
+              ? undefined
+              : 'Valeur totale du portefeuille à la date de fin, après les mouvements listés ci-dessous.'
+          }
+          value={endValue}
+          onChange={onChangeEndValue}
+        />
+      </div>
+      <div className="mt-6 grid gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-semibold text-foreground dark:text-white">
+            Apports et retraits
+          </h3>
+          <Button
+            type="button"
+            variant="secondary"
+            className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+            onClick={onAddFlow}
+          >
+            <Plus aria-hidden="true" /> Ajouter une ligne
+          </Button>
+        </div>
+        {flows.map((flow) => (
+          <PeriodFlowFields
+            key={flow.id}
+            flow={flow}
+            onChange={onChangeFlow}
+            onRemove={() => onRemoveFlow(flow.id)}
+          />
+        ))}
+      </div>
+      <FormActions onExample={onExample} onReset={onReset} />
+    </CalculatorFormShell>
+  );
+}
+
+function GuidedCalculatorStep({
+  children,
+  description,
+  eyebrow,
+  title,
+}: {
+  children: ReactNode;
+  description: string;
+  eyebrow: string;
+  title: string;
+}) {
+  return (
+    <section className="grid gap-4">
+      <div>
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">
+          {eyebrow}
+        </p>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground dark:text-white">
+          {title}
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-foreground/70 dark:text-zinc-300">
+          {description}
+        </p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function GlobalSecondarySections({
+  input,
+  result,
+  scenarioActions,
+}: {
+  input: ReturnType<typeof parsePeriodInput>;
+  result: ReturnType<typeof calculatePublicModifiedDietz> | null;
+  scenarioActions: ReactNode;
+}) {
+  return (
+    <section className="grid gap-4">
+      <div>
+        <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">
+          Étape 3
+        </p>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground dark:text-white">
+          Scénarios et partage
+        </h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-foreground/70 dark:text-zinc-300">
+          Retrouvez les détails utiles, puis enregistrez ce calcul ou partagez
+          un lien prérempli si besoin.
+        </p>
+      </div>
+      <Accordion className="gap-3">
+        {input ? (
+          <AccordionItem
+            className="rounded-xl border border-border bg-card px-5"
+            value="summary"
+          >
+            <AccordionTrigger className="py-4 hover:no-underline">
+              <span className="flex flex-col gap-1">
+                <span>Synthèse financière</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  Valeurs initiale/finale, apports, retraits et variation brute.
+                </span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="pb-5">
+              <GlobalFinancialSummary input={input} />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+        {input && result?.status === 'complete' ? (
+          <AccordionItem
+            className="rounded-xl border border-border bg-card px-5"
+            value="details"
+          >
+            <AccordionTrigger className="py-4 hover:no-underline">
+              <span className="flex flex-col gap-1">
+                <span>Chronologie et détail du calcul</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  Poids temporels, gain hors flux et dénominateur pondéré.
+                </span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="grid gap-4 pb-5">
+              <ModifiedDietzTimeline input={input} />
+              <ModifiedDietzCalculationDetails input={input} result={result} />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+        <AccordionItem
+          className="rounded-xl border border-border bg-card px-5"
+          value="scenarios"
+        >
+          <AccordionTrigger className="py-4 hover:no-underline">
+            <span className="flex flex-col gap-1">
+              <span>Enregistrer ou partager</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                Scénarios locaux, hypothèses de comparaison et liens préremplis.
+              </span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="pb-5">
+            {scenarioActions}
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </section>
   );
 }
 
@@ -382,23 +752,25 @@ function GlobalFinancialSummaryBlock({
 function GlobalResultCards({
   isGlobal,
   onShowTwr,
+  showTwr,
   xirrResult,
 }: {
   isGlobal: boolean;
   onShowTwr: () => void;
+  showTwr: boolean;
   xirrResult: ReturnType<typeof calculatePublicXirrFromPeriodForm> | null;
 }) {
   return isGlobal ? (
     <>
       <XirrResultCard result={xirrResult} />
-      <TwrUnavailableCard onShowTwr={onShowTwr} />
+      <TwrUnavailableCard onShowTwr={onShowTwr} showTwr={showTwr} />
     </>
   ) : null;
 }
 
 function GlobalIndicatorNotice({ isGlobal }: { isGlobal: boolean }) {
   return isGlobal ? (
-    <p className="text-sm leading-6 text-muted-foreground">
+    <p className="rounded-xl border border-border bg-card/60 px-4 py-3 text-sm leading-6 text-muted-foreground">
       Ces indicateurs répondent à des questions différentes et ne doivent pas
       être additionnés ni comparés comme des résultats équivalents.
     </p>
@@ -424,25 +796,33 @@ function ModifiedDietzDetailsBlock({
   );
 }
 
-function TwrUnavailableCard({ onShowTwr }: { onShowTwr: () => void }) {
+function TwrUnavailableCard({
+  onShowTwr,
+  showTwr,
+}: {
+  onShowTwr: () => void;
+  showTwr: boolean;
+}) {
   return (
-    <Card className="px-5 py-5">
+    <Card className="min-w-0 border-dashed border-border bg-card px-5 py-5">
       <CardTitle size="lg">Performance hors effet des flux</CardTitle>
       <p className="mt-2 text-sm font-medium text-accent">
         TWR calculable avec les valorisations nécessaires
       </p>
       <CardDescription className="mt-3">
-        Le TWR nécessite des valorisations autour de chaque versement ou
-        retrait. Patriviz ne déduit pas silencieusement une valorisation de
-        marché qui n’a pas été fournie.
+        Option avancée si vous connaissez les valorisations autour des apports
+        et retraits.
       </CardDescription>
       <Button
         type="button"
-        className="mt-5"
         variant="secondary"
+        aria-controls="twr-valuations-form"
+        aria-expanded={showTwr}
+        className={`${CALCULATOR_SECONDARY_BUTTON_CLASS} mt-5 w-full justify-center whitespace-normal text-center sm:w-auto`}
         onClick={onShowTwr}
       >
-        Compléter les valorisations pour calculer le TWR
+        <Plus aria-hidden="true" />
+        Ajouter les valorisations
       </Button>
     </Card>
   );
@@ -459,11 +839,11 @@ function GlobalFinancialSummary({
   const grossVariation = input.endValue - input.startValue;
 
   return (
-    <Card className="px-5 py-5">
+    <Card className="min-w-0 px-5 py-5">
       <CardTitle size="lg">Synthèse financière</CardTitle>
       <CardDescription className="mt-3">
-        La variation brute inclut à la fois l’évolution des investissements et
-        les sommes ajoutées ou retirées.
+        Ce résumé distingue les montants investis ou retirés de la variation
+        totale observée entre les deux dates.
       </CardDescription>
       <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryMetric label="Valeur initiale" value={input.startValue} />
@@ -485,11 +865,9 @@ function GlobalFinancialSummary({
 
 function SummaryMetric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-border bg-background/45 px-4 py-3">
-      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="mt-1 font-mono text-lg font-semibold text-foreground dark:text-white">
+    <div className="min-w-0 rounded-xl border border-border bg-muted/40 px-4 py-3 dark:bg-muted/20">
+      <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
+      <dd className="mt-1 break-words font-mono text-[clamp(0.95rem,1.5vw,1.125rem)] font-semibold text-foreground dark:text-white">
         {MONEY_FORMATTER.format(value)}
       </dd>
     </div>
@@ -521,7 +899,7 @@ function ModifiedDietzTimeline({
         {rows.map((row) => (
           <div
             key={`${row.date.toISOString()}-${row.amount}`}
-            className="grid gap-2 rounded-lg border border-border bg-background/45 px-3 py-3 text-sm sm:grid-cols-[1fr_auto]"
+            className="grid gap-2 rounded-lg border border-border bg-muted/40 dark:bg-muted/20 px-3 py-3 text-sm sm:grid-cols-[1fr_auto]"
           >
             <span>
               {row.kind === 'deposit' ? 'Versement' : 'Retrait'} de{' '}
@@ -534,7 +912,7 @@ function ModifiedDietzTimeline({
           </div>
         ))}
       </div>
-      <table className="sr-only">
+      <table className="fixed left-[-10000px] top-auto size-px overflow-hidden">
         <caption>Données du graphique Modified Dietz</caption>
         <tbody>
           {rows.map((row) => (
@@ -566,66 +944,80 @@ function ModifiedDietzCalculationDetails({
   const rows = getModifiedDietzDetailRows(input);
 
   return (
-    <details className="rounded-xl border border-border bg-card px-5 py-5">
-      <summary className="cursor-pointer list-none font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 dark:text-white [&::-webkit-details-marker]:hidden">
-        Voir le détail du calcul
-      </summary>
-      <div className="mt-5 overflow-x-auto">
-        <table className="min-w-full text-left text-sm">
-          <thead className="text-muted-foreground">
-            <tr>
-              <th className="py-2 pr-4">Date</th>
-              <th className="py-2 pr-4">Type</th>
-              <th className="py-2 pr-4">Montant</th>
-              <th className="py-2 pr-4">Jours restants</th>
-              <th className="py-2 pr-4">Poids temporel</th>
-              <th className="py-2 pr-4">Contribution au dénominateur</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={`${row.date.toISOString()}-${row.amount}`}
-                className="border-t border-border"
-              >
-                <td className="py-2 pr-4">{DATE_FORMATTER.format(row.date)}</td>
-                <td className="py-2 pr-4">
-                  {row.kind === 'deposit' ? 'Versement' : 'Retrait'}
-                </td>
-                <td className="py-2 pr-4">
-                  {MONEY_FORMATTER.format(row.amount)}
-                </td>
-                <td className="py-2 pr-4">{row.remainingDays}</td>
-                <td className="py-2 pr-4">
-                  {formatDecimalPercent(row.weight)}
-                </td>
-                <td className="py-2 pr-4">
-                  {MONEY_FORMATTER.format(row.denominatorContribution)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <dl className="mt-5 grid gap-3 sm:grid-cols-3">
-        <SummaryMetric
-          label="Gain ou perte hors flux"
-          value={result.gainLossAmount.toNumber()}
-        />
-        <SummaryMetric
-          label="Dénominateur pondéré"
-          value={result.denominator.toNumber()}
-        />
-        <div className="rounded-xl border border-border bg-background/45 px-4 py-3">
-          <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            Résultat final
-          </dt>
-          <dd className="mt-1 font-mono text-lg font-semibold text-foreground dark:text-white">
-            {PERCENT_FORMATTER.format(result.performanceRate)}
-          </dd>
-        </div>
-      </dl>
-    </details>
+    <Accordion>
+      <AccordionItem
+        className="rounded-xl border border-border bg-card px-5"
+        value="calculation-details"
+      >
+        <AccordionTrigger className="py-4 hover:no-underline">
+          <span className="flex flex-col gap-1">
+            <span>Voir le détail du calcul</span>
+            <span className="text-xs font-normal text-muted-foreground">
+              Gain hors flux, poids temporels et dénominateur pondéré.
+            </span>
+          </span>
+        </AccordionTrigger>
+        <AccordionContent className="pb-5">
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="text-muted-foreground">
+                <tr>
+                  <th className="py-2 pr-4">Date</th>
+                  <th className="py-2 pr-4">Type</th>
+                  <th className="py-2 pr-4">Montant</th>
+                  <th className="py-2 pr-4">Jours restants</th>
+                  <th className="py-2 pr-4">Poids temporel</th>
+                  <th className="py-2 pr-4">Contribution au dénominateur</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    key={`${row.date.toISOString()}-${row.amount}`}
+                    className="border-t border-border"
+                  >
+                    <td className="py-2 pr-4">
+                      {DATE_FORMATTER.format(row.date)}
+                    </td>
+                    <td className="py-2 pr-4">
+                      {row.kind === 'deposit' ? 'Versement' : 'Retrait'}
+                    </td>
+                    <td className="py-2 pr-4">
+                      {MONEY_FORMATTER.format(row.amount)}
+                    </td>
+                    <td className="py-2 pr-4">{row.remainingDays}</td>
+                    <td className="py-2 pr-4">
+                      {formatDecimalPercent(row.weight)}
+                    </td>
+                    <td className="py-2 pr-4">
+                      {MONEY_FORMATTER.format(row.denominatorContribution)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+            <SummaryMetric
+              label="Gain ou perte hors flux"
+              value={result.gainLossAmount.toNumber()}
+            />
+            <SummaryMetric
+              label="Dénominateur pondéré"
+              value={result.denominator.toNumber()}
+            />
+            <div className="rounded-xl border border-border bg-muted/40 dark:bg-muted/20 px-4 py-3">
+              <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                Résultat final
+              </dt>
+              <dd className="mt-1 font-mono text-lg font-semibold text-foreground dark:text-white">
+                {PERCENT_FORMATTER.format(result.performanceRate)}
+              </dd>
+            </div>
+          </dl>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
 
@@ -649,7 +1041,7 @@ function FlowWaterfallChart({
   const maxAbsValue = Math.max(...items.map((item) => Math.abs(item.value)), 1);
 
   return (
-    <figure className="mt-6 rounded-xl border border-border bg-background/45 px-4 py-4">
+    <figure className="mt-6 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 px-4 py-4">
       <figcaption className="font-semibold text-foreground dark:text-white">
         Visualisation des flux saisis
       </figcaption>
@@ -676,7 +1068,7 @@ function FlowWaterfallChart({
           );
         })}
       </div>
-      <table className="sr-only">
+      <table className="fixed left-[-10000px] top-auto size-px overflow-hidden">
         <caption>Données du graphique de synthèse</caption>
         <tbody>
           {items.map((item) => (
@@ -706,90 +1098,116 @@ function XirrCashFlowForm() {
       : null;
 
   return (
-    <div className="grid gap-6">
-      {scenarioSource === 'shared' ? (
-        <SharedScenarioNotice
-          onReset={() => {
-            setFlows(TRI_EXAMPLE);
-            setScenarioSource('session');
+    <div className="grid min-w-0 gap-6">
+      <div className="grid min-w-0 gap-6">
+        {scenarioSource === 'shared' ? (
+          <SharedScenarioNotice
+            onReset={() => {
+              setFlows(EMPTY_TRI_STATE);
+              setScenarioSource('session');
+            }}
+          />
+        ) : null}
+        <CalculatorFormShell
+          description="Listez l’argent investi, les retraits ou revenus reçus, puis la valeur finale du portefeuille. Le calculateur applique ensuite la convention TRI."
+          title="Flux datés de l’investisseur"
+        >
+          <div className="grid gap-3">
+            {flows.map((flow) => (
+              <XirrFlowFields
+                key={flow.id}
+                flow={flow}
+                onChange={(nextFlow) =>
+                  setFlows((currentFlows) =>
+                    currentFlows.map((currentFlow) =>
+                      currentFlow.id === flow.id ? nextFlow : currentFlow,
+                    ),
+                  )
+                }
+                onRemove={() =>
+                  setFlows((currentFlows) =>
+                    currentFlows.filter(
+                      (currentFlow) => currentFlow.id !== flow.id,
+                    ),
+                  )
+                }
+              />
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+              onClick={() =>
+                setFlows((currentFlows) => [
+                  ...currentFlows,
+                  createXirrFlowRow(),
+                ])
+              }
+            >
+              <Plus aria-hidden="true" /> Ajouter un flux
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+              onClick={() => setFlows(TRI_EXAMPLE)}
+            >
+              <RotateCcw aria-hidden="true" /> Utiliser un exemple
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+              onClick={() => setFlows(EMPTY_TRI_STATE)}
+            >
+              <RotateCcw aria-hidden="true" /> Réinitialiser
+            </Button>
+          </div>
+        </CalculatorFormShell>
+      </div>
+      <section
+        aria-label="Résultat TRI"
+        className="grid min-w-0 gap-6 lg:grid-cols-2"
+      >
+        {!hasFinalValue ? (
+          <Card className="px-5 py-5">
+            <CardTitle size="lg">Valeur finale requise</CardTitle>
+            <CardDescription className="mt-3">
+              Ajoutez une ligne “Valeur finale du portefeuille” pour fermer la
+              période mesurée. Un retrait ou un revenu ne remplace pas cette
+              valeur finale.
+            </CardDescription>
+          </Card>
+        ) : null}
+        <XirrResultCard result={result} />
+      </section>
+      <div className="grid min-w-0 gap-6">
+        {parsedFlows ? (
+          <>
+            <XirrFinancialSummary flows={parsedFlows} result={result} />
+            <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+              <XirrFlowTimeline flows={parsedFlows} />
+              <InterpretedFlowsTable flows={parsedFlows ?? []} />
+            </div>
+          </>
+        ) : null}
+      </div>
+      <div className="grid min-w-0 gap-6">
+        <CalculatorScenarioActions
+          calculator="xirr"
+          currentInput={scenarioInput}
+          defaultName="TRI du portefeuille"
+          getResultSummary={getXirrScenarioResultSummary}
+          initialSource={scenarioSource}
+          onApplyInput={(input) => {
+            if (isXirrScenarioInput(input)) {
+              setFlows(input.flows);
+            }
           }}
         />
-      ) : null}
-      <CalculatorFormShell
-        description="Saisissez des investissements, des retraits ou revenus, puis la valeur finale comme montant récupéré."
-        title="Flux datés vus par l’investisseur"
-      >
-        <div className="grid gap-3">
-          {flows.map((flow) => (
-            <XirrFlowFields
-              key={flow.id}
-              flow={flow}
-              onChange={(nextFlow) =>
-                setFlows((currentFlows) =>
-                  currentFlows.map((currentFlow) =>
-                    currentFlow.id === flow.id ? nextFlow : currentFlow,
-                  ),
-                )
-              }
-              onRemove={() =>
-                setFlows((currentFlows) =>
-                  currentFlows.filter(
-                    (currentFlow) => currentFlow.id !== flow.id,
-                  ),
-                )
-              }
-            />
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() =>
-              setFlows((currentFlows) => [...currentFlows, createXirrFlowRow()])
-            }
-          >
-            <Plus aria-hidden="true" /> Ajouter un flux
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setFlows(TRI_EXAMPLE)}
-          >
-            <RotateCcw aria-hidden="true" /> Utiliser un exemple
-          </Button>
-        </div>
-      </CalculatorFormShell>
-      {!hasFinalValue ? (
-        <Card className="px-5 py-5">
-          <CardTitle size="lg">Valeur finale requise</CardTitle>
-          <CardDescription className="mt-3">
-            Ajoutez une ligne “Valeur finale du portefeuille” pour que le TRI
-            mesure la période complète. Un retrait ou un revenu n’est pas
-            considéré silencieusement comme valeur finale.
-          </CardDescription>
-        </Card>
-      ) : null}
-      <XirrResultCard result={result} />
-      {parsedFlows ? (
-        <>
-          <XirrFinancialSummary flows={parsedFlows} result={result} />
-          <XirrFlowTimeline flows={parsedFlows} />
-        </>
-      ) : null}
-      <InterpretedFlowsTable flows={parsedFlows ?? []} />
-      <CalculatorScenarioActions
-        calculator="xirr"
-        currentInput={scenarioInput}
-        defaultName="TRI du portefeuille"
-        getResultSummary={getXirrScenarioResultSummary}
-        initialSource={scenarioSource}
-        onApplyInput={(input) => {
-          if (isXirrScenarioInput(input)) {
-            setFlows(input.flows);
-          }
-        }}
-      />
+      </div>
     </div>
   );
 }
@@ -816,121 +1234,143 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
   }
 
   return (
-    <div className="grid gap-6">
-      {scenarioSource === 'shared' ? (
-        <SharedScenarioNotice
-          onReset={() => {
-            setInitialDate(TWR_EXAMPLE.initialDate);
-            setInitialValue(TWR_EXAMPLE.initialValue);
-            setSteps(TWR_EXAMPLE.steps);
-            setScenarioSource('session');
+    <div className="grid min-w-0 gap-6">
+      <div className="grid min-w-0 gap-6">
+        {scenarioSource === 'shared' ? (
+          <SharedScenarioNotice
+            onReset={() => {
+              setInitialDate(EMPTY_TWR_STATE.initialDate);
+              setInitialValue(EMPTY_TWR_STATE.initialValue);
+              setSteps(EMPTY_TWR_STATE.steps);
+              setScenarioSource('session');
+            }}
+          />
+        ) : null}
+        <CalculatorFormShell
+          description="Chaque étape correspond à un apport ou retrait. Vous indiquez la valeur avant le mouvement, le mouvement lui-même, puis la valeur connue à la fin de l’étape."
+          title="Valorisations nécessaires au TWR"
+        >
+          <div className="grid gap-4 md:grid-cols-2">
+            <DatePickerField
+              label="Date de début de la première période"
+              value={initialDate}
+              onChange={setInitialDate}
+            />
+            <TextField
+              label="Valeur au début de la période"
+              value={initialValue}
+              onChange={setInitialValue}
+            />
+          </div>
+          <div className="mt-6 grid gap-4">
+            {steps.map((step, index) => (
+              <TwrStepFields
+                currentStartDate={
+                  index === 0 ? initialDate : (steps[index - 1]?.endDate ?? '')
+                }
+                index={index}
+                key={step.id}
+                previousEndValue={
+                  index === 0 ? initialValue : steps[index - 1]?.endValue
+                }
+                step={step}
+                onChange={(nextStep) =>
+                  setSteps((currentSteps) =>
+                    currentSteps.map((currentStep) =>
+                      currentStep.id === step.id ? nextStep : currentStep,
+                    ),
+                  )
+                }
+                onRemove={() =>
+                  setSteps((currentSteps) =>
+                    currentSteps.filter(
+                      (currentStep) => currentStep.id !== step.id,
+                    ),
+                  )
+                }
+              />
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+              onClick={() =>
+                setSteps((currentSteps) => [
+                  ...currentSteps,
+                  createTwrStepRow(),
+                ])
+              }
+            >
+              <Plus aria-hidden="true" /> Ajouter une étape
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+              onClick={() => {
+                setInitialDate(TWR_EXAMPLE.initialDate);
+                setInitialValue(TWR_EXAMPLE.initialValue);
+                setSteps(TWR_EXAMPLE.steps);
+              }}
+            >
+              <RotateCcw aria-hidden="true" /> Utiliser un exemple
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+              onClick={() => {
+                setInitialDate(EMPTY_TWR_STATE.initialDate);
+                setInitialValue(EMPTY_TWR_STATE.initialValue);
+                setSteps(EMPTY_TWR_STATE.steps);
+              }}
+            >
+              <RotateCcw aria-hidden="true" /> Réinitialiser
+            </Button>
+          </div>
+        </CalculatorFormShell>
+      </div>
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+        {result?.status === 'available' ? (
+          <TwrPeriodReturnChart periodReturns={result.periodReturns} />
+        ) : null}
+        <Card className="px-5 py-5">
+          <CardTitle size="lg">Performance hors effet des flux</CardTitle>
+          <p className="mt-2 text-sm font-medium text-accent">
+            TWR calculable avec les valorisations nécessaires
+          </p>
+          <ResultValue
+            status={result?.status}
+            value={result?.status === 'available' ? result.value : null}
+          />
+          <CardDescription className="mt-3">
+            Le calcul chaîne uniquement les rendements entre valorisations
+            fournies. Il ne remplace pas les valeurs manquantes par une
+            estimation.
+          </CardDescription>
+          {result?.status === 'available' ? (
+            <TwrReturnBreakdown periodReturns={result.periodReturns} />
+          ) : null}
+        </Card>
+      </div>
+      <div className="grid min-w-0 gap-6">
+        <CalculatorScenarioActions
+          calculator="twr"
+          currentInput={scenarioInput}
+          defaultName="Scénario TWR"
+          getResultSummary={getTwrScenarioResultSummary}
+          initialSource={scenarioSource}
+          onApplyInput={(input) => {
+            if (isTwrScenarioInput(input)) {
+              setInitialDate(input.initialDate);
+              setInitialValue(input.initialValue);
+              setSteps(input.steps);
+            }
           }}
         />
-      ) : null}
-      <CalculatorFormShell
-        description="Chaque bloc décrit une étape chronologique autour d’un versement ou retrait. Les valeurs avant et après flux évitent de confondre apport et performance de marché."
-        title="Valorisations nécessaires au TWR"
-      >
-        <div className="grid gap-4 md:grid-cols-2">
-          <TextField
-            label="Date de début de la première période"
-            type="date"
-            value={initialDate}
-            onChange={setInitialDate}
-          />
-          <TextField
-            label="Valeur au début de la période"
-            value={initialValue}
-            onChange={setInitialValue}
-          />
-        </div>
-        <div className="mt-6 grid gap-4">
-          {steps.map((step, index) => (
-            <TwrStepFields
-              currentStartDate={
-                index === 0 ? initialDate : (steps[index - 1]?.endDate ?? '')
-              }
-              index={index}
-              key={step.id}
-              previousEndValue={
-                index === 0 ? initialValue : steps[index - 1]?.endValue
-              }
-              step={step}
-              onChange={(nextStep) =>
-                setSteps((currentSteps) =>
-                  currentSteps.map((currentStep) =>
-                    currentStep.id === step.id ? nextStep : currentStep,
-                  ),
-                )
-              }
-              onRemove={() =>
-                setSteps((currentSteps) =>
-                  currentSteps.filter(
-                    (currentStep) => currentStep.id !== step.id,
-                  ),
-                )
-              }
-            />
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() =>
-              setSteps((currentSteps) => [...currentSteps, createTwrStepRow()])
-            }
-          >
-            <Plus aria-hidden="true" /> Ajouter une étape
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setInitialDate(TWR_EXAMPLE.initialDate);
-              setInitialValue(TWR_EXAMPLE.initialValue);
-              setSteps(TWR_EXAMPLE.steps);
-            }}
-          >
-            <RotateCcw aria-hidden="true" /> Utiliser un exemple
-          </Button>
-        </div>
-      </CalculatorFormShell>
-      {result?.status === 'available' ? (
-        <TwrPeriodReturnChart periodReturns={result.periodReturns} />
-      ) : null}
-      <Card className="px-5 py-5">
-        <CardTitle size="lg">Performance hors effet des flux</CardTitle>
-        <p className="mt-2 text-sm font-medium text-accent">
-          TWR calculable avec les valorisations nécessaires
-        </p>
-        <ResultValue
-          status={result?.status}
-          value={result?.status === 'available' ? result.value : null}
-        />
-        <CardDescription className="mt-3">
-          Le calcul chaîne les rendements entre valorisations fournies. Il ne
-          remplace pas une approximation si les valeurs autour des flux
-          manquent.
-        </CardDescription>
-        {result?.status === 'available' ? (
-          <TwrReturnBreakdown periodReturns={result.periodReturns} />
-        ) : null}
-      </Card>
-      <CalculatorScenarioActions
-        calculator="twr"
-        currentInput={scenarioInput}
-        defaultName="Scénario TWR"
-        getResultSummary={getTwrScenarioResultSummary}
-        initialSource={scenarioSource}
-        onApplyInput={(input) => {
-          if (isTwrScenarioInput(input)) {
-            setInitialDate(input.initialDate);
-            setInitialValue(input.initialValue);
-            setSteps(input.steps);
-          }
-        }}
-      />
+      </div>
     </div>
   );
 }
@@ -947,7 +1387,7 @@ function ModifiedDietzResultCard({
   startDate: Date | null;
 }) {
   return (
-    <Card className="px-5 py-5">
+    <Card className="min-w-0 border-app-divider-accent-soft bg-app-accent-muted/25 px-5 py-5">
       <CardTitle size="lg">
         {isAnnualPeriod && startDate
           ? `Performance annuelle ${startDate.getUTCFullYear()}`
@@ -967,8 +1407,8 @@ function ModifiedDietzResultCard({
         </p>
       ) : null}
       <CardDescription className="mt-3">
-        Cette performance pondère les apports et retraits selon leur date. Elle
-        n’est pas annualisée silencieusement.
+        Estime la performance du portefeuille sur la période, hors effet direct
+        des apports et retraits.
       </CardDescription>
     </Card>
   );
@@ -984,7 +1424,7 @@ function XirrResultCard({
   }
 
   return (
-    <Card className="px-5 py-5">
+    <Card className="min-w-0 border-app-divider-accent-soft bg-app-accent-muted/25 px-5 py-5">
       <CardTitle size="lg">Rendement personnel annualisé</CardTitle>
       <p className="mt-2 text-sm font-medium text-accent">
         TRI à dates irrégulières / XIRR
@@ -996,9 +1436,8 @@ function XirrResultCard({
       <XirrDurationNote periodDays={result?.periodDays} />
       <ShortPeriodXirrWarning result={result} />
       <CardDescription className="mt-3">
-        Sur la page globale, la valeur initiale et les apports sont convertis en
-        flux négatifs, tandis que les retraits et la valeur finale deviennent
-        des flux positifs.
+        Rendement annualisé de votre argent, selon les dates d’investissement et
+        de récupération.
       </CardDescription>
     </Card>
   );
@@ -1028,8 +1467,8 @@ function XirrFinancialSummary({
   const nominalGainLoss = recoveredWithoutFinalValue + finalValue - invested;
 
   return (
-    <Card className="px-5 py-5">
-      <CardTitle size="lg">Repères du scénario</CardTitle>
+    <Card className="min-w-0 border-app-divider-accent-soft bg-app-accent-muted/25 px-5 py-5">
+      <CardTitle size="lg">Résumé des flux</CardTitle>
       <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryMetric label="Total investi" value={invested} />
         <SummaryMetric
@@ -1038,7 +1477,7 @@ function XirrFinancialSummary({
         />
         <SummaryMetric label="Valeur finale" value={finalValue} />
         <SummaryMetric label="Gain ou perte nominal" value={nominalGainLoss} />
-        <div className="rounded-xl border border-border bg-background/45 px-4 py-3">
+        <div className="rounded-xl border border-border bg-muted/40 dark:bg-muted/20 px-4 py-3">
           <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
             TRI/XIRR annualisé
           </dt>
@@ -1048,7 +1487,7 @@ function XirrFinancialSummary({
               : 'Non calculable'}
           </dd>
         </div>
-        <div className="rounded-xl border border-border bg-background/45 px-4 py-3">
+        <div className="rounded-xl border border-border bg-muted/40 dark:bg-muted/20 px-4 py-3">
           <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
             Durée mesurée
           </dt>
@@ -1070,11 +1509,11 @@ function XirrFlowTimeline({ flows }: { flows: readonly PublicXirrFlow[] }) {
   return (
     <figure className="rounded-xl border border-border bg-card px-5 py-5">
       <figcaption className="font-semibold text-foreground dark:text-white">
-        Timeline des flux investisseur
+        Chronologie des flux investisseur
       </figcaption>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        Les investissements sont placés sous l’axe. Les retraits, revenus et la
-        valeur finale sont placés au-dessus.
+        Les montants investis sortent de votre poche. Les retraits, revenus et
+        la valeur finale représentent l’argent récupéré.
       </p>
       <div aria-hidden="true" className="mt-5 grid gap-3">
         {items.map((flow, index) => {
@@ -1084,7 +1523,7 @@ function XirrFlowTimeline({ flows }: { flows: readonly PublicXirrFlow[] }) {
           return (
             <div
               key={`${flow.date.toISOString()}-${index}`}
-              className="grid gap-2 rounded-lg border border-border bg-background/45 px-3 py-3"
+              className="grid gap-2 rounded-lg border border-border bg-muted/40 dark:bg-muted/20 px-3 py-3"
             >
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span>{getXirrNaturalLabel(flow.kind)}</span>
@@ -1108,7 +1547,7 @@ function XirrFlowTimeline({ flows }: { flows: readonly PublicXirrFlow[] }) {
           );
         })}
       </div>
-      <table className="sr-only">
+      <table className="fixed left-[-10000px] top-auto size-px overflow-hidden">
         <caption>Données de la timeline TRI</caption>
         <tbody>
           {items.map((flow, index) => (
@@ -1153,8 +1592,8 @@ function TwrPeriodReturnChart({
         Performances de chaque sous-période
       </figcaption>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        Le graphique utilise uniquement les performances calculées à partir des
-        valorisations fournies.
+        Chaque barre correspond à une étape réellement valorisée dans le
+        formulaire.
       </p>
       <div aria-hidden="true" className="mt-5 grid gap-3">
         {periodReturns.map((periodReturn, index) => {
@@ -1163,7 +1602,7 @@ function TwrPeriodReturnChart({
           return (
             <div
               key={`${index}-${periodReturn}`}
-              className="grid gap-2 rounded-lg border border-border bg-background/45 px-3 py-3"
+              className="grid gap-2 rounded-lg border border-border bg-muted/40 dark:bg-muted/20 px-3 py-3"
             >
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span>Sous-période {index + 1}</span>
@@ -1178,7 +1617,7 @@ function TwrPeriodReturnChart({
           );
         })}
       </div>
-      <table className="sr-only">
+      <table className="fixed left-[-10000px] top-auto size-px overflow-hidden">
         <caption>Détail des performances TWR par sous-période</caption>
         <tbody>
           {periodReturns.map((periodReturn, index) => (
@@ -1205,7 +1644,7 @@ function TwrReturnBreakdown({
     ) - 1;
 
   return (
-    <div className="mt-5 rounded-xl border border-border bg-background/45 px-4 py-4">
+    <div className="mt-5 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 px-4 py-4">
       <p className="font-semibold text-foreground dark:text-white">
         Décomposition du résultat
       </p>
@@ -1229,8 +1668,7 @@ function TwrReturnBreakdown({
         </li>
       </ul>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        Le TWR total résulte du chaînage géométrique des performances de chaque
-        sous-période.
+        Le TWR total est obtenu en chaînant les performances de chaque étape.
       </p>
     </div>
   );
@@ -1247,7 +1685,7 @@ function XirrDurationNote({
 
   return (
     <p className="mt-2 text-xs leading-5 text-muted-foreground">
-      Durée mesurée : {periodDays} jours.
+      Période mesurée : {periodDays} jours.
     </p>
   );
 }
@@ -1266,9 +1704,8 @@ function ShortPeriodXirrWarning({
   }
 
   return (
-    <p className="mt-3 rounded-lg border border-app-divider-accent-soft bg-app-accent-muted px-3 py-3 text-sm leading-6 text-zinc-200">
-      Ce taux annualise une période courte. Il peut amplifier fortement le
-      résultat observé et doit être interprété avec prudence.
+    <p className="mt-3 rounded-lg border border-app-divider-accent-soft bg-app-accent-muted/60 px-3 py-2 text-xs leading-5 text-zinc-200">
+      Période courte : le taux annualisé peut amplifier le résultat observé.
     </p>
   );
 }
@@ -1290,7 +1727,9 @@ function ResultValue({
 
   return (
     <p className="mt-4 text-sm font-medium text-muted-foreground">
-      {status ? getUnavailableLabel(status) : 'Complétez les champs requis.'}
+      {status
+        ? getUnavailableLabel(status)
+        : 'Complétez les champs pour lancer le calcul.'}
     </p>
   );
 }
@@ -1305,10 +1744,9 @@ function PeriodFlowFields({
   onRemove: () => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-xl border border-border bg-background/45 p-3 md:grid-cols-[1fr_1fr_1fr_auto]">
-      <TextField
+    <div className="grid min-w-0 items-end gap-3 rounded-xl border border-border bg-background/65 p-3 dark:bg-white/[0.03] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <DatePickerField
         label="Date"
-        type="date"
         value={flow.date}
         onChange={(date) => onChange({ ...flow, date })}
       />
@@ -1328,7 +1766,9 @@ function PeriodFlowFields({
         value={flow.amount}
         onChange={(amount) => onChange({ ...flow, amount })}
       />
-      <RemoveButton onRemove={onRemove} />
+      <div className="flex self-end md:justify-center">
+        <RemoveButton onRemove={onRemove} />
+      </div>
     </div>
   );
 }
@@ -1343,10 +1783,9 @@ function XirrFlowFields({
   onRemove: () => void;
 }) {
   return (
-    <div className="grid gap-3 rounded-xl border border-border bg-background/45 p-3 md:grid-cols-[1fr_1fr_1fr_auto]">
-      <TextField
+    <div className="grid min-w-0 items-end gap-3 rounded-xl border border-border bg-background/65 p-3 dark:bg-white/[0.03] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <DatePickerField
         label="Date"
-        type="date"
         value={flow.date}
         onChange={(date) => onChange({ ...flow, date })}
       />
@@ -1368,7 +1807,9 @@ function XirrFlowFields({
         value={flow.amount}
         onChange={(amount) => onChange({ ...flow, amount })}
       />
-      <RemoveButton onRemove={onRemove} />
+      <div className="flex self-end md:justify-center">
+        <RemoveButton onRemove={onRemove} />
+      </div>
     </div>
   );
 }
@@ -1388,10 +1829,11 @@ function TwrStepFields({
   previousEndValue: string | undefined;
   step: TwrStepRow;
 }) {
-  const effectiveStartValue =
-    index > 0 && !step.overrideStartValue
-      ? (previousEndValue ?? '')
-      : step.startValue;
+  const effectiveStartValue = getTwrEffectiveStartValue({
+    index,
+    previousEndValue,
+    step,
+  });
   const startDateDescription = getTwrStartDateDescription(index);
   const startValueDescription = getTwrStartValueDescription(
     index,
@@ -1399,48 +1841,80 @@ function TwrStepFields({
   );
   const beforeValue = parsePublicAmount(step.valueBeforeFlow);
   const flowAmount = parsePublicAmount(step.flowAmount);
-  const automaticAfterValue =
-    beforeValue !== null && flowAmount !== null
-      ? calculateValueAfterExternalFlow({
-          amount: flowAmount,
-          kind: step.flowKind,
-          valueBeforeFlow: beforeValue,
-        })
-      : null;
+  const automaticAfterValue = getTwrAutomaticAfterValue({
+    beforeValue,
+    flowAmount,
+    flowKind: step.flowKind,
+  });
+  const [isExpanded, setIsExpanded] = useState(index === 0);
+  const summary = getTwrStepSummary({
+    flowAmount,
+    flowDate: step.flowDate,
+    flowKind: step.flowKind,
+  });
 
   return (
-    <fieldset className="rounded-xl border border-border bg-background/45 p-4">
-      <legend className="px-1 text-sm font-semibold text-foreground dark:text-white">
-        Étape chronologique {index + 1}
-      </legend>
-      <p className="mt-2 text-sm leading-6 text-muted-foreground">
-        La valeur initiale reprend la fin de l’étape précédente. La valeur juste
-        après flux est calculée automatiquement à partir du flux.
+    <details
+      className="rounded-xl border border-border bg-background/65 p-4 dark:bg-white/[0.03]"
+      open={isExpanded}
+      onToggle={(event) => setIsExpanded(event.currentTarget.open)}
+    >
+      <summary className="cursor-pointer list-none rounded-xl border border-border bg-card/70 px-4 py-4 outline-none transition-colors hover:border-app-border-hover hover:bg-muted/35 focus-visible:ring-2 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden">
+        <span className="flex flex-wrap items-center justify-between gap-3">
+          <span>
+            <span className="block text-sm font-semibold text-foreground dark:text-white">
+              Étape chronologique {index + 1}
+            </span>
+            <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+              {summary}
+            </span>
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/20 px-3 py-2 text-sm font-medium text-foreground transition-colors dark:text-white">
+              <ChevronDown
+                aria-hidden="true"
+                className={`size-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+              />
+              {isExpanded ? 'Masquer les champs' : 'Modifier les champs'}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Supprimer l’étape ${index + 1}`}
+              className="size-9 rounded-xl text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              onClick={(event) => {
+                event.preventDefault();
+                onRemove();
+              }}
+            >
+              <Trash2 aria-hidden="true" />
+            </Button>
+          </span>
+        </span>
+      </summary>
+      <p className="mt-4 text-sm leading-6 text-muted-foreground">
+        Pour éviter les doubles saisies, certaines valeurs sont reprises ou
+        calculées automatiquement quand elles peuvent l’être sans inventer une
+        valorisation de marché.
       </p>
-      <ol className="mt-4 grid gap-3 rounded-xl border border-border bg-card px-4 py-4 text-sm md:grid-cols-6">
+      <ol className="mt-4 grid gap-2 rounded-xl border border-border bg-card/70 px-4 py-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
         {getTwrTimelineLabels(step.flowKind).map((label, itemIndex) => (
           <li key={label} className="relative grid gap-1">
             <span className="font-semibold text-foreground dark:text-white">
               {itemIndex + 1}. {label}
             </span>
             <span className="text-muted-foreground">
-              {itemIndex === 1
-                ? 'Performance mesurée'
-                : itemIndex === 3
-                  ? 'Flux externe'
-                  : 'Valorisation'}
+              {getTwrTimelineItemDescription(itemIndex)}
             </span>
           </li>
         ))}
       </ol>
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <TextField
+      <div className="mt-4 grid min-w-0 gap-3 md:grid-cols-2">
+        <AutomaticTwrField
           label="Date de début de cette étape"
-          type="date"
-          readOnly
           description={startDateDescription}
-          value={currentStartDate}
-          onChange={() => undefined}
+          value={formatTwrReadonlyDate(currentStartDate)}
         />
         <TextField
           label="Valeur au début de cette étape"
@@ -1452,8 +1926,8 @@ function TwrStepFields({
         {index > 0 ? (
           <Button
             type="button"
-            variant="ghost"
-            className="justify-self-start"
+            variant="secondary"
+            className={`${CALCULATOR_SECONDARY_BUTTON_CLASS} justify-self-start`}
             onClick={() =>
               onChange({
                 ...step,
@@ -1462,12 +1936,12 @@ function TwrStepFields({
               })
             }
           >
+            <SlidersHorizontal aria-hidden="true" />
             {getTwrStartOverrideLabel(step.overrideStartValue)}
           </Button>
         ) : null}
-        <TextField
+        <DatePickerField
           label="Date du versement ou retrait"
-          type="date"
           value={step.flowDate}
           onChange={(flowDate) => onChange({ ...step, flowDate })}
         />
@@ -1495,40 +1969,50 @@ function TwrStepFields({
           value={step.flowAmount}
           onChange={(flowAmount) => onChange({ ...step, flowAmount })}
         />
-        <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm leading-6 text-muted-foreground">
-          <span className="block text-xs font-medium uppercase tracking-[0.14em] text-accent">
-            Valeur juste après flux
-          </span>
-          <span className="mt-1 block font-mono text-base text-foreground dark:text-white">
-            {automaticAfterValue === null
-              ? 'À compléter'
-              : MONEY_FORMATTER.format(automaticAfterValue)}
-          </span>
-          <span className="mt-1 block text-xs">
-            Cette valeur est calculée automatiquement à partir du flux.
-          </span>
+        <div className="md:col-span-2">
+          <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm leading-6 text-muted-foreground">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <span className="block text-xs font-medium uppercase tracking-[0.14em] text-accent">
+                  Valeur juste après flux
+                </span>
+                <span className="mt-1 block font-mono text-base text-foreground dark:text-white">
+                  {automaticAfterValue === null
+                    ? 'À compléter'
+                    : MONEY_FORMATTER.format(automaticAfterValue)}
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                className={`${CALCULATOR_SECONDARY_BUTTON_CLASS} min-h-9 px-3 py-1.5`}
+                onClick={() =>
+                  onChange({
+                    ...step,
+                    overrideAfterFlow: !step.overrideAfterFlow,
+                  })
+                }
+              >
+                <SlidersHorizontal aria-hidden="true" />
+                {step.overrideAfterFlow ? 'Revenir au calcul auto' : 'Modifier'}
+              </Button>
+            </div>
+            <span className="mt-2 block text-xs">
+              Calculée à partir du montant du mouvement. Modifiez seulement en
+              cas de frais, arrondis ou mouvements simultanés.
+            </span>
+          </div>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          className="justify-self-start"
-          onClick={() =>
-            onChange({ ...step, overrideAfterFlow: !step.overrideAfterFlow })
-          }
-        >
-          {getTwrAfterFlowOverrideLabel(step.overrideAfterFlow)}
-        </Button>
         {step.overrideAfterFlow ? (
           <TextField
             label="Valeur après flux personnalisée"
-            description="À utiliser pour frais, arrondis ou mouvements simultanés."
+            description="À utiliser uniquement si la valeur réelle diffère du calcul automatique."
             value={step.valueAfterFlow}
             onChange={(valueAfterFlow) => onChange({ ...step, valueAfterFlow })}
           />
         ) : null}
-        <TextField
+        <DatePickerField
           label="Date de fin de cette sous-période"
-          type="date"
           value={step.endDate}
           onChange={(endDate) => onChange({ ...step, endDate })}
         />
@@ -1538,10 +2022,36 @@ function TwrStepFields({
           onChange={(endValue) => onChange({ ...step, endValue })}
         />
       </div>
-      <div className="mt-4">
-        <RemoveButton onRemove={onRemove} />
+    </details>
+  );
+}
+
+function AutomaticTwrField({
+  description,
+  label,
+  value,
+}: {
+  description: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="grid min-w-0 self-start gap-1.5 text-sm font-medium text-foreground dark:text-white">
+      <span>{label}</span>
+      <div className="rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/20 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-sm text-foreground dark:text-white">
+            {value || 'À compléter plus haut'}
+          </span>
+          <span className="rounded-full border border-app-divider-accent-soft bg-app-accent-muted/30 px-2 py-1 text-xs font-medium text-accent">
+            Repris automatiquement
+          </span>
+        </div>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+          {description}
+        </p>
       </div>
-    </fieldset>
+    </div>
   );
 }
 
@@ -1555,9 +2065,11 @@ function CalculatorFormShell({
   title: string;
 }) {
   return (
-    <Card className="px-5 py-5 sm:px-6 sm:py-6">
+    <Card className="min-w-0 bg-card/95 px-5 py-5 sm:px-6 sm:py-6">
       <CardTitle size="lg">{title}</CardTitle>
-      <CardDescription className="mt-3">{description}</CardDescription>
+      <CardDescription className="mt-3 text-foreground/70 dark:text-zinc-300">
+        {description}
+      </CardDescription>
       <div className="mt-6">{children}</div>
     </Card>
   );
@@ -1583,19 +2095,50 @@ function SharedScenarioNotice({ onReset }: { onReset: () => void }) {
   );
 }
 
+function AppliedScenarioNotice({
+  label,
+  onDismiss,
+}: {
+  label: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      aria-live="polite"
+      role="status"
+      className="rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/35 px-4 py-3 text-sm leading-6 text-foreground dark:text-white"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p>
+          <span className="font-semibold">{label}</span> a été chargé dans le
+          formulaire.
+        </p>
+        <Button
+          type="button"
+          variant="secondary"
+          className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+          onClick={onDismiss}
+        >
+          Masquer
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function TextField({
   description,
   label,
   onChange,
   readOnly = false,
-  type = 'text',
+  reserveDescriptionSpace = false,
   value,
 }: {
   description?: string | undefined;
   label: string;
   onChange: (value: string) => void;
   readOnly?: boolean;
-  type?: 'date' | 'text';
+  reserveDescriptionSpace?: boolean;
   value: string;
 }) {
   const descriptionId = description
@@ -1603,22 +2146,28 @@ function TextField({
     : undefined;
 
   return (
-    <label className="grid gap-1.5 text-sm font-medium text-foreground dark:text-white">
+    <label className="grid min-w-0 self-start gap-1.5 text-sm font-medium text-foreground dark:text-white">
       {label}
       <Input
         aria-describedby={descriptionId}
-        inputMode={type === 'text' ? 'decimal' : undefined}
+        autoComplete="off"
+        className="h-11 min-h-0 w-full"
+        inputMode="decimal"
         readOnly={readOnly}
-        type={type}
+        type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
       {description ? (
         <span
           id={descriptionId}
-          className="text-xs leading-5 text-muted-foreground"
+          className="text-xs leading-5 text-foreground/65 dark:text-zinc-300"
         >
           {description}
+        </span>
+      ) : reserveDescriptionSpace ? (
+        <span aria-hidden="true" className="text-xs leading-5 opacity-0">
+          Alignement du champ
         </span>
       ) : null}
     </label>
@@ -1636,20 +2185,39 @@ function SelectField({
   options: readonly { label: string; value: string }[];
   value: string;
 }) {
+  const selectedOption = options.find((option) => option.value === value);
+
   return (
-    <label className="grid gap-1.5 text-sm font-medium text-foreground dark:text-white">
+    <label className="grid min-w-0 gap-1.5 text-sm font-medium text-foreground dark:text-white">
       {label}
-      <select
-        className="flex w-full rounded-xl border border-input bg-transparent px-4 py-[0.6875rem] text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:text-white"
+      <Select
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onValueChange={(nextValue) => {
+          if (nextValue !== null) {
+            onChange(nextValue);
+          }
+        }}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger
+          aria-label={label}
+          className={`h-11 min-h-0 w-full min-w-0 overflow-hidden rounded-xl px-4 py-0 ${appFormControlClassName}`}
+          size="default"
+        >
+          <SelectValue className="min-w-0 truncate">
+            {selectedOption?.label ?? value}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent
+          align="start"
+          className="rounded-xl border-border bg-card text-foreground dark:text-white"
+        >
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value} size="lg">
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </label>
   );
 }
@@ -1661,6 +2229,7 @@ function RemoveButton({ onRemove }: { onRemove: () => void }) {
       variant="ghost"
       size="icon"
       aria-label="Supprimer la ligne"
+      className="mx-auto size-11 rounded-xl"
       onClick={onRemove}
     >
       <Trash2 aria-hidden="true" />
@@ -1677,10 +2246,20 @@ function FormActions({
 }) {
   return (
     <div className="mt-6 flex flex-wrap gap-3">
-      <Button type="button" variant="secondary" onClick={onExample}>
+      <Button
+        type="button"
+        variant="secondary"
+        className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+        onClick={onExample}
+      >
         Utiliser un exemple
       </Button>
-      <Button type="button" variant="outline" onClick={onReset}>
+      <Button
+        type="button"
+        variant="secondary"
+        className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+        onClick={onReset}
+      >
         <RotateCcw aria-hidden="true" /> Réinitialiser
       </Button>
     </div>
@@ -1913,22 +2492,16 @@ function isTwrScenarioInput(
   return 'initialDate' in input && 'steps' in input;
 }
 
-function getInitialPeriodState(
-  focus: 'global' | 'modified-dietz',
-  example: typeof GLOBAL_EXAMPLE,
-) {
+function getInitialPeriodState(focus: 'global' | 'modified-dietz') {
   const calculator = getPeriodCalculatorKind(focus);
   const scenario = readSharedScenarioFromHash(calculator);
   const input =
     scenario && isPeriodScenarioInput(scenario.input) ? scenario.input : null;
 
-  return buildInitialPeriodState(input, example);
+  return buildInitialPeriodState(input);
 }
 
-function buildInitialPeriodState(
-  input: PeriodScenarioInput | null,
-  example: typeof GLOBAL_EXAMPLE,
-) {
+function buildInitialPeriodState(input: PeriodScenarioInput | null) {
   if (input) {
     return {
       endDate: input.endDate,
@@ -1941,12 +2514,12 @@ function buildInitialPeriodState(
   }
 
   return {
-    endDate: example.endDate,
-    endValue: example.endValue,
-    flows: example.flows,
+    endDate: EMPTY_PERIOD_STATE.endDate,
+    endValue: EMPTY_PERIOD_STATE.endValue,
+    flows: EMPTY_PERIOD_STATE.flows,
     source: 'session' as const,
-    startDate: example.startDate,
-    startValue: example.startValue,
+    startDate: EMPTY_PERIOD_STATE.startDate,
+    startValue: EMPTY_PERIOD_STATE.startValue,
   };
 }
 
@@ -1956,7 +2529,7 @@ function getInitialXirrState() {
     scenario && isXirrScenarioInput(scenario.input) ? scenario.input : null;
 
   return {
-    flows: input?.flows ?? TRI_EXAMPLE,
+    flows: input?.flows ?? EMPTY_TRI_STATE,
     source: input ? ('shared' as const) : ('session' as const),
   };
 }
@@ -1967,10 +2540,10 @@ function getInitialTwrState() {
     scenario && isTwrScenarioInput(scenario.input) ? scenario.input : null;
 
   return {
-    initialDate: input?.initialDate ?? TWR_EXAMPLE.initialDate,
-    initialValue: input?.initialValue ?? TWR_EXAMPLE.initialValue,
+    initialDate: input?.initialDate ?? EMPTY_TWR_STATE.initialDate,
+    initialValue: input?.initialValue ?? EMPTY_TWR_STATE.initialValue,
     source: input ? ('shared' as const) : ('session' as const),
-    steps: input?.steps ?? TWR_EXAMPLE.steps,
+    steps: input?.steps ?? EMPTY_TWR_STATE.steps,
   };
 }
 
@@ -2100,13 +2673,17 @@ function createXirrFlowRow(): XirrFlowRow {
 }
 
 function createTwrStepRow(): TwrStepRow {
+  return createEmptyTwrStepRow(crypto.randomUUID());
+}
+
+function createEmptyTwrStepRow(id: string): TwrStepRow {
   return {
     endValue: '',
     endDate: '',
     flowAmount: '',
     flowDate: '',
     flowKind: 'contribution',
-    id: crypto.randomUUID(),
+    id,
     overrideAfterFlow: false,
     overrideStartValue: false,
     startValue: '',
@@ -2126,10 +2703,83 @@ function getTwrTimelineLabels(flowKind: PeriodPerformanceFlowKind) {
   ];
 }
 
+function getTwrTimelineItemDescription(index: number) {
+  if (index === 1) {
+    return 'Performance mesurée';
+  }
+
+  if (index === 3) {
+    return 'Flux externe';
+  }
+
+  return 'Valorisation';
+}
+
+function getTwrEffectiveStartValue({
+  index,
+  previousEndValue,
+  step,
+}: {
+  index: number;
+  previousEndValue: string | undefined;
+  step: TwrStepRow;
+}) {
+  if (index > 0 && !step.overrideStartValue) {
+    return previousEndValue ?? '';
+  }
+
+  return step.startValue;
+}
+
+function getTwrAutomaticAfterValue({
+  beforeValue,
+  flowAmount,
+  flowKind,
+}: {
+  beforeValue: number | null;
+  flowAmount: number | null;
+  flowKind: PeriodPerformanceFlowKind;
+}) {
+  if (beforeValue === null || flowAmount === null) {
+    return null;
+  }
+
+  return calculateValueAfterExternalFlow({
+    amount: flowAmount,
+    kind: flowKind,
+    valueBeforeFlow: beforeValue,
+  });
+}
+
+function getTwrStepSummary({
+  flowAmount,
+  flowDate,
+  flowKind,
+}: {
+  flowAmount: number | null;
+  flowDate: string;
+  flowKind: PeriodPerformanceFlowKind;
+}) {
+  const flowLabel = flowKind === 'contribution' ? 'Versement' : 'Retrait';
+  const amountLabel =
+    flowAmount === null
+      ? 'montant à compléter'
+      : MONEY_FORMATTER.format(flowAmount);
+  const dateLabel = flowDate ? ` le ${flowDate}` : '';
+
+  return `${flowLabel} de ${amountLabel}${dateLabel}`;
+}
+
 function getTwrStartDateDescription(index: number) {
   return index > 0
-    ? 'Reprise de la date finale de l’étape précédente.'
-    : undefined;
+    ? 'Cette date reprend la date de fin de l’étape précédente pour garder une chronologie continue.'
+    : 'Cette date reprend la date de début de la première période renseignée au-dessus.';
+}
+
+function formatTwrReadonlyDate(value: string) {
+  const parsedDate = parsePublicDate(value);
+
+  return parsedDate ? DATE_FORMATTER.format(parsedDate) : '';
 }
 
 function getTwrStartValueDescription(
@@ -2137,20 +2787,14 @@ function getTwrStartValueDescription(
   overrideStartValue: boolean,
 ) {
   return index > 0 && !overrideStartValue
-    ? 'Reprise de la valeur finale de l’étape précédente.'
+    ? 'Reprise automatique de la valeur finale de l’étape précédente.'
     : undefined;
 }
 
 function getTwrStartOverrideLabel(overrideStartValue: boolean) {
   return overrideStartValue
     ? 'Reprendre la valeur précédente'
-    : 'Ajuster la valeur de début';
-}
-
-function getTwrAfterFlowOverrideLabel(overrideAfterFlow: boolean) {
-  return overrideAfterFlow
-    ? 'Utiliser la valeur calculée'
-    : 'Ajuster la valeur après le flux';
+    : 'Saisir une autre valeur de début';
 }
 
 function isCalendarYear(startDate: Date, endDate: Date) {
@@ -2236,7 +2880,7 @@ function getXirrInterpretedConvention(kind: PublicXirrFlowKind) {
 
 function getUnavailableLabel(status: string) {
   if (status === 'insufficient_performance_data') {
-    return 'Données insuffisantes pour calculer la performance.';
+    return 'Ajoutez une valeur de départ, une valeur finale et des dates valides.';
   }
 
   if (status === 'no_sign_change') {
@@ -2244,19 +2888,19 @@ function getUnavailableLabel(status: string) {
   }
 
   if (status === 'not_convergent') {
-    return 'Le solveur ne converge pas pour ces flux.';
+    return 'Le TRI ne peut pas être calculé de manière fiable avec ces flux.';
   }
 
   if (status === 'invalid_start_value') {
-    return 'Une valeur de début doit être strictement positive.';
+    return 'La valeur de début doit être strictement positive.';
   }
 
   if (status === 'invalid_flow_value') {
-    return 'Une valeur autour du flux est incohérente.';
+    return 'Vérifiez les valeurs saisies autour du mouvement.';
   }
 
   if (status === 'invalid_period_factor') {
-    return 'Une sous-période produit un rendement incohérent.';
+    return 'Une étape produit un rendement incohérent. Vérifiez les dates et valeurs.';
   }
 
   return 'Non calculable avec ces données.';

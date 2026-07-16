@@ -21,7 +21,7 @@ const DeferredAppShellMobileMenu = dynamic(
         type="button"
         disabled
         aria-label={APP_SHELL_COPY.openMenu}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-zinc-500 md:hidden"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-zinc-500 min-[56rem]:hidden"
       />
     ),
     ssr: false,

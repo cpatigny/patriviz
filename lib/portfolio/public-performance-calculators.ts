@@ -59,13 +59,26 @@ export function parsePublicAmount(value: string) {
  * @returns Date at UTC midnight or null when invalid.
  */
 export function parsePublicDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value);
+
+  if (!match) {
     return null;
   }
 
-  const date = new Date(`${value}T00:00:00.000Z`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
 
-  return Number.isNaN(date.getTime()) ? null : date;
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
 }
 
 /**

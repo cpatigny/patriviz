@@ -149,7 +149,9 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
       }
 
       setStorageStatus(
-        result.status === 'limit_reached' ? 'available' : 'unavailable',
+        result.status === 'limit_reached' || result.status === 'invalid_payload'
+          ? 'available'
+          : 'unavailable',
       );
       setMessage(getStorageFailureMessage(result.status));
       return false;
@@ -314,13 +316,13 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
           {
             id: createScenarioId(),
             input: input.currentInput,
-            label: 'Scénario A',
+            label: 'Hypothèse A',
             source: activeSource,
           },
         ];
 
     if (existingVariants.length >= MAX_SESSION_VARIANTS) {
-      setMessage('La limite de 5 variantes de session est atteinte.');
+      setMessage('La limite de 5 hypothèses de comparaison est atteinte.');
       return;
     }
 
@@ -329,8 +331,8 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
       input: input.currentInput,
       label:
         activeSavedScenario?.name || activeSource === 'shared'
-          ? `${activeSavedScenario?.name ?? 'Scénario partagé'} — copie`
-          : 'Scénario B — copie',
+          ? `${activeSavedScenario?.name ?? 'Hypothèse partagée'} — copie`
+          : 'Hypothèse B',
       source: 'session' as const,
     };
     const nextVariants = [...existingVariants, duplicateVariant];
@@ -340,7 +342,7 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
     setActiveSource('session');
     setSharedBaselineInput(null);
     input.onApplyInput(duplicateVariant.input);
-    setMessage('Scénario dupliqué.');
+    setMessage('Hypothèse ajoutée à la comparaison.');
   }, [activeSavedScenario?.name, activeSource, input, variants]);
 
   const openVariant = useCallback(
@@ -490,6 +492,10 @@ function getStorageFailureMessage(status: string) {
 
   if (status === 'quota_exceeded') {
     return 'Le quota de stockage local du navigateur est atteint.';
+  }
+
+  if (status === 'invalid_payload') {
+    return 'Ce scénario contient des données incomplètes ou invalides. Vérifiez les champs avant de l’enregistrer.';
   }
 
   return 'Le stockage local n’est pas disponible dans ce navigateur.';

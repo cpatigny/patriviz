@@ -28,8 +28,8 @@ export function AppShell({ children, user }: AppShellProps) {
   return (
     <div className="min-h-screen bg-background text-white">
       <header className="border-b border-border bg-background/85 backdrop-blur">
-        <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 md:flex md:gap-4 md:py-4 lg:px-10">
-          <div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
+        <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 min-[56rem]:flex min-[56rem]:gap-4 min-[56rem]:py-4 lg:px-10">
+          <div className="col-start-1 row-start-1 flex items-center justify-start min-[56rem]:hidden">
             <AppShellMobileMenuDeferred
               billingPlan={user.billingPlan}
               isAdmin={user.isAdmin}
@@ -40,28 +40,28 @@ export function AppShell({ children, user }: AppShellProps) {
             />
             <Link
               href={APP_ROUTES.dashboard}
-              className="absolute left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center justify-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:static md:min-h-0 md:translate-x-0"
+              className="absolute left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center justify-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 min-[56rem]:static min-[56rem]:min-h-0 min-[56rem]:translate-x-0"
             >
               <PatrivizLogo size="sm" wordmarkClassName="leading-none" />
             </Link>
           </div>
 
-          <div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
+          <div className="col-start-3 row-start-1 flex items-center justify-end min-[56rem]:hidden">
             <ThemeModeSelector />
           </div>
 
           <Link
             href={APP_ROUTES.dashboard}
-            className="hidden shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:inline-flex md:items-center"
+            className="hidden shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 min-[56rem]:inline-flex min-[56rem]:items-center"
           >
             <PatrivizLogo />
           </Link>
 
-          <div className="hidden flex-1 justify-center md:flex">
+          <div className="hidden flex-1 justify-center min-[56rem]:flex">
             <AppShellDesktopNav items={navigationItems} />
           </div>
 
-          <div className="ml-auto hidden items-center justify-end gap-3 md:flex">
+          <div className="ml-auto hidden items-center justify-end gap-3 min-[56rem]:flex">
             <ThemeModeSelector />
             <AppUserMenuDeferred
               billingPlan={user.billingPlan}

@@ -8,6 +8,7 @@ import {
   type CalculatorScenarioEnvelope,
 } from './scenario-types';
 import { migrateStoredScenarioEnvelope } from './scenario-migrations';
+import { scenarioEnvelopeListSchema } from './scenario-schemas';
 
 export type ScenarioStorageReadResult =
   | { scenarios: CalculatorScenarioEnvelope[]; status: 'available' }
@@ -15,7 +16,13 @@ export type ScenarioStorageReadResult =
 
 export type ScenarioStorageWriteResult =
   | { scenarios: CalculatorScenarioEnvelope[]; status: 'saved' }
-  | { status: 'limit_reached' | 'quota_exceeded' | 'unavailable' };
+  | {
+      status:
+        | 'invalid_payload'
+        | 'limit_reached'
+        | 'quota_exceeded'
+        | 'unavailable';
+    };
 
 /**
  * Reads supported calculator scenarios from localStorage.
@@ -74,10 +81,19 @@ export function writeStoredScenarios(
     return { status: 'limit_reached' };
   }
 
-  try {
-    storage.setItem(CALCULATOR_SCENARIO_STORAGE_KEY, JSON.stringify(scenarios));
+  const validation = scenarioEnvelopeListSchema.safeParse(scenarios);
 
-    return { scenarios: [...scenarios], status: 'saved' };
+  if (!validation.success) {
+    return { status: 'invalid_payload' };
+  }
+
+  try {
+    storage.setItem(
+      CALCULATOR_SCENARIO_STORAGE_KEY,
+      JSON.stringify(validation.data),
+    );
+
+    return { scenarios: validation.data, status: 'saved' };
   } catch (error) {
     return isQuotaExceededError(error)
       ? { status: 'quota_exceeded' }

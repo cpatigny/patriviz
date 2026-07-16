@@ -77,7 +77,7 @@ export function AppShellMobileMenuClient({
       : USER_ROLE_LABELS[USER_ROLES.admin];
 
   return (
-    <div className="md:hidden">
+    <div className="min-[56rem]:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           render={

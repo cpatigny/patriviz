@@ -123,7 +123,7 @@ const routePages = [
   },
   {
     component: PortfolioPerformanceCalculatorPage,
-    h1: 'Calculateur de performance de portefeuille avec versements et retraits',
+    h1: 'Calculateur de performance de portefeuille avec apports et retraits',
     metadata: portfolioPerformanceCalculatorMetadata,
     path: '/calculateur-performance-portefeuille',
   },

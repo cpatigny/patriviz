@@ -43,10 +43,16 @@ describe('AuthenticatedPublicHeaderMenu', () => {
       'href',
       '/accounts',
     );
+    expect(
+      screen.getByRole('link', { name: 'Comptes' }).closest('div'),
+    ).toHaveClass('2xl:flex');
     expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Ouvrir le menu' }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ouvrir le menu' }).closest('div'),
+    ).toHaveClass('2xl:hidden');
     expect(
       screen.getByRole('button', { name: 'Ouvrir le menu utilisateur' }),
     ).toBeVisible();

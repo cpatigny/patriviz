@@ -126,6 +126,22 @@ describe('calculator scenario storage', () => {
     ).toBe('limit_reached');
   });
 
+  it('refuses to write scenarios that would be rejected on reload', () => {
+    const invalidScenario = createScenarioEnvelope({
+      calculator: 'portfolio-performance',
+      name: 'Scénario invalide',
+      scenarioInput: {
+        ...periodInput,
+        startDate: '01/01/2026',
+      },
+    });
+
+    expect(writeStoredScenarios([invalidScenario]).status).toBe(
+      'invalid_payload',
+    );
+    expect(readStoredScenarios().scenarios).toHaveLength(0);
+  });
+
   it('handles corrupted and unavailable localStorage without throwing', () => {
     window.localStorage.setItem(CALCULATOR_SCENARIO_STORAGE_KEY, '{bad-json');
 
