@@ -11,6 +11,14 @@ import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -101,41 +109,34 @@ function SeoHero({ config }: { config: SeoPageConfig }) {
 }
 
 function SeoBreadcrumbs({ config }: { config: SeoPageConfig }) {
-  const cluster = getBreadcrumbCluster(config.canonicalPath);
+  const category = getBreadcrumbFooterCategory(config.canonicalPath);
 
   return (
-    <nav
+    <Breadcrumb
       aria-label="Fil d’Ariane"
       className="border-b border-border bg-background/80"
     >
-      <ol className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2 px-6 py-3 text-base leading-6 text-zinc-200 lg:px-10">
-        <li>
-          <Link
-            href={APP_ROUTES.home}
-            className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+      <BreadcrumbList className="mx-auto w-full max-w-7xl gap-2 px-6 py-3 text-base leading-6 text-zinc-200 lg:px-10">
+        <BreadcrumbItem>
+          <BreadcrumbLink
+            render={<Link href={APP_ROUTES.home} />}
+            className="hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
           >
             Accueil
-          </Link>
-        </li>
-        <li aria-hidden="true" className="text-zinc-400">
-          /
-        </li>
-        <li>
-          <Link
-            href={cluster.href}
-            className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-          >
-            {cluster.label}
-          </Link>
-        </li>
-        <li aria-hidden="true" className="text-zinc-400">
-          /
-        </li>
-        <li aria-current="page" className="text-white">
-          {config.title.split(':')[0]?.trim()}
-        </li>
-      </ol>
-    </nav>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator className="text-zinc-400">/</BreadcrumbSeparator>
+        <BreadcrumbItem>
+          <span className="text-zinc-300">{category.label}</span>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator className="text-zinc-400">/</BreadcrumbSeparator>
+        <BreadcrumbItem>
+          <BreadcrumbPage className="text-white">
+            {config.title.split(':')[0]?.trim()}
+          </BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }
 
@@ -815,45 +816,23 @@ function getPreviewForPath(path: string): SeoPreview {
   };
 }
 
-function getBreadcrumbCluster(path: string) {
+function getBreadcrumbFooterCategory(path: string) {
   if (
-    path === APP_ROUTES.peaTracking ||
+    path === APP_ROUTES.wealthDashboard ||
     path === APP_ROUTES.stockPortfolioTracking ||
-    path === APP_ROUTES.ctoTracking ||
+    path === APP_ROUTES.peaTracking ||
     path === APP_ROUTES.assuranceVieTracking ||
-    path === APP_ROUTES.wealthDashboard
-  ) {
-    return {
-      href: APP_ROUTES.wealthDashboard,
-      label: 'Comptes et tableau de bord',
-    };
-  }
-
-  if (
-    path === APP_ROUTES.capitalGainsTracking ||
-    path === APP_ROUTES.calculationMethod
-  ) {
-    return {
-      href: APP_ROUTES.calculationMethod,
-      label: 'Indicateurs et calculs',
-    };
-  }
-
-  if (
-    path === APP_ROUTES.manualWealthTracking ||
-    path === APP_ROUTES.noBankConnectionWealthTracking ||
+    path === APP_ROUTES.ctoTracking ||
     path === APP_ROUTES.portfolioCsvImport ||
-    path === APP_ROUTES.excelAlternativeWealthTracking
+    path === APP_ROUTES.capitalGainsTracking
   ) {
     return {
-      href: APP_ROUTES.manualWealthTracking,
-      label: 'Suivi manuel',
+      label: 'Comptes',
     };
   }
 
   return {
-    href: APP_ROUTES.wealthTracking,
-    label: 'Guides patrimoine',
+    label: 'Guides',
   };
 }
 

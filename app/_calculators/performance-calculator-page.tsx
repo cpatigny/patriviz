@@ -10,6 +10,14 @@ import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -387,24 +395,38 @@ export async function PerformanceCalculatorPage({
 
 function CalculatorBreadcrumbs({ config }: { config: CalculatorPageConfig }) {
   return (
-    <nav
+    <Breadcrumb
       aria-label="Fil d’Ariane"
       className="border-b border-border bg-background/80"
     >
-      <ol className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2 px-6 py-3 text-base leading-6 text-muted-foreground lg:px-10">
-        <li>
-          <Link href={APP_ROUTES.home}>Accueil</Link>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li>
-          <Link href={APP_ROUTES.tools}>Outils</Link>
-        </li>
-        <li aria-hidden="true">/</li>
-        <li aria-current="page" className="text-foreground dark:text-white">
-          {config.h1}
-        </li>
-      </ol>
-    </nav>
+      <BreadcrumbList className="mx-auto w-full max-w-7xl gap-2 px-6 py-3 text-base leading-6 text-muted-foreground lg:px-10">
+        <BreadcrumbItem>
+          <BreadcrumbLink
+            render={<Link href={APP_ROUTES.home} />}
+            className="hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Accueil
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator>/</BreadcrumbSeparator>
+        <BreadcrumbItem>
+          <BreadcrumbLink
+            render={<Link href={APP_ROUTES.tools} />}
+            className="hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Outils
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator className="hidden lg:inline-flex">
+          /
+        </BreadcrumbSeparator>
+        <BreadcrumbItem className="hidden lg:inline-flex">
+          <BreadcrumbPage className="text-foreground dark:text-white">
+            {config.h1}
+          </BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }
 
