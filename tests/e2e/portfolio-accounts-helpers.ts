@@ -45,7 +45,11 @@ export async function resetPortfolioAccountsE2EState() {
 }
 
 export async function selectAccountOpeningDate(page: Page) {
-  await page.getByLabel("Date d'ouverture").click();
+  await page
+    .getByRole('button', {
+      name: "Ouvrir le calendrier pour Date d'ouverture",
+    })
+    .click();
   await page.getByLabel(/Choisir l.ann/).selectOption('2021');
   await page.getByLabel('Choisir le mois').selectOption('3');
   await page.getByRole('button', { name: 'lundi 12 avril 2021' }).click();
@@ -59,15 +63,12 @@ export async function selectAccountOpeningDate(page: Page) {
 export async function fillRequiredTermDepositContractFields(dialog: Locator) {
   await dialog.locator('input[name="termDepositPrincipalAmount"]').fill('5000');
   await dialog.locator('input[name="termDepositAnnualGrossRate"]').fill('3,25');
-  await dialog
-    .locator('input[name="termDepositMaturityDate"]')
-    .evaluate((input) => {
-      const dateInput = input as HTMLInputElement;
+  const maturityDateInput = dialog.getByRole('textbox', {
+    name: /Date d.*ch.*ance/i,
+  });
 
-      dateInput.value = '2028-04-12';
-      dateInput.dispatchEvent(new Event('input', { bubbles: true }));
-      dateInput.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+  await maturityDateInput.fill('12/04/2028');
+  await maturityDateInput.blur();
 }
 
 export type AccountTypeCreationScenario = {

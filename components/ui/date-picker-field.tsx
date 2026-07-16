@@ -7,7 +7,7 @@
 
 import { format } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, type RefObject } from 'react';
 import type { Matcher } from 'react-day-picker';
 
 import { appFormControlClassName } from '@/lib/styles/form-controls';
@@ -16,12 +16,19 @@ import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { Calendar } from './calendar';
 import { DateInput, parseFrenchDateInputText } from './date-input';
+import { FormFieldLabel } from './form-field-label';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 
 type DatePickerFieldProps = {
   ariaLabel?: string;
   className?: string;
+  describedBy?: string | undefined;
   description?: string | undefined;
+  disabled?: boolean;
+  error?: string | undefined;
+  hiddenInputName?: string | undefined;
+  inputRef?: RefObject<HTMLInputElement | null> | undefined;
+  invalid?: boolean | undefined;
   label: string;
   max?: string | undefined;
   min?: string | undefined;
@@ -29,6 +36,8 @@ type DatePickerFieldProps = {
   placeholder?: string;
   readOnly?: boolean;
   reserveDescriptionSpace?: boolean;
+  required?: boolean;
+  startYearOffset?: number | undefined;
   value: string;
 };
 
@@ -41,7 +50,13 @@ type DatePickerFieldProps = {
 export function DatePickerField({
   ariaLabel,
   className,
+  describedBy,
   description,
+  disabled = false,
+  error,
+  hiddenInputName,
+  inputRef,
+  invalid,
   label,
   max,
   min,
@@ -49,12 +64,21 @@ export function DatePickerField({
   placeholder = 'jj/mm/aaaa',
   readOnly = false,
   reserveDescriptionSpace = false,
+  required = false,
+  startYearOffset,
   value,
 }: DatePickerFieldProps) {
   const fieldId = useId();
   const descriptionId = `${fieldId}-description`;
+  const errorId = `${fieldId}-error`;
   const selectedDate = getDateFromInputValue(value);
-  const hasDescription = Boolean(description);
+  const combinedDescribedBy = getDatePickerFieldDescribedBy({
+    describedBy,
+    description,
+    descriptionId,
+    error,
+    errorId,
+  });
 
   return (
     <div
@@ -63,54 +87,148 @@ export function DatePickerField({
         className,
       )}
     >
-      <label htmlFor={fieldId}>{label}</label>
+      <FormFieldLabel htmlFor={fieldId} required={required}>
+        {label}
+      </FormFieldLabel>
+      <DatePickerHiddenInput name={hiddenInputName} value={value} />
       <DatePickerControl
-        ariaDescribedBy={hasDescription ? descriptionId : undefined}
+        ariaDescribedBy={combinedDescribedBy || undefined}
         ariaLabel={ariaLabel ?? label}
+        disabled={disabled}
+        inputRef={inputRef}
+        invalid={invalid || Boolean(error)}
         inputId={fieldId}
         max={max}
         min={min}
         onChange={onChange}
         placeholder={placeholder}
         readOnly={readOnly}
+        required={required}
         selectedDate={selectedDate}
+        startYearOffset={startYearOffset}
       />
-      {description ? (
-        <span
-          id={descriptionId}
-          className="text-xs leading-5 text-muted-foreground"
-        >
-          {description}
-        </span>
-      ) : reserveDescriptionSpace ? (
-        <span aria-hidden="true" className="text-xs leading-5 opacity-0">
-          Alignement du champ
-        </span>
-      ) : null}
+      <DatePickerFieldDescription
+        description={description}
+        id={descriptionId}
+        reserveSpace={reserveDescriptionSpace}
+      />
+      <DatePickerFieldError id={errorId} message={error} />
     </div>
   );
+}
+
+function getDatePickerFieldDescribedBy({
+  describedBy,
+  description,
+  descriptionId,
+  error,
+  errorId,
+}: {
+  describedBy: string | undefined;
+  description: string | undefined;
+  descriptionId: string;
+  error: string | undefined;
+  errorId: string;
+}) {
+  return [
+    describedBy,
+    description ? descriptionId : undefined,
+    error ? errorId : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function DatePickerFieldDescription({
+  description,
+  id,
+  reserveSpace,
+}: {
+  description: string | undefined;
+  id: string;
+  reserveSpace: boolean;
+}) {
+  if (description) {
+    return (
+      <span id={id} className="text-xs leading-5 text-muted-foreground">
+        {description}
+      </span>
+    );
+  }
+
+  if (reserveSpace) {
+    return (
+      <span aria-hidden="true" className="text-xs leading-5 opacity-0">
+        Alignement du champ
+      </span>
+    );
+  }
+
+  return null;
+}
+
+function DatePickerFieldError({
+  id,
+  message,
+}: {
+  id: string;
+  message: string | undefined;
+}) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <span id={id} className="text-xs leading-5 text-destructive">
+      {message}
+    </span>
+  );
+}
+
+function DatePickerHiddenInput({
+  name,
+  value,
+}: {
+  name: string | undefined;
+  value: string;
+}) {
+  if (!name) {
+    return null;
+  }
+
+  return <input type="hidden" name={name} value={value} />;
 }
 
 function DatePickerControl({
   ariaDescribedBy,
   ariaLabel,
+  disabled,
+  inputRef,
+  invalid,
   inputId,
   max,
   min,
   onChange,
   placeholder,
   readOnly,
+  required,
   selectedDate,
+  startYearOffset,
 }: {
   ariaDescribedBy: string | undefined;
   ariaLabel: string;
+  disabled: boolean;
+  inputRef: RefObject<HTMLInputElement | null> | undefined;
+  invalid: boolean;
   inputId: string;
   max: string | undefined;
   min: string | undefined;
   onChange: (nextValue: string) => void;
   placeholder: string;
   readOnly: boolean;
+  required: boolean;
   selectedDate: Date | null;
+  startYearOffset: number | undefined;
 }) {
   if (readOnly) {
     return (
@@ -128,13 +246,18 @@ function DatePickerControl({
     <EditableDatePickerValue
       ariaDescribedBy={ariaDescribedBy}
       ariaLabel={ariaLabel}
+      disabled={disabled}
+      inputRef={inputRef}
+      invalid={invalid}
       inputId={inputId}
       key={selectedDate ? formatDateInputValue(selectedDate) : 'empty-date'}
       max={max}
       min={min}
       onChange={onChange}
       placeholder={placeholder}
+      required={required}
       selectedDate={selectedDate}
+      startYearOffset={startYearOffset}
     />
   );
 }
@@ -179,21 +302,31 @@ function ReadonlyDatePickerValue({
 function EditableDatePickerValue({
   ariaDescribedBy,
   ariaLabel,
+  disabled,
+  inputRef,
+  invalid,
   inputId,
   max,
   min,
   onChange,
   placeholder,
+  required,
   selectedDate,
+  startYearOffset,
 }: {
   ariaDescribedBy: string | undefined;
   ariaLabel: string;
+  disabled: boolean;
+  inputRef: RefObject<HTMLInputElement | null> | undefined;
+  invalid: boolean;
   inputId: string;
   max: string | undefined;
   min: string | undefined;
   onChange: (nextValue: string) => void;
   placeholder: string;
+  required: boolean;
   selectedDate: Date | null;
+  startYearOffset: number | undefined;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [draftValue, setDraftValue] = useState(() =>
@@ -203,7 +336,7 @@ function EditableDatePickerValue({
   const [displayMonth, setDisplayMonth] = useState<Date>(
     () => selectedDate ?? new Date(),
   );
-  const calendarBounds = getDatePickerCalendarBounds(min, max);
+  const calendarBounds = getDatePickerCalendarBounds(min, max, startYearOffset);
   const disabledMatchers = getDatePickerDisabledMatchers(min, max);
   const combinedDescribedBy = [
     ariaDescribedBy,
@@ -236,16 +369,20 @@ function EditableDatePickerValue({
     <>
       <div className="relative">
         <DateInput
+          ref={inputRef}
           id={inputId}
           aria-label={ariaLabel}
           aria-describedby={combinedDescribedBy || undefined}
-          aria-invalid={draftError ? 'true' : undefined}
+          aria-invalid={draftError || invalid ? 'true' : undefined}
+          aria-required={required ? 'true' : undefined}
           autoComplete="off"
           className={cn(
             'h-11 min-h-0 w-full pr-11',
             !draftValue && 'text-app-text-subtle',
           )}
+          disabled={disabled}
           placeholder={placeholder}
+          required={required}
           value={draftValue}
           onBlur={commitDraftValue}
           onValueChange={(nextValue) => {
@@ -267,6 +404,7 @@ function EditableDatePickerValue({
                 size="icon-sm"
                 aria-label={`Ouvrir le calendrier pour ${ariaLabel}`}
                 className="absolute top-1/2 right-1.5 size-8 -translate-y-1/2 rounded-lg text-app-text-subtle hover:bg-app-fill-hover hover:text-foreground"
+                disabled={disabled}
               >
                 <CalendarDays aria-hidden="true" className="size-4" />
               </Button>
@@ -333,12 +471,19 @@ function formatDatePickerDraftValue(date: Date | null) {
 function getDatePickerCalendarBounds(
   min: string | undefined,
   max: string | undefined,
+  startYearOffset: number | undefined,
 ) {
   const startMonth = getDateFromInputValue(min ?? '');
   const endMonth = getDateFromInputValue(max ?? '');
+  const fallbackStartMonth =
+    startYearOffset === undefined
+      ? null
+      : new Date(new Date().getFullYear() - startYearOffset, 0, 1);
 
   return {
-    ...(startMonth ? { startMonth } : {}),
+    ...(startMonth || fallbackStartMonth
+      ? { startMonth: startMonth ?? fallbackStartMonth ?? undefined }
+      : {}),
     ...(endMonth ? { endMonth } : {}),
   };
 }

@@ -49,14 +49,14 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    const dateTrigger = screen.getByRole('button', {
-      name: 'Date de l’opération (requis)',
+    const dateInput = screen.getByRole('textbox', {
+      name: /Date de/i,
     });
 
-    expect(dateTrigger).toHaveTextContent('29/04/2026');
-    expect(screen.getByText('Impact de l’opération')).toBeVisible();
+    expect(dateInput).toHaveValue('29/04/2026');
+    expect(screen.getByText(/Impact de l.op.ration/i)).toBeVisible();
     expect(
-      screen.getByText(/Ajoute un versement au solde espèces du compte/i),
+      screen.getByText(/Ajoute un versement au solde esp.ces du compte/i),
     ).toBeVisible();
   });
 
@@ -86,7 +86,7 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     const dateTrigger = screen.getByRole('button', {
-      name: 'Date de l’opération (requis)',
+      name: /Ouvrir le calendrier pour Date de/i,
     });
 
     fireEvent.click(dateTrigger);
@@ -106,12 +106,10 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     expect(
-      screen.getByText(
-        'La date ne peut pas être antérieure à l’ouverture du compte.',
-      ),
+      screen.getByText(/La date ne peut pas.*ouverture du compte/i),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Date de/i })).toHaveAttribute(
+    expect(screen.getByRole('textbox', { name: /Date de/i })).toHaveAttribute(
       'aria-invalid',
       'true',
     );
@@ -130,11 +128,9 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    expect(
-      screen.getByText('La date ne peut pas être dans le futur.'),
-    ).toBeVisible();
+    expect(screen.getByText(/La date ne peut pas.*futur/i)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Date de/i })).toHaveAttribute(
+    expect(screen.getByRole('textbox', { name: /Date de/i })).toHaveAttribute(
       'aria-invalid',
       'true',
     );

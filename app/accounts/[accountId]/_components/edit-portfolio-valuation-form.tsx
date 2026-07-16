@@ -76,7 +76,7 @@ export function EditPortfolioValuationForm({
   onCancel,
   onSuccess,
 }: EditPortfolioValuationFormProps) {
-  const dateButtonRef = useRef<HTMLButtonElement>(null);
+  const dateButtonRef = useRef<HTMLInputElement>(null);
   const valueInputRef = useRef<HTMLInputElement>(null);
   const formId = useId();
   const [valuedAt, setValuedAt] = useState(

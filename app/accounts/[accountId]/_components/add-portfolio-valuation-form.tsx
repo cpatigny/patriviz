@@ -89,7 +89,7 @@ export function AddPortfolioValuationForm({
   onSuccess,
   positions,
 }: AddPortfolioValuationFormProps) {
-  const dateButtonRef = useRef<HTMLButtonElement>(null);
+  const dateButtonRef = useRef<HTMLInputElement>(null);
   const valueInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [valuedAt, setValuedAt] = useState(
     () => initialValues.valuedAt || getTodayDateInputValue(),

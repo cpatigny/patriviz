@@ -124,7 +124,7 @@ describe('EditPortfolioValuationForm', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+        screen.getByRole('textbox', { name: 'Date de valorisation (requis)' }),
       ).toBeDisabled();
     });
     expect(screen.getByRole('spinbutton')).toBeDisabled();

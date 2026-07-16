@@ -176,7 +176,7 @@ function AddPortfolioArbitrageForm({
   positions: PortfolioPositionHoldingSummary[];
 }) {
   const amountInputRef = useRef<HTMLInputElement>(null);
-  const dateButtonRef = useRef<HTMLButtonElement>(null);
+  const dateButtonRef = useRef<HTMLInputElement>(null);
   const feeAmountInputRef = useRef<HTMLInputElement>(null);
   const sourcePositionInputRef = useRef<HTMLInputElement>(null);
   const targetPositionInputRef = useRef<HTMLInputElement>(null);
@@ -485,7 +485,7 @@ function ArbitragePrimaryFields({
   amountMax: string | undefined;
   dateError: string | null;
   dateMax: string;
-  dateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  dateButtonRef: React.RefObject<HTMLInputElement | null>;
   disabled: boolean;
   executedAt: string;
   showAlertDescription: boolean;
