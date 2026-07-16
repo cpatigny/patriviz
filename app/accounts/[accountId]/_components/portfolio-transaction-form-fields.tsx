@@ -244,7 +244,7 @@ export function PortfolioTransactionPrimaryFields({
   amount: string;
   amountInputRef: RefObject<HTMLInputElement | null>;
   amountInvalid: boolean;
-  buttonRef: RefObject<HTMLButtonElement | null>;
+  buttonRef: RefObject<HTMLInputElement | null>;
   dateError?: string | null | undefined;
   dateMax: string;
   disabled: boolean;
@@ -541,7 +541,7 @@ export function focusPortfolioTransactionField(
 
 type PortfolioTransactionDateFieldProps = {
   alertId: string;
-  buttonRef: RefObject<HTMLButtonElement | null>;
+  buttonRef: RefObject<HTMLInputElement | null>;
   dateError?: string | null | undefined;
   dateMax: string;
   disabled: boolean;

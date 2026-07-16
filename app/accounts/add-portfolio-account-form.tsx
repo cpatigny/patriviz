@@ -135,9 +135,9 @@ export function AddPortfolioAccountForm({
   const normalizedInitialValues =
     getPortfolioAccountInitialValues(initialValues);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const openedAtButtonRef = useRef<HTMLButtonElement>(null);
+  const openedAtButtonRef = useRef<HTMLInputElement>(null);
   const termDepositPrincipalAmountInputRef = useRef<HTMLInputElement>(null);
-  const termDepositMaturityDateButtonRef = useRef<HTMLButtonElement>(null);
+  const termDepositMaturityDateButtonRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(normalizedInitialValues.name);
   const [kind, setKind] = useState<string>(normalizedInitialValues.kind);
   const [institution, setInstitution] = useState(
@@ -313,7 +313,7 @@ type PortfolioAccountFormViewProps = {
   nameHelpId: string;
   nameInputRef: React.RefObject<HTMLInputElement | null>;
   openedAt: string;
-  openedAtButtonRef: React.RefObject<HTMLButtonElement | null>;
+  openedAtButtonRef: React.RefObject<HTMLInputElement | null>;
   openedAtMax: string;
   pending: boolean;
   pendingLabel: string;
@@ -341,7 +341,7 @@ type PortfolioAccountFormViewProps = {
   termDepositInterestPaymentDetails: string;
   termDepositInterestPaymentFrequency: string;
   termDepositMaturityDate: string;
-  termDepositMaturityDateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  termDepositMaturityDateButtonRef: React.RefObject<HTMLInputElement | null>;
   termDepositPrincipalAmount: string;
   termDepositPrincipalAmountInputRef: React.RefObject<HTMLInputElement | null>;
   upgradeDialogOpen: boolean;
@@ -747,7 +747,7 @@ function PortfolioAccountOpeningDateField({
   value,
   onValueChange,
 }: {
-  buttonRef: React.RefObject<HTMLButtonElement | null>;
+  buttonRef: React.RefObject<HTMLInputElement | null>;
   disabled: boolean;
   invalid: boolean;
   max: string;
@@ -764,7 +764,7 @@ function PortfolioAccountOpeningDateField({
         invalid={invalid}
         max={max}
         label="Date d'ouverture"
-        placeholder="Sélectionnez une date"
+        placeholder="jj/mm/aaaa"
         startYearOffset={80}
         value={value}
         onChange={onValueChange}
@@ -800,7 +800,7 @@ function PortfolioTermDepositContractFields({
   interestPaymentDetails: string;
   interestPaymentFrequency: string;
   maturityDate: string;
-  maturityDateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  maturityDateButtonRef: React.RefObject<HTMLInputElement | null>;
   pending: boolean;
   principalAmount: string;
   principalAmountInputRef: React.RefObject<HTMLInputElement | null>;
@@ -897,7 +897,7 @@ function PortfolioTermDepositContractFields({
             invalid={Boolean(state.termDepositMaturityDateError)}
             max={TERM_DEPOSIT_MATURITY_MAX_DATE}
             label="Date d’échéance"
-            placeholder="Sélectionnez une date"
+            placeholder="jj/mm/aaaa"
             startYearOffset={80}
             value={maturityDate}
             onChange={onMaturityDateChange}
