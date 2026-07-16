@@ -5,6 +5,14 @@ import { ArrowRight } from 'lucide-react';
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -181,12 +189,37 @@ export default async function ToolsPage() {
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-foreground dark:text-white">
         <JsonLdScript data={toolsJsonLd} />
+        <ToolsBreadcrumbs />
         <HeroSection />
         <OrientationSection />
         <ToolsSection />
         <MethodComparisonSection />
       </main>
     </>
+  );
+}
+
+function ToolsBreadcrumbs() {
+  return (
+    <Breadcrumb
+      aria-label="Fil d’Ariane"
+      className="border-b border-border bg-background/80"
+    >
+      <BreadcrumbList className="mx-auto w-full max-w-7xl gap-2 px-6 py-3 text-base leading-6 text-muted-foreground lg:px-10">
+        <BreadcrumbItem>
+          <BreadcrumbLink
+            render={<Link href={APP_ROUTES.home} />}
+            className="hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Accueil
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator>/</BreadcrumbSeparator>
+        <BreadcrumbItem>
+          <BreadcrumbPage>Outils</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }
 

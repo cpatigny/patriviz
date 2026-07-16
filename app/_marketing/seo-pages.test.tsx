@@ -100,14 +100,25 @@ describe('SeoLandingPage', () => {
       'href',
       APP_ROUTES.home,
     );
+    expect(screen.getByText('Comptes')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Comptes' })).toBeNull();
     expect(
-      screen.getByRole('link', { name: 'Comptes et tableau de bord' }),
-    ).toHaveAttribute('href', APP_ROUTES.wealthDashboard);
+      screen.queryByRole('link', { name: 'Comptes et tableau de bord' }),
+    ).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Commencer le suivi de mon PEA' }),
     ).toHaveAttribute('href', APP_ROUTES.login);
 
     pea.unmount();
+
+    const manual = render(
+      await SeoLandingPage({ pageKey: 'manualWealthTracking' }),
+    );
+
+    expect(screen.getByText('Guides')).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Guides' })).toBeNull();
+
+    manual.unmount();
 
     render(await SeoLandingPage({ pageKey: 'portfolioCsvImport' }));
 
