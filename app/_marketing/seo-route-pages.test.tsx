@@ -43,6 +43,7 @@ import XirrPortfolioCalculatorPage, {
 import TwrCalculatorPage, {
   metadata as twrCalculatorMetadata,
 } from '@/app/calculateur-twr/page';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => <div data-testid="public-header" />,
@@ -160,5 +161,28 @@ describe('SEO route pages', () => {
 
       unmount();
     }
+  });
+
+  it('keeps long calculator breadcrumb titles desktop-only', async () => {
+    const { container } = render(await XirrPortfolioCalculatorPage());
+
+    expect(
+      screen.getByRole('navigation', { name: 'Fil d’Ariane' }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.home,
+    );
+    expect(screen.getByRole('link', { name: 'Outils' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.tools,
+    );
+
+    const currentPage = container.querySelector('[aria-current="page"]');
+
+    expect(currentPage).toHaveTextContent(
+      'Calculateur de TRI pour un portefeuille avec des flux datés',
+    );
+    expect(currentPage?.closest('li')).toHaveClass('hidden', 'lg:inline-flex');
   });
 });

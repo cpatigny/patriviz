@@ -20,6 +20,17 @@ describe('ToolsPage', () => {
         name: 'Calculateurs de performance de portefeuille',
       }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('navigation', { name: 'Fil d’Ariane' }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute(
+      'href',
+      APP_ROUTES.home,
+    );
+    const currentPage = screen.getByText('Outils');
+
+    expect(currentPage).toHaveAttribute('aria-current', 'page');
+    expect(currentPage.closest('a')).toBeNull();
     expect(metadata.alternates?.canonical).toBe(APP_ROUTES.tools);
   });
 
