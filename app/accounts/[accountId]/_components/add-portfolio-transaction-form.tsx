@@ -215,7 +215,7 @@ export function AddPortfolioTransactionForm({
   successMode = 'reset',
 }: AddPortfolioTransactionFormProps) {
   const amountInputRef = useRef<HTMLInputElement>(null);
-  const dateButtonRef = useRef<HTMLButtonElement>(null);
+  const dateButtonRef = useRef<HTMLInputElement>(null);
   const feeAmountInputRef = useRef<HTMLInputElement>(null);
   const formId = React.useId();
   const positionInputRef = useRef<HTMLInputElement>(null);
@@ -399,7 +399,7 @@ function PortfolioTransactionFormFields({
   accountKind: PortfolioAccountKind;
   alertId: string;
   amountInputRef: React.RefObject<HTMLInputElement | null>;
-  dateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  dateButtonRef: React.RefObject<HTMLInputElement | null>;
   disabled: boolean;
   dateError: string | null;
   dateMax: string;
@@ -694,7 +694,7 @@ function usePortfolioTransactionErrorFocus(
   state: PortfolioTransactionFormState,
   refs: {
     amount: React.RefObject<HTMLInputElement | null>;
-    executedAt: React.RefObject<HTMLButtonElement | null>;
+    executedAt: React.RefObject<HTMLInputElement | null>;
     feeAmount: React.RefObject<HTMLInputElement | null>;
     positionId: React.RefObject<HTMLInputElement | null>;
     quantity: React.RefObject<HTMLInputElement | null>;

@@ -190,10 +190,10 @@ describe('AddPortfolioValuationForm', () => {
     const expectedLabel = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 
     expect(
-      screen.getByRole('button', {
+      screen.getByRole('textbox', {
         name: 'Date de valorisation (requis)',
       }),
-    ).toHaveTextContent(expectedLabel);
+    ).toHaveValue(expectedLabel);
   });
 
   it('prefills valuation values from initial position values', () => {
@@ -247,7 +247,7 @@ describe('AddPortfolioValuationForm', () => {
       screen.getByRole('button', { name: 'Ajouter les valorisations' }),
     ).toBeDisabled();
     expect(
-      screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+      screen.getByRole('textbox', { name: 'Date de valorisation (requis)' }),
     ).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -271,7 +271,7 @@ describe('AddPortfolioValuationForm', () => {
       screen.getByRole('button', { name: 'Ajouter les valorisations' }),
     ).toBeDisabled();
     expect(
-      screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+      screen.getByRole('textbox', { name: 'Date de valorisation (requis)' }),
     ).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -470,7 +470,7 @@ describe('AddPortfolioValuationForm', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+        screen.getByRole('textbox', { name: 'Date de valorisation (requis)' }),
       ).toBeDisabled();
     });
     for (const input of screen.getAllByRole('spinbutton')) {

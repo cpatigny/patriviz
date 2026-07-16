@@ -183,9 +183,7 @@ describe('AddPortfolioAccountForm', () => {
       />,
     );
 
-    expect(screen.getByLabelText("Date d'ouverture")).toHaveTextContent(
-      '12/04/2021',
-    );
+    expect(screen.getByLabelText("Date d'ouverture")).toHaveValue('12/04/2021');
     expect(container.querySelector('input[name="openedAt"]')).toHaveValue(
       '2021-04-12',
     );
