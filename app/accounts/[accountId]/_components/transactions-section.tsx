@@ -17,6 +17,7 @@ import {
   AccountHistoryPaginationFooter,
   getAccountHistoryFilteredItems,
   getAccountHistoryPaginationResetKey,
+  resolveAccountHistoryHandlers,
   useAccountHistoryFilters,
   useAccountHistoryPagination,
   useAccountHistoryUrlControls,
@@ -166,12 +167,10 @@ function TransactionsSectionView({
     serverHistory,
     transactions,
   });
-  const historyHandlers = getTransactionsHistoryHandlers({
-    resetFilters,
+  const historyHandlers = resolveAccountHistoryHandlers({
+    local: { resetFilters, setCurrentPage, setFilters },
     serverControls,
     serverHistory,
-    setCurrentPage,
-    setFilters,
   });
   const transactionsByMonth = groupTransactionsByMonth(
     displayState.transactions,
@@ -244,7 +243,7 @@ function TransactionsSectionView({
 
 type TransactionsDisplayState = ReturnType<typeof getTransactionsDisplayState>;
 type TransactionsHistoryHandlers = ReturnType<
-  typeof getTransactionsHistoryHandlers
+  typeof resolveAccountHistoryHandlers
 >;
 
 function TransactionHistoryContent({
@@ -402,28 +401,6 @@ function getTransactionsDisplayState(input: {
     pageCount: input.pageCount,
     totalCount: input.filteredCount,
     transactions: input.paginatedTransactions,
-  };
-}
-
-function getTransactionsHistoryHandlers(input: {
-  resetFilters: () => void;
-  serverControls?: TransactionsUrlControls | undefined;
-  serverHistory?: TransactionsServerHistory | undefined;
-  setCurrentPage: (page: number) => void;
-  setFilters: (filters: AccountHistoryFilterState) => void;
-}) {
-  if (input.serverHistory && input.serverControls) {
-    return {
-      resetFilters: input.serverControls.resetFilters,
-      setCurrentPage: input.serverControls.setCurrentPage,
-      setFilters: input.serverControls.setFilters,
-    };
-  }
-
-  return {
-    resetFilters: input.resetFilters,
-    setCurrentPage: input.setCurrentPage,
-    setFilters: input.setFilters,
   };
 }
 

@@ -35,6 +35,20 @@ export type PortfolioTaxImportFormState = {
 
 const MIN_CSV_TEXT_LENGTH = 10;
 
+type StageTaxImportCsv = typeof stageCryptoTaxImportCsv;
+
+type StageTaxImportCsvActionConfig = {
+  actionName:
+    | 'stageBrokerageTaxImportCsvAction'
+    | 'stageCryptoTaxImportCsvAction'
+    | 'stageEmployeeSavingsTaxImportCsvAction'
+    | 'stageLifeInsuranceTaxImportCsvAction';
+  invalidCsvMessage: string;
+  invalidMessage: string;
+  rateLimitKind: string;
+  stageCsv: StageTaxImportCsv;
+};
+
 function getCsvStagingValidationError({
   csvText,
   invalidMessage,
@@ -60,66 +74,15 @@ export async function stageCryptoTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile({
-    enforceGlobalLegalAcceptance: true,
-  });
-  const accountId = getRequiredFormString(formData, 'accountId');
-  const rateLimit = await enforceCurrentProfileRateLimit({
-    action: 'stageCryptoTaxImportCsvAction',
-    currentProfile,
-    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
-    scope: createTaxImportRateLimitScope(accountId, 'crypto'),
-  });
-
-  if (!rateLimit.ok) {
-    return actionErrorState({ message: rateLimit.message });
-  }
-
-  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
-
-  if (!importAccess.ok) {
-    return actionErrorState({ message: importAccess.message });
-  }
-
-  const csvText = getRequiredFormString(formData, 'csvText');
-  const fileName = getOptionalFormString(formData, 'fileName');
-
-  const csvValidationError = getCsvStagingValidationError({
-    csvText,
+  return stageTaxImportCsvAction(formData, {
+    actionName: 'stageCryptoTaxImportCsvAction',
+    invalidCsvMessage:
+      'Le CSV crypto n’a pas pu être lu. Vérifiez les colonnes date, type, montant et frais.',
     invalidMessage: 'Collez un CSV crypto valide avant de lancer l’import.',
-  });
-
-  if (!accountId || csvValidationError) {
-    return actionErrorState({
-      message: csvValidationError ?? 'Ce compte est introuvable.',
-    });
-  }
-
-  const batch = await tryStageCryptoTaxImportCsv({
-    fileName,
-    portfolioAccountId: accountId,
-    profileId: currentProfile.profile.id,
-    text: csvText,
-  });
-
-  if (batch === 'INVALID_CSV') {
-    return actionErrorState({
-      message:
-        'Le CSV crypto n’a pas pu être lu. Vérifiez les colonnes date, type, montant et frais.',
-    });
-  }
-
-  if (!batch) {
-    return actionErrorState({
-      message: 'Ce compte est introuvable.',
-    });
-  }
-
-  return actionSuccessState({
-    message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
+    rateLimitKind: 'crypto',
+    stageCsv: stageCryptoTaxImportCsv,
   });
 }
-
 /**
  * Stages a CTO fiscal-history CSV for review on the current account.
  *
@@ -131,66 +94,15 @@ export async function stageBrokerageTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile({
-    enforceGlobalLegalAcceptance: true,
-  });
-  const accountId = getRequiredFormString(formData, 'accountId');
-  const rateLimit = await enforceCurrentProfileRateLimit({
-    action: 'stageBrokerageTaxImportCsvAction',
-    currentProfile,
-    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
-    scope: createTaxImportRateLimitScope(accountId, 'brokerage'),
-  });
-
-  if (!rateLimit.ok) {
-    return actionErrorState({ message: rateLimit.message });
-  }
-
-  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
-
-  if (!importAccess.ok) {
-    return actionErrorState({ message: importAccess.message });
-  }
-
-  const csvText = getRequiredFormString(formData, 'csvText');
-  const fileName = getOptionalFormString(formData, 'fileName');
-
-  const csvValidationError = getCsvStagingValidationError({
-    csvText,
+  return stageTaxImportCsvAction(formData, {
+    actionName: 'stageBrokerageTaxImportCsvAction',
+    invalidCsvMessage:
+      'Le CSV CTO n’a pas pu être lu. Vérifiez les colonnes date, type, montant, prix de revient et frais.',
     invalidMessage: 'Collez un CSV CTO valide avant de lancer l’import.',
-  });
-
-  if (!accountId || csvValidationError) {
-    return actionErrorState({
-      message: csvValidationError ?? 'Ce compte est introuvable.',
-    });
-  }
-
-  const batch = await tryStageBrokerageTaxImportCsv({
-    fileName,
-    portfolioAccountId: accountId,
-    profileId: currentProfile.profile.id,
-    text: csvText,
-  });
-
-  if (batch === 'INVALID_CSV') {
-    return actionErrorState({
-      message:
-        'Le CSV CTO n’a pas pu être lu. Vérifiez les colonnes date, type, montant, prix de revient et frais.',
-    });
-  }
-
-  if (!batch) {
-    return actionErrorState({
-      message: 'Ce compte est introuvable.',
-    });
-  }
-
-  return actionSuccessState({
-    message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
+    rateLimitKind: 'brokerage',
+    stageCsv: stageBrokerageTaxImportCsv,
   });
 }
-
 /**
  * Stages an assurance-vie fiscal-history CSV for review on the current account.
  *
@@ -202,67 +114,16 @@ export async function stageLifeInsuranceTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile({
-    enforceGlobalLegalAcceptance: true,
-  });
-  const accountId = getRequiredFormString(formData, 'accountId');
-  const rateLimit = await enforceCurrentProfileRateLimit({
-    action: 'stageLifeInsuranceTaxImportCsvAction',
-    currentProfile,
-    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
-    scope: createTaxImportRateLimitScope(accountId, 'life-insurance'),
-  });
-
-  if (!rateLimit.ok) {
-    return actionErrorState({ message: rateLimit.message });
-  }
-
-  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
-
-  if (!importAccess.ok) {
-    return actionErrorState({ message: importAccess.message });
-  }
-
-  const csvText = getRequiredFormString(formData, 'csvText');
-  const fileName = getOptionalFormString(formData, 'fileName');
-
-  const csvValidationError = getCsvStagingValidationError({
-    csvText,
+  return stageTaxImportCsvAction(formData, {
+    actionName: 'stageLifeInsuranceTaxImportCsvAction',
+    invalidCsvMessage:
+      'Le CSV assurance-vie n’a pas pu être lu. Vérifiez les colonnes date, type, montant et support.',
     invalidMessage:
       'Collez un CSV assurance-vie valide avant de lancer l’import.',
-  });
-
-  if (!accountId || csvValidationError) {
-    return actionErrorState({
-      message: csvValidationError ?? 'Ce compte est introuvable.',
-    });
-  }
-
-  const batch = await tryStageLifeInsuranceTaxImportCsv({
-    fileName,
-    portfolioAccountId: accountId,
-    profileId: currentProfile.profile.id,
-    text: csvText,
-  });
-
-  if (batch === 'INVALID_CSV') {
-    return actionErrorState({
-      message:
-        'Le CSV assurance-vie n’a pas pu être lu. Vérifiez les colonnes date, type, montant et support.',
-    });
-  }
-
-  if (!batch) {
-    return actionErrorState({
-      message: 'Ce compte est introuvable.',
-    });
-  }
-
-  return actionSuccessState({
-    message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
+    rateLimitKind: 'life-insurance',
+    stageCsv: stageLifeInsuranceTaxImportCsv,
   });
 }
-
 /**
  * Stages a PEE/PERCO fiscal-history CSV for review on the current account.
  *
@@ -274,15 +135,30 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
+  return stageTaxImportCsvAction(formData, {
+    actionName: 'stageEmployeeSavingsTaxImportCsvAction',
+    invalidCsvMessage:
+      'Le CSV épargne salariale n’a pas pu être lu. Vérifiez les colonnes date, type, montant et date de disponibilité.',
+    invalidMessage:
+      'Collez un CSV épargne salariale valide avant de lancer l’import.',
+    rateLimitKind: 'employee-savings',
+    stageCsv: stageEmployeeSavingsTaxImportCsv,
+  });
+}
+
+async function stageTaxImportCsvAction(
+  formData: FormData,
+  config: StageTaxImportCsvActionConfig,
+): Promise<PortfolioTaxImportFormState> {
   const currentProfile = await requireCurrentProfile({
     enforceGlobalLegalAcceptance: true,
   });
   const accountId = getRequiredFormString(formData, 'accountId');
   const rateLimit = await enforceCurrentProfileRateLimit({
-    action: 'stageEmployeeSavingsTaxImportCsvAction',
+    action: config.actionName,
     currentProfile,
     policyName: RATE_LIMIT_POLICY_NAMES.importStage,
-    scope: createTaxImportRateLimitScope(accountId, 'employee-savings'),
+    scope: createTaxImportRateLimitScope(accountId, config.rateLimitKind),
   });
 
   if (!rateLimit.ok) {
@@ -300,8 +176,7 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
 
   const csvValidationError = getCsvStagingValidationError({
     csvText,
-    invalidMessage:
-      'Collez un CSV épargne salariale valide avant de lancer l’import.',
+    invalidMessage: config.invalidMessage,
   });
 
   if (!accountId || csvValidationError) {
@@ -310,7 +185,7 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
     });
   }
 
-  const batch = await tryStageEmployeeSavingsTaxImportCsv({
+  const batch = await tryStageTaxImportCsv(config.stageCsv, {
     fileName,
     portfolioAccountId: accountId,
     profileId: currentProfile.profile.id,
@@ -318,10 +193,7 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
   });
 
   if (batch === 'INVALID_CSV') {
-    return actionErrorState({
-      message:
-        'Le CSV épargne salariale n’a pas pu être lu. Vérifiez les colonnes date, type, montant et date de disponibilité.',
-    });
+    return actionErrorState({ message: config.invalidCsvMessage });
   }
 
   if (!batch) {
@@ -334,7 +206,6 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
     message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
   });
 }
-
 /**
  * Applies one staged fiscal import batch to account fiscal history.
  *
@@ -548,53 +419,12 @@ async function recomputePortfolioAnalyticsAfterTaxImportMutation(
   });
 }
 
-async function tryStageCryptoTaxImportCsv(
-  input: Parameters<typeof stageCryptoTaxImportCsv>[0],
+async function tryStageTaxImportCsv(
+  stageCsv: StageTaxImportCsv,
+  input: Parameters<StageTaxImportCsv>[0],
 ) {
   try {
-    return await stageCryptoTaxImportCsv(input);
-  } catch (error) {
-    if (!isCsvParsingError(error)) {
-      throw error;
-    }
-
-    return 'INVALID_CSV' as const;
-  }
-}
-
-async function tryStageBrokerageTaxImportCsv(
-  input: Parameters<typeof stageBrokerageTaxImportCsv>[0],
-) {
-  try {
-    return await stageBrokerageTaxImportCsv(input);
-  } catch (error) {
-    if (!isCsvParsingError(error)) {
-      throw error;
-    }
-
-    return 'INVALID_CSV' as const;
-  }
-}
-
-async function tryStageLifeInsuranceTaxImportCsv(
-  input: Parameters<typeof stageLifeInsuranceTaxImportCsv>[0],
-) {
-  try {
-    return await stageLifeInsuranceTaxImportCsv(input);
-  } catch (error) {
-    if (!isCsvParsingError(error)) {
-      throw error;
-    }
-
-    return 'INVALID_CSV' as const;
-  }
-}
-
-async function tryStageEmployeeSavingsTaxImportCsv(
-  input: Parameters<typeof stageEmployeeSavingsTaxImportCsv>[0],
-) {
-  try {
-    return await stageEmployeeSavingsTaxImportCsv(input);
+    return await stageCsv(input);
   } catch (error) {
     if (!isCsvParsingError(error)) {
       throw error;
