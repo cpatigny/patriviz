@@ -4,14 +4,7 @@
  * @fileoverview Compact row actions for one existing account transaction.
  */
 
-import { Pencil, Trash2 } from 'lucide-react';
-
-import {
-  InlineRowActionButton,
-  InlineRowActionGroup,
-  RowActionsMenu,
-  RowActionsMenuItem,
-} from '@/components/ui/row-actions';
+import { EditDeleteRowActions } from '@/components/ui/edit-delete-row-actions';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -56,39 +49,14 @@ export function PortfolioTransactionRowActions({
 
   return (
     <>
-      {layout === 'menu' ? (
-        <RowActionsMenu label={`Ouvrir les actions pour ${transactionLabel}`}>
-          <RowActionsMenuItem
-            icon={<Pencil aria-hidden="true" />}
-            onClick={() => setEditOpen(true)}
-          >
-            Modifier
-          </RowActionsMenuItem>
-          <RowActionsMenuItem
-            icon={<Trash2 aria-hidden="true" />}
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            Supprimer
-          </RowActionsMenuItem>
-        </RowActionsMenu>
-      ) : (
-        <InlineRowActionGroup>
-          <InlineRowActionButton
-            label={`Modifier ${transactionLabel}`}
-            onClick={() => setEditOpen(true)}
-          >
-            <Pencil aria-hidden="true" />
-          </InlineRowActionButton>
-          <InlineRowActionButton
-            label={`Supprimer ${transactionLabel}`}
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 aria-hidden="true" />
-          </InlineRowActionButton>
-        </InlineRowActionGroup>
-      )}
+      <EditDeleteRowActions
+        deleteLabel={`Supprimer ${transactionLabel}`}
+        editLabel={`Modifier ${transactionLabel}`}
+        layout={layout}
+        menuLabel={`Ouvrir les actions pour ${transactionLabel}`}
+        onDelete={() => setDeleteOpen(true)}
+        onEdit={() => setEditOpen(true)}
+      />
 
       <EditPortfolioTransactionDialog
         accountId={accountId}

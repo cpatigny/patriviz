@@ -5,14 +5,7 @@
  * snapshot.
  */
 
-import { Pencil, Trash2 } from 'lucide-react';
-
-import {
-  InlineRowActionButton,
-  InlineRowActionGroup,
-  RowActionsMenu,
-  RowActionsMenuItem,
-} from '@/components/ui/row-actions';
+import { EditDeleteRowActions } from '@/components/ui/edit-delete-row-actions';
 import type {
   PortfolioAccountKind,
   PortfolioValuationSnapshotSummary,
@@ -54,41 +47,14 @@ export function PortfolioValuationRowActions({
 
   return (
     <>
-      {layout === 'menu' ? (
-        <RowActionsMenu
-          label={`Ouvrir les actions pour ${snapshot.positionLabel}`}
-        >
-          <RowActionsMenuItem
-            icon={<Pencil aria-hidden="true" />}
-            onClick={() => setEditOpen(true)}
-          >
-            Modifier
-          </RowActionsMenuItem>
-          <RowActionsMenuItem
-            icon={<Trash2 aria-hidden="true" />}
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            Supprimer
-          </RowActionsMenuItem>
-        </RowActionsMenu>
-      ) : (
-        <InlineRowActionGroup>
-          <InlineRowActionButton
-            label={`Modifier la valorisation de ${snapshot.positionLabel}`}
-            onClick={() => setEditOpen(true)}
-          >
-            <Pencil aria-hidden="true" />
-          </InlineRowActionButton>
-          <InlineRowActionButton
-            label={`Supprimer la valorisation de ${snapshot.positionLabel}`}
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 aria-hidden="true" />
-          </InlineRowActionButton>
-        </InlineRowActionGroup>
-      )}
+      <EditDeleteRowActions
+        deleteLabel={`Supprimer la valorisation de ${snapshot.positionLabel}`}
+        editLabel={`Modifier la valorisation de ${snapshot.positionLabel}`}
+        layout={layout}
+        menuLabel={`Ouvrir les actions pour ${snapshot.positionLabel}`}
+        onDelete={() => setDeleteOpen(true)}
+        onEdit={() => setEditOpen(true)}
+      />
 
       <EditPortfolioValuationDialog
         accountId={accountId}

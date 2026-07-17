@@ -15,6 +15,10 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
+  ChartTooltipBox,
+  ChartTooltipMetric,
+} from '@/components/ui/chart-tooltip-box';
+import {
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartLegend,
@@ -197,61 +201,30 @@ function InvestmentValueTooltip({
   }
 
   return (
-    <div className="grid min-w-[15rem] gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm shadow-xl">
-      <p className="font-medium text-white">{point.dateLabel}</p>
-      <dl className="grid gap-2">
-        <TooltipMetric
-          color="var(--color-totalValue)"
-          label="Patrimoine"
-          value={formatMoneyChartCurrency(
-            point.totalValue.toFixed(2),
-            currency,
-          )}
-        />
-        <TooltipMetric
-          color="var(--color-investedValue)"
-          label="Apports nets"
-          value={formatMoneyChartCurrency(
-            point.investedValue.toFixed(2),
-            currency,
-          )}
-        />
-        <TooltipMetric
-          color="var(--accent)"
-          label="Écart"
-          value={formatMoneyChartCurrency(
-            (point.totalValue - point.investedValue).toFixed(2),
-            currency,
-          )}
-        />
-      </dl>
-    </div>
-  );
-}
-
-function TooltipMetric({
-  color,
-  label,
-  value,
-}: {
-  color: string;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <dt className="flex min-w-0 items-center gap-2 text-muted-foreground">
-        <span
-          aria-hidden="true"
-          className="size-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: color }}
-        />
-        <span className="truncate">{label}</span>
-      </dt>
-      <dd className="font-mono text-xs font-medium tabular-nums text-white">
-        {value}
-      </dd>
-    </div>
+    <ChartTooltipBox title={point.dateLabel}>
+      <ChartTooltipMetric
+        color="var(--color-totalValue)"
+        label="Patrimoine"
+        value={formatMoneyChartCurrency(point.totalValue.toFixed(2), currency)}
+      />
+      <ChartTooltipMetric
+        color="var(--color-investedValue)"
+        label="Apports nets"
+        value={formatMoneyChartCurrency(
+          point.investedValue.toFixed(2),
+          currency,
+        )}
+      />
+      <ChartTooltipMetric
+        color="var(--accent)"
+        label="Écart"
+        value={formatMoneyChartCurrency(
+          (point.totalValue - point.investedValue).toFixed(2),
+          currency,
+        )}
+      />
+      `r`n{' '}
+    </ChartTooltipBox>
   );
 }
 

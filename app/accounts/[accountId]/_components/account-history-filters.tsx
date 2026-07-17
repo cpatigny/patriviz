@@ -83,6 +83,31 @@ type UseAccountHistoryUrlControlsInput = {
   keys: AccountHistoryQueryKeys;
 };
 
+type AccountHistoryHandlers = {
+  resetFilters: () => void;
+  setCurrentPage: (page: number) => void;
+  setFilters: (filters: AccountHistoryFilterState) => void;
+};
+
+/**
+ * Chooses URL-backed history handlers when a server history is active,
+ * otherwise falls back to local client state handlers.
+ *
+ * @param input Local handlers and optional server URL controls.
+ * @returns The handlers that should drive the visible history table.
+ */
+export function resolveAccountHistoryHandlers(input: {
+  local: AccountHistoryHandlers;
+  serverControls?: AccountHistoryHandlers | undefined;
+  serverHistory?: unknown;
+}) {
+  if (input.serverControls && input.serverHistory) {
+    return input.serverControls;
+  }
+
+  return input.local;
+}
+
 /**
  * Filters account history rows by free-text query, UTC date range, and an
  * optional categorical value while keeping the filter contract reusable across
