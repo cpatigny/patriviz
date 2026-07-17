@@ -133,6 +133,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not push directly to `main` unless the user explicitly asks for a direct production push.
 - Do not commit or push directly to `staging` unless the user explicitly asks for it.
 - For normal work, create a task branch using the `codex/` prefix, commit there, push the branch, and open a pull request to `staging`.
+- Always create task branches from the intended pull request base branch. For normal PRs to `staging`, fetch and branch from `origin/staging`; do not branch from `main` and then target `staging`, because that includes production-only merge commits in the PR diff.
 - After the user validates the change on staging, open a follow-up pull request from `staging` to `main` for production release.
 - If the user explicitly asks to bypass staging for a small urgent fix, open the task branch pull request directly to `main` and call out that staging was bypassed.
 - When creating a pull request, always include an English description with `Summary`, `Changes`, and `Checks` sections.
