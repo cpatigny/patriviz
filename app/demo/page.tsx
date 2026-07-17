@@ -1,11 +1,16 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { DashboardActivitySectionView } from '@/app/dashboard/_components/dashboard-activity-section';
@@ -52,6 +57,11 @@ export const metadata: Metadata = {
 export default function DemoPage() {
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={APP_ROUTES.demo}
+        source={ANALYTICS_SOURCES.public}
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-white">
         <section className="border-b border-border">
@@ -76,16 +86,22 @@ export default function DemoPage() {
               </div>
               <div className="flex max-w-lg flex-col gap-3 sm:flex-row">
                 <SignInLinkButton
+                  analyticsPathname={APP_ROUTES.demo}
+                  analyticsSource={ANALYTICS_SOURCES.public}
                   className="sm:min-w-[14rem]"
                   label="Créer mon espace"
                 />
-                <Link
+                <AnalyticsActionLink
+                  action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
+                  destinationPathname={APP_ROUTES.home}
                   href={APP_ROUTES.home}
+                  pathname={APP_ROUTES.demo}
+                  source={ANALYTICS_SOURCES.public}
                   className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
                 >
                   Retour à l&apos;accueil
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                </Link>
+                </AnalyticsActionLink>
               </div>
             </div>
 

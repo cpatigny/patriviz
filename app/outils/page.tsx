@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import {
@@ -15,6 +17,11 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  ANALYTICS_CALCULATOR_TYPES,
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
 
@@ -186,6 +193,11 @@ const toolsJsonLd = {
 export default async function ToolsPage() {
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={APP_ROUTES.tools}
+        source={ANALYTICS_SOURCES.public}
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-foreground dark:text-white">
         <JsonLdScript data={toolsJsonLd} />
@@ -283,9 +295,14 @@ function OrientationSection() {
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           {orientationChoices.map((choice) => (
-            <Link
+            <AnalyticsActionLink
+              action={ANALYTICS_PUBLIC_ACTIONS.calculatorSelected}
+              calculatorType={getCalculatorAnalyticsType(choice.href)}
+              destinationPathname={choice.href}
               key={choice.href}
               href={choice.href}
+              pathname={APP_ROUTES.tools}
+              source={ANALYTICS_SOURCES.public}
               className="group flex h-full flex-col rounded-[1rem] border border-border bg-card px-5 py-5 transition-colors hover:border-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
             >
               <h3 className="text-base font-semibold leading-6">
@@ -303,7 +320,7 @@ function OrientationSection() {
                   />
                 </span>
               </div>
-            </Link>
+            </AnalyticsActionLink>
           ))}
         </div>
       </div>
@@ -328,8 +345,13 @@ function ToolsSection() {
 
 function FeaturedToolCard({ tool }: { tool: ToolCard }) {
   return (
-    <Link
+    <AnalyticsActionLink
+      action={ANALYTICS_PUBLIC_ACTIONS.calculatorSelected}
+      calculatorType={getCalculatorAnalyticsType(tool.href)}
+      destinationPathname={tool.href}
       href={tool.href}
+      pathname={APP_ROUTES.tools}
+      source={ANALYTICS_SOURCES.public}
       className="group block rounded-[1.25rem] border border-app-divider-accent-soft bg-app-accent-muted/30 px-6 py-6 transition-colors hover:border-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 lg:px-8 lg:py-8"
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(18rem,0.45fr)]">
@@ -363,14 +385,19 @@ function FeaturedToolCard({ tool }: { tool: ToolCard }) {
           </span>
         </div>
       </div>
-    </Link>
+    </AnalyticsActionLink>
   );
 }
 
 function ToolCardLink({ tool }: { tool: ToolCard }) {
   return (
-    <Link
+    <AnalyticsActionLink
+      action={ANALYTICS_PUBLIC_ACTIONS.calculatorSelected}
+      calculatorType={getCalculatorAnalyticsType(tool.href)}
+      destinationPathname={tool.href}
       href={tool.href}
+      pathname={APP_ROUTES.tools}
+      source={ANALYTICS_SOURCES.public}
       className="group flex h-full flex-col rounded-[1rem] border border-border bg-card px-6 py-6 transition-colors hover:border-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
     >
       <span className="inline-flex self-start rounded-full border border-border px-3 py-1 text-sm font-medium text-muted-foreground">
@@ -397,7 +424,7 @@ function ToolCardLink({ tool }: { tool: ToolCard }) {
           />
         </span>
       </div>
-    </Link>
+    </AnalyticsActionLink>
   );
 }
 
@@ -492,4 +519,20 @@ function MethodComparisonSection() {
       </div>
     </section>
   );
+}
+
+function getCalculatorAnalyticsType(href: string) {
+  if (href === APP_ROUTES.modifiedDietzCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.modifiedDietz;
+  }
+
+  if (href === APP_ROUTES.xirrPortfolioCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.tri;
+  }
+
+  if (href === APP_ROUTES.twrCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.twr;
+  }
+
+  return ANALYTICS_CALCULATOR_TYPES.portfolioPerformance;
 }

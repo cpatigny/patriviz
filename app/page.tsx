@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import {
   ArrowRight,
@@ -12,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
@@ -33,6 +33,10 @@ import {
   type BillingInterval,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
+import {
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 const HOME_DESCRIPTION =
@@ -365,8 +369,12 @@ function HeroSection() {
                 className="sm:min-w-[16rem]"
                 label="Commencer gratuitement"
               />
-              <Link
+              <AnalyticsActionLink
+                action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
+                destinationPathname={APP_ROUTES.demo}
                 href={APP_ROUTES.demo}
+                pathname={APP_ROUTES.home}
+                source={ANALYTICS_SOURCES.landing}
                 className="group inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 dark:border-app-divider-accent-soft dark:bg-app-accent-muted/45 dark:text-app-accent-soft dark:hover:border-accent/60 dark:hover:bg-accent/14"
               >
                 Essayer la démo
@@ -374,7 +382,7 @@ function HeroSection() {
                   aria-hidden="true"
                   className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
                 />
-              </Link>
+              </AnalyticsActionLink>
             </div>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
@@ -624,8 +632,12 @@ function ProductPillarsSection() {
               d’espace personnel.
             </p>
           </div>
-          <Link
+          <AnalyticsActionLink
+            action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
+            destinationPathname={APP_ROUTES.demo}
             href={APP_ROUTES.demo}
+            pathname={APP_ROUTES.home}
+            source={ANALYTICS_SOURCES.landing}
             className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted px-4 text-sm font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 hover:text-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 sm:shrink-0"
           >
             Voir la démo
@@ -633,7 +645,7 @@ function ProductPillarsSection() {
               aria-hidden="true"
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
             />
-          </Link>
+          </AnalyticsActionLink>
         </div>
       </div>
     </section>
@@ -692,9 +704,13 @@ function UseCasesSection() {
 
         <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {useCaseLinks.map(({ description, href, label, title }) => (
-            <Link
+            <AnalyticsActionLink
+              action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
+              destinationPathname={href}
               key={href}
               href={href}
+              pathname={APP_ROUTES.home}
+              source={ANALYTICS_SOURCES.landing}
               className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
             >
               <CardLabel>{label}</CardLabel>
@@ -711,7 +727,7 @@ function UseCasesSection() {
                   className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
                 />
               </span>
-            </Link>
+            </AnalyticsActionLink>
           ))}
         </div>
       </div>
@@ -824,8 +840,14 @@ function PricingSection() {
                 ))}
               </ul>
 
-              <Link
+              <AnalyticsActionLink
+                action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
+                destinationPathname={getPricingCtaHref(
+                  plan.selectedPlan ?? undefined,
+                )}
                 href={getPricingCtaHref(plan.selectedPlan ?? undefined)}
+                pathname={APP_ROUTES.home}
+                source={ANALYTICS_SOURCES.landing}
                 className={`mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   plan.highlighted
                     ? 'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover focus-visible:ring-[var(--app-action-primary-ring)]'
@@ -833,7 +855,7 @@ function PricingSection() {
                 }`}
               >
                 {plan.ctaLabel}
-              </Link>
+              </AnalyticsActionLink>
             </article>
           ))}
         </div>

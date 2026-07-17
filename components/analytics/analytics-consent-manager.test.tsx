@@ -74,7 +74,12 @@ describe('AnalyticsConsentManager', () => {
     expect(
       screen.getByRole('link', { name: 'Politique relative aux cookies' }),
     ).toMatchObject({ href: expect.stringContaining('/cookies-policy') });
-    expect(screen.getByText('Statut actuel : choix en attente')).not.toBeNull();
+    expect(
+      screen.getByText(/PostHog peut alors utiliser des cookies/u),
+    ).not.toBeNull();
+    expect(
+      screen.getByText('Votre choix : aucun choix enregistré'),
+    ).not.toBeNull();
   });
 
   it('grants consent from the banner', async () => {
@@ -82,7 +87,7 @@ describe('AnalyticsConsentManager', () => {
 
     fireEvent.click(
       await screen.findByRole('button', {
-        name: 'Autoriser les statistiques',
+        name: 'Autoriser l’analyse',
       }),
     );
 
@@ -112,12 +117,12 @@ describe('AnalyticsConsentManager', () => {
     });
 
     expect(
-      await screen.findByText('Statut actuel : statistiques autorisées'),
+      await screen.findByText('Votre choix : analyse autorisée'),
     ).not.toBeNull();
 
     fireEvent.click(
       await screen.findByRole('button', {
-        name: 'Refuser les statistiques',
+        name: 'Refuser l’analyse',
       }),
     );
 
@@ -145,8 +150,6 @@ describe('AnalyticsConsentManager', () => {
         screen.getByRole('region', { name: 'Choix de confidentialité' }),
       ).not.toBeNull();
     });
-    expect(
-      screen.getByText('Statut actuel : statistiques refusées'),
-    ).not.toBeNull();
+    expect(screen.getByText('Votre choix : analyse refusée')).not.toBeNull();
   });
 });

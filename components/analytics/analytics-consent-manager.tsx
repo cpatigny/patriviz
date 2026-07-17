@@ -84,12 +84,14 @@ export function AnalyticsConsentManager() {
               Choix de confidentialité
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-              Patriviz utilise uniquement les cookies nécessaires au
-              fonctionnement du service. Les statistiques d’utilisation sont
-              facultatives et ne démarrent que si vous les autorisez.
+              Patriviz utilise des cookies nécessaires au fonctionnement du
+              service. Avec votre accord, nous utilisons aussi PostHog pour
+              analyser l’utilisation de Patriviz et améliorer le produit.
+              PostHog peut alors utiliser des cookies ou le stockage local de
+              votre navigateur.
             </p>
             <p className="mt-2 text-sm font-medium text-foreground">
-              Statut actuel : {getAnalyticsConsentStatusLabel(status)}
+              Votre choix : {getAnalyticsConsentStatusLabel(status)}
             </p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
               <ConsentLink href={APP_ROUTES.privacy}>
@@ -106,10 +108,10 @@ export function AnalyticsConsentManager() {
           <Button
             type="button"
             variant="outline"
-            className="min-h-11 rounded-xl px-4"
+            className="min-h-11 rounded-xl border-foreground/25 px-4 font-medium text-foreground"
             onClick={handleDeny}
           >
-            Refuser les statistiques
+            Refuser l’analyse
           </Button>
           <Button
             type="button"
@@ -119,7 +121,7 @@ export function AnalyticsConsentManager() {
             )}
             onClick={handleGrant}
           >
-            Autoriser les statistiques
+            Autoriser l’analyse
           </Button>
         </div>
       </div>
@@ -143,14 +145,14 @@ function getAnalyticsConsentStatusLabel(
   status: (typeof ANALYTICS_CONSENT_STATUSES)[keyof typeof ANALYTICS_CONSENT_STATUSES],
 ) {
   if (status === ANALYTICS_CONSENT_STATUSES.granted) {
-    return 'statistiques autorisées';
+    return 'analyse autorisée';
   }
 
   if (status === ANALYTICS_CONSENT_STATUSES.denied) {
-    return 'statistiques refusées';
+    return 'analyse refusée';
   }
 
-  return 'choix en attente';
+  return 'aucun choix enregistré';
 }
 
 function ConsentLink({

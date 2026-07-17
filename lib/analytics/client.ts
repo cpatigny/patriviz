@@ -16,7 +16,7 @@ import {
 } from '@/lib/constants/portfolio';
 
 export const ANALYTICS_CONSENT_COOKIE = 'patriviz_analytics_consent';
-export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v2';
+export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v3';
 export const ANALYTICS_CONSENT_CHANGED_EVENT =
   'patriviz:analytics-consent-changed';
 export const POSTHOG_EU_HOST = 'https://eu.i.posthog.com';
@@ -38,6 +38,9 @@ export const ANALYTICS_EVENTS = {
   onboardingStarted: 'onboarding_started',
   onboardingStepCompleted: 'onboarding_step_completed',
   portfolioCreated: 'portfolio_created',
+  publicActionClicked: 'public_action_clicked',
+  publicCalculatorUsed: 'public_calculator_used',
+  publicPageViewed: 'public_page_viewed',
   seoPageViewed: 'seo_page_viewed',
   signupCompleted: 'signup_completed',
   signupStarted: 'signup_started',
@@ -48,9 +51,54 @@ export const ANALYTICS_SOURCES = {
   footer: 'footer',
   landing: 'landing',
   login: 'login',
+  public: 'public',
   onboarding: 'onboarding',
   seo: 'seo',
   settings: 'settings',
+} as const;
+
+export const ANALYTICS_PUBLIC_ACTIONS = {
+  calculatorExampleUsed: 'calculator_example_used',
+  calculatorLineAdded: 'calculator_line_added',
+  calculatorLineRemoved: 'calculator_line_removed',
+  calculatorScenarioDataShareConfirmed:
+    'calculator_scenario_data_share_confirmed',
+  calculatorScenarioDataShareStarted: 'calculator_scenario_data_share_started',
+  calculatorScenarioSaved: 'calculator_scenario_saved',
+  calculatorScenarioSaveStarted: 'calculator_scenario_save_started',
+  calculatorScenarioSharedEmpty: 'calculator_scenario_shared_empty',
+  calculatorScenariosOpened: 'calculator_scenarios_opened',
+  calculatorSelected: 'calculator_selected',
+  calculatorTwrRevealed: 'calculator_twr_revealed',
+  calculatorVariantCreated: 'calculator_variant_created',
+  ctaClicked: 'cta_clicked',
+  loginStarted: 'login_started',
+  signupClicked: 'signup_clicked',
+  supportEmailClicked: 'support_email_clicked',
+  supportEmailCopied: 'support_email_copied',
+} as const;
+
+export const ANALYTICS_CALCULATOR_TYPES = {
+  modifiedDietz: 'modified_dietz',
+  portfolioPerformance: 'portfolio_performance',
+  tri: 'tri',
+  twr: 'twr',
+} as const;
+
+export const ANALYTICS_CALCULATOR_RESULT_STATUSES = {
+  ambiguousSignChanges: 'ambiguous_sign_changes',
+  available: 'available',
+  complete: 'complete',
+  incomplete: 'incomplete',
+  insufficientCashFlows: 'insufficient_cash_flows',
+  insufficientPerformanceData: 'insufficient_performance_data',
+  invalidFlowValue: 'invalid_flow_value',
+  invalidPeriodFactor: 'invalid_period_factor',
+  invalidStartValue: 'invalid_start_value',
+  missingSteps: 'missing_steps',
+  noSignChange: 'no_sign_change',
+  notConvergent: 'not_convergent',
+  unavailable: 'unavailable',
 } as const;
 
 export const ANALYTICS_ERROR_CATEGORIES = {
@@ -80,6 +128,12 @@ export type AnalyticsEvent =
   (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS];
 export type AnalyticsSource =
   (typeof ANALYTICS_SOURCES)[keyof typeof ANALYTICS_SOURCES];
+export type AnalyticsPublicAction =
+  (typeof ANALYTICS_PUBLIC_ACTIONS)[keyof typeof ANALYTICS_PUBLIC_ACTIONS];
+export type AnalyticsCalculatorType =
+  (typeof ANALYTICS_CALCULATOR_TYPES)[keyof typeof ANALYTICS_CALCULATOR_TYPES];
+export type AnalyticsCalculatorResultStatus =
+  (typeof ANALYTICS_CALCULATOR_RESULT_STATUSES)[keyof typeof ANALYTICS_CALCULATOR_RESULT_STATUSES];
 export type AnalyticsErrorCategory =
   (typeof ANALYTICS_ERROR_CATEGORIES)[keyof typeof ANALYTICS_ERROR_CATEGORIES];
 export type AnalyticsImportKind =
@@ -96,10 +150,14 @@ type AnalyticsConsentRecord = {
 
 type AnalyticsEventProps = Partial<{
   account_kind: AnalyticsAccountKind;
+  action: AnalyticsPublicAction;
+  calculator_type: AnalyticsCalculatorType;
+  destination_pathname: string;
   error_category: AnalyticsErrorCategory;
   import_kind: AnalyticsImportKind;
   onboarding_step: AnalyticsOnboardingStep;
   pathname: string;
+  result_status: AnalyticsCalculatorResultStatus;
   source: AnalyticsSource;
 }>;
 type AnalyticsPropKey = keyof AnalyticsEventProps;
@@ -108,10 +166,14 @@ const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 183;
 const ALLOWED_EVENTS = new Set<AnalyticsEvent>(Object.values(ANALYTICS_EVENTS));
 const ALLOWED_PROP_KEYS = new Set<AnalyticsPropKey>([
   'account_kind',
+  'action',
+  'calculator_type',
+  'destination_pathname',
   'error_category',
   'import_kind',
   'onboarding_step',
   'pathname',
+  'result_status',
   'source',
 ]);
 const REQUIRED_POSTHOG_INTERNAL_PROP_KEYS = new Set([
@@ -126,6 +188,13 @@ const REQUIRED_POSTHOG_INTERNAL_PROP_KEYS = new Set([
 const ACCOUNT_KIND_VALUES = new Set<string>(
   Object.values(PORTFOLIO_ACCOUNT_KINDS),
 );
+const ACTION_VALUES = new Set<string>(Object.values(ANALYTICS_PUBLIC_ACTIONS));
+const CALCULATOR_TYPE_VALUES = new Set<string>(
+  Object.values(ANALYTICS_CALCULATOR_TYPES),
+);
+const CALCULATOR_RESULT_STATUS_VALUES = new Set<string>(
+  Object.values(ANALYTICS_CALCULATOR_RESULT_STATUSES),
+);
 const ERROR_CATEGORY_VALUES = new Set<string>(
   Object.values(ANALYTICS_ERROR_CATEGORIES),
 );
@@ -139,11 +208,16 @@ const ALLOWED_POSTHOG_HOSTS = new Set([POSTHOG_EU_HOST]);
 const SOURCE_VALUES = new Set<string>(Object.values(ANALYTICS_SOURCES));
 const ANALYTICS_PROP_SANITIZERS = {
   account_kind: sanitizeEnumProp(ACCOUNT_KIND_VALUES),
+  action: sanitizeEnumProp(ACTION_VALUES),
+  calculator_type: sanitizeEnumProp(CALCULATOR_TYPE_VALUES),
+  destination_pathname: (value: unknown) =>
+    typeof value === 'string' ? normalizeAnalyticsPathname(value) : undefined,
   error_category: sanitizeEnumProp(ERROR_CATEGORY_VALUES),
   import_kind: sanitizeEnumProp(IMPORT_KIND_VALUES),
   onboarding_step: sanitizeEnumProp(ONBOARDING_STEP_VALUES),
   pathname: (value: unknown) =>
     typeof value === 'string' ? normalizeAnalyticsPathname(value) : undefined,
+  result_status: sanitizeEnumProp(CALCULATOR_RESULT_STATUS_VALUES),
   source: sanitizeEnumProp(SOURCE_VALUES),
 } as const satisfies Record<
   AnalyticsPropKey,
