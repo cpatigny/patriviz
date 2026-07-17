@@ -462,7 +462,7 @@ describe('dashboard server data split loaders', () => {
     expect(kpiData.cashBalanceBreakdown).toEqual([]);
   });
 
-  it('loads secondary annual performance from materialized aggregates without full histories', async () => {
+  it('reuses materialized annual performance while rebuilding global capital timeline', async () => {
     const annualPerformance = createAnnualPerformance();
 
     findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
@@ -502,10 +502,10 @@ describe('dashboard server data split loaders', () => {
     expect(data.annualPerformanceRows).toEqual(annualPerformance.rows);
     expect(
       listPrismaPortfolioCalculationTransactionsByProfileIdMock,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalledWith('profile-1');
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalledWith('profile-1');
   });
 
   it('recomputes secondary data when materialized annual performance misses net cash contributions', async () => {
@@ -562,6 +562,56 @@ describe('dashboard server data split loaders', () => {
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
     ).toHaveBeenCalledWith('profile-1');
+  });
+
+  it('builds invested-capital chart points from total wealth and net contributions', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition({
+        id: 'position-cw8',
+        portfolioAccountId: 'account-pea',
+      }),
+    ]);
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [
+        createTransaction({
+          amount: '1500.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioAccountId: 'account-pea',
+        }),
+        createTransaction({
+          amount: '1500.00',
+          executedAt: new Date('2026-01-02T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioAccountId: 'account-pea',
+          portfolioPositionId: 'position-cw8',
+        }),
+      ],
+    );
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      [
+        createValuationSnapshot({
+          portfolioAccountId: 'account-pea',
+          portfolioPositionId: 'position-cw8',
+          value: '1700.00',
+          valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+        }),
+      ],
+    );
+
+    const { loadDashboardSecondaryServerData } =
+      await import('./dashboard-server-data');
+
+    const data = await loadDashboardSecondaryServerData(createProfile());
+
+    expect(data.capitalInvestmentTimeline[0]).toMatchObject({
+      investedValue: '1500.00',
+      totalValue: '1700.00',
+      valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    });
   });
 
   it('loads asset allocation from fresh profile aggregate while rebuilding account allocation', async () => {
@@ -787,6 +837,52 @@ function createPosition(
     portfolioAccountId: values.portfolioAccountId ?? 'account-pea',
     symbol: values.symbol ?? 'CW8',
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createTransaction(
+  values: Partial<{
+    amount: string;
+    executedAt: Date;
+    id: string;
+    kind: string;
+    portfolioAccountId: string;
+    portfolioPositionId: string | null;
+  }> = {},
+) {
+  return {
+    amount: values.amount ?? '0.00',
+    assetType: 'ETF',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    executedAt: values.executedAt ?? new Date('2026-01-01T00:00:00.000Z'),
+    feeAmount: '0.00',
+    id: values.id ?? 'transaction-1',
+    kind: values.kind ?? PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    portfolioAccountId: values.portfolioAccountId ?? 'account-pea',
+    portfolioPositionId: valueOrDefault(values.portfolioPositionId, null),
+    quantity: null,
+    unitPrice: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createValuationSnapshot(
+  values: Partial<{
+    id: string;
+    portfolioAccountId: string;
+    portfolioPositionId: string;
+    value: string;
+    valuedAt: Date;
+  }> = {},
+) {
+  return {
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    id: values.id ?? 'valuation-1',
+    portfolioAccountId: values.portfolioAccountId ?? 'account-pea',
+    portfolioPositionId: values.portfolioPositionId ?? 'position-1',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    value: values.value ?? '0.00',
+    valuedAt: values.valuedAt ?? new Date('2026-01-01T00:00:00.000Z'),
   };
 }
 

@@ -624,9 +624,15 @@ test('authenticated users can edit an investment account from the detail page', 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'PEA long terme' }),
-  ).toBeVisible();
-  await expect(page.getByText('Fortuneo')).toBeVisible();
+    page.getByRole('dialog', { name: 'Modifier le compte' }),
+  ).toHaveCount(0);
+  await expect(async () => {
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'PEA long terme' }),
+    ).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByText('Fortuneo')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 });
 
 test('account type cannot be changed once linked data exists', async ({

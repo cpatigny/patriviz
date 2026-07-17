@@ -77,7 +77,7 @@ export function DashboardInvestmentValueChart({
   return (
     <InvestmentValueChart
       currency={currency}
-      timeline={data.investmentValueTimeline}
+      timeline={data.capitalInvestmentTimeline ?? data.investmentValueTimeline}
     />
   );
 }

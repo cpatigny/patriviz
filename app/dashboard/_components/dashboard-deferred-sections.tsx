@@ -81,7 +81,7 @@ export function DashboardDeferredSectionsLoading({
       <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
         <div className="space-y-5">
           <div className="space-y-3">
-            <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
+            <CardLabel size="md">Apports nets et patrimoine total</CardLabel>
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-4 w-full max-w-md" />
           </div>
@@ -231,7 +231,7 @@ export async function DashboardInvestmentCapitalSection({
 
   if (!data) {
     return (
-      <DashboardDeferredSectionsError message="Le capital investi n'a pas pu être chargé pour le moment." />
+      <DashboardDeferredSectionsError message="Les apports nets n'ont pas pu être chargés pour le moment." />
     );
   }
 
@@ -310,9 +310,9 @@ export function DashboardInvestmentCapitalView({
 }) {
   return (
     <DashboardResponsiveAnalysisSection
-      label="Capital investi"
-      title="Capital investi et valorisation"
-      description="Comparez ce que vous avez investi à la valeur actuelle des placements valorisés."
+      label="Apports nets"
+      title="Apports nets et patrimoine total"
+      description="Comparez vos apports nets au patrimoine total suivi dans le dashboard."
       mobileActionLabel="Voir l’analyse"
     >
       <DashboardInvestmentValueChart currency={currency} data={data} />

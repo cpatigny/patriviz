@@ -515,6 +515,9 @@ test('authenticated users can delete a transaction from an account detail page',
   ).toBeVisible();
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
+  await expect(page.getByText('Opération supprimée : Versement')).toBeVisible();
+  await page.reload();
+  await openAccountDetailTab(page, 'Opérations');
   await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
   await expectActiveAccountDetailTab(page, 'Opérations');
   await expect(

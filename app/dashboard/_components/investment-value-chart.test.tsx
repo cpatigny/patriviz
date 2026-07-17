@@ -11,10 +11,10 @@ describe('InvestmentValueChart', () => {
     render(<InvestmentValueChart currency="EUR" timeline={[]} />);
 
     expect(screen.getByText('Comparaison indisponible')).toBeInTheDocument();
-    expect(screen.getByText(/Ajoutez des achats/)).toBeInTheDocument();
+    expect(screen.getByText(/Ajoutez des apports/)).toBeInTheDocument();
   });
 
-  it('renders invested capital, valued investments, and range controls', () => {
+  it('renders net contributions, total wealth, and range controls', () => {
     mockResizeObserver();
 
     render(
@@ -22,21 +22,19 @@ describe('InvestmentValueChart', () => {
     );
 
     expect(
-      screen.getByText('Capital investi et valeur actuelle'),
+      screen.getByText('Apports nets et patrimoine total'),
     ).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(
       screen.getByRole('group', {
-        name: 'Période du graphique capital investi et valeur actuelle',
+        name: 'Période du graphique apports nets et patrimoine total',
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getAllByText('Valeur actuelle des investissements').length,
-    ).toBeGreaterThan(0);
-    expect(screen.getAllByText('Capital investi').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Patrimoine total').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Apports nets').length).toBeGreaterThan(0);
     expect(
       screen
-        .getByText('Capital investi et valeur actuelle')
+        .getByText('Apports nets et patrimoine total')
         .closest('[data-slot="card"]'),
     ).toHaveClass('min-w-0', 'overflow-hidden');
   });

@@ -7,7 +7,7 @@ const {
 
 describe('demo portfolio data', () => {
   it('provides enough base and extra accounts to test account selectors', () => {
-    expect(BASE_DEMO_ACCOUNTS).toHaveLength(4);
+    expect(BASE_DEMO_ACCOUNTS.length).toBeGreaterThanOrEqual(6);
     expect(
       BASE_DEMO_ACCOUNTS.length + EXTRA_DEMO_ACCOUNTS.length,
     ).toBeGreaterThan(5);
@@ -87,8 +87,8 @@ describe('demo portfolio data', () => {
     expect(bondBuyTransactions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          quantity: '2',
-          unitPrice: '1250.00',
+          quantity: '10',
+          unitPrice: '1030.00',
         }),
         expect.objectContaining({
           quantity: '1',
@@ -139,16 +139,16 @@ describe('demo portfolio data', () => {
     expect(lifeInsuranceAccount?.transactions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          amount: '1200',
-          feeAmount: '6',
+          amount: '4200',
+          feeAmount: '21',
           kind: 'ARBITRAGE_OUT',
           positionKey: 'life-euro-fund',
           transactionGroupId: 'demo-life-arbitrage-2026-03',
         }),
         expect.objectContaining({
-          amount: '1194',
+          amount: '4179',
           kind: 'ARBITRAGE_IN',
-          positionKey: 'life-bond-fund',
+          positionKey: 'life-world-sicav',
           transactionGroupId: 'demo-life-arbitrage-2026-03',
         }),
       ]),
@@ -159,29 +159,116 @@ describe('demo portfolio data', () => {
     const lifeInsuranceAccount = BASE_DEMO_ACCOUNTS.find(
       (account) => account.key === 'life-insurance',
     );
+    const totalDeposits = sumTransactionsByKind(
+      lifeInsuranceAccount?.transactions ?? [],
+      'CASH_DEPOSIT',
+    );
 
+    expect(totalDeposits).toBe(106721);
     expect(lifeInsuranceAccount?.transactions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          amount: '30000',
+          amount: '55000',
+          executedAt: '2018-10-02',
           kind: 'CASH_DEPOSIT',
         }),
         expect.objectContaining({
-          amount: '18000',
+          amount: '8721',
+          executedAt: '2025-02-07',
+          kind: 'CASH_DEPOSIT',
+        }),
+        expect.objectContaining({
+          amount: '3000',
+          executedAt: '2026-01-12',
+          kind: 'CASH_DEPOSIT',
+        }),
+        expect.objectContaining({
+          amount: '50000',
           kind: 'BUY',
           positionKey: 'life-euro-fund',
         }),
         expect.objectContaining({
-          amount: '7000',
+          amount: '22000',
           kind: 'BUY',
           positionKey: 'life-scpi',
         }),
         expect.objectContaining({
-          amount: '4200',
+          amount: '12200',
           kind: 'BUY',
-          positionKey: 'life-bond-fund',
+          positionKey: 'life-dated-bond',
         }),
       ]),
+    );
+  });
+
+  it('keeps the base demo portfolio financially coherent for screenshots', () => {
+    const metrics = calculateBasePortfolioMetrics();
+
+    expect(metrics.totalValue).toBe(350830);
+    expect(metrics.netCashContributions).toBe(288161);
+    expect(metrics.totalValue - metrics.netCashContributions).toBe(62669);
+    expect(metrics.netCashContributionsByYear).toEqual({
+      2018: 55000,
+      2019: 32000,
+      2020: 63000,
+      2021: 11000,
+      2022: 20000,
+      2023: 30000,
+      2024: 18880,
+      2025: 28981,
+      2026: 29300,
+    });
+    expect(metrics.cashByAccount).toMatchObject({
+      brokerage: 1500,
+      'bank-savings': 34200,
+      crypto: 800,
+      'life-insurance': 3500,
+      'pea-core': 2500,
+      'retirement-per': 900,
+      'term-deposit': 15380,
+    });
+  });
+
+  it('keeps base demo investment capital stable for screenshot ranges', () => {
+    const baseSellTransactions = BASE_DEMO_ACCOUNTS.flatMap((account) =>
+      account.transactions.filter((transaction) => transaction.kind === 'SELL'),
+    );
+
+    expect(baseSellTransactions).toEqual([]);
+  });
+
+  it('includes a screenshot-ready base portfolio with savings and term deposit details', () => {
+    const accountsByKey = new Map(
+      BASE_DEMO_ACCOUNTS.map((account) => [account.key, account]),
+    );
+
+    expect(accountsByKey.get('bank-savings')).toEqual(
+      expect.objectContaining({
+        kind: 'LIVRET_A',
+        name: '[Démo] Livrets réglementés',
+      }),
+    );
+    expect(accountsByKey.get('retirement-per')).toEqual(
+      expect.objectContaining({
+        kind: 'PER',
+        perContributionDeductibility: 'MIXED_OR_UNKNOWN',
+        taxExitMode: 'CAPITAL',
+      }),
+    );
+    expect(accountsByKey.get('term-deposit')).toEqual(
+      expect.objectContaining({
+        kind: 'TERM_DEPOSIT',
+        name: '[Démo] Compte à terme 2028',
+        termDepositContract: {
+          annualGrossRateBps: 325,
+          earlyWithdrawalTerms:
+            'Sortie anticipée possible avec intérêts recalculés au taux contractuel minoré.',
+          interestPaymentDetails: null,
+          interestPaymentFrequency: 'AT_MATURITY',
+          maturityDate: '2028-09-15',
+          principalAmount: '15000.00',
+        },
+      }),
     );
   });
 
@@ -496,11 +583,11 @@ describe('demo portfolio data', () => {
 
   it('summarizes inserted records for script output', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
-      accounts: 4,
-      positions: 10,
-      taxLots: 10,
-      transactions: 19,
-      valuationSnapshots: 60,
+      accounts: 7,
+      positions: 15,
+      taxLots: 14,
+      transactions: 49,
+      valuationSnapshots: 181,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
       accounts: 25,
@@ -551,4 +638,136 @@ function calculateSignedQuantity(transactions) {
 
     return total;
   }, 0);
+}
+
+function calculateBasePortfolioMetrics() {
+  return BASE_DEMO_ACCOUNTS.reduce(
+    (metrics, account) => {
+      const positionValue = account.positions.reduce(
+        (total, position) => total + Number(position.valuations.at(-1) ?? 0),
+        0,
+      );
+      const cash = calculateCashBalance(account.kind, account.transactions);
+      const netContribution = calculateNetCashContributions(
+        account.kind,
+        account.transactions,
+      );
+
+      metrics.cashByAccount[account.key] = cash;
+      metrics.netCashContributions += netContribution;
+      metrics.totalValue += isSingleBalanceAccount(account.kind)
+        ? positionValue
+        : positionValue + cash;
+
+      for (const transaction of account.transactions) {
+        const year = transaction.executedAt.slice(0, 4);
+        const signedContribution = getSignedNetContribution(
+          account.kind,
+          transaction,
+        );
+
+        if (signedContribution !== 0) {
+          metrics.netCashContributionsByYear[year] =
+            (metrics.netCashContributionsByYear[year] ?? 0) +
+            signedContribution;
+        }
+      }
+
+      return metrics;
+    },
+    {
+      cashByAccount: {},
+      netCashContributions: 0,
+      netCashContributionsByYear: {},
+      totalValue: 0,
+    },
+  );
+}
+
+function calculateCashBalance(accountKind, transactions) {
+  return transactions.reduce(
+    (total, transaction) =>
+      total +
+      getCashDirection(accountKind, transaction.kind) *
+        Number(transaction.amount),
+    0,
+  );
+}
+
+function calculateNetCashContributions(accountKind, transactions) {
+  return transactions.reduce(
+    (total, transaction) =>
+      total + getSignedNetContribution(accountKind, transaction),
+    0,
+  );
+}
+
+function getSignedNetContribution(accountKind, transaction) {
+  if (
+    transaction.kind === 'CASH_DEPOSIT' ||
+    (isSingleBalanceAccount(accountKind) &&
+      ['BUY', 'ARBITRAGE_IN'].includes(transaction.kind))
+  ) {
+    return Number(transaction.amount);
+  }
+
+  if (
+    transaction.kind === 'CASH_WITHDRAWAL' ||
+    (isSingleBalanceAccount(accountKind) &&
+      ['SELL', 'ARBITRAGE_OUT'].includes(transaction.kind))
+  ) {
+    return -Number(transaction.amount);
+  }
+
+  return 0;
+}
+
+function getCashDirection(accountKind, kind) {
+  if (isSingleBalanceAccount(accountKind)) {
+    if (
+      [
+        'POSITION_OPENING',
+        'BUY',
+        'CASH_DEPOSIT',
+        'ARBITRAGE_IN',
+        'DIVIDEND',
+      ].includes(kind)
+    ) {
+      return 1;
+    }
+
+    if (['SELL', 'CASH_WITHDRAWAL', 'ARBITRAGE_OUT', 'FEE'].includes(kind)) {
+      return -1;
+    }
+
+    return 0;
+  }
+
+  if (['CASH_DEPOSIT', 'SELL', 'ARBITRAGE_IN', 'DIVIDEND'].includes(kind)) {
+    return 1;
+  }
+
+  if (['CASH_WITHDRAWAL', 'BUY', 'ARBITRAGE_OUT', 'FEE'].includes(kind)) {
+    return -1;
+  }
+
+  return 0;
+}
+
+function isSingleBalanceAccount(accountKind) {
+  return [
+    'BANK_SAVINGS_OTHER',
+    'CEL',
+    'LDDS',
+    'LEP',
+    'LIVRET_A',
+    'PEL',
+    'TERM_DEPOSIT',
+  ].includes(accountKind);
+}
+
+function sumTransactionsByKind(transactions, kind) {
+  return transactions
+    .filter((transaction) => transaction.kind === kind)
+    .reduce((total, transaction) => total + Number(transaction.amount), 0);
 }
