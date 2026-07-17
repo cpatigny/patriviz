@@ -30,6 +30,8 @@ Ne pas bumper cette version pour une correction typographique, une reformulation
 
 Quand cette version est bumpée, les anciens cookies deviennent `pending`, la bannière réapparaît, et PostHog ne doit pas être initialisé avant une nouvelle acceptation explicite. Conserver un test de régression couvrant les versions de consentement obsolètes.
 
+La page publique `/cookies-policy` n’est pas archivée dans `legal/current-documents.json`. Elle affiche une date manuelle dans `app/cookies-policy/page.tsx`; mettre cette date à jour à chaque changement du texte de la politique cookies, en particulier lorsqu’il touche les statistiques facultatives ou le consentement.
+
 ## Acceptation globale
 
 Les documents `terms` et `privacy` concernent tous les utilisateurs authentifiés, gratuits comme payants. Lorsqu’une nouvelle version obligatoire est publiée dans `legal/current-documents.json`, les utilisateurs doivent accepter les versions courantes avant d’accéder aux pages applicatives protégées.

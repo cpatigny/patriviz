@@ -32,6 +32,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not bump this version for typo fixes, non-substantive wording changes, banner-only UI changes, tests, refactors, or internal implementation changes that do not change optional analytics collection or consent meaning.
 - When the version is bumped, older consent cookies must become `pending`, the banner must reappear, and PostHog must stay uninitialized until the user explicitly grants consent again.
 - Keep regression coverage for outdated consent versions so version bumps cannot silently keep analytics enabled.
+- The public `/cookies-policy` page uses a manual display date in `app/cookies-policy/page.tsx`; update that date whenever the cookie policy text changes, especially for analytics or consent wording.
 
 ## Data and Migrations
 

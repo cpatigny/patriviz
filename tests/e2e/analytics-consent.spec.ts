@@ -45,9 +45,7 @@ test.describe('analytics consent', () => {
     ).toBeVisible();
     expect(posthogRequests()).toEqual([]);
 
-    await page
-      .getByRole('button', { name: 'Refuser les statistiques' })
-      .click();
+    await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
     await expect(
       page.getByRole('region', { name: 'Choix de confidentialité' }),
     ).toBeHidden();
@@ -67,9 +65,7 @@ test.describe('analytics consent', () => {
     const posthogRequests = await collectPostHogRequests(page);
 
     await page.goto('/');
-    await page
-      .getByRole('button', { name: 'Autoriser les statistiques' })
-      .click();
+    await page.getByRole('button', { name: 'Autoriser l’analyse' }).click();
     await expect(
       page.getByRole('region', { name: 'Choix de confidentialité' }),
     ).toBeHidden();
