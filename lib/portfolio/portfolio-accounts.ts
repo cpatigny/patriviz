@@ -34,6 +34,7 @@ export const UPDATE_PORTFOLIO_ACCOUNT_ERRORS = {
   invalidTermDepositContract: 'INVALID_TERM_DEPOSIT_CONTRACT',
   kindLocked: 'KIND_LOCKED',
   missingName: 'MISSING_NAME',
+  openedAtAfterHistoricalData: 'OPENED_AT_AFTER_HISTORICAL_DATA',
 } as const;
 
 export const ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS = {
@@ -144,6 +145,10 @@ export type FindDeletablePortfolioAccount = (
 export type CountPortfolioAccountLinkedData = (
   accountId: string,
 ) => Promise<number>;
+
+export type FindEarliestPortfolioAccountHistoricalDataDate = (
+  accountId: string,
+) => Promise<Date | null>;
 
 export type CountPortfolioAccountDeletionBlockingData = (
   accountId: string,
@@ -277,6 +282,7 @@ export async function createPortfolioAccount(
 export async function updatePortfolioAccount(
   findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
   countLinkedData: CountPortfolioAccountLinkedData,
+  findEarliestHistoricalDataDate: FindEarliestPortfolioAccountHistoricalDataDate,
   persistPortfolioAccount: UpdatePersistPortfolioAccount,
   input: UpdatePortfolioAccountInput,
 ): Promise<UpdatePortfolioAccountResult> {
@@ -305,6 +311,20 @@ export async function updatePortfolioAccount(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
+    };
+  }
+
+  const earliestHistoricalDataDate = await findEarliestHistoricalDataDate(
+    accessibleAccount.id,
+  );
+
+  if (
+    earliestHistoricalDataDate &&
+    validatedFields.data.openedAt > earliestHistoricalDataDate
+  ) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.openedAtAfterHistoricalData,
     };
   }
 

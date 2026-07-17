@@ -9,6 +9,7 @@ import {
   findUsablePrismaPortfolioAccountAnalyticsAggregate,
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import { findPrismaEarliestPortfolioAccountHistoricalDataDate } from '@/lib/portfolio/portfolio-account-repository';
 import { isCompletePortfolioMaterializedAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
   calculatePortfolioUnrealizedGainLoss,
@@ -149,6 +150,7 @@ export type AccountDetailServerDataPromises = {
   latestPositionValuations: Promise<PortfolioPositionLatestValuationSummary[]>;
   positionShells: Promise<PortfolioPositionSummary[]>;
   taxLots: Promise<PortfolioTaxLotSummary[]>;
+  earliestHistoricalDataDate?: Promise<Date | null>;
   transactionHistoryPresence: Promise<{ hasAnyTransactions: boolean }>;
   transactionKindFilterSummaries: Promise<
     Array<{
@@ -213,7 +215,9 @@ type AccountChartFreshnessSummary = {
 export type AccountHeaderActionsServerData = Pick<
   AccountDetailServerData,
   'hasAnyTransactions' | 'hasAnyValuationSnapshots' | 'positionShells'
->;
+> & {
+  earliestHistoricalDataDate: Date | null;
+};
 
 type LoadAccountDetailServerDataInput = {
   account: PortfolioAccountDetail;
@@ -254,6 +258,11 @@ export function loadAccountDetailServerDataPromises({
       }),
       'account-detail.taxLots',
     ),
+    earliestHistoricalDataDate:
+      findPrismaEarliestPortfolioAccountHistoricalDataDate({
+        accountId: account.id,
+        profileId: profile.id,
+      }),
     transactionHistoryPresence:
       getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
         profile.id,
@@ -349,14 +358,20 @@ export async function loadAccountHeaderActionsServerData({
 }: {
   dataPromises: AccountDetailServerDataPromises;
 }): Promise<AccountHeaderActionsServerData> {
-  const [positionShells, transactionHistoryPresence, valuationHistoryPresence] =
-    await Promise.all([
-      dataPromises.positionShells,
-      dataPromises.transactionHistoryPresence,
-      dataPromises.valuationHistoryPresence,
-    ]);
+  const [
+    positionShells,
+    transactionHistoryPresence,
+    valuationHistoryPresence,
+    earliestHistoricalDataDate,
+  ] = await Promise.all([
+    dataPromises.positionShells,
+    dataPromises.transactionHistoryPresence,
+    dataPromises.valuationHistoryPresence,
+    dataPromises.earliestHistoricalDataDate ?? Promise.resolve(null),
+  ]);
 
   return {
+    earliestHistoricalDataDate,
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     positionShells,

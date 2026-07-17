@@ -55,6 +55,7 @@ describe('AccountHeaderActionsSection', () => {
     } = await loadAccountHeaderActionsSectionTestModules();
 
     mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
+      earliestHistoricalDataDate: null,
       hasAnyTransactions: false,
       hasAnyValuationSnapshots: false,
       positionShells: [],
@@ -97,6 +98,7 @@ describe('AccountHeaderActionsSection', () => {
     } = await loadAccountHeaderActionsSectionTestModules();
 
     mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
+      earliestHistoricalDataDate: null,
       hasAnyTransactions: false,
       hasAnyValuationSnapshots: false,
       positionShells: [],
@@ -129,6 +131,7 @@ describe('AccountHeaderActionsSection', () => {
     } = await loadAccountHeaderActionsSectionTestModules();
 
     mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
+      earliestHistoricalDataDate: null,
       hasAnyTransactions: false,
       hasAnyValuationSnapshots: false,
       positionShells: [],
@@ -163,6 +166,7 @@ describe('AccountHeaderActionsSection', () => {
     } = await loadAccountHeaderActionsSectionTestModules();
 
     mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
+      earliestHistoricalDataDate: null,
       hasAnyTransactions: false,
       hasAnyValuationSnapshots: false,
       positionShells: [],

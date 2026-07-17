@@ -25,11 +25,13 @@ const transactionMock = {
     create: jest.fn(),
   },
   portfolioTransaction: {
+    aggregate: jest.fn(),
     count: jest.fn(),
     create: jest.fn(),
     findMany: jest.fn(),
   },
   portfolioValuationSnapshot: {
+    aggregate: jest.fn(),
     count: jest.fn(),
     upsert: jest.fn(),
   },
@@ -73,6 +75,9 @@ describe('portfolio account repository', () => {
     ] as never);
     transactionMock.portfolioPosition.count.mockResolvedValue(0 as never);
     transactionMock.portfolioTransaction.count.mockResolvedValue(0 as never);
+    transactionMock.portfolioTransaction.aggregate.mockResolvedValue({
+      _min: { executedAt: null },
+    } as never);
     transactionMock.portfolioTransaction.create.mockResolvedValue({
       amount: '10000.00',
       assetIsin: null,
@@ -98,6 +103,9 @@ describe('portfolio account repository', () => {
     transactionMock.portfolioValuationSnapshot.count.mockResolvedValue(
       0 as never,
     );
+    transactionMock.portfolioValuationSnapshot.aggregate.mockResolvedValue({
+      _min: { valuedAt: null },
+    } as never);
     transactionMock.portfolioAccount.deleteMany.mockResolvedValue({
       count: 1,
     } as never);
@@ -348,5 +356,36 @@ describe('portfolio account repository', () => {
         earlyWithdrawalTerms: null,
       },
     });
+  });
+
+  it('rejects updating an account opening date after persisted history inside the lock', async () => {
+    transactionMock.portfolioTransaction.aggregate.mockResolvedValueOnce({
+      _min: { executedAt: new Date('2026-01-10T00:00:00.000Z') },
+    } as never);
+    const { updatePrismaPortfolioAccount } =
+      await import('./portfolio-account-repository');
+
+    await expect(
+      updatePrismaPortfolioAccount({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+        kind: 'TERM_DEPOSIT',
+        name: 'Compte à terme',
+        institution: 'Banque',
+        openedAt: new Date('2026-01-15T00:00:00.000Z'),
+        termDepositContract: {
+          annualGrossRateBps: 325,
+          earlyWithdrawalTerms: null,
+          interestPaymentDetails: null,
+          interestPaymentFrequency: 'AT_MATURITY',
+          maturityDate: new Date('2028-01-15T00:00:00.000Z'),
+          principalAmount: '10000.00',
+        },
+      }),
+    ).rejects.toMatchObject({
+      code: 'OPENED_AT_AFTER_HISTORICAL_DATA',
+    });
+
+    expect(transactionMock.portfolioAccount.update).not.toHaveBeenCalled();
   });
 });
