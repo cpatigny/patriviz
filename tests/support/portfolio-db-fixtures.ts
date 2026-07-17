@@ -213,6 +213,33 @@ export function createPortfolioAccountDb() {
 
       return Number(result.rows[0]?.count ?? 0);
     },
+    async findEarliestPortfolioAccountHistoricalDataDate(accountId: string) {
+      const result = await pool.query(
+        `SELECT MIN("date") AS "earliestHistoricalDataDate"
+         FROM (
+           VALUES (
+             (
+               SELECT MIN("executedAt")
+               FROM "PortfolioTransaction"
+               WHERE "portfolioAccountId" = $1
+             )
+           ), (
+             (
+               SELECT MIN("PortfolioValuationSnapshot"."valuedAt")
+               FROM "PortfolioValuationSnapshot"
+               INNER JOIN "PortfolioPosition"
+                 ON "PortfolioPosition"."id" = "PortfolioValuationSnapshot"."portfolioPositionId"
+               WHERE "PortfolioPosition"."portfolioAccountId" = $1
+             )
+           )
+         ) AS "historicalDates"("date")`,
+        [accountId],
+      );
+
+      return (
+        (result.rows[0]?.earliestHistoricalDataDate as Date | null) ?? null
+      );
+    },
     async countPortfolioAccountDeletionBlockingData(
       accountId: string,
       accountKind: PortfolioAccountKind,

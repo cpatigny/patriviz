@@ -213,6 +213,43 @@ describe('AddPortfolioAccountForm', () => {
     });
   });
 
+  it('blocks editing an opening date after existing account history before submitting', async () => {
+    const action = jest.fn(
+      async (): Promise<PortfolioAccountFormState> => ({
+        focusField: null,
+        message: 'Compte mis à jour.',
+        nameError: null,
+        openedAtError: null,
+        status: 'success',
+      }),
+    );
+
+    const { container } = render(
+      <AddPortfolioAccountForm
+        action={action}
+        initialValues={{
+          accountId: 'account-1',
+          earliestHistoricalDataDate: '2021-06-15',
+          institution: 'Boursobank',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: 'PEA principal',
+          openedAt: '2021-07-01',
+        }}
+      />,
+    );
+
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "La date d'ouverture doit être antérieure ou égale à la première opération ou valorisation déjà enregistrée",
+        ),
+      ).toBeVisible();
+    });
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it('opens upgrade choices for quota errors', async () => {
     const action = async (): Promise<PortfolioAccountFormState> => ({
       accountId: null,

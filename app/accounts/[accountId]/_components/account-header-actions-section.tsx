@@ -80,6 +80,9 @@ export async function AccountHeaderActionsSection({
     return (
       <AccountHeaderMobileActionsMenu
         account={account}
+        earliestHistoricalDataDate={
+          accountDetailData.earliestHistoricalDataDate
+        }
         hasLinkedData={accountHasLinkedData}
       />
     );
@@ -116,6 +119,9 @@ export async function AccountHeaderActionsSection({
       <div className="hidden sm:block">
         <EditPortfolioAccountDialog
           account={account}
+          earliestHistoricalDataDate={
+            accountDetailData.earliestHistoricalDataDate
+          }
           hasLinkedData={accountHasLinkedData}
         />
       </div>
@@ -128,9 +134,11 @@ export async function AccountHeaderActionsSection({
 
 function AccountHeaderMobileActionsMenu({
   account,
+  earliestHistoricalDataDate,
   hasLinkedData,
 }: {
   account: PortfolioAccountDetail;
+  earliestHistoricalDataDate: Date | null;
   hasLinkedData: boolean;
 }) {
   return (
@@ -146,6 +154,7 @@ function AccountHeaderMobileActionsMenu({
         <DropdownMenuContent align="end" className="min-w-52" keepMounted>
           <EditPortfolioAccountDialog
             account={account}
+            earliestHistoricalDataDate={earliestHistoricalDataDate}
             hasLinkedData={hasLinkedData}
             presentation="menuItem"
           />

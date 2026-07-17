@@ -31,6 +31,7 @@ const AddPortfolioAccountForm = dynamic(
 
 export type EditPortfolioAccountDialogProps = {
   account: PortfolioAccountDetail;
+  earliestHistoricalDataDate?: Date | null;
   hasLinkedData?: boolean;
   presentation?: 'button' | 'menuItem';
 };
@@ -40,6 +41,7 @@ export type EditPortfolioAccountDialogProps = {
  */
 export function EditPortfolioAccountDialog({
   account,
+  earliestHistoricalDataDate = null,
   hasLinkedData = false,
   presentation = 'button',
 }: EditPortfolioAccountDialogProps) {
@@ -88,6 +90,7 @@ export function EditPortfolioAccountDialog({
               action={updatePortfolioAccountAction}
               initialValues={getPortfolioAccountFormInitialValues(
                 account,
+                earliestHistoricalDataDate,
                 hasLinkedData,
               )}
               onCancel={() => setOpen(false)}
@@ -108,10 +111,14 @@ export function EditPortfolioAccountDialog({
 
 function getPortfolioAccountFormInitialValues(
   account: PortfolioAccountDetail,
+  earliestHistoricalDataDate: Date | null,
   hasLinkedData: boolean,
 ) {
   return {
     accountId: account.id,
+    earliestHistoricalDataDate: formatDateInputValue(
+      earliestHistoricalDataDate,
+    ),
     kindLocked: hasLinkedData,
     institution: account.institution ?? '',
     kind: account.kind,

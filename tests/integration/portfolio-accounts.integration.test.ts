@@ -9,6 +9,7 @@ import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import {
   archivePortfolioAccount,
@@ -23,6 +24,8 @@ import {
   disconnectTestDb,
   resetTestAuthState,
   seedPortfolioPosition,
+  seedPortfolioTransaction,
+  seedPortfolioValuationSnapshot,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -87,6 +90,8 @@ describe('portfolio account integration', () => {
       updatePortfolioAccount(
         createPortfolioAccountDb().findAccessiblePortfolioAccount,
         createPortfolioAccountDb().countPortfolioAccountLinkedData,
+        createPortfolioAccountDb()
+          .findEarliestPortfolioAccountHistoricalDataDate,
         createPortfolioAccountDb().updatePortfolioAccountRecord,
         {
           profileId: user.profileId,
@@ -138,6 +143,8 @@ describe('portfolio account integration', () => {
       updatePortfolioAccount(
         createPortfolioAccountDb().findAccessiblePortfolioAccount,
         createPortfolioAccountDb().countPortfolioAccountLinkedData,
+        createPortfolioAccountDb()
+          .findEarliestPortfolioAccountHistoricalDataDate,
         createPortfolioAccountDb().updatePortfolioAccountRecord,
         {
           profileId: user.profileId,
@@ -151,6 +158,110 @@ describe('portfolio account integration', () => {
     ).resolves.toEqual({
       ok: false,
       code: 'KIND_LOCKED',
+    });
+  });
+
+  it('rejects moving the opening date after an existing operation', async () => {
+    const user = await seedUser({
+      email: 'operation-before-opening@example.com',
+      name: 'Operation Before Opening',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'PEA principal',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        institution: 'Boursobank',
+        openedAt: '2021-04-12',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed account for operation-date test');
+    }
+
+    await seedPortfolioTransaction({
+      accountId: createdAccount.account.id,
+      amount: '500.00',
+      currency: 'EUR',
+      executedAt: new Date('2021-06-15T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    });
+
+    await expect(
+      updatePortfolioAccount(
+        createPortfolioAccountDb().findAccessiblePortfolioAccount,
+        createPortfolioAccountDb().countPortfolioAccountLinkedData,
+        createPortfolioAccountDb()
+          .findEarliestPortfolioAccountHistoricalDataDate,
+        createPortfolioAccountDb().updatePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+          name: 'PEA principal',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          institution: 'Boursobank',
+          openedAt: '2021-07-01',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'OPENED_AT_AFTER_HISTORICAL_DATA',
+    });
+  });
+
+  it('rejects moving the opening date after an existing valuation', async () => {
+    const user = await seedUser({
+      email: 'valuation-before-opening@example.com',
+      name: 'Valuation Before Opening',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'CTO principal',
+        kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        institution: 'Interactive Brokers',
+        openedAt: '2021-04-12',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed account for valuation-date test');
+    }
+
+    const position = await seedPortfolioPosition({
+      accountId: createdAccount.account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      symbol: 'AI',
+    });
+    await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: new Date('2021-06-15T00:00:00.000Z'),
+      value: '1200.00',
+    });
+
+    await expect(
+      updatePortfolioAccount(
+        createPortfolioAccountDb().findAccessiblePortfolioAccount,
+        createPortfolioAccountDb().countPortfolioAccountLinkedData,
+        createPortfolioAccountDb()
+          .findEarliestPortfolioAccountHistoricalDataDate,
+        createPortfolioAccountDb().updatePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+          name: 'CTO principal',
+          kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+          institution: 'Interactive Brokers',
+          openedAt: '2021-07-01',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'OPENED_AT_AFTER_HISTORICAL_DATA',
     });
   });
 

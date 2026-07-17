@@ -77,6 +77,10 @@ type CountPrismaPortfolioAccountDeletionBlockingDataMock = (
   accountId: string,
   accountKind: string,
 ) => Promise<number>;
+type FindPrismaEarliestPortfolioAccountHistoricalDataDateMock = (input: {
+  accountId: string;
+  profileId: string;
+}) => Promise<Date | null>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -100,6 +104,8 @@ const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn() as jest.MockedFunction<CountPrismaPortfolioAccountDeletionBlockingDataMock>;
 const deletePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioAccountMock>;
+const findPrismaEarliestPortfolioAccountHistoricalDataDateMock =
+  jest.fn() as jest.MockedFunction<FindPrismaEarliestPortfolioAccountHistoricalDataDateMock>;
 const revalidatePathMock = jest.fn();
 const invalidateDashboardCachesForProfileMock =
   jest.fn<() => Promise<number>>();
@@ -138,6 +144,8 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     countPrismaPortfolioAccountLinkedDataMock,
   createPrismaPortfolioAccount: createPrismaPortfolioAccountMock,
   deletePrismaPortfolioAccount: deletePrismaPortfolioAccountMock,
+  findPrismaEarliestPortfolioAccountHistoricalDataDate:
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
   findPrismaArchivedPortfolioAccountByIdForProfile:
     findPrismaArchivedPortfolioAccountByIdForProfileMock,
   findPrismaPortfolioAccountByIdForProfile:
@@ -182,6 +190,10 @@ describe('portfolio account actions', () => {
     countPrismaPortfolioAccountDeletionBlockingDataMock.mockReset();
     countPrismaPortfolioAccountLinkedDataMock.mockReset();
     deletePrismaPortfolioAccountMock.mockReset();
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockReset();
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
+      null,
+    );
     assertCanCreatePortfolioAccountMock.mockReset();
     assertCanCreatePortfolioAccountMock.mockResolvedValue({
       ok: true,
@@ -882,6 +894,54 @@ describe('portfolio account actions', () => {
         'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
       nameError: null,
       openedAtError: null,
+      status: 'error',
+    });
+
+    expect(updatePrismaPortfolioAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an opening-date field error when the account already has older history', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
+      new Date('2021-06-15T00:00:00.000Z'),
+    );
+
+    const { updatePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-07-01');
+
+    await expect(
+      updatePortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'openedAt',
+      message:
+        "La date d'ouverture doit être antérieure ou égale à la première opération ou valorisation déjà enregistrée",
+      nameError: null,
+      openedAtError:
+        "La date d'ouverture doit être antérieure ou égale à la première opération ou valorisation déjà enregistrée",
       status: 'error',
     });
 
