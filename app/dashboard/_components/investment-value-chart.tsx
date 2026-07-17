@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @fileoverview Dashboard chart comparing invested capital and valued investments.
+ * @fileoverview Dashboard chart comparing net contributions and total wealth.
  */
 
 import { useMemo } from 'react';
@@ -34,11 +34,11 @@ const TOTAL_VALUE_COLOR = 'var(--accent)';
 const investmentValueChartConfig = {
   investedValue: {
     color: INVESTED_VALUE_COLOR,
-    label: 'Capital investi',
+    label: 'Apports nets',
   },
   totalValue: {
     color: TOTAL_VALUE_COLOR,
-    label: 'Valeur actuelle des investissements',
+    label: 'Patrimoine total',
   },
 } satisfies ChartConfig;
 
@@ -55,10 +55,10 @@ type InvestmentValueChartPoint = {
 };
 
 /**
- * Renders invested capital against valued investments over time.
+ * Renders net contributions against total portfolio value over time.
  *
- * @param currency Currency used by dashboard investment values.
- * @param timeline Investment value timeline sorted newest first.
+ * @param currency Currency used by dashboard wealth values.
+ * @param timeline Total wealth and net-contribution timeline sorted newest first.
  * @returns Dashboard comparison chart or an empty-state card.
  */
 export function InvestmentValueChart({
@@ -92,12 +92,12 @@ export function InvestmentValueChart({
     <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
+          <CardLabel size="md">Apports nets et patrimoine total</CardLabel>
           <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyChartCurrency(gainLossAmount.toFixed(2), currency)}
           </CardTitle>
           <CardDescription className="hidden sm:block">
-            Écart entre capital investi et valeur actuelle au{' '}
+            Écart entre apports nets et patrimoine total au{' '}
             {latestPoint.dateLabel}.
           </CardDescription>
           <CardDescription className="text-xs sm:hidden">
@@ -106,7 +106,7 @@ export function InvestmentValueChart({
         </div>
         <MoneyChartTimeRangeSelector
           customRange={customTimeRange}
-          label="Période du graphique capital investi et valeur actuelle"
+          label="Période du graphique apports nets et patrimoine total"
           onCustomRangeChange={setCustomTimeRange}
           onRangeChange={setSelectedTimeRange}
           range={selectedTimeRange}
@@ -131,7 +131,7 @@ export function InvestmentValueChart({
             dataKey="totalValue"
             dot={{ fill: 'var(--color-totalValue)' }}
             isAnimationActive={false}
-            name="Valeur actuelle des investissements"
+            name="Patrimoine total"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
             type={MONEY_LINE_CHART_LINE_TYPE}
@@ -141,7 +141,7 @@ export function InvestmentValueChart({
             dataKey="investedValue"
             dot={false}
             isAnimationActive={false}
-            name="Capital investi"
+            name="Apports nets"
             stroke="var(--color-investedValue)"
             strokeDasharray="4 6"
             strokeWidth={1.75}
@@ -154,11 +154,11 @@ export function InvestmentValueChart({
       <MoneyChartLegend>
         <MoneyChartLegendItem
           color={TOTAL_VALUE_COLOR}
-          label="Valeur actuelle des investissements"
+          label="Patrimoine total"
         />
         <MoneyChartLegendItem
           color={INVESTED_VALUE_COLOR}
-          label="Capital investi"
+          label="Apports nets"
           dashed
         />
       </MoneyChartLegend>
@@ -170,13 +170,13 @@ function InvestmentValueEmptyState() {
   return (
     <Card className="min-w-0 overflow-hidden px-6 py-8">
       <div className="max-w-2xl">
-        <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
+        <CardLabel size="md">Apports nets et patrimoine total</CardLabel>
         <CardTitle size="xl" className="mt-3">
           Comparaison indisponible
         </CardTitle>
         <CardDescription size="lg" className="mt-3">
-          Ajoutez des achats et valorisations sur vos investissements pour
-          comparer le capital investi à leur valeur actuelle.
+          Ajoutez des apports et valorisations pour comparer votre patrimoine
+          total aux apports nets.
         </CardDescription>
       </div>
     </Card>
@@ -202,7 +202,7 @@ function InvestmentValueTooltip({
       <dl className="grid gap-2">
         <TooltipMetric
           color="var(--color-totalValue)"
-          label="Valeur actuelle"
+          label="Patrimoine"
           value={formatMoneyChartCurrency(
             point.totalValue.toFixed(2),
             currency,
@@ -210,7 +210,7 @@ function InvestmentValueTooltip({
         />
         <TooltipMetric
           color="var(--color-investedValue)"
-          label="Investi"
+          label="Apports nets"
           value={formatMoneyChartCurrency(
             point.investedValue.toFixed(2),
             currency,

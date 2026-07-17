@@ -44,9 +44,7 @@ describe('DashboardDeferredSections', () => {
     render(<DashboardDeferredSectionsLoading currency="EUR" />);
 
     expect(screen.getByText('Évolution du patrimoine')).not.toBeNull();
-    expect(
-      screen.getByText('Capital investi et valeur actuelle'),
-    ).not.toBeNull();
+    expect(screen.getByText('Apports nets et patrimoine total')).not.toBeNull();
     expect(screen.getByText('Évolution des plus-values')).not.toBeNull();
     expect(mockAnnualPerformanceSection).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -62,6 +60,7 @@ describe('DashboardDeferredSections', () => {
   it('passes loaded server data to the deferred client bundle', async () => {
     const data = {
       annualPerformanceRows: [{ label: '2026', year: 2026 }],
+      capitalInvestmentTimeline: [{ valuedAt: new Date('2026-01-01') }],
       investmentValueTimeline: [{ valuedAt: new Date('2026-01-01') }],
       wealthTimeline: [{ valuedAt: new Date('2026-01-01') }],
     };

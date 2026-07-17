@@ -168,6 +168,14 @@ async function insertDemoAccounts(client, profileId, accounts) {
       ],
     );
 
+    if (account.termDepositContract) {
+      await insertTermDepositContract(
+        client,
+        accountId,
+        account.termDepositContract,
+      );
+    }
+
     for (const position of account.positions) {
       const positionId = randomUUID();
       positionIdsByKey.set(position.key, positionId);
@@ -283,6 +291,26 @@ async function insertDemoAccounts(client, profileId, accounts) {
       );
     }
   }
+}
+
+async function insertTermDepositContract(client, accountId, contract) {
+  await client.query(
+    `INSERT INTO "PortfolioTermDepositContract"
+     ("id", "portfolioAccountId", "principalAmount", "annualGrossRateBps",
+      "maturityDate", "interestPaymentFrequency", "interestPaymentDetails",
+      "earlyWithdrawalTerms", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, NOW(), NOW())`,
+    [
+      randomUUID(),
+      accountId,
+      contract.principalAmount,
+      contract.annualGrossRateBps,
+      contract.maturityDate,
+      contract.interestPaymentFrequency,
+      contract.interestPaymentDetails ?? null,
+      contract.earlyWithdrawalTerms ?? null,
+    ],
+  );
 }
 
 module.exports = {
