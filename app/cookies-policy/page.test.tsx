@@ -11,10 +11,16 @@ describe('CookiesPolicyPage', () => {
     render(await CookiesPolicyPage());
 
     expect(
-      screen.getByRole('heading', { name: 'Politique relative aux cookies' }),
+      screen.getByRole('heading', {
+        name: 'Politique relative aux cookies et autres traceurs',
+      }),
     ).toBeTruthy();
+    expect(screen.getByText('Version du 17 juillet 2026')).toBeTruthy();
     expect(screen.getByText(/PostHog Cloud EU/u)).toBeTruthy();
-    expect(screen.getByText(/étape d'onboarding/u)).toBeTruthy();
+    expect(
+      screen.getByText(/stockage local de votre navigateur/u),
+    ).toBeTruthy();
+    expect(screen.getByText(/étape d’onboarding/u)).toBeTruthy();
     expect(
       screen.getByText(/Gérer mes préférences de confidentialité/u),
     ).toBeTruthy();

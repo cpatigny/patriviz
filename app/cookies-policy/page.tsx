@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { LegalMarkdown } from '@/components/legal/legal-markdown';
 
-const COOKIES_POLICY_CONTENT = `# Politique relative aux cookies
+const COOKIES_POLICY_CONTENT = `# Politique relative aux cookies et autres traceurs
 
 Cette page décrit les cookies et mécanismes équivalents utilisés par Patriviz.
 
@@ -15,15 +15,15 @@ Ces cookies ne nécessitent pas de consentement préalable.
 
 ## Statistiques facultatives
 
-Patriviz peut utiliser PostHog Cloud EU pour mesurer l'audience des pages publiques et les premiers jalons d'activation du produit uniquement si vous l'autorisez.
+Avec votre accord, Patriviz utilise PostHog Cloud EU afin d’analyser l’utilisation du service et de nous aider à améliorer Patriviz.
 
-Les statistiques sont désactivées par défaut. Si vous refusez, retirez votre accord ou si la version du consentement change, PostHog n'est pas initialisé.
+À cette fin, PostHog peut déposer ou lire des informations dans des cookies ou dans le stockage local de votre navigateur.
 
-Les événements envoyés sont limités à des informations génériques comme le type de page, la source d'acquisition, le type d'action réalisée, le type de compte, le type d'import ou l'étape d'onboarding, ainsi qu'aux identifiants techniques pseudonymes générés par PostHog nécessaires aux statistiques. Patriviz n'envoie pas de montants, noms de comptes, contenus d'import, ISIN, tickers, emails, identifiants utilisateur Patriviz bruts, referrers bruts, paramètres de requête ou messages d'erreur bruts.
+Ces traceurs facultatifs ne sont pas utilisés tant que vous n’avez pas donné votre accord. Ils restent désactivés si vous les refusez.
 
-## Modifier votre choix
+Vous pouvez modifier votre choix à tout moment depuis le lien « Gérer mes préférences de confidentialité » en bas de page.
 
-Vous pouvez accepter, refuser ou retirer votre accord à tout moment avec le lien "Gérer mes préférences de confidentialité" disponible dans le pied de page.
+Les événements envoyés sont limités à des informations génériques comme le type de page, la source d’acquisition, le type d’action réalisée, le type de compte, le type d’import ou l’étape d’onboarding, ainsi qu’aux identifiants techniques pseudonymes générés par PostHog nécessaires aux statistiques. Patriviz n’envoie pas de montants, noms de comptes, contenus d’import, ISIN, tickers, emails, identifiants utilisateur Patriviz bruts, referrers bruts, paramètres de requête ou messages d’erreur bruts.
 
 ## Fonctionnalités non utilisées
 
@@ -31,9 +31,9 @@ Patriviz n'utilise pas de traceurs publicitaires, heatmaps, session replay, surv
 `;
 
 export const metadata: Metadata = {
-  title: 'Politique relative aux cookies',
+  title: 'Politique relative aux cookies et autres traceurs',
   description:
-    'Politique relative aux cookies et statistiques facultatives de Patriviz.',
+    'Politique relative aux cookies, autres traceurs et statistiques facultatives de Patriviz.',
   robots: {
     index: false,
     follow: true,
@@ -51,7 +51,7 @@ export default async function CookiesPolicyPage() {
         <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
           <LegalMarkdown
             content={COOKIES_POLICY_CONTENT}
-            version="analytics-consent-v2"
+            version="2026-07-17"
           />
         </div>
       </main>

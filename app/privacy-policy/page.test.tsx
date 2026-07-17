@@ -33,7 +33,7 @@ describe('PrivacyPolicyPage', () => {
       screen.queryByRole('link', { name: 'Retour à l’accueil' }),
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
-    expect(screen.getByText('Version du 5 juillet 2026')).toBeVisible();
+    expect(screen.getByText('Version du 17 juillet 2026')).toBeVisible();
     expect(
       screen.getByText(/Clément Patigny, entrepreneur individuel/u),
     ).toBeVisible();
@@ -45,6 +45,9 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getAllByText(/PostHog Cloud EU/u).length).toBeGreaterThan(0);
     expect(
       screen.getByText(/Gérer mes préférences de confidentialité/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/stockage local de votre navigateur/u),
     ).toBeVisible();
     expect(screen.getByText('PostHog')).toBeVisible();
     expect(screen.getByText(/étape d’onboarding/u)).toBeVisible();
@@ -67,6 +70,6 @@ describe('PrivacyPolicyPage', () => {
     expect(archive).toContain('le respect d’obligations légales');
     expect(archive).toContain('clauses contractuelles types');
     expect(archive).not.toContain('à configurer en production');
-    expect(CURRENT_PRIVACY_VERSION).toBe('2026-07-05');
+    expect(CURRENT_PRIVACY_VERSION).toBe('2026-07-17');
   });
 });
