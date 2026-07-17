@@ -66,7 +66,7 @@ describe('HomePage', () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getAllByRole('link', { name: 'Commencer gratuitement' }).length,
+      screen.getAllByRole('link', { name: 'Créer mon tableau de bord' }).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Essayer la démo' }),
@@ -138,7 +138,15 @@ describe('HomePage', () => {
       '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=PRO',
     );
     expect(
-      screen.getByText(/Patriviz ne connecte pas vos comptes financiers/u),
+      screen.getByText(/aucun identifiant bancaire ou courtier à fournir/u),
+    ).toBeVisible();
+    expect(screen.getByText('Avant de commencer')).toBeVisible();
+    expect(
+      screen.getByText('Je ne veux pas connecter mes comptes financiers.'),
+    ).toBeVisible();
+    expect(screen.getByText('J’ai déjà un fichier Excel.')).toBeVisible();
+    expect(
+      screen.getByText('Je n’ai pas envie de tout ressaisir.'),
     ).toBeVisible();
     expect(
       document.querySelector('script[type="application/ld+json"]'),

@@ -63,14 +63,21 @@ describe('DemoPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Explorez Patriviz avec un portefeuille réaliste.',
+        name: 'Voyez le tableau de bord avant d’ajouter vos propres données.',
       }),
     ).toBeVisible();
     expect(screen.getByText('Démo avec données fictives')).toBeVisible();
-    expect(screen.getByText('Aucune donnée réelle')).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'Créer mon espace' }),
+      screen.getByText('Passer du fictif à votre patrimoine'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Créer mon tableau de bord' }),
     ).toHaveAttribute('href', '/login');
+    expect(
+      screen.getByText(
+        'Renseigner une première valorisation pour alimenter le tableau de bord.',
+      ),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: "Retour à l'accueil" }),
     ).toHaveAttribute('href', '/');
