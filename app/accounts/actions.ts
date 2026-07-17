@@ -23,6 +23,7 @@ import {
   countPrismaPortfolioAccountLinkedData,
   createPrismaPortfolioAccount,
   deletePrismaPortfolioAccount,
+  findPrismaEarliestPortfolioAccountHistoricalDataDate,
   findPrismaArchivedPortfolioAccountByIdForProfile,
   findPrismaPortfolioAccountByIdForProfile,
   restorePrismaPortfolioAccount,
@@ -107,6 +108,8 @@ const PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE =
   "La date d'ouverture est requise";
 const PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE =
   "La date d'ouverture ne peut pas être dans le futur";
+const PORTFOLIO_ACCOUNT_OPENED_AT_AFTER_HISTORY_MESSAGE =
+  "La date d'ouverture doit être antérieure ou égale à la première opération ou valorisation déjà enregistrée";
 
 /**
  * Creates one investment account for the current authenticated profile.
@@ -230,6 +233,11 @@ export async function updatePortfolioAccountAction(
   const result = await updatePortfolioAccount(
     findPrismaPortfolioAccountByIdForProfileForActions,
     countPrismaPortfolioAccountLinkedData,
+    (accountId) =>
+      findPrismaEarliestPortfolioAccountHistoricalDataDate({
+        accountId,
+        profileId: currentProfile.profile.id,
+      }),
     updatePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,
@@ -1034,6 +1042,15 @@ function getUpdatePortfolioAccountServiceErrorState(
       nameError: null,
       openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
       message: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.openedAtAfterHistoricalData) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_AFTER_HISTORY_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_AFTER_HISTORY_MESSAGE,
     });
   }
 

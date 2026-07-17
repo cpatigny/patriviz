@@ -23,6 +23,7 @@ import {
   type DeletePersistPortfolioAccount,
   type FindAccessiblePortfolioAccount,
   type FindDeletablePortfolioAccount,
+  type FindEarliestPortfolioAccountHistoricalDataDate,
   type PersistPortfolioAccount,
   type RestorePersistPortfolioAccount,
   type UpdatePersistPortfolioAccount,
@@ -30,6 +31,9 @@ import {
 
 describe('portfolio account services', () => {
   const accountOpenedAt = new Date('2021-04-12T00:00:00.000Z');
+  const findNoHistoricalData = jest.fn(
+    async () => null,
+  ) as jest.MockedFunction<FindEarliestPortfolioAccountHistoricalDataDate>;
 
   it('rejects a missing name on creation', async () => {
     const persistPortfolioAccount =
@@ -91,6 +95,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -285,6 +290,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -312,6 +318,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -379,6 +386,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -428,6 +436,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -472,6 +481,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -489,6 +499,46 @@ describe('portfolio account services', () => {
     expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
+  it('rejects an account opening date after existing operations or valuations', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+    const findEarliestHistoricalDataDate =
+      jest.fn() as jest.MockedFunction<FindEarliestPortfolioAccountHistoricalDataDate>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    findEarliestHistoricalDataDate.mockResolvedValue(
+      new Date('2021-06-15T00:00:00.000Z'),
+    );
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        findEarliestHistoricalDataDate,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: 'PEA long terme',
+          openedAt: '2021-07-01',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.openedAtAfterHistoricalData,
+    });
+
+    expect(persistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
   it('rejects a future account opening date on update', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -501,6 +551,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -542,6 +593,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -618,6 +670,7 @@ describe('portfolio account services', () => {
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
         countPortfolioAccountLinkedData,
+        findNoHistoricalData,
         updatePersistPortfolioAccount,
         {
           profileId: 'profile-id',

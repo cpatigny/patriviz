@@ -13,6 +13,7 @@ describe('DashboardDeferredSectionsClient', () => {
         currency="EUR"
         data={{
           annualPerformanceRows: [],
+          capitalInvestmentTimeline: [],
           investmentValueTimeline: [],
           wealthTimeline: [],
         }}

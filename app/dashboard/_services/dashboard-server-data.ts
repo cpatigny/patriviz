@@ -38,6 +38,7 @@ import {
   type SerializedPortfolioWealthTimelinePoint,
 } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
+import { calculatePortfolioNetCashContributions } from '@/lib/portfolio/portfolio-ledger';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import {
   calculatePortfolioAnnualPerformance,
@@ -490,10 +491,6 @@ async function loadUncachedDashboardSecondaryServerData(
   const aggregateData =
     await loadDashboardAggregateSecondaryServerData(profile);
 
-  if (aggregateData) {
-    return aggregateData;
-  }
-
   const dataSources = await loadDashboardDataSources(profile.id);
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
@@ -508,9 +505,18 @@ async function loadUncachedDashboardSecondaryServerData(
   const chartSummary = createDashboardChartSummary(accountAnalytics);
 
   return {
-    annualPerformanceRows,
-    investmentValueTimeline: chartSummary.investmentValueTimeline,
-    wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
+    annualPerformanceRows:
+      aggregateData?.annualPerformanceRows ?? annualPerformanceRows,
+    capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
+      chartWealthTimeline,
+      accountAnalytics,
+    ),
+    investmentValueTimeline:
+      aggregateData?.investmentValueTimeline ??
+      chartSummary.investmentValueTimeline,
+    wealthTimeline:
+      aggregateData?.wealthTimeline ??
+      createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
 }
 
@@ -1269,6 +1275,42 @@ function createDashboardChartSummary(
       }),
     ),
   };
+}
+
+/**
+ * Builds the dashboard total-wealth versus net-contributions timeline used by
+ * the invested-capital chart.
+ *
+ * @param wealthTimeline Consolidated wealth points displayed on the dashboard.
+ * @param accountAnalytics Active account analytics with dated transactions.
+ * @returns Timeline sorted newest first with values aligned to dashboard KPIs.
+ */
+function createDashboardCapitalInvestmentTimeline(
+  wealthTimeline: ReturnType<typeof createDashboardWealthTimeline>,
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  return wealthTimeline.map((point) => {
+    const investedValueInMinorUnits = accountAnalytics.reduce(
+      (total, account) => {
+        const datedTransactions = account.transactions.filter(
+          (transaction) => transaction.executedAt <= point.valuedAt,
+        );
+        const accountNetContributions = calculatePortfolioNetCashContributions(
+          account.accountKind,
+          datedTransactions,
+        );
+
+        return total + moneyAmountToCents(accountNetContributions);
+      },
+      0,
+    );
+
+    return {
+      investedValue: centsToMoneyAmount(investedValueInMinorUnits),
+      totalValue: point.totalValue,
+      valuedAt: point.valuedAt,
+    };
+  });
 }
 
 function groupLatestValuationSnapshotsByAccountId(

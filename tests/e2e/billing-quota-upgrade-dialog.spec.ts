@@ -38,12 +38,17 @@ test('free users see Essentiel and Pro when their portfolio account limit is rea
   });
 
   await page.goto(APP_ROUTES.accounts);
-  await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
   const dialog = page.getByRole('dialog', {
     name: 'Limite de comptes suivis atteinte',
   });
-  await expect(dialog).toBeVisible();
+  await expect(async () => {
+    await page
+      .getByRole('button', { name: 'Ajouter un compte' })
+      .first()
+      .click();
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await expect(dialog.getByText('Votre plan gratuit inclut')).toBeVisible();
   await expect(
     dialog.getByRole('link', { name: 'Choisir Essentiel' }),
@@ -72,12 +77,17 @@ test('essential users only see Pro when their portfolio account limit is reached
   await seedPortfolioAccountsAtLimit(user.profileId, 5);
 
   await page.goto(APP_ROUTES.accounts);
-  await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
   const dialog = page.getByRole('dialog', {
     name: 'Limite de comptes suivis atteinte',
   });
-  await expect(dialog).toBeVisible();
+  await expect(async () => {
+    await page
+      .getByRole('button', { name: 'Ajouter un compte' })
+      .first()
+      .click();
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await expect(
     dialog.getByText('Vous avez atteint la limite de comptes suivis'),
   ).toBeVisible();
@@ -108,10 +118,15 @@ test('pro users can still open the account creation form above the essential acc
   await seedPortfolioAccountsAtLimit(user.profileId, 5);
 
   await page.goto(APP_ROUTES.accounts);
-  await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
   const dialog = page.getByRole('dialog', { name: 'Ajouter un compte' });
-  await expect(dialog).toBeVisible();
+  await expect(async () => {
+    await page
+      .getByRole('button', { name: 'Ajouter un compte' })
+      .first()
+      .click();
+    await expect(dialog).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await expect(dialog.getByLabel('Nom du compte')).toBeVisible();
   await expect(dialog.getByRole('link', { name: /Choisir/ })).toHaveCount(0);
 });

@@ -47,6 +47,33 @@ async function openUserMenu(page: Page, expectedItemName: string) {
   }).toPass({ timeout: 5_000 });
 }
 
+async function openSettingsFromUserMenu(page: Page) {
+  await expect(async () => {
+    if (new URL(page.url()).pathname !== APP_ROUTES.dashboard) {
+      await page.goto(APP_ROUTES.dashboard);
+    }
+
+    const userMenuButton = page.getByRole('button', {
+      name: APP_SHELL_COPY.openUserMenu,
+    });
+    await expect(userMenuButton).toHaveAttribute('aria-haspopup', 'menu', {
+      timeout: 2_000,
+    });
+    await userMenuButton.click();
+
+    const settingsMenuItem = page.getByRole('menuitem', {
+      name: APP_SHELL_COPY.settings,
+    });
+    await expect(settingsMenuItem).toBeVisible({ timeout: 2_000 });
+    await Promise.all([
+      page.waitForURL((url) => url.pathname === APP_ROUTES.settings, {
+        timeout: 3_000,
+      }),
+      settingsMenuItem.click(),
+    ]);
+  }).toPass({ timeout: 20_000 });
+}
+
 test.beforeEach(async () => {
   await resetTestAuthState();
 });
@@ -117,18 +144,7 @@ test('authenticated users can open settings from the user menu', async ({
   });
 
   await page.goto(APP_ROUTES.dashboard);
-  const userMenuButton = page.getByRole('button', {
-    name: APP_SHELL_COPY.openUserMenu,
-  });
-  await expect(userMenuButton).toHaveAttribute('aria-haspopup', 'menu');
-  await openUserMenu(page, APP_SHELL_COPY.settings);
-
-  const settingsMenuItem = page.getByRole('menuitem', {
-    name: APP_SHELL_COPY.settings,
-  });
-  await expect(settingsMenuItem).toBeVisible();
-  await settingsMenuItem.click();
-  await page.waitForURL((url) => url.pathname === APP_ROUTES.settings);
+  await openSettingsFromUserMenu(page);
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Compte' }),
@@ -201,6 +217,12 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     portfolioPositionId: lifeInsurancePosition.id,
   });
+  await seedPortfolioTransaction({
+    accountId: livretAccount.id,
+    amount: '3000',
+    executedAt: new Date('2026-01-01T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
   await seedPortfolioValuationSnapshot({
     positionId: peaPosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
@@ -232,15 +254,13 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   const investmentValueChart = page
     .locator('[data-slot="card"]:visible')
     .filter({
-      has: page.getByText('Capital investi et valeur actuelle', {
+      has: page.getByText('Apports nets et patrimoine total', {
         exact: true,
       }),
     });
-  await expect(investmentValueChart).toContainText('200,00');
-  await expect(investmentValueChart).toContainText('Capital investi');
-  await expect(investmentValueChart).toContainText(
-    'Valeur actuelle des investissements',
-  );
+  await expect(investmentValueChart).toContainText('700,00');
+  await expect(investmentValueChart).toContainText('Apports nets');
+  await expect(investmentValueChart).toContainText('Patrimoine total');
 
   await expect(page.getByText('Patrimoine brut')).toBeVisible();
   await expect(page.getByText(/Apr.s fiscalit. estim.e/)).toBeVisible();

@@ -9,14 +9,16 @@ import {
   BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
-  BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
-  formatBillingLimitNumber,
   formatBillingPrice,
   type BillingInterval,
   type BillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
+import {
+  BILLING_PLAN_DESCRIPTIONS,
+  getBillingPlanFeatureList,
+} from '@/lib/billing/billing-plan-copy';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
@@ -30,40 +32,18 @@ type BillingPlanCardsProps = {
 
 const BILLING_PLAN_CARD_DATA = [
   {
-    description: 'Pour découvrir Patriviz avec un premier compte suivi.',
-    features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte suivi`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].positionLimit} supports`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].transactionLimit} opérations`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].taxHistoryEntryLimit} données fiscales manuelles`,
-      'Imports CSV non inclus',
-    ],
+    description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.free],
+    features: getBillingPlanFeatureList(BILLING_PLANS.free),
     plan: BILLING_PLANS.free,
   },
   {
-    description:
-      'Pour suivre plusieurs enveloppes patrimoniales dans une vue consolidée.',
-    features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
-      'Imports CSV portefeuille et fiscaux inclus',
-    ],
+    description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.essential],
+    features: getBillingPlanFeatureList(BILLING_PLANS.essential),
     plan: BILLING_PLANS.essential,
   },
   {
-    description: 'Pour les patrimoines étendus et les historiques denses.',
-    features: [
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
-      'Imports CSV portefeuille et fiscaux inclus',
-    ],
+    description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.pro],
+    features: getBillingPlanFeatureList(BILLING_PLANS.pro),
     plan: BILLING_PLANS.pro,
   },
 ] as const;

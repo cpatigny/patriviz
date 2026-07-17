@@ -20,6 +20,7 @@ import {
   AccountHistoryPaginationFooter,
   getAccountHistoryFilteredItems,
   getAccountHistoryPaginationResetKey,
+  resolveAccountHistoryHandlers,
   hasAccountHistoryActiveFilters,
   useAccountHistoryFilters,
   useAccountHistoryPagination,
@@ -218,12 +219,10 @@ function ValuationHistorySectionView({
   const displayHasActiveFilters = hasAccountHistoryActiveFilters(
     displayState.filters,
   );
-  const historyHandlers = getValuationHistoryHandlers({
-    resetFilters,
+  const historyHandlers = resolveAccountHistoryHandlers({
+    local: { resetFilters, setCurrentPage, setFilters },
     serverControls,
     serverHistory,
-    setCurrentPage,
-    setFilters,
   });
   const visibleValuationPositionOptions =
     valuationPositionOptions ??
@@ -384,7 +383,9 @@ function getValuationDisplayState(input: {
 }
 
 type ValuationDisplayState = ReturnType<typeof getValuationDisplayState>;
-type ValuationHistoryHandlers = ReturnType<typeof getValuationHistoryHandlers>;
+type ValuationHistoryHandlers = ReturnType<
+  typeof resolveAccountHistoryHandlers
+>;
 type AccountDetailSubjectCopy = ReturnType<typeof getAccountDetailSubjectCopy>;
 
 function ValuationHistoryContent({
@@ -502,28 +503,6 @@ function ValuationHistoryContent({
       </div>
     </div>
   );
-}
-
-function getValuationHistoryHandlers(input: {
-  resetFilters: () => void;
-  serverControls?: ValuationUrlControls | undefined;
-  serverHistory?: ValuationServerHistory | undefined;
-  setCurrentPage: (page: number) => void;
-  setFilters: (filters: AccountHistoryFilterState) => void;
-}) {
-  if (input.serverHistory && input.serverControls) {
-    return {
-      resetFilters: input.serverControls.resetFilters,
-      setCurrentPage: input.serverControls.setCurrentPage,
-      setFilters: input.serverControls.setFilters,
-    };
-  }
-
-  return {
-    resetFilters: input.resetFilters,
-    setCurrentPage: input.setCurrentPage,
-    setFilters: input.setFilters,
-  };
 }
 
 function getValuationCreationAction({

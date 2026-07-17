@@ -223,8 +223,10 @@ signed-in profile. Pass the email used to sign in, or a profile id:
 npm run demo:seed -- --email=you@example.com
 ```
 
-This recreates `[Démo]` accounts for PEA, assurance-vie, CTO, and crypto with
-coherent positions, operations, and monthly valuations.
+This recreates `[Démo]` accounts for a realistic screenshot-ready portfolio:
+PEA, assurance-vie, CTO, regulated savings, PER, crypto, and a compte à terme
+with coherent positions, operations, fiscal history, contract details, and
+recent monthly valuations.
 
 To add enough accounts to test the 6+ account chart selector on the dashboard,
 run:

@@ -49,10 +49,17 @@ const findUsablePrismaPortfolioAccountAnalyticsAggregateMock =
       profileId: string;
     }) => Promise<unknown>
   >();
+const findPrismaEarliestPortfolioAccountHistoricalDataDateMock =
+  jest.fn<(input: unknown) => Promise<Date | null>>();
 
 jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
   findUsablePrismaPortfolioAccountAnalyticsAggregate:
     findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
+  findPrismaEarliestPortfolioAccountHistoricalDataDate:
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
@@ -149,6 +156,9 @@ describe('account detail server data split loaders', () => {
     findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue(
       null,
     );
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
+      null,
+    );
   });
 
   it('starts account detail queries as shared section promises', async () => {
@@ -167,6 +177,12 @@ describe('account detail server data split loaders', () => {
     expect(
       listPrismaPortfolioPositionsByAccountIdForProfileMock,
     ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(
+      findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+    });
     expect(
       listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
     ).toHaveBeenCalledWith({
@@ -223,6 +239,7 @@ describe('account detail server data split loaders', () => {
         },
       }),
     ).resolves.toEqual({
+      earliestHistoricalDataDate: null,
       hasAnyTransactions: true,
       hasAnyValuationSnapshots: false,
       positionShells: [createPosition()],

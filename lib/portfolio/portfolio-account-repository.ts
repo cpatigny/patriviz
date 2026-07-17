@@ -12,6 +12,7 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
+import { getUtcDateOnlyTime } from '@/lib/validation/date-only';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountSummary,
@@ -120,7 +121,7 @@ export async function countPrismaPortfolioAccountsByProfileId(
  * Reads one active portfolio account for a given profile.
  *
  * @param profileId Persisted profile owner who must own the account.
- * @param accountId Candidate account identifier.
+ * @param input Candidate account and owner identifiers.
  * @returns One active account detail row or `null` when inaccessible.
  */
 export async function findPrismaPortfolioAccountByIdForProfile(
@@ -307,6 +308,22 @@ export async function updatePrismaPortfolioAccount(
       }
     }
 
+    const earliestHistoricalDataDate =
+      await findEarliestPortfolioAccountHistoricalDataDateInTransaction(
+        transaction,
+        account.id,
+      );
+
+    if (
+      earliestHistoricalDataDate &&
+      getUtcDateOnlyTime(input.openedAt) >
+        getUtcDateOnlyTime(earliestHistoricalDataDate)
+    ) {
+      throw new PortfolioAccountPersistenceFailure(
+        UPDATE_PORTFOLIO_ACCOUNT_ERRORS.openedAtAfterHistoricalData,
+      );
+    }
+
     await transaction.portfolioAccount.update({
       where: {
         id: account.id,
@@ -486,6 +503,37 @@ export async function countPrismaPortfolioAccountLinkedData(
     ]);
 
   return positionsCount + transactionsCount + valuationSnapshotsCount;
+}
+
+/**
+ * Finds the earliest user history date already attached to an account.
+ *
+ * @param accountId Candidate account identifier.
+ * @returns Earliest operation or valuation date, or `null` when no history
+ * exists.
+ */
+export async function findPrismaEarliestPortfolioAccountHistoricalDataDate(input: {
+  accountId: string;
+  profileId: string;
+}): Promise<Date | null> {
+  const account = await prisma.portfolioAccount.findFirst({
+    where: {
+      id: input.accountId,
+      profileId: input.profileId,
+    },
+    select: { id: true },
+  });
+
+  if (!account) {
+    return null;
+  }
+
+  return prisma.$transaction((transaction) =>
+    findEarliestPortfolioAccountHistoricalDataDateInTransaction(
+      transaction,
+      account.id,
+    ),
+  );
 }
 
 /**
@@ -752,6 +800,46 @@ async function countPortfolioAccountLinkedDataInTransaction(
     ]);
 
   return positionsCount + transactionsCount + valuationSnapshotsCount;
+}
+
+async function findEarliestPortfolioAccountHistoricalDataDateInTransaction(
+  transaction: Prisma.TransactionClient,
+  accountId: string,
+) {
+  const [transactionDate, valuationDate] = await Promise.all([
+    transaction.portfolioTransaction.aggregate({
+      where: {
+        portfolioAccountId: accountId,
+      },
+      _min: {
+        executedAt: true,
+      },
+    }),
+    transaction.portfolioValuationSnapshot.aggregate({
+      where: {
+        portfolioPosition: {
+          portfolioAccountId: accountId,
+        },
+      },
+      _min: {
+        valuedAt: true,
+      },
+    }),
+  ]);
+  const earliestTransactionDate = transactionDate._min.executedAt;
+  const earliestValuationDate = valuationDate._min.valuedAt;
+
+  if (!earliestTransactionDate) {
+    return earliestValuationDate;
+  }
+
+  if (!earliestValuationDate) {
+    return earliestTransactionDate;
+  }
+
+  return earliestTransactionDate < earliestValuationDate
+    ? earliestTransactionDate
+    : earliestValuationDate;
 }
 
 async function findPortfolioAccountByIdForProfileInTransaction(

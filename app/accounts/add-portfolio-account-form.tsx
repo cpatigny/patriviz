@@ -80,6 +80,8 @@ const termDepositInterestPaymentFrequencyOptions = Object.values(
 );
 
 const TERM_DEPOSIT_MATURITY_MAX_DATE = '2050-12-31';
+const OPENING_DATE_AFTER_HISTORY_MESSAGE =
+  "La date d'ouverture doit être antérieure ou égale à la première opération ou valorisation déjà enregistrée";
 const DEFAULT_TERM_DEPOSIT_FORM_VALUES = {
   termDepositAnnualGrossRate: '',
   termDepositEarlyWithdrawalTerms: '',
@@ -92,6 +94,7 @@ const DEFAULT_TERM_DEPOSIT_FORM_VALUES = {
 
 export type PortfolioAccountFormValues = {
   accountId?: string;
+  earliestHistoricalDataDate?: string;
   kindLocked?: boolean;
   institution: string;
   kind: string;
@@ -181,6 +184,15 @@ export function AddPortfolioAccountForm({
       previousState: PortfolioAccountFormState,
       formData: FormData,
     ): Promise<PortfolioAccountFormState> => {
+      const clientErrorState = getPortfolioAccountClientErrorState(
+        formData,
+        normalizedInitialValues.earliestHistoricalDataDate,
+      );
+
+      if (clientErrorState) {
+        return clientErrorState;
+      }
+
       const nextState = await action(previousState, formData);
 
       if (nextState.status === 'success' && nextState.message) {
@@ -194,7 +206,12 @@ export function AddPortfolioAccountForm({
 
       return nextState;
     },
-    [action, onSuccess, resetFields],
+    [
+      action,
+      normalizedInitialValues.earliestHistoricalDataDate,
+      onSuccess,
+      resetFields,
+    ],
   );
   const [state, formAction, pending] = useActionState(
     handleFormAction,
@@ -263,7 +280,10 @@ export function AddPortfolioAccountForm({
       nameInputRef={nameInputRef}
       openedAt={openedAt}
       openedAtButtonRef={openedAtButtonRef}
-      openedAtMax={todayDateInputValue}
+      openedAtMax={getPortfolioAccountOpeningDateMax(
+        todayDateInputValue,
+        normalizedInitialValues.earliestHistoricalDataDate,
+      )}
       pending={pending}
       pendingLabel={pendingLabel}
       onCancel={onCancel}
@@ -394,6 +414,7 @@ function getPortfolioAccountInitialValues(
   initialValues: Partial<PortfolioAccountFormValues> | undefined,
 ): {
   accountId: string | undefined;
+  earliestHistoricalDataDate: string | undefined;
   institution: string;
   kind: string;
   kindLocked: boolean;
@@ -411,6 +432,7 @@ function getPortfolioAccountInitialValues(
 
   return {
     accountId: initialValues?.accountId,
+    earliestHistoricalDataDate: initialValues?.earliestHistoricalDataDate,
     institution: initialValues?.institution ?? '',
     kind: initialValues?.kind ?? PORTFOLIO_ACCOUNT_KINDS.pea,
     kindLocked: initialValues?.kindLocked === true,
@@ -418,6 +440,48 @@ function getPortfolioAccountInitialValues(
     openedAt: initialValues?.openedAt ?? '',
     ...termDepositInitialValues,
   };
+}
+
+function getPortfolioAccountClientErrorState(
+  formData: FormData,
+  earliestHistoricalDataDate: string | undefined,
+): PortfolioAccountFormState | null {
+  const openedAt = formData.get('openedAt')?.toString() ?? '';
+
+  if (
+    earliestHistoricalDataDate &&
+    isNormalizedDateInputValue(openedAt) &&
+    openedAt > earliestHistoricalDataDate
+  ) {
+    return {
+      accountId: formData.get('accountId')?.toString() ?? null,
+      focusField: 'openedAt',
+      message: OPENING_DATE_AFTER_HISTORY_MESSAGE,
+      nameError: null,
+      openedAtError: OPENING_DATE_AFTER_HISTORY_MESSAGE,
+      status: 'error',
+    };
+  }
+
+  return null;
+}
+
+function getPortfolioAccountOpeningDateMax(
+  todayDateInputValue: string,
+  earliestHistoricalDataDate: string | undefined,
+) {
+  if (
+    earliestHistoricalDataDate &&
+    earliestHistoricalDataDate < todayDateInputValue
+  ) {
+    return earliestHistoricalDataDate;
+  }
+
+  return todayDateInputValue;
+}
+
+function isNormalizedDateInputValue(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
 function getPortfolioTermDepositInitialValues(

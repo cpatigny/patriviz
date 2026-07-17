@@ -10,13 +10,15 @@ import {
   BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
-  BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
-  formatBillingLimitNumber,
   formatBillingPrice,
   type BillingPlan,
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
+import {
+  BILLING_QUOTA_UPGRADE_PLAN_DESCRIPTIONS,
+  getBillingPlanFeatureList,
+} from '@/lib/billing/billing-plan-copy';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 export type BillingQuotaUpgradeReason =
@@ -68,28 +70,13 @@ const BILLING_QUOTA_UPGRADE_COPY = {
 const BILLING_QUOTA_UPGRADE_PLANS = [
   {
     description:
-      'Pour suivre plusieurs enveloppes avec plus d’historique et les imports CSV.',
-    features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].positionLimit)} supports`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].transactionLimit)} opérations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit)} valorisations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].taxHistoryEntryLimit)} données fiscales manuelles`,
-      'Imports CSV portefeuille et fiscaux inclus',
-    ],
+      BILLING_QUOTA_UPGRADE_PLAN_DESCRIPTIONS[BILLING_PLANS.essential],
+    features: getBillingPlanFeatureList(BILLING_PLANS.essential),
     plan: BILLING_PLANS.essential,
   },
   {
-    description:
-      'Pour les patrimoines étendus, les historiques volumineux et les usages intensifs.',
-    features: [
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].portfolioAccountLimit)} comptes suivis`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].positionLimit)} supports`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].transactionLimit)} opérations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].valuationLimit)} valorisations`,
-      `Jusqu’à ${formatBillingLimitNumber(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro].taxHistoryEntryLimit)} données fiscales manuelles`,
-      'Imports CSV portefeuille et fiscaux inclus',
-    ],
+    description: BILLING_QUOTA_UPGRADE_PLAN_DESCRIPTIONS[BILLING_PLANS.pro],
+    features: getBillingPlanFeatureList(BILLING_PLANS.pro),
     plan: BILLING_PLANS.pro,
   },
 ] as const;
