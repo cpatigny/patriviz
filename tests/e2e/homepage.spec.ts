@@ -5,7 +5,7 @@ import { APP_ROUTES } from '../../lib/constants/routes';
 
 const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
 const PUBLIC_REASSURANCE_COPY =
-  'Connexion Google. Aucune carte bancaire. Patriviz ne connecte pas vos comptes financiers.';
+  'Connexion Google, aucune carte bancaire, aucun identifiant bancaire ou courtier à fournir.';
 
 test('unauthenticated users can land directly on the public entry page', async ({
   page,
@@ -31,7 +31,7 @@ test('unauthenticated users can land directly on the public entry page', async (
   ).toBeVisible();
   await expect(
     visibleHeroSection.getByRole('link', {
-      name: 'Commencer gratuitement',
+      name: 'Créer mon tableau de bord',
     }),
   ).toBeVisible();
   await expect(

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowRight, LockKeyhole } from 'lucide-react';
+import { ArrowRight, CircleCheck } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
@@ -32,6 +32,12 @@ import {
   demoDashboardKpiData,
   demoDashboardSecondaryData,
 } from './demo-dashboard-data';
+
+const demoNextSteps = [
+  'Créer une première enveloppe: PEA, CTO, assurance-vie, livret ou crypto.',
+  'Ajouter un support, un solde ou une ligne suivie.',
+  'Renseigner une première valorisation pour alimenter le tableau de bord.',
+] as const;
 
 export const metadata: Metadata = {
   title: 'Démo tableau de bord patrimoine',
@@ -76,12 +82,13 @@ export default function DemoPage() {
               </div>
               <div className="max-w-3xl space-y-4">
                 <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                  Explorez Patriviz avec un portefeuille réaliste.
+                  Voyez le tableau de bord avant d’ajouter vos propres données.
                 </h1>
                 <p className="max-w-2xl text-pretty text-base leading-7 text-zinc-300 sm:text-lg">
                   Cette démo présente un patrimoine fictif avec PEA,
-                  assurance-vie, CTO, livrets, PER et crypto. Elle permet de
-                  voir le produit sans créer de compte.
+                  assurance-vie, CTO, livrets, PER et crypto. Elle montre ce que
+                  Patriviz construit à partir des comptes, supports, opérations
+                  et valorisations que vous choisissez de renseigner.
                 </p>
               </div>
               <div className="flex max-w-lg flex-col gap-3 sm:flex-row">
@@ -89,7 +96,7 @@ export default function DemoPage() {
                   analyticsPathname={APP_ROUTES.demo}
                   analyticsSource={ANALYTICS_SOURCES.public}
                   className="sm:min-w-[14rem]"
-                  label="Créer mon espace"
+                  label="Créer mon tableau de bord"
                 />
                 <AnalyticsActionLink
                   action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
@@ -106,16 +113,28 @@ export default function DemoPage() {
             </div>
 
             <Card className="px-6 py-6">
-              <LockKeyhole aria-hidden="true" className="h-5 w-5 text-accent" />
-              <div className="mt-5 space-y-2">
-                <CardLabel>Lecture seule</CardLabel>
-                <CardTitle size="lg">Aucune donnée réelle</CardTitle>
+              <div className="space-y-2">
+                <CardLabel>Prochaine étape</CardLabel>
+                <CardTitle size="lg">
+                  Passer du fictif à votre patrimoine
+                </CardTitle>
                 <CardDescription>
                   Les montants, comptes et performances de cette page sont
-                  inventés. Créez un espace pour renseigner vos propres comptes
-                  et suivre votre patrimoine.
+                  inventés. Après inscription, le chemin le plus court consiste
+                  à renseigner un premier compte et sa valeur actuelle.
                 </CardDescription>
               </div>
+              <ul className="mt-5 grid gap-3">
+                {demoNextSteps.map((step) => (
+                  <li key={step} className="flex items-start gap-3 text-sm">
+                    <CircleCheck
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                    />
+                    <span className="text-zinc-300">{step}</span>
+                  </li>
+                ))}
+              </ul>
             </Card>
           </div>
         </section>
