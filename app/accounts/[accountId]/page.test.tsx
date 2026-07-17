@@ -35,6 +35,8 @@ const listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMo
   jest.fn<() => Promise<unknown[]>>();
 const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn<(accountId: string, accountKind: string) => Promise<number>>();
+const findPrismaEarliestPortfolioAccountHistoricalDataDateMock =
+  jest.fn<(input: unknown) => Promise<Date | null>>();
 const mockAccountHeaderActionsSection = jest.fn<
   (props: unknown) => React.ReactNode
 >((props) => {
@@ -99,6 +101,8 @@ jest.mock('@/lib/billing/billing-usage', () => ({
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   countPrismaPortfolioAccountDeletionBlockingData:
     countPrismaPortfolioAccountDeletionBlockingDataMock,
+  findPrismaEarliestPortfolioAccountHistoricalDataDate:
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
   findPrismaPortfolioAccountByIdForProfileIncludingArchived:
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
 }));
@@ -238,6 +242,9 @@ describe('AccountDetailPage', () => {
       },
     );
     countPrismaPortfolioAccountDeletionBlockingDataMock.mockResolvedValue(0);
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
+      null,
+    );
   });
 
   it('allows deleting an archived single-balance account with only its required position', async () => {
