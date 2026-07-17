@@ -2,9 +2,15 @@ import type { Metadata } from 'next';
 import { CheckCircle2, KeyRound, Mail, ShieldAlert } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
-import { ActionLink } from '@/components/ui/action';
+import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { SupportEmailCopyButton } from './support-email-copy-button';
 
@@ -60,6 +66,11 @@ export default async function SupportPage() {
 
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={APP_ROUTES.support}
+        source={ANALYTICS_SOURCES.public}
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-foreground">
         <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
@@ -74,13 +85,17 @@ export default async function SupportPage() {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <ActionLink
+              <AnalyticsTrackedActionLink
+                action={ANALYTICS_PUBLIC_ACTIONS.supportEmailClicked}
+                destinationPathname={APP_ROUTES.support}
                 href={mailtoHref}
+                pathname={APP_ROUTES.support}
+                source={ANALYTICS_SOURCES.public}
                 variant="primary"
                 iconStart={<Mail aria-hidden="true" className="h-4 w-4" />}
               >
                 Écrire au support
-              </ActionLink>
+              </AnalyticsTrackedActionLink>
             </div>
           </header>
 

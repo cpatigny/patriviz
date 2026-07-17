@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 const ABOUT_DESCRIPTION =
@@ -86,6 +91,11 @@ const aboutJsonLd = {
 export default async function AboutPage() {
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={APP_ROUTES.about}
+        source={ANALYTICS_SOURCES.public}
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-white">
         <JsonLdScript data={aboutJsonLd} />
@@ -101,19 +111,27 @@ export default async function AboutPage() {
               tout en gardant la main sur les données ajoutées.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
+              <AnalyticsActionLink
+                action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] px-5 text-sm font-semibold text-[var(--app-action-primary-text)] transition-colors hover:bg-app-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-action-primary-ring)]"
+                destinationPathname={APP_ROUTES.home}
                 href={APP_ROUTES.home}
+                pathname={APP_ROUTES.about}
+                source={ANALYTICS_SOURCES.public}
               >
                 Découvrir le produit
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-              <Link
+              </AnalyticsActionLink>
+              <AnalyticsActionLink
+                action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
                 className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-background px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                destinationPathname={APP_ROUTES.calculationMethod}
                 href={APP_ROUTES.calculationMethod}
+                pathname={APP_ROUTES.about}
+                source={ANALYTICS_SOURCES.public}
               >
                 Lire la méthode de calcul
-              </Link>
+              </AnalyticsActionLink>
             </div>
           </div>
         </section>
@@ -156,13 +174,17 @@ export default async function AboutPage() {
                 Les demandes produit, compte, confidentialité et RGPD passent
                 par le support Patriviz.
               </CardDescription>
-              <Link
+              <AnalyticsActionLink
+                action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
                 className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-zinc-100 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                destinationPathname={APP_ROUTES.support}
                 href={APP_ROUTES.support}
+                pathname={APP_ROUTES.about}
+                source={ANALYTICS_SOURCES.public}
               >
                 Contacter le support
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
+              </AnalyticsActionLink>
             </Card>
           </div>
         </section>

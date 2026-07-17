@@ -3,10 +3,13 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
+import { SignInAnalyticsCapture } from '@/components/auth/sign-in-analytics-capture';
 import { SignInButton } from '@/components/auth/sign-in-button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
 import { getOptionalAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
@@ -51,6 +54,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={APP_ROUTES.login}
+        source={ANALYTICS_SOURCES.login}
+      />
+      <SignInAnalyticsCapture />
       <PublicHeaderServer />
       <main className="grid flex-1 place-items-center bg-background px-6 py-12 text-white lg:px-10">
         <div className="mx-auto flex w-full max-w-4xl justify-center">

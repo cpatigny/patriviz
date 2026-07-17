@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { PerformanceCalculatorClient } from './performance-calculator-client';
@@ -295,6 +297,11 @@ export async function PerformanceCalculatorPage({
 
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={config.canonicalPath}
+        source={ANALYTICS_SOURCES.public}
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-foreground dark:text-white">
         <JsonLdScript data={buildCalculatorJsonLd(config)} />

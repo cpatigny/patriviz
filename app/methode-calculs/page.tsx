@@ -3,11 +3,17 @@ import Link from 'next/link';
 import { CircleAlert } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
+import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
-import { ActionLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  ANALYTICS_CALCULATOR_TYPES,
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { buildBreadcrumbList } from '../_marketing/seo-page-content';
@@ -161,6 +167,11 @@ const methodJsonLd = {
 export default async function CalculationMethodPage() {
   return (
     <>
+      <AnalyticsPageView
+        event="public_page_viewed"
+        pathname={APP_ROUTES.calculationMethod}
+        source={ANALYTICS_SOURCES.public}
+      />
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-white">
         <JsonLdScript data={methodJsonLd} />
@@ -210,21 +221,41 @@ export default async function CalculationMethodPage() {
                 comme des montants fiscaux officiels.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ActionLink href={APP_ROUTES.login} variant="primary">
+                <AnalyticsTrackedActionLink
+                  action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
+                  destinationPathname={APP_ROUTES.login}
+                  href={APP_ROUTES.login}
+                  pathname={APP_ROUTES.calculationMethod}
+                  source={ANALYTICS_SOURCES.public}
+                  variant="primary"
+                >
                   Créer mon suivi gratuitement
-                </ActionLink>
-                <ActionLink
+                </AnalyticsTrackedActionLink>
+                <AnalyticsTrackedActionLink
+                  action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
+                  destinationPathname={APP_ROUTES.capitalGainsTracking}
                   href={APP_ROUTES.capitalGainsTracking}
+                  pathname={APP_ROUTES.calculationMethod}
+                  source={ANALYTICS_SOURCES.public}
                   variant="surface"
                 >
                   Comprendre les plus-values
-                </ActionLink>
-                <ActionLink
+                </AnalyticsTrackedActionLink>
+                <AnalyticsTrackedActionLink
+                  action={ANALYTICS_PUBLIC_ACTIONS.calculatorSelected}
+                  calculatorType={
+                    ANALYTICS_CALCULATOR_TYPES.portfolioPerformance
+                  }
+                  destinationPathname={
+                    APP_ROUTES.performancePortfolioCalculator
+                  }
                   href={APP_ROUTES.performancePortfolioCalculator}
+                  pathname={APP_ROUTES.calculationMethod}
+                  source={ANALYTICS_SOURCES.public}
                   variant="surface"
                 >
                   Calculer une performance
-                </ActionLink>
+                </AnalyticsTrackedActionLink>
               </div>
             </div>
             <Card className="h-fit px-6 py-6 lg:sticky lg:top-24">

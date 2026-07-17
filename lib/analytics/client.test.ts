@@ -17,10 +17,13 @@ jest.mock('posthog-js/dist/module.no-external', () => {
 import {
   ANALYTICS_CONSENT_COOKIE,
   ANALYTICS_CONSENT_VERSION,
+  ANALYTICS_CALCULATOR_RESULT_STATUSES,
+  ANALYTICS_CALCULATOR_TYPES,
   ANALYTICS_ERROR_CATEGORIES,
   ANALYTICS_EVENTS,
   ANALYTICS_IMPORT_KINDS,
   ANALYTICS_ONBOARDING_STEPS,
+  ANALYTICS_PUBLIC_ACTIONS,
   ANALYTICS_SOURCES,
   __analyticsTestUtils,
   captureAnalyticsEvent,
@@ -164,7 +167,11 @@ describe('analytics client', () => {
   it('captures only allowlisted events and properties after consent', () => {
     grantAnalyticsConsent();
     captureAnalyticsEvent(ANALYTICS_EVENTS.landingViewed, {
+      action: ANALYTICS_PUBLIC_ACTIONS.ctaClicked,
+      calculator_type: ANALYTICS_CALCULATOR_TYPES.portfolioPerformance,
+      destination_pathname: '/calculateur-performance-portefeuille?utm=raw',
       pathname: '/accounts/account_123?utm_source=newsletter#top',
+      result_status: ANALYTICS_CALCULATOR_RESULT_STATUSES.complete,
       source: ANALYTICS_SOURCES.landing,
       error_category: ANALYTICS_ERROR_CATEGORIES.unknown,
       onboarding_step: ANALYTICS_ONBOARDING_STEPS.account,
@@ -174,9 +181,13 @@ describe('analytics client', () => {
     expect(mockPosthog.capture).toHaveBeenCalledWith(
       'landing_viewed',
       {
+        action: 'cta_clicked',
+        calculator_type: 'portfolio_performance',
+        destination_pathname: '/calculateur-performance-portefeuille',
         error_category: 'unknown',
         onboarding_step: 'account',
         pathname: '/accounts/[accountId]',
+        result_status: 'complete',
         source: 'landing',
       },
       {
@@ -238,6 +249,7 @@ describe('analytics client', () => {
         import_kind: 'TRANSACTIONS_CSV',
         onboarding_step: 'raw form content',
         pathname: '/dashboard?token=secret',
+        result_status: 'raw result with user data',
         source: 'newsletter',
       }),
     ).toEqual({

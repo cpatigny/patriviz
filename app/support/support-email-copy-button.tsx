@@ -10,6 +10,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  ANALYTICS_EVENTS,
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+  captureAnalyticsEvent,
+} from '@/lib/analytics/client';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
 
 const COPIED_FEEDBACK_MS = 1800;
@@ -40,6 +47,11 @@ export function SupportEmailCopyButton({ email }: SupportEmailCopyButtonProps) {
 
   const copyEmail = async () => {
     await navigator.clipboard.writeText(email);
+    captureAnalyticsEvent(ANALYTICS_EVENTS.publicActionClicked, {
+      action: ANALYTICS_PUBLIC_ACTIONS.supportEmailCopied,
+      pathname: APP_ROUTES.support,
+      source: ANALYTICS_SOURCES.public,
+    });
     setCopied(true);
   };
 

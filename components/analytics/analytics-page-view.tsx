@@ -4,14 +4,19 @@ import { useEffect } from 'react';
 
 import {
   ANALYTICS_CONSENT_CHANGED_EVENT,
+  type AnalyticsEvent,
+  type AnalyticsSource,
   captureAnalyticsEvent,
   normalizeAnalyticsPathname,
 } from '@/lib/analytics/client';
 
 type AnalyticsPageViewProps = {
-  event: 'landing_viewed' | 'seo_page_viewed';
+  event: Extract<
+    AnalyticsEvent,
+    'landing_viewed' | 'public_page_viewed' | 'seo_page_viewed'
+  >;
   pathname: string;
-  source: 'landing' | 'seo';
+  source: AnalyticsSource;
 };
 
 /**

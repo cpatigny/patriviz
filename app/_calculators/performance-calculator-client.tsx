@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import {
   Accordion,
@@ -31,6 +31,17 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { appFormControlClassName } from '@/lib/styles/form-controls';
+import {
+  ANALYTICS_CALCULATOR_RESULT_STATUSES,
+  ANALYTICS_CALCULATOR_TYPES,
+  ANALYTICS_EVENTS,
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+  type AnalyticsCalculatorResultStatus,
+  type AnalyticsCalculatorType,
+  captureAnalyticsEvent,
+} from '@/lib/analytics/client';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   calculatePublicModifiedDietz,
   calculatePublicTwr,
@@ -208,6 +219,77 @@ const EMPTY_TWR_STATE = {
   steps: TwrStepRow[];
 };
 
+const CALCULATOR_PATHNAMES = {
+  [ANALYTICS_CALCULATOR_TYPES.modifiedDietz]:
+    APP_ROUTES.modifiedDietzCalculator,
+  [ANALYTICS_CALCULATOR_TYPES.portfolioPerformance]:
+    APP_ROUTES.performancePortfolioCalculator,
+  [ANALYTICS_CALCULATOR_TYPES.tri]: APP_ROUTES.xirrPortfolioCalculator,
+  [ANALYTICS_CALCULATOR_TYPES.twr]: APP_ROUTES.twrCalculator,
+} as const satisfies Record<AnalyticsCalculatorType, string>;
+
+function captureCalculatorAction(
+  calculatorType: AnalyticsCalculatorType,
+  action: (typeof ANALYTICS_PUBLIC_ACTIONS)[keyof typeof ANALYTICS_PUBLIC_ACTIONS],
+) {
+  captureAnalyticsEvent(ANALYTICS_EVENTS.publicActionClicked, {
+    action,
+    calculator_type: calculatorType,
+    pathname: CALCULATOR_PATHNAMES[calculatorType],
+    source: ANALYTICS_SOURCES.public,
+  });
+}
+
+function toAnalyticsResultStatus(
+  status: string | undefined,
+): AnalyticsCalculatorResultStatus | null {
+  if (!status) {
+    return null;
+  }
+
+  if (isAnalyticsResultStatus(status)) {
+    return status;
+  }
+
+  return ANALYTICS_CALCULATOR_RESULT_STATUSES.unavailable;
+}
+
+function isAnalyticsResultStatus(
+  status: string,
+): status is AnalyticsCalculatorResultStatus {
+  return Object.values(ANALYTICS_CALCULATOR_RESULT_STATUSES).includes(
+    status as AnalyticsCalculatorResultStatus,
+  );
+}
+
+function useCalculatorUsageAnalytics(
+  calculatorType: AnalyticsCalculatorType,
+  resultStatus: AnalyticsCalculatorResultStatus | null,
+) {
+  const capturedKeysRef = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!resultStatus) {
+      return;
+    }
+
+    const key = `${calculatorType}:${resultStatus}`;
+
+    if (capturedKeysRef.current.has(key)) {
+      return;
+    }
+
+    capturedKeysRef.current.add(key);
+
+    captureAnalyticsEvent(ANALYTICS_EVENTS.publicCalculatorUsed, {
+      calculator_type: calculatorType,
+      pathname: CALCULATOR_PATHNAMES[calculatorType],
+      result_status: resultStatus,
+      source: ANALYTICS_SOURCES.public,
+    });
+  }, [calculatorType, resultStatus]);
+}
+
 /**
  * Renders the requested public calculator mode.
  *
@@ -237,6 +319,10 @@ function PeriodPerformanceForm({
 }: {
   focus: 'global' | 'modified-dietz';
 }) {
+  const calculatorType =
+    focus === 'modified-dietz'
+      ? ANALYTICS_CALCULATOR_TYPES.modifiedDietz
+      : ANALYTICS_CALCULATOR_TYPES.portfolioPerformance;
   const example = getPeriodExample(focus);
   const [initialState] = useState(() => getInitialPeriodState(focus));
   const [startDate, setStartDate] = useState(initialState.startDate);
@@ -263,6 +349,10 @@ function PeriodPerformanceForm({
   const modifiedDietzResult = parsedInput
     ? calculatePublicModifiedDietz(parsedInput)
     : null;
+  useCalculatorUsageAnalytics(
+    calculatorType,
+    toAnalyticsResultStatus(modifiedDietzResult?.status),
+  );
 
   function resetForm() {
     setStartDate(EMPTY_PERIOD_STATE.startDate);
@@ -276,6 +366,10 @@ function PeriodPerformanceForm({
   }
 
   function useExample() {
+    captureCalculatorAction(
+      calculatorType,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+    );
     setStartDate(example.startDate);
     setEndDate(example.endDate);
     setStartValue(example.startValue);
@@ -287,6 +381,10 @@ function PeriodPerformanceForm({
   }
 
   function revealTwrValuations() {
+    captureCalculatorAction(
+      calculatorType,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorTwrRevealed,
+    );
     setShowTwr(true);
     window.setTimeout(() => {
       twrSectionRef.current?.scrollIntoView({
@@ -335,9 +433,13 @@ function PeriodPerformanceForm({
         flows={flows}
         startDate={startDate}
         startValue={startValue}
-        onAddFlow={() =>
-          setFlows((currentFlows) => [...currentFlows, createPeriodFlowRow()])
-        }
+        onAddFlow={() => {
+          captureCalculatorAction(
+            calculatorType,
+            ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
+          );
+          setFlows((currentFlows) => [...currentFlows, createPeriodFlowRow()]);
+        }}
         onChangeEndDate={setEndDate}
         onChangeEndValue={setEndValue}
         onChangeFlow={(nextFlow) =>
@@ -350,11 +452,15 @@ function PeriodPerformanceForm({
         onChangeStartDate={setStartDate}
         onChangeStartValue={setStartValue}
         onExample={useExample}
-        onRemoveFlow={(flowId) =>
+        onRemoveFlow={(flowId) => {
+          captureCalculatorAction(
+            calculatorType,
+            ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
+          );
           setFlows((currentFlows) =>
             currentFlows.filter((currentFlow) => currentFlow.id !== flowId),
-          )
-        }
+          );
+        }}
         onReset={resetForm}
       />
     </div>
@@ -1084,6 +1190,7 @@ function FlowWaterfallChart({
 }
 
 function XirrCashFlowForm() {
+  const calculatorType = ANALYTICS_CALCULATOR_TYPES.tri;
   const [initialState] = useState(getInitialXirrState);
   const [flows, setFlows] = useState<XirrFlowRow[]>(initialState.flows);
   const [scenarioSource, setScenarioSource] =
@@ -1096,6 +1203,10 @@ function XirrCashFlowForm() {
     parsedFlows && hasFinalValue
       ? calculatePublicXirrFromSpecializedForm(parsedFlows)
       : null;
+  useCalculatorUsageAnalytics(
+    calculatorType,
+    toAnalyticsResultStatus(result?.status),
+  );
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -1124,13 +1235,17 @@ function XirrCashFlowForm() {
                     ),
                   )
                 }
-                onRemove={() =>
+                onRemove={() => {
+                  captureCalculatorAction(
+                    calculatorType,
+                    ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
+                  );
                   setFlows((currentFlows) =>
                     currentFlows.filter(
                       (currentFlow) => currentFlow.id !== flow.id,
                     ),
-                  )
-                }
+                  );
+                }}
               />
             ))}
           </div>
@@ -1139,12 +1254,16 @@ function XirrCashFlowForm() {
               type="button"
               variant="secondary"
               className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() =>
+              onClick={() => {
+                captureCalculatorAction(
+                  calculatorType,
+                  ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
+                );
                 setFlows((currentFlows) => [
                   ...currentFlows,
                   createXirrFlowRow(),
-                ])
-              }
+                ]);
+              }}
             >
               <Plus aria-hidden="true" /> Ajouter un flux
             </Button>
@@ -1152,7 +1271,13 @@ function XirrCashFlowForm() {
               type="button"
               variant="secondary"
               className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => setFlows(TRI_EXAMPLE)}
+              onClick={() => {
+                captureCalculatorAction(
+                  calculatorType,
+                  ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+                );
+                setFlows(TRI_EXAMPLE);
+              }}
             >
               <RotateCcw aria-hidden="true" /> Utiliser un exemple
             </Button>
@@ -1213,6 +1338,7 @@ function XirrCashFlowForm() {
 }
 
 function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
+  const calculatorType = ANALYTICS_CALCULATOR_TYPES.twr;
   const [initialState] = useState(getInitialTwrState);
   const [initialDate, setInitialDate] = useState(initialState.initialDate);
   const [initialValue, setInitialValue] = useState(initialState.initialValue);
@@ -1228,6 +1354,10 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
     [initialDate, initialValue, steps],
   );
   const result = parsedInput ? calculatePublicTwr(parsedInput) : null;
+  useCalculatorUsageAnalytics(
+    calculatorType,
+    toAnalyticsResultStatus(result?.status),
+  );
 
   if (!initiallyOpen) {
     return null;
@@ -1281,13 +1411,17 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
                     ),
                   )
                 }
-                onRemove={() =>
+                onRemove={() => {
+                  captureCalculatorAction(
+                    calculatorType,
+                    ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
+                  );
                   setSteps((currentSteps) =>
                     currentSteps.filter(
                       (currentStep) => currentStep.id !== step.id,
                     ),
-                  )
-                }
+                  );
+                }}
               />
             ))}
           </div>
@@ -1296,12 +1430,16 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
               type="button"
               variant="secondary"
               className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() =>
+              onClick={() => {
+                captureCalculatorAction(
+                  calculatorType,
+                  ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
+                );
                 setSteps((currentSteps) => [
                   ...currentSteps,
                   createTwrStepRow(),
-                ])
-              }
+                ]);
+              }}
             >
               <Plus aria-hidden="true" /> Ajouter une étape
             </Button>
@@ -1310,6 +1448,10 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
               variant="secondary"
               className={CALCULATOR_SECONDARY_BUTTON_CLASS}
               onClick={() => {
+                captureCalculatorAction(
+                  calculatorType,
+                  ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+                );
                 setInitialDate(TWR_EXAMPLE.initialDate);
                 setInitialValue(TWR_EXAMPLE.initialValue);
                 setSteps(TWR_EXAMPLE.steps);

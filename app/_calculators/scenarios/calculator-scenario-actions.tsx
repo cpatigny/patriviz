@@ -43,6 +43,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  ANALYTICS_CALCULATOR_TYPES,
+  ANALYTICS_EVENTS,
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+  type AnalyticsCalculatorType,
+  captureAnalyticsEvent,
+} from '@/lib/analytics/client';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { SavedScenariosDrawer } from './saved-scenarios-drawer';
 import {
@@ -89,8 +98,44 @@ const DIALOG_PRIMARY_BUTTON_CLASS = 'h-11 rounded-xl px-4 text-sm font-medium';
 const SCENARIO_INCOMPLETE_ACTION_HINT =
   'Complétez les champs requis pour activer l’enregistrement et le partage avec données.';
 
+const SCENARIO_CALCULATOR_ANALYTICS = {
+  'modified-dietz': {
+    pathname: APP_ROUTES.modifiedDietzCalculator,
+    type: ANALYTICS_CALCULATOR_TYPES.modifiedDietz,
+  },
+  'portfolio-performance': {
+    pathname: APP_ROUTES.performancePortfolioCalculator,
+    type: ANALYTICS_CALCULATOR_TYPES.portfolioPerformance,
+  },
+  twr: {
+    pathname: APP_ROUTES.twrCalculator,
+    type: ANALYTICS_CALCULATOR_TYPES.twr,
+  },
+  xirr: {
+    pathname: APP_ROUTES.xirrPortfolioCalculator,
+    type: ANALYTICS_CALCULATOR_TYPES.tri,
+  },
+} as const satisfies Record<
+  CalculatorScenarioKind,
+  { pathname: string; type: AnalyticsCalculatorType }
+>;
+
 function noop() {
   return undefined;
+}
+
+function captureScenarioAction(
+  calculator: CalculatorScenarioKind,
+  action: (typeof ANALYTICS_PUBLIC_ACTIONS)[keyof typeof ANALYTICS_PUBLIC_ACTIONS],
+) {
+  const analytics = SCENARIO_CALCULATOR_ANALYTICS[calculator];
+
+  captureAnalyticsEvent(ANALYTICS_EVENTS.publicActionClicked, {
+    action,
+    calculator_type: analytics.type,
+    pathname: analytics.pathname,
+    source: ANALYTICS_SOURCES.public,
+  });
 }
 
 type ScenarioNameDialogState = {
@@ -155,6 +200,10 @@ export function CalculatorScenarioActions({
   }
 
   async function shareEmptyCalculator() {
+    captureScenarioAction(
+      calculator,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioSharedEmpty,
+    );
     await copyText(getCanonicalCalculatorUrl(window.location));
     toast.success('Lien du calculateur vide copié.');
   }
@@ -176,20 +225,36 @@ export function CalculatorScenarioActions({
     }
 
     await copyText(url);
+    captureScenarioAction(
+      calculator,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioDataShareConfirmed,
+    );
     setShareDataDialogOpen(false);
     toast.success('Lien prérempli copié.');
   }
 
   function saveScenario() {
+    captureScenarioAction(
+      calculator,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioSaveStarted,
+    );
     setNameDialog({ defaultName, mode: 'save' });
   }
 
   function saveScenarioCopy() {
+    captureScenarioAction(
+      calculator,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioSaveStarted,
+    );
     setNameDialog({ defaultName: `${defaultName} — copie`, mode: 'copy' });
   }
 
   function submitScenarioName(name: string) {
     scenarios.saveCurrentScenario(name);
+    captureScenarioAction(
+      calculator,
+      ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioSaved,
+    );
     setNameDialog(null);
   }
 
@@ -250,17 +315,39 @@ export function CalculatorScenarioActions({
         hasUnsavedChanges={scenarios.hasUnsavedChanges}
         scenarioReadiness={scenarioReadiness}
         storageAvailable={scenarios.storageAvailable}
-        onCreateVariant={scenarios.duplicateCurrentScenario}
+        onCreateVariant={() => {
+          captureScenarioAction(
+            calculator,
+            ANALYTICS_PUBLIC_ACTIONS.calculatorVariantCreated,
+          );
+          scenarios.duplicateCurrentScenario();
+        }}
         onOpenDrawer={() => {
+          captureScenarioAction(
+            calculator,
+            ANALYTICS_PUBLIC_ACTIONS.calculatorScenariosOpened,
+          );
           scenarios.refreshSavedScenarios();
           setDrawerOpen(true);
         }}
         onRemoveHash={removeHashFromUrl}
         onSave={saveScenario}
         onSaveCopy={saveScenarioCopy}
-        onShareData={() => setShareDataDialogOpen(true)}
+        onShareData={() => {
+          captureScenarioAction(
+            calculator,
+            ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioDataShareStarted,
+          );
+          setShareDataDialogOpen(true);
+        }}
         onShareEmpty={shareEmptyCalculator}
-        onUpdate={scenarios.updateCurrentScenario}
+        onUpdate={() => {
+          scenarios.updateCurrentScenario();
+          captureScenarioAction(
+            calculator,
+            ANALYTICS_PUBLIC_ACTIONS.calculatorScenarioSaved,
+          );
+        }}
       />
       {scenarios.message ? (
         <p
