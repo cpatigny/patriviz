@@ -149,6 +149,24 @@ const trustHighlights = [
   'Export et suppression du compte depuis l’espace utilisateur',
 ] as const;
 
+const conversionObjections = [
+  {
+    answer:
+      'Patriviz ne demande pas d’identifiants bancaires, courtier ou assurance-vie. Vous choisissez les données à saisir ou importer.',
+    objection: 'Je ne veux pas connecter mes comptes financiers.',
+  },
+  {
+    answer:
+      'Excel reste possible, mais Patriviz structure les comptes, supports, opérations, valorisations et calculs pour éviter un suivi dispersé.',
+    objection: 'J’ai déjà un fichier Excel.',
+  },
+  {
+    answer:
+      'Commencez par un premier compte et sa valeur actuelle. Vous pourrez enrichir l’historique et utiliser les imports CSV plus tard.',
+    objection: 'Je n’ai pas envie de tout ressaisir.',
+  },
+] as const;
+
 const formatMonthlyPrice = (plan: keyof typeof BILLING_PLAN_MONTHLY_PRICES) =>
   `${formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €`;
 
@@ -270,6 +288,7 @@ export default async function HomePage() {
         <UseCasesSection />
         <WorkflowSection />
         <PricingSection />
+        <ObjectionSection />
         <OfferSection />
       </main>
     </>
@@ -347,7 +366,7 @@ function HeroSection() {
             <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
               <SignInLinkButton
                 className="sm:min-w-[16rem]"
-                label="Commencer gratuitement"
+                label="Créer mon tableau de bord"
               />
               <AnalyticsActionLink
                 action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
@@ -366,8 +385,8 @@ function HeroSection() {
             </div>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-              Connexion Google. Aucune carte bancaire. Patriviz ne connecte pas
-              vos comptes financiers.
+              Connexion Google, aucune carte bancaire, aucun identifiant
+              bancaire ou courtier à fournir.
             </p>
           </div>
 
@@ -851,6 +870,41 @@ function PricingSection() {
             investissement.
           </span>
         </p>
+      </div>
+    </section>
+  );
+}
+
+function ObjectionSection() {
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-16 lg:grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)] lg:px-10 lg:py-20">
+        <div>
+          <CardLabel>Avant de commencer</CardLabel>
+          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+            Les questions normales avant de confier son suivi patrimonial à un
+            nouvel outil.
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
+            Patriviz ne promet pas une synchronisation automatique. Le produit
+            est conçu pour les personnes qui veulent une vue consolidée tout en
+            gardant la main sur les données renseignées.
+          </p>
+        </div>
+
+        <div className="grid gap-4">
+          {conversionObjections.map(({ answer, objection }) => (
+            <Card key={objection} className="px-6 py-6">
+              <CardLabel>Objection</CardLabel>
+              <CardTitle className="mt-3" size="lg">
+                {objection}
+              </CardTitle>
+              <CardDescription className="mt-3" size="lg">
+                {answer}
+              </CardDescription>
+            </Card>
+          ))}
+        </div>
       </div>
     </section>
   );
