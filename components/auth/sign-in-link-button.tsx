@@ -5,7 +5,9 @@ import Link from 'next/link';
 
 import {
   ANALYTICS_EVENTS,
+  ANALYTICS_PUBLIC_ACTIONS,
   ANALYTICS_SOURCES,
+  type AnalyticsSource,
   captureAnalyticsEvent,
 } from '@/lib/analytics/client';
 import { LOGIN_COPY } from '@/lib/constants/login';
@@ -14,6 +16,8 @@ import { cn } from '@/lib/utils';
 
 type SignInLinkButtonProps = {
   className?: string | undefined;
+  analyticsPathname?: string | undefined;
+  analyticsSource?: AnalyticsSource | undefined;
   label?: string | undefined;
   variant?: 'default' | 'header' | 'menu';
 };
@@ -28,6 +32,8 @@ type SignInLinkButtonProps = {
  * @returns A public login CTA.
  */
 export function SignInLinkButton({
+  analyticsPathname = APP_ROUTES.login,
+  analyticsSource = ANALYTICS_SOURCES.landing,
   className,
   label = LOGIN_COPY.signInLink,
   variant = 'default',
@@ -48,8 +54,14 @@ export function SignInLinkButton({
       )}
       onClick={() => {
         captureAnalyticsEvent(ANALYTICS_EVENTS.signupStarted, {
-          pathname: APP_ROUTES.login,
-          source: ANALYTICS_SOURCES.landing,
+          pathname: analyticsPathname,
+          source: analyticsSource,
+        });
+        captureAnalyticsEvent(ANALYTICS_EVENTS.publicActionClicked, {
+          action: ANALYTICS_PUBLIC_ACTIONS.signupClicked,
+          destination_pathname: APP_ROUTES.login,
+          pathname: analyticsPathname,
+          source: analyticsSource,
         });
       }}
     >

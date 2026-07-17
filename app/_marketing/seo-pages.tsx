@@ -8,9 +8,12 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
+import {
+  AnalyticsActionLink,
+  AnalyticsTrackedActionLink,
+} from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
-import { ActionLink } from '@/components/ui/action';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -21,6 +24,11 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  ANALYTICS_CALCULATOR_TYPES,
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
@@ -75,16 +83,31 @@ function SeoHero({ config }: { config: SeoPageConfig }) {
             {config.hero.subtitle}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <ActionLink
+            <AnalyticsTrackedActionLink
+              action={getPublicActionForHref(primaryAction.href)}
+              calculatorType={getCalculatorAnalyticsType(primaryAction.href)}
+              destinationPathname={primaryAction.href}
               href={primaryAction.href}
+              pathname={config.canonicalPath}
+              source={ANALYTICS_SOURCES.seo}
               variant="primary"
               iconEnd={<ArrowRight aria-hidden="true" className="size-4" />}
             >
               {primaryAction.label}
-            </ActionLink>
-            <ActionLink href={config.secondaryAction.href} variant="surface">
+            </AnalyticsTrackedActionLink>
+            <AnalyticsTrackedActionLink
+              action={getPublicActionForHref(config.secondaryAction.href)}
+              calculatorType={getCalculatorAnalyticsType(
+                config.secondaryAction.href,
+              )}
+              destinationPathname={config.secondaryAction.href}
+              href={config.secondaryAction.href}
+              pathname={config.canonicalPath}
+              source={ANALYTICS_SOURCES.seo}
+              variant="surface"
+            >
               {config.secondaryAction.label}
-            </ActionLink>
+            </AnalyticsTrackedActionLink>
           </div>
         </div>
         <Card className="h-fit px-6 py-6">
@@ -477,9 +500,14 @@ function SeoRelatedLinks({ config }: { config: SeoPageConfig }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {config.relatedLinks.map((link) => (
-            <Link
+            <AnalyticsActionLink
+              action={getPublicActionForHref(link.href)}
+              calculatorType={getCalculatorAnalyticsType(link.href)}
+              destinationPathname={link.href}
               key={link.href}
               href={link.href}
+              pathname={config.canonicalPath}
+              source={ANALYTICS_SOURCES.seo}
               className="group rounded-[1rem] border border-border bg-card px-5 py-5 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
             >
               <span className="text-base font-semibold text-white">
@@ -495,7 +523,7 @@ function SeoRelatedLinks({ config }: { config: SeoPageConfig }) {
                   className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
                 />
               </span>
-            </Link>
+            </AnalyticsActionLink>
           ))}
         </div>
       </div>
@@ -897,6 +925,38 @@ function getPrimaryAction(path: string) {
     href: APP_ROUTES.login,
     label: 'Créer mon suivi gratuitement',
   };
+}
+
+function getPublicActionForHref(href: string) {
+  if (href === APP_ROUTES.login) {
+    return ANALYTICS_PUBLIC_ACTIONS.signupClicked;
+  }
+
+  if (getCalculatorAnalyticsType(href)) {
+    return ANALYTICS_PUBLIC_ACTIONS.calculatorSelected;
+  }
+
+  return ANALYTICS_PUBLIC_ACTIONS.ctaClicked;
+}
+
+function getCalculatorAnalyticsType(href: string) {
+  if (href === APP_ROUTES.modifiedDietzCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.modifiedDietz;
+  }
+
+  if (href === APP_ROUTES.xirrPortfolioCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.tri;
+  }
+
+  if (href === APP_ROUTES.twrCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.twr;
+  }
+
+  if (href === APP_ROUTES.performancePortfolioCalculator) {
+    return ANALYTICS_CALCULATOR_TYPES.portfolioPerformance;
+  }
+
+  return undefined;
 }
 
 export {
