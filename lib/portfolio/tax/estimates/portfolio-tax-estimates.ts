@@ -1561,6 +1561,55 @@ function applyCorporateActionToTaxLotCostBasis(
       denominator,
     );
   }
+
+  const theoreticalQuantity = lots.reduce(
+    (total, lot) => total + lot.remainingQuantity,
+    BigInt(0),
+  );
+  const resultingQuantity = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  if (
+    theoreticalQuantity <= BigInt(0) ||
+    resultingQuantity >= theoreticalQuantity
+  ) {
+    return;
+  }
+
+  let assignedQuantity = BigInt(0);
+  let retainedCostBasisCents = 0;
+  for (const [index, lot] of lots.entries()) {
+    const previousQuantity = lot.remainingQuantity;
+    const isLastLot = index === lots.length - 1;
+    const remainingQuantity = resultingQuantity - assignedQuantity;
+    const proportionalQuantity = roundHalfUpRatio(
+      previousQuantity,
+      resultingQuantity,
+      theoreticalQuantity,
+    );
+    const nextQuantity =
+      remainingQuantity <= BigInt(0)
+        ? BigInt(0)
+        : isLastLot || proportionalQuantity > remainingQuantity
+          ? remainingQuantity
+          : proportionalQuantity;
+    const nextCostBasisCents =
+      previousQuantity > BigInt(0)
+        ? Number(
+            (BigInt(lot.remainingCostBasisCents) * nextQuantity) /
+              previousQuantity,
+          )
+        : 0;
+    lot.remainingQuantity = nextQuantity;
+    lot.remainingCostBasisCents = nextCostBasisCents;
+    assignedQuantity += nextQuantity;
+    retainedCostBasisCents += nextCostBasisCents;
+  }
+  costBasis.byPositionId.set(
+    action.portfolioPositionId,
+    retainedCostBasisCents,
+  );
+  if (!action.cashInLieuAmount) {
+    costBasis.hasIncompleteDisposal = true;
+  }
 }
 
 function roundHalfUpRatio(

@@ -2351,11 +2351,21 @@ function hasPositionHoldingChangeAfterLatestValuation(
     return false;
   }
 
-  if (position.latestHoldingTransactionAt) {
-    return position.latestHoldingTransactionAt > latestValuation.valuedAt;
+  if (
+    position.latestHoldingTransactionAt &&
+    position.latestHoldingTransactionAt <= latestValuation.valuedAt
+  ) {
+    return false;
   }
 
-  return position.holdingChangeAfterLatestValuation === true;
+  if (position.holdingChangeAfterLatestValuation !== undefined) {
+    return position.holdingChangeAfterLatestValuation;
+  }
+
+  return Boolean(
+    position.latestHoldingTransactionAt &&
+    position.latestHoldingTransactionAt > latestValuation.valuedAt,
+  );
 }
 
 function hasPositionChronologyHint(

@@ -21,6 +21,7 @@ export const PORTFOLIO_CORPORATE_ACTION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   invalidDate: 'INVALID_DATE',
   invalidHistory: 'INVALID_HISTORY',
+  invalidCashInLieu: 'INVALID_CASH_IN_LIEU',
   invalidRatio: 'INVALID_RATIO',
   notFound: 'NOT_FOUND',
   positionNotEligible: 'POSITION_NOT_ELIGIBLE',
@@ -31,6 +32,8 @@ export type PortfolioCorporateActionErrorCode =
   (typeof PORTFOLIO_CORPORATE_ACTION_ERRORS)[keyof typeof PORTFOLIO_CORPORATE_ACTION_ERRORS];
 
 export type PersistPortfolioCorporateActionInput = {
+  /** Net cash compensation received for a fractional unit not delivered. */
+  cashInLieuAmount: string | null;
   description: string | null;
   effectiveAt: Date;
   externalId: string | null;

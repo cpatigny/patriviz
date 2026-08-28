@@ -579,20 +579,37 @@ function getCorporateActionImportNormalizedData(
   const resultingQuantity = resultingQuantityRaw
     ? normalizeOptionalTransactionDecimal(resultingQuantityRaw, 8)
     : null;
+  const cashInLieuAmountRaw = readPortfolioImportCsvValue(
+    input.record,
+    'cash_in_lieu_amount',
+  );
+  const cashInLieuAmount = cashInLieuAmountRaw
+    ? normalizeOptionalTransactionDecimal(cashInLieuAmountRaw, 2)
+    : null;
   const intradayOrder = getCorporateActionIntradayOrder(input);
   const hasMonetaryValues = ['gross_amount', 'fees', 'unit_price'].some(
     (header) => Boolean(readPortfolioImportCsvValue(input.record, header)),
   );
+  if (!ratio) {
+    return {
+      message:
+        'Ligne invalide : vérifiez le ratio, la quantité finale, la soulte et l’ordre. Les colonnes monétaires ordinaires doivent rester vides.',
+      ok: false,
+      status: 'ERROR',
+    };
+  }
   if (
-    !ratio ||
-    resultingQuantity === 'INVALID' ||
-    !Number.isSafeInteger(intradayOrder) ||
-    intradayOrder < 0 ||
-    hasMonetaryValues
+    hasInvalidCorporateActionImportValues({
+      cashInLieuAmount,
+      hasMonetaryValues,
+      intradayOrder,
+      kind,
+      resultingQuantity,
+    })
   ) {
     return {
       message:
-        'Ligne invalide : vérifiez le ratio, la quantité finale et l’ordre, puis laissez les colonnes monétaires vides.',
+        'Ligne invalide : vérifiez le ratio, la quantité finale, la soulte et l’ordre. Les colonnes monétaires ordinaires doivent rester vides.',
       ok: false,
       status: 'ERROR',
     };
@@ -601,6 +618,7 @@ function getCorporateActionImportNormalizedData(
   return {
     data: {
       accountId: input.account.id,
+      cashInLieuAmount,
       description: readOptionalImportText(input.record, 'description'),
       effectiveAt,
       externalId: readOptionalImportText(input.record, 'external_id'),
@@ -615,6 +633,30 @@ function getCorporateActionImportNormalizedData(
     },
     ok: true,
   };
+}
+
+function hasInvalidCorporateActionImportValues({
+  cashInLieuAmount,
+  hasMonetaryValues,
+  intradayOrder,
+  kind,
+  resultingQuantity,
+}: {
+  cashInLieuAmount: 'INVALID' | string | null;
+  hasMonetaryValues: boolean;
+  intradayOrder: number;
+  kind: PortfolioCorporateActionKind;
+  resultingQuantity: 'INVALID' | string | null;
+}) {
+  if (resultingQuantity === 'INVALID') return true;
+  if (cashInLieuAmount === 'INVALID') return true;
+  if (!Number.isSafeInteger(intradayOrder) || intradayOrder < 0) return true;
+  if (hasMonetaryValues) return true;
+  if (cashInLieuAmount === null) return false;
+  return (
+    kind !== PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit ||
+    resultingQuantity === null
+  );
 }
 
 function getValidCorporateActionDate(record: PortfolioImportCsvRecord) {
@@ -919,6 +961,7 @@ async function applyTransactionImportRows(input: {
         await createPrismaPortfolioCorporateActionInTransaction(
           input.transaction,
           {
+            cashInLieuAmount: normalizedData.data.cashInLieuAmount,
             description: normalizedData.data.description,
             effectiveAt: new Date(
               `${normalizedData.data.effectiveAt}T00:00:00.000Z`,
@@ -1203,6 +1246,7 @@ const transactionImportNormalizedDataSchema = z.object({
 
 const corporateActionImportNormalizedDataSchema = z.object({
   accountId: z.string().min(1),
+  cashInLieuAmount: z.string().nullable().default(null),
   description: z.string().nullable(),
   effectiveAt: z.string().min(1).refine(isDateOnlyOnOrBeforeToday),
   externalId: z.string().nullable(),

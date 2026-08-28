@@ -10,6 +10,7 @@ import { getPortfolioTransactionCashFlowDirection } from '@/lib/portfolio/portfo
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -27,6 +28,49 @@ export function groupTransactionsByMonth(
   return groupAccountDetailItems(transactions, (transaction) =>
     getMonthKey(transaction.executedAt),
   );
+}
+
+export type PortfolioOperationHistoryItem =
+  | { action: PortfolioCorporateActionSummary; type: 'CORPORATE_ACTION' }
+  | { transaction: PortfolioTransactionSummary; type: 'TRANSACTION' };
+
+/** Combines transactions and corporate actions into one chronological view. */
+export function groupPortfolioOperationsByMonth(
+  transactions: readonly PortfolioTransactionSummary[],
+  corporateActions: readonly PortfolioCorporateActionSummary[],
+) {
+  const items: PortfolioOperationHistoryItem[] = [
+    ...transactions.map((transaction) => ({
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      type: 'CORPORATE_ACTION' as const,
+    })),
+  ];
+  items.sort((left, right) => {
+    const dateDifference =
+      getPortfolioOperationDate(right).getTime() -
+      getPortfolioOperationDate(left).getTime();
+    if (dateDifference !== 0) return dateDifference;
+    return getPortfolioOperationOrder(left) - getPortfolioOperationOrder(right);
+  });
+  return groupAccountDetailItems(items, (item) =>
+    getMonthKey(getPortfolioOperationDate(item)),
+  );
+}
+
+export function getPortfolioOperationDate(item: PortfolioOperationHistoryItem) {
+  return item.type === 'TRANSACTION'
+    ? item.transaction.executedAt
+    : item.action.effectiveAt;
+}
+
+function getPortfolioOperationOrder(item: PortfolioOperationHistoryItem) {
+  return item.type === 'TRANSACTION'
+    ? (item.transaction.intradayOrder ?? 0)
+    : item.action.intradayOrder;
 }
 
 /**

@@ -134,9 +134,11 @@ function NormalizedAddPortfolioTransactionDialog({
     });
   const [corporateActionKind, setCorporateActionKind] =
     useState<PortfolioCorporateActionKind | null>(null);
+  const [selectedTransactionKind, setSelectedTransactionKind] =
+    useState<PortfolioTransactionKind | null>(null);
   const initialValues = createInitialTransactionFormValues(
     accountId,
-    initialKind,
+    selectedTransactionKind ?? initialKind,
     initialPositionId,
     {
       amount: initialAmount,
@@ -163,7 +165,13 @@ function NormalizedAddPortfolioTransactionDialog({
     <>
       <Dialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setCorporateActionKind(null);
+            setSelectedTransactionKind(null);
+          }
+          setDialogOpen(nextOpen);
+        }}
         disablePointerDismissal={!transactionLimitReached}
       >
         {!hideTrigger
@@ -207,7 +215,13 @@ function NormalizedAddPortfolioTransactionDialog({
           onOpenChange={(nextOpen) => {
             if (!nextOpen) {
               setCorporateActionKind(null);
+              setDialogOpen(false);
             }
+          }}
+          onTransactionKindSelected={(nextKind) => {
+            setSelectedTransactionKind(nextKind);
+            setCorporateActionKind(null);
+            setDialogOpen(true);
           }}
           open
           positions={positions}

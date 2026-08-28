@@ -40,10 +40,9 @@ import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { TransactionHistoryGroups } from './transaction-history-groups';
-import { PortfolioCorporateActionHistory } from './portfolio-corporate-action-history';
 import {
   getTransactionKindLabel,
-  groupTransactionsByMonth,
+  groupPortfolioOperationsByMonth,
 } from './transaction-display-helpers';
 
 type TransactionsSectionProps = {
@@ -176,8 +175,9 @@ function TransactionsSectionView({
     serverControls,
     serverHistory,
   });
-  const transactionsByMonth = groupTransactionsByMonth(
+  const operationsByMonth = groupPortfolioOperationsByMonth(
     displayState.transactions,
+    corporateActions,
   );
   const historyCreationActions = readOnly ? null : (
     <TransactionCreationActions
@@ -233,7 +233,7 @@ function TransactionsSectionView({
           positions={positions}
           readOnly={readOnly}
           tabCopy={tabCopy}
-          transactionsByMonth={transactionsByMonth}
+          operationsByMonth={operationsByMonth}
           transactionKindOptions={visibleTransactionKindOptions}
         />
       ) : (
@@ -267,7 +267,7 @@ function TransactionHistoryContent({
   positions,
   readOnly,
   tabCopy,
-  transactionsByMonth,
+  operationsByMonth,
   transactionKindOptions,
 }: {
   accountId: string;
@@ -285,7 +285,7 @@ function TransactionHistoryContent({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   tabCopy: ReturnType<typeof getAccountDetailTabCopy>;
-  transactionsByMonth: ReturnType<typeof groupTransactionsByMonth>;
+  operationsByMonth: ReturnType<typeof groupPortfolioOperationsByMonth>;
   transactionKindOptions: readonly AccountHistoryFilterOption[];
 }) {
   const activePositionIds = new Set(positions.map((position) => position.id));
@@ -317,20 +317,13 @@ function TransactionHistoryContent({
 
       {displayState.totalCount > 0 || corporateActions.length > 0 ? (
         <>
-          <PortfolioCorporateActionHistory
-            accountId={accountId}
-            accountKind={accountKind}
-            actions={corporateActions}
-            positions={positions}
-            readOnly={readOnly}
-          />
-          {displayState.totalCount > 0 ? (
+          {operationsByMonth.length > 0 ? (
             <TransactionHistoryGroups
               accountId={accountId}
               accountKind={accountKind}
               accountOpenedAt={accountOpenedAt}
               activePositionIds={activePositionIds}
-              groups={transactionsByMonth}
+              groups={operationsByMonth}
               onTransactionDeleted={onTransactionDeleted}
               onTransactionUpdated={onTransactionUpdated}
               positions={positions}

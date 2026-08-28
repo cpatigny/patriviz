@@ -716,8 +716,11 @@ model PortfolioCorporateAction {
   intradayOrder           Int                                    @default(0)
   ratioNumerator          Int
   ratioDenominator        Int
+  quantityBefore          Decimal?                               @db.Decimal(20, 8)
+  theoreticalQuantity     Decimal?                               @db.Decimal(20, 8)
   resultingQuantity       Decimal                                @db.Decimal(20, 8)
   resultingQuantitySource PortfolioCorporateActionQuantitySource
+  cashInLieuAmount        Decimal?                               @db.Decimal(20, 2)
   source                  PortfolioCorporateActionSource         @default(MANUAL)
   description             String?
   externalId              String?

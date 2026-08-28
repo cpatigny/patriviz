@@ -6,6 +6,7 @@
 import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
@@ -33,6 +34,10 @@ import {
   subtractMoneyAmounts as subtractMoneyAmountsInternal,
   scaledBigIntToDecimalString,
 } from './money';
+import {
+  calculatePortfolioCorporateActionQuantity,
+  getPortfolioCorporateActionQuantityDifference,
+} from './portfolio-corporate-action-math';
 
 /**
  * Income and fee totals derived from transaction history.
@@ -432,6 +437,10 @@ export function calculatePortfolioPositionHoldings(
   const holdingHistoryPositionIds = new Set<string>();
   const firstHoldingTransactionAtByPositionId = new Map<string, Date>();
   const latestHoldingTransactionAtByPositionId = new Map<string, Date>();
+  const latestValuationInvalidatingHoldingEventAtByPositionId = new Map<
+    string,
+    Date
+  >();
   const linkedHistoryPositionIds = new Set(
     valuationSnapshots.map((snapshot) => snapshot.portfolioPositionId),
   );
@@ -464,6 +473,9 @@ export function calculatePortfolioPositionHoldings(
 
   for (const event of holdingEvents) {
     if (event.type === 'CORPORATE_ACTION') {
+      const quantityBeforeAction = holdingsByPositionId.get(
+        event.corporateAction.portfolioPositionId,
+      );
       linkedHistoryPositionIds.add(event.corporateAction.portfolioPositionId);
       holdingHistoryPositionIds.add(event.corporateAction.portfolioPositionId);
       holdingsByPositionId.set(
@@ -480,6 +492,18 @@ export function calculatePortfolioPositionHoldings(
         event.corporateAction.portfolioPositionId,
         event.corporateAction.effectiveAt,
       );
+      if (
+        doesCorporateActionInvalidateLatestValuation(
+          event.corporateAction,
+          quantityBeforeAction,
+        )
+      ) {
+        rememberLatestHoldingTransactionAt(
+          latestValuationInvalidatingHoldingEventAtByPositionId,
+          event.corporateAction.portfolioPositionId,
+          event.corporateAction.effectiveAt,
+        );
+      }
       continue;
     }
 
@@ -506,6 +530,11 @@ export function calculatePortfolioPositionHoldings(
     );
     rememberLatestHoldingTransactionAt(
       latestHoldingTransactionAtByPositionId,
+      portfolioPositionId,
+      transaction.executedAt,
+    );
+    rememberLatestHoldingTransactionAt(
+      latestValuationInvalidatingHoldingEventAtByPositionId,
       portfolioPositionId,
       transaction.executedAt,
     );
@@ -546,7 +575,9 @@ export function calculatePortfolioPositionHoldings(
         getInitialHoldingValue(capabilities.tradeInputMode),
       holdingChangeAfterLatestValuation: hasHoldingChangeAfterLatestValuation({
         latestHoldingTransactionAt:
-          latestHoldingTransactionAtByPositionId.get(position.id) ?? null,
+          latestValuationInvalidatingHoldingEventAtByPositionId.get(
+            position.id,
+          ) ?? null,
         latestValuationAt:
           latestValuationAtByPositionId.get(position.id) ?? null,
       }),
@@ -561,6 +592,46 @@ export function calculatePortfolioPositionHoldings(
         }),
     };
   });
+}
+
+/**
+ * Returns whether an operation on securities makes the latest valuation stale.
+ * An exact split changes units and PRU without changing the position's total
+ * economic value; a reported quantity discrepancy still needs verification.
+ */
+function doesCorporateActionInvalidateLatestValuation(
+  action: PortfolioCorporateActionSummary,
+  replayedQuantityBefore: string | undefined,
+) {
+  if (
+    action.resultingQuantitySource ===
+    PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES.calculated
+  ) {
+    return false;
+  }
+  const theoreticalQuantity =
+    action.theoreticalQuantity ??
+    getLegacyCorporateActionTheoreticalQuantity(action, replayedQuantityBefore);
+  if (!theoreticalQuantity) return true;
+  return (
+    getPortfolioCorporateActionQuantityDifference(
+      theoreticalQuantity,
+      action.resultingQuantity,
+    ).kind !== 'EXACT'
+  );
+}
+
+function getLegacyCorporateActionTheoreticalQuantity(
+  action: PortfolioCorporateActionSummary,
+  replayedQuantityBefore: string | undefined,
+) {
+  const quantityBefore = action.quantityBefore ?? replayedQuantityBefore;
+  if (!quantityBefore) return null;
+  return calculatePortfolioCorporateActionQuantity(
+    quantityBefore,
+    action.ratioNumerator,
+    action.ratioDenominator,
+  );
 }
 
 /**
@@ -664,6 +735,7 @@ function isPositionHoldingTransaction(
   positionsById: ReadonlyMap<string, PortfolioPositionSummary>,
 ) {
   return Boolean(
+    !transaction.corporateActionId &&
     transaction.portfolioPositionId &&
     positionsById.has(transaction.portfolioPositionId) &&
     isPositionHoldingTransactionKind(transaction.kind),

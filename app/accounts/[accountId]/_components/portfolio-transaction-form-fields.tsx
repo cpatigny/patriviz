@@ -138,6 +138,7 @@ export function OperationKindField({
   accountKind,
   corporateActionsEnabled = false,
   disabled,
+  id,
   onCorporateActionKindChange,
   onValueChange,
   positionAssetType,
@@ -146,12 +147,13 @@ export function OperationKindField({
   accountKind: PortfolioAccountKind;
   corporateActionsEnabled?: boolean;
   disabled: boolean;
+  id?: string;
   onCorporateActionKindChange?:
     | ((kind: PortfolioCorporateActionKind) => void)
     | undefined;
   onValueChange: (nextValue: PortfolioTransactionKind | null) => void;
   positionAssetType?: PortfolioPositionAssetType | null;
-  value: PortfolioTransactionKind;
+  value: PortfolioTransactionKind | PortfolioCorporateActionKind;
 }) {
   const positionPortfolioTransactionKindOptions =
     getPortfolioPositionLinkedTransactionKinds(accountKind).filter(
@@ -179,17 +181,21 @@ export function OperationKindField({
       }}
     >
       <SelectTrigger
+        id={id}
         aria-label="Type d’opération"
         className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
         size="lg"
         disabled={disabled}
       >
         <SelectValue placeholder="Sélectionnez un type">
-          {getPortfolioTransactionKindDisplayLabel(
-            value,
-            positionAssetType ?? null,
-            accountKind,
-          )}
+          {value === PORTFOLIO_CORPORATE_ACTION_KINDS.split ||
+          value === PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit
+            ? PORTFOLIO_CORPORATE_ACTION_KIND_LABELS[value]
+            : getPortfolioTransactionKindDisplayLabel(
+                value,
+                positionAssetType ?? null,
+                accountKind,
+              )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent className="rounded-xl border-border bg-card text-white">

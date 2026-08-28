@@ -40,6 +40,10 @@ jest.mock('@/lib/prisma', () => ({
     $queryRaw: prismaQueryRawMock,
     portfolioTransaction: {
       count: portfolioTransactionCountMock,
+      findMany: portfolioTransactionFindManyMock,
+    },
+    portfolioCorporateAction: {
+      findMany: portfolioCorporateActionFindManyMock,
     },
   },
 }));
@@ -143,6 +147,60 @@ describe('portfolio transaction repository', () => {
     });
   });
 
+  it('represents cash in lieu as linked cash proceeds without a holding mutation', async () => {
+    portfolioTransactionFindManyMock.mockResolvedValueOnce([
+      {
+        amount: { toString: () => '370.00' },
+        assetIsin: null,
+        assetLabel: 'Action Test',
+        assetSymbol: 'TEST',
+        assetType: 'STOCK',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2026-01-01T00:00:00.000Z'),
+        feeAmount: null,
+        id: 'buy-1',
+        intradayOrder: 0,
+        kind: 'BUY',
+        portfolioPositionId: 'position-1',
+        quantity: { toString: () => '37.00000000' },
+        transactionGroupId: null,
+        unitPrice: { toString: () => '10.00000000' },
+        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    portfolioCorporateActionFindManyMock.mockResolvedValueOnce([
+      {
+        cashInLieuAmount: { toString: () => '7.00' },
+        effectiveAt: new Date('2026-02-01T00:00:00.000Z'),
+        id: 'action-1',
+        intradayOrder: 0,
+        portfolioPositionId: 'position-1',
+        resultingQuantity: { toString: () => '3.00000000' },
+      },
+    ]);
+    const { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } =
+      await import('./portfolio-transaction-repository');
+
+    const ledger =
+      await listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        'profile-1',
+        'account-1',
+      );
+
+    expect(ledger).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          amount: '7.00',
+          corporateActionId: 'action-1',
+          kind: 'SELL',
+          quantity: null,
+        }),
+      ]),
+    );
+  });
+
   it('credits opening balances in single-balance savings dashboard aggregates', async () => {
     prismaQueryRawMock.mockResolvedValueOnce([
       {
@@ -173,5 +231,6 @@ describe('portfolio transaction repository', () => {
     expect(String(sqlParts)).toContain(
       "'CASH_DEPOSIT', 'POSITION_OPENING', 'BUY', 'ARBITRAGE_IN', 'DIVIDEND'",
     );
+    expect(String(sqlParts)).toContain('action."cashInLieuAmount"');
   });
 });

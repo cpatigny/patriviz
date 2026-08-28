@@ -4,10 +4,32 @@ import { z } from 'zod';
 import { PORTFOLIO_CORPORATE_ACTION_KINDS } from '@/lib/constants/portfolio';
 
 const optionalQuantity = z.preprocess(
-  (value) => (typeof value === 'string' && value.trim() === '' ? null : value),
+  (value) =>
+    typeof value === 'string' && value.trim() === ''
+      ? null
+      : typeof value === 'string'
+        ? value.trim().replace(',', '.')
+        : value,
   z
     .string()
     .regex(/^\d{1,12}(?:\.\d{1,8})?$/)
+    .nullable(),
+);
+
+const optionalMoneyAmount = z.preprocess(
+  (value) =>
+    typeof value === 'string' && value.trim() === ''
+      ? null
+      : typeof value === 'string'
+        ? value.trim().replace(',', '.')
+        : value,
+  z
+    .string()
+    .regex(/^\d{1,16}(?:\.\d{1,2})?$/)
+    .refine(
+      (value) => !/^0+(?:\.0{1,2})?$/.test(value),
+      'Le montant de la soulte doit être positif.',
+    )
     .nullable(),
 );
 
@@ -15,6 +37,7 @@ const corporateActionSchema = z
   .object({
     accountId: z.string().min(1),
     actionId: z.string().optional(),
+    cashInLieuAmount: optionalMoneyAmount,
     description: z.string().trim().max(240).nullable(),
     effectiveAt: z.iso.date(),
     intradayOrder: z.coerce.number().int().min(0).max(100_000),
@@ -41,6 +64,24 @@ const corporateActionSchema = z
         path: ['ratioNumerator'],
       });
     }
+    if (
+      value.cashInLieuAmount !== null &&
+      value.kind !== PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Une soulte ne peut être renseignée que pour un regroupement.',
+        path: ['cashInLieuAmount'],
+      });
+    }
+    if (value.cashInLieuAmount !== null && value.resultingQuantity === null) {
+      context.addIssue({
+        code: 'custom',
+        message:
+          'Indiquez la quantité réellement créditée par le courtier pour enregistrer une soulte.',
+        path: ['resultingQuantity'],
+      });
+    }
   });
 
 export type PortfolioCorporateActionFormData = z.infer<
@@ -52,6 +93,7 @@ export function parsePortfolioCorporateActionFormData(formData: FormData) {
   return corporateActionSchema.safeParse({
     accountId: formData.get('accountId'),
     actionId: formData.get('actionId') || undefined,
+    cashInLieuAmount: formData.get('cashInLieuAmount'),
     description: formData.get('description') || null,
     effectiveAt: formData.get('effectiveAt'),
     intradayOrder: formData.get('intradayOrder') || '0',

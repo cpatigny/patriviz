@@ -233,6 +233,12 @@ export const importKindCopy = {
         required: false,
       },
       {
+        column: 'cash_in_lieu_amount',
+        description:
+          'Soulte nette reçue lors d’un REVERSE_SPLIT lorsque la quantité finale est inférieure à la quantité calculée. Ne créez pas une vente séparée.',
+        required: false,
+      },
+      {
         column: 'intraday_order',
         description:
           'Ordre optionnel parmi les événements du même jour. À défaut, l’ordre des lignes du fichier est utilisé.',
@@ -243,7 +249,7 @@ export const importKindCopy = {
       'Collez un CSV Patriviz d’opérations. Les transactions, fractionnements et regroupements sont vérifiés et rejoués chronologiquement avant création.',
     fileName: 'patriviz-operations-template.csv',
     template:
-      'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;intraday_order',
+      'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;cash_in_lieu_amount;intraday_order',
     title: 'Importer des opérations',
   },
 } as const satisfies Record<

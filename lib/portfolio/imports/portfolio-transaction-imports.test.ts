@@ -222,6 +222,36 @@ describe('portfolio transaction imports', () => {
     );
   });
 
+  it('stages a reverse split with a broker-reported quantity and cash in lieu', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;cash_in_lieu_amount;intraday_order',
+        '2026-05-12;REVERSE_SPLIT;ETF World;;CW8;;;;;;Regroupement;reverse-1;1;10;3;42,17;',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              cashInLieuAmount: '42.17',
+              kind: 'REVERSE_SPLIT',
+              resultingQuantity: '3',
+            }),
+            status: 'READY',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('rejects transaction rows dated in the future during staging', async () => {
     const { stagePortfolioTransactionsCsv } =
       await import('./portfolio-transaction-imports');
@@ -334,23 +364,24 @@ describe('portfolio transaction imports', () => {
     );
   });
 
-  it('applies a calculated split row atomically through the corporate-action repository', async () => {
+  it('applies a reverse split with cash in lieu atomically through the corporate-action repository', async () => {
     const batch = createBatchWithRows([
       {
-        id: 'row-split',
+        id: 'row-reverse-split',
         normalizedData: {
           accountId: 'account-1',
-          description: 'Split 2 pour 1',
+          cashInLieuAmount: '42.17',
+          description: 'Regroupement 1 pour 10',
           effectiveAt: '2026-05-12',
-          externalId: 'split-1',
+          externalId: 'reverse-split-1',
           importRecordType: 'CORPORATE_ACTION',
           intradayOrder: 7,
-          kind: 'SPLIT',
+          kind: 'REVERSE_SPLIT',
           positionId: 'position-1',
           profileId: 'profile-1',
-          ratioDenominator: 1,
-          ratioNumerator: 2,
-          resultingQuantity: null,
+          ratioDenominator: 10,
+          ratioNumerator: 1,
+          resultingQuantity: '3.00000000',
         },
         status: 'READY',
       },
@@ -402,10 +433,11 @@ describe('portfolio transaction imports', () => {
       transaction,
       expect.objectContaining({
         intradayOrder: 7,
-        kind: 'SPLIT',
-        ratioDenominator: 1,
-        ratioNumerator: 2,
-        resultingQuantity: null,
+        cashInLieuAmount: '42.17',
+        kind: 'REVERSE_SPLIT',
+        ratioDenominator: 10,
+        ratioNumerator: 1,
+        resultingQuantity: '3.00000000',
         source: 'IMPORT',
       }),
     );

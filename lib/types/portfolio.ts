@@ -199,6 +199,7 @@ export type PortfolioTransactionSummary = {
 
 /** A split or reverse split that changes units without creating cash flow. */
 export type PortfolioCorporateActionSummary = {
+  cashInLieuAmount?: string | null;
   createdAt: Date;
   description: string | null;
   effectiveAt: Date;
@@ -212,6 +213,8 @@ export type PortfolioCorporateActionSummary = {
   positionSymbol: string | null;
   ratioDenominator: number;
   ratioNumerator: number;
+  quantityBefore?: string | null;
+  theoreticalQuantity?: string | null;
   resultingQuantity: string;
   resultingQuantitySource: PortfolioCorporateActionQuantitySource;
   source: PortfolioCorporateActionSource;

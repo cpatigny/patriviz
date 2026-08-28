@@ -1198,6 +1198,57 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({ status: 'estimated', taxableGainCents: 25000 });
   });
 
+  it('retains only the delivered reverse-split tax-lot cost when cash in lieu is recorded', () => {
+    const actionDate = new Date('2025-01-01T00:00:00.000Z');
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        corporateActions: [
+          {
+            cashInLieuAmount: '70.00',
+            createdAt: actionDate,
+            description: null,
+            effectiveAt: actionDate,
+            externalId: null,
+            id: 'reverse-action-tax-lot',
+            intradayOrder: 0,
+            kind: 'REVERSE_SPLIT',
+            portfolioAccountId: 'account-1',
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Position',
+            positionSymbol: null,
+            ratioDenominator: 10,
+            ratioNumerator: 1,
+            resultingQuantity: '3.00000000',
+            resultingQuantitySource: 'REPORTED',
+            source: 'MANUAL',
+            updatedAt: actionDate,
+          },
+        ],
+        estimatedAt: estimateDate,
+        grossValue: '370.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
+            amount: '370.00',
+            costBasisAmount: '370.00',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '37',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '300.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 37000,
+      estimatedTaxCents: 0,
+      status: 'estimated',
+      taxableGainCents: 0,
+    });
+  });
+
   it('uses FIFO fiscal lots to price CTO disposals when disposed PRU is missing', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
