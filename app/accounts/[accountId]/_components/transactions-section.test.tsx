@@ -53,6 +53,9 @@ describe('TransactionsSection', () => {
 
     expect(screen.getByRole('heading', { name: 'Opérations' })).toBeVisible();
     expect(screen.getByText(/prix de revient/i)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un fractionnement' }),
+    ).not.toBeInTheDocument();
   });
 
   it('uses balance wording in the empty operation guidance', () => {

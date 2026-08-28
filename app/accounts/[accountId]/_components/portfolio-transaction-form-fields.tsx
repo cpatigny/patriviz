@@ -22,6 +22,8 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
+  PORTFOLIO_CORPORATE_ACTION_KIND_LABELS,
+  PORTFOLIO_CORPORATE_ACTION_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import {
@@ -32,6 +34,7 @@ import {
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
+  PortfolioCorporateActionKind,
   PortfolioPositionAssetType,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
@@ -133,13 +136,19 @@ function getPortfolioTransactionFieldCopy(
  */
 export function OperationKindField({
   accountKind,
+  corporateActionsEnabled = false,
   disabled,
+  onCorporateActionKindChange,
   onValueChange,
   positionAssetType,
   value,
 }: {
   accountKind: PortfolioAccountKind;
+  corporateActionsEnabled?: boolean;
   disabled: boolean;
+  onCorporateActionKindChange?:
+    | ((kind: PortfolioCorporateActionKind) => void)
+    | undefined;
   onValueChange: (nextValue: PortfolioTransactionKind | null) => void;
   positionAssetType?: PortfolioPositionAssetType | null;
   value: PortfolioTransactionKind;
@@ -157,7 +166,18 @@ export function OperationKindField({
     getPortfolioAccountLevelTransactionKinds(accountKind);
 
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select<string>
+      value={value}
+      onValueChange={(nextValue) => {
+        if (
+          nextValue === PORTFOLIO_CORPORATE_ACTION_KINDS.split ||
+          nextValue === PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit
+        ) {
+          return;
+        }
+        onValueChange(nextValue as PortfolioTransactionKind | null);
+      }}
+    >
       <SelectTrigger
         aria-label="Type d’opération"
         className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
@@ -199,6 +219,24 @@ export function OperationKindField({
                     positionAssetType ?? null,
                     accountKind,
                   )}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </>
+        ) : null}
+        {corporateActionsEnabled ? (
+          <>
+            <SelectSeparator />
+            <SelectGroup>
+              <SelectLabel>Opérations sur titres</SelectLabel>
+              {Object.values(PORTFOLIO_CORPORATE_ACTION_KINDS).map((kind) => (
+                <SelectItem
+                  key={kind}
+                  value={kind}
+                  size="lg"
+                  onClick={() => onCorporateActionKindChange?.(kind)}
+                >
+                  {PORTFOLIO_CORPORATE_ACTION_KIND_LABELS[kind]}
                 </SelectItem>
               ))}
             </SelectGroup>

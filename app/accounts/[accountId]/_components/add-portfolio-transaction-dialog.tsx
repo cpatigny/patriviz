@@ -5,6 +5,7 @@
  * optional controlled opening and prefilled transaction context.
  */
 
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -14,14 +15,19 @@ import {
   SecondaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionKind,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
+import { AddPortfolioCorporateActionDialog } from './add-portfolio-corporate-action-dialog';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { createPortfolioTransactionAction } from '../_actions/transaction-actions';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
@@ -67,6 +73,9 @@ type AddPortfolioTransactionDialogBodyProps = {
   formKey: string;
   initialValues: ReturnType<typeof createInitialTransactionFormValues>;
   onCancel: () => void;
+  onCorporateActionKindSelected?:
+    | ((kind: PortfolioCorporateActionKind) => void)
+    | undefined;
   onSuccess: (state: PortfolioTransactionFormState) => void;
   positions: PortfolioPositionHoldingSummary[];
   transactionLimitReached: boolean;
@@ -123,6 +132,8 @@ function NormalizedAddPortfolioTransactionDialog({
       onOpenChange,
       open,
     });
+  const [corporateActionKind, setCorporateActionKind] =
+    useState<PortfolioCorporateActionKind | null>(null);
   const initialValues = createInitialTransactionFormValues(
     accountId,
     initialKind,
@@ -142,37 +153,68 @@ function NormalizedAddPortfolioTransactionDialog({
     closeAndRefresh,
     onTransactionCreated,
   });
+  const corporateActionsEnabled = positions.some(
+    (position) =>
+      position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock ||
+      position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  );
 
   return (
-    <Dialog
-      open={dialogOpen}
-      onOpenChange={setDialogOpen}
-      disablePointerDismissal={!transactionLimitReached}
-    >
-      {!hideTrigger
-        ? renderTransactionDialogTrigger({
-            triggerClassName,
-            triggerLabel,
-            triggerStyle,
-          })
-        : null}
+    <>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        disablePointerDismissal={!transactionLimitReached}
+      >
+        {!hideTrigger
+          ? renderTransactionDialogTrigger({
+              triggerClassName,
+              triggerLabel,
+              triggerStyle,
+            })
+          : null}
 
-      <DialogContent>
-        <AddPortfolioTransactionDialogBody
+        <DialogContent>
+          <AddPortfolioTransactionDialogBody
+            accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
+            currentPlan={currentPlan}
+            dialogDescription={dialogCopy.description}
+            dialogTitle={dialogCopy.title}
+            formKey={formKey}
+            initialValues={initialValues}
+            onCancel={() => setDialogOpen(false)}
+            onCorporateActionKindSelected={
+              corporateActionsEnabled
+                ? (kind) => {
+                    setCorporateActionKind(kind);
+                    setDialogOpen(false);
+                  }
+                : undefined
+            }
+            onSuccess={onSuccess}
+            positions={positions}
+            transactionLimitReached={transactionLimitReached}
+          />
+        </DialogContent>
+      </Dialog>
+      {corporateActionKind ? (
+        <AddPortfolioCorporateActionDialog
+          accountId={accountId}
           accountKind={accountKind}
-          accountOpenedAt={accountOpenedAt}
-          currentPlan={currentPlan}
-          dialogDescription={dialogCopy.description}
-          dialogTitle={dialogCopy.title}
-          formKey={formKey}
-          initialValues={initialValues}
-          onCancel={() => setDialogOpen(false)}
-          onSuccess={onSuccess}
+          hideTrigger
+          initialKind={corporateActionKind}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) {
+              setCorporateActionKind(null);
+            }
+          }}
+          open
           positions={positions}
           transactionLimitReached={transactionLimitReached}
         />
-      </DialogContent>
-    </Dialog>
+      ) : null}
+    </>
   );
 }
 
@@ -230,6 +272,7 @@ function AddPortfolioTransactionDialogBody({
   formKey,
   initialValues,
   onCancel,
+  onCorporateActionKindSelected,
   onSuccess,
   positions,
   transactionLimitReached,
@@ -261,6 +304,7 @@ function AddPortfolioTransactionDialogBody({
           accountKind={accountKind}
           positions={positions}
           onCancel={onCancel}
+          onCorporateActionKindSelected={onCorporateActionKindSelected}
           onSuccess={onSuccess}
         />
       </div>

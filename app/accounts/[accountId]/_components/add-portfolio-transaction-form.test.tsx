@@ -880,6 +880,30 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Vente')).toBeVisible();
   });
 
+  it('offers splits and reverse splits in the regular operation type list', () => {
+    const onCorporateActionKindSelected = jest.fn();
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        onCorporateActionKindSelected={onCorporateActionKindSelected}
+        positions={[{ ...seededPosition, assetType: 'STOCK' }]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    );
+
+    expect(screen.getByText('Opérations sur titres')).toBeVisible();
+    expect(screen.getByText('Fractionnement')).toBeVisible();
+    expect(screen.getByText('Regroupement')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('option', { name: 'Fractionnement' }));
+    expect(onCorporateActionKindSelected).toHaveBeenCalledWith('SPLIT');
+  });
+
   it('hides raw arbitrage rows from the generic operation type list', () => {
     render(
       <AddPortfolioTransactionForm

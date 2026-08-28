@@ -41,21 +41,22 @@ describe('AddPortfolioCorporateActionDialog', () => {
     render(
       <AddPortfolioCorporateActionDialog
         accountId="account-1"
+        accountKind="PEA"
         positions={[position]}
         transactionLimitReached={false}
       />,
     );
 
-    expect(screen.getByText(/Quantité calculée : 20\.00000000/)).toBeVisible();
-    fireEvent.change(screen.getByLabelText('Numérateur'), {
+    expect(screen.getByText('20')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Nouvelles parts reçues'), {
       target: { value: '3' },
     });
-    fireEvent.change(screen.getByLabelText('Dénominateur'), {
+    fireEvent.change(screen.getByLabelText('Anciennes parts échangées'), {
       target: { value: '2' },
     });
-    expect(screen.getByText(/Quantité calculée : 15\.00000000/)).toBeVisible();
+    expect(screen.getByText('15')).toBeVisible();
     expect(
-      screen.getByLabelText('Quantité indiquée sur le relevé'),
+      screen.getByLabelText('Quantité finale selon le courtier (facultatif)'),
     ).toHaveValue('');
   });
 
@@ -63,6 +64,7 @@ describe('AddPortfolioCorporateActionDialog', () => {
     render(
       <AddPortfolioCorporateActionDialog
         accountId="account-1"
+        accountKind="PEA"
         positions={[position]}
         transactionLimitReached={false}
         action={{
@@ -88,8 +90,8 @@ describe('AddPortfolioCorporateActionDialog', () => {
     );
 
     expect(
-      screen.getByLabelText('Quantité indiquée sur le relevé'),
+      screen.getByLabelText('Quantité finale selon le courtier (facultatif)'),
     ).toHaveValue('19.50000000');
-    expect(screen.getByText(/Quantité calculée : 20\.00000000/)).toBeVisible();
+    expect(screen.getByText('20')).toBeVisible();
   });
 });

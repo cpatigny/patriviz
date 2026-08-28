@@ -11,6 +11,7 @@ import {
   PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
 } from '@/lib/constants/portfolio';
 import type {
+  PortfolioAccountKind,
   PortfolioCorporateActionSummary,
   PortfolioPositionHoldingSummary,
 } from '@/lib/types/portfolio';
@@ -18,7 +19,7 @@ import {
   deletePortfolioCorporateActionAction,
   type PortfolioCorporateActionFormState,
 } from '../_actions/corporate-action-actions';
-import { formatDate } from './account-detail-formatters';
+import { formatDate, formatQuantity } from './account-detail-formatters';
 import { AddPortfolioCorporateActionDialog } from './add-portfolio-corporate-action-dialog';
 
 const INITIAL_STATE: PortfolioCorporateActionFormState = {
@@ -28,11 +29,13 @@ const INITIAL_STATE: PortfolioCorporateActionFormState = {
 
 export function PortfolioCorporateActionHistory({
   accountId,
+  accountKind,
   actions,
   readOnly,
   positions = [],
 }: {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   actions: PortfolioCorporateActionSummary[];
   readOnly: boolean;
   positions?: PortfolioPositionHoldingSummary[];
@@ -55,6 +58,7 @@ export function PortfolioCorporateActionHistory({
           <CorporateActionRow
             key={action.id}
             accountId={accountId}
+            accountKind={accountKind}
             action={action}
             readOnly={readOnly}
             positions={positions}
@@ -67,11 +71,13 @@ export function PortfolioCorporateActionHistory({
 
 function CorporateActionRow({
   accountId,
+  accountKind,
   action,
   readOnly,
   positions,
 }: {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   action: PortfolioCorporateActionSummary;
   readOnly: boolean;
   positions: PortfolioPositionHoldingSummary[];
@@ -89,7 +95,8 @@ function CorporateActionRow({
         </p>
         <p className="text-muted-foreground text-sm">
           {formatDate(action.effectiveAt)} · ratio {action.ratioNumerator}/
-          {action.ratioDenominator} · quantité finale {action.resultingQuantity}
+          {action.ratioDenominator} · quantité finale{' '}
+          {formatQuantity(action.resultingQuantity)}
         </p>
         <p className="text-muted-foreground text-xs">
           {action.resultingQuantitySource ===
@@ -109,6 +116,7 @@ function CorporateActionRow({
         <div className="flex items-center gap-2">
           <AddPortfolioCorporateActionDialog
             accountId={accountId}
+            accountKind={accountKind}
             action={action}
             positions={positions}
             transactionLimitReached={false}

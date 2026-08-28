@@ -20,6 +20,7 @@ describe('PortfolioCorporateActionHistory', () => {
     render(
       <PortfolioCorporateActionHistory
         accountId="account-1"
+        accountKind="PEA"
         readOnly={false}
         actions={[
           {
@@ -58,6 +59,7 @@ describe('PortfolioCorporateActionHistory', () => {
     render(
       <PortfolioCorporateActionHistory
         accountId="account-1"
+        accountKind="PEA"
         readOnly
         actions={[
           {
@@ -85,7 +87,8 @@ describe('PortfolioCorporateActionHistory', () => {
 
     expect(screen.getByText(/Regroupement · Action Test/)).toBeVisible();
     expect(screen.getByText(/ratio 1\/10/)).toBeVisible();
-    expect(screen.getByText(/quantité finale 1\.00000000/)).toBeVisible();
+    expect(screen.getByText(/quantité finale 1$/)).toBeVisible();
+    expect(document.body).not.toHaveTextContent('1.00000000');
     expect(screen.getByText('Calculée à partir du ratio')).toBeVisible();
     expect(document.body).not.toHaveTextContent('€');
   });

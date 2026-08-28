@@ -29,6 +29,7 @@ import {
 } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionKind,
   PortfolioPositionAssetType,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
@@ -191,6 +192,9 @@ type AddPortfolioTransactionFormProps = {
   initialValues: PortfolioTransactionFormValues;
   positions: PortfolioPositionHoldingSummary[];
   onCancel?: () => void;
+  onCorporateActionKindSelected?:
+    | ((kind: PortfolioCorporateActionKind) => void)
+    | undefined;
   onSuccess?: (state: PortfolioTransactionFormState) => void;
   pendingLabel?: string;
   submitLabel?: string;
@@ -209,6 +213,7 @@ export function AddPortfolioTransactionForm({
   initialValues,
   positions,
   onCancel,
+  onCorporateActionKindSelected,
   onSuccess,
   pendingLabel = 'Ajout…',
   submitLabel = 'Ajouter',
@@ -328,6 +333,7 @@ export function AddPortfolioTransactionForm({
           fieldCopy={linkedResourceCopy}
           formFields={formFields}
           formId={formId}
+          onCorporateActionKindSelected={onCorporateActionKindSelected}
           positions={positions}
           positionFieldId={positionFieldId}
           positionInputRef={positionInputRef}
@@ -388,6 +394,7 @@ function PortfolioTransactionFormFields({
   fieldCopy,
   formFields,
   formId,
+  onCorporateActionKindSelected,
   positions,
   positionFieldId,
   positionInputRef,
@@ -407,6 +414,9 @@ function PortfolioTransactionFormFields({
   fieldCopy: AccountDetailSubjectCopy;
   formFields: PortfolioTransactionFormFieldsState;
   formId: string;
+  onCorporateActionKindSelected?:
+    | ((kind: PortfolioCorporateActionKind) => void)
+    | undefined;
   positions: PortfolioPositionHoldingSummary[];
   positionFieldId: string;
   positionInputRef: React.RefObject<HTMLInputElement | null>;
@@ -421,7 +431,9 @@ function PortfolioTransactionFormFields({
     <>
       <PortfolioTransactionKindField
         accountKind={accountKind}
+        corporateActionsEnabled={Boolean(onCorporateActionKindSelected)}
         disabled={disabled}
+        onCorporateActionKindSelected={onCorporateActionKindSelected}
         positionAssetType={transactionFormState.selectedPositionAssetType}
         value={formFields.values.kind}
         onValueChange={formFields.setters.setKind}
@@ -539,13 +551,19 @@ function getPortfolioTransactionImpactDescription(
 
 function PortfolioTransactionKindField({
   accountKind,
+  corporateActionsEnabled,
   disabled,
+  onCorporateActionKindSelected,
   positionAssetType,
   onValueChange,
   value,
 }: {
   accountKind: PortfolioAccountKind;
+  corporateActionsEnabled: boolean;
   disabled: boolean;
+  onCorporateActionKindSelected?:
+    | ((kind: PortfolioCorporateActionKind) => void)
+    | undefined;
   positionAssetType: PortfolioPositionAssetType | null;
   onValueChange: (value: PortfolioTransactionKind) => void;
   value: PortfolioTransactionKind;
@@ -555,7 +573,9 @@ function PortfolioTransactionKindField({
       <FormFieldLabel required>Type d’opération</FormFieldLabel>
       <OperationKindField
         accountKind={accountKind}
+        corporateActionsEnabled={corporateActionsEnabled}
         disabled={disabled}
+        onCorporateActionKindChange={onCorporateActionKindSelected}
         positionAssetType={positionAssetType}
         value={value}
         onValueChange={(nextValue) =>

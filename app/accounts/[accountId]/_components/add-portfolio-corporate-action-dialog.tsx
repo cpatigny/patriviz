@@ -3,11 +3,18 @@
 /** @fileoverview Accessible split and reverse-split creation dialog. */
 
 import { useActionState, useEffect, useState } from 'react';
-import { Split } from 'lucide-react';
+import { HelpCircle, Split } from 'lucide-react';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   DialogFormHeader,
   SecondaryDialogTrigger,
@@ -20,6 +27,8 @@ import {
 import { calculatePortfolioCorporateActionQuantity } from '@/lib/portfolio/portfolio-corporate-action-math';
 import type {
   PortfolioCorporateActionSummary,
+  PortfolioAccountKind,
+  PortfolioCorporateActionKind,
   PortfolioPositionHoldingSummary,
 } from '@/lib/types/portfolio';
 import {
@@ -28,6 +37,8 @@ import {
   type PortfolioCorporateActionFormState,
 } from '../_actions/corporate-action-actions';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
+import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
+import { formatQuantity } from './account-detail-formatters';
 
 const INITIAL_STATE: PortfolioCorporateActionFormState = {
   message: null,
@@ -37,22 +48,37 @@ const INITIAL_STATE: PortfolioCorporateActionFormState = {
 export function AddPortfolioCorporateActionDialog({
   action,
   accountId,
+  accountKind,
+  hideTrigger = false,
+  initialKind,
+  initialPositionId,
+  onOpenChange,
+  open,
   positions,
   transactionLimitReached,
 }: {
   action?: PortfolioCorporateActionSummary;
   accountId: string;
+  accountKind: PortfolioAccountKind;
+  hideTrigger?: boolean;
+  initialKind?: PortfolioCorporateActionKind;
+  initialPositionId?: string;
+  onOpenChange?: (open: boolean) => void;
+  open?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   transactionLimitReached: boolean;
 }) {
-  const initial = getInitialCorporateActionFormValues(action);
+  const initial = getInitialCorporateActionFormValues(action, {
+    kind: initialKind,
+    positionId: initialPositionId,
+  });
   const eligiblePositions = positions.filter(
     (position) =>
       position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock ||
       position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf,
   );
   const { closeAndRefresh, dialogOpen, setDialogOpen } =
-    useAccountDetailMutationDialog();
+    useAccountDetailMutationDialog({ onOpenChange, open });
   const [state, formAction, pending] = useActionState(
     initial.formAction,
     INITIAL_STATE,
@@ -62,6 +88,7 @@ export function AddPortfolioCorporateActionDialog({
   );
   const [numerator, setNumerator] = useState(initial.numerator);
   const [denominator, setDenominator] = useState(initial.denominator);
+  const [kind, setKind] = useState(initial.kind);
   const position = eligiblePositions.find((item) => item.id === positionId);
   const theoreticalQuantity = getTheoreticalQuantity(
     getPositionHoldingValue(position),
@@ -78,15 +105,17 @@ export function AddPortfolioCorporateActionDialog({
 
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <SecondaryDialogTrigger className="w-full sm:w-auto">
-        <Split aria-hidden="true" className="h-4 w-4" />
-        {initial.triggerLabel}
-      </SecondaryDialogTrigger>
+      {!hideTrigger ? (
+        <SecondaryDialogTrigger className="w-full sm:w-auto">
+          <Split aria-hidden="true" className="h-4 w-4" />
+          {initial.triggerLabel}
+        </SecondaryDialogTrigger>
+      ) : null}
       <DialogContent>
         <DialogFormHeader
           label="Opération sur titres"
           title={initial.title}
-          description="Enregistrez une modification du nombre d’actions ou de parts sans créer de flux monétaire. La convention est : quantité après = quantité avant × numérateur / dénominateur."
+          description="Enregistrez le changement du nombre d’actions ou de parts indiqué par votre courtier. Cette opération ne crée aucun mouvement d’argent."
         />
         {transactionLimitReached ? (
           <StatusAlert
@@ -105,88 +134,100 @@ export function AddPortfolioCorporateActionDialog({
           <form action={formAction} className="mt-6 space-y-5">
             <input name="accountId" type="hidden" value={accountId} />
             <input name="actionId" type="hidden" value={initial.actionId} />
-            <div className="space-y-2">
-              <FormFieldLabel htmlFor="corporate-position">
-                Position
-              </FormFieldLabel>
-              <select
-                autoFocus
-                className="border-input bg-background focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                id="corporate-position"
-                name="positionId"
-                value={positionId}
-                onChange={(event) => setPositionId(event.target.value)}
-              >
-                {eligiblePositions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                    {item.symbol ? ` (${item.symbol})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <PortfolioPositionComboboxField
+              accountKind={accountKind}
+              ariaLabel="Support concerné"
+              id="corporate-position"
+              label="Support concerné"
+              positions={eligiblePositions}
+              required
+              selectedPositionId={positionId}
+              onValueChange={setPositionId}
+            />
             <div className="space-y-2">
               <FormFieldLabel htmlFor="corporate-kind">Type</FormFieldLabel>
-              <select
-                className="border-input bg-background focus-visible:ring-ring w-full rounded-lg border px-3 py-2 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                defaultValue={initial.kind}
-                id="corporate-kind"
-                name="kind"
+              <input type="hidden" name="kind" value={kind} />
+              <Select
+                value={kind}
+                onValueChange={(value) => {
+                  const nextKind = value ?? initial.kind;
+                  setKind(nextKind);
+                  if (
+                    nextKind ===
+                      PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit &&
+                    numerator === '2' &&
+                    denominator === '1'
+                  ) {
+                    setNumerator('1');
+                    setDenominator('10');
+                  } else if (
+                    nextKind === PORTFOLIO_CORPORATE_ACTION_KINDS.split &&
+                    numerator === '1' &&
+                    denominator === '10'
+                  ) {
+                    setNumerator('2');
+                    setDenominator('1');
+                  }
+                }}
               >
-                <option value={PORTFOLIO_CORPORATE_ACTION_KINDS.split}>
-                  Fractionnement
-                </option>
-                <option value={PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit}>
-                  Regroupement
-                </option>
-              </select>
+                <SelectTrigger id="corporate-kind" className="w-full" size="lg">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    value={PORTFOLIO_CORPORATE_ACTION_KINDS.split}
+                    size="lg"
+                  >
+                    Fractionnement
+                  </SelectItem>
+                  <SelectItem
+                    value={PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit}
+                    size="lg"
+                  >
+                    Regroupement
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <FormFieldLabel htmlFor="ratio-numerator">
-                  Numérateur
-                </FormFieldLabel>
-                <Input
-                  id="ratio-numerator"
-                  name="ratioNumerator"
-                  inputMode="numeric"
-                  required
-                  value={numerator}
-                  onChange={(event) => setNumerator(event.target.value)}
+            <div className="rounded-xl border border-border bg-muted/35 p-4">
+              <div className="mb-3 flex items-start gap-2">
+                <HelpCircle
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
                 />
-              </div>
-              <div className="space-y-2">
-                <FormFieldLabel htmlFor="ratio-denominator">
-                  Dénominateur
-                </FormFieldLabel>
-                <Input
-                  id="ratio-denominator"
-                  name="ratioDenominator"
-                  inputMode="numeric"
-                  required
-                  value={denominator}
-                  onChange={(event) => setDenominator(event.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <FormFieldLabel htmlFor="intraday-order">
-                  Ordre dans la journée
-                </FormFieldLabel>
-                <Input
-                  id="intraday-order"
-                  name="intradayOrder"
-                  type="number"
-                  min="0"
-                  defaultValue={initial.intradayOrder}
-                  aria-describedby="intraday-order-help"
-                />
-                <p
-                  id="intraday-order-help"
-                  className="text-muted-foreground text-xs"
-                >
-                  0 place l’événement en premier. Les autres événements sont
-                  décalés automatiquement.
+                <p className="text-sm text-muted-foreground">
+                  {kind === PORTFOLIO_CORPORATE_ACTION_KINDS.split
+                    ? 'Exemple : un fractionnement 2 pour 1 transforme 1 ancienne part en 2 nouvelles parts.'
+                    : 'Exemple : un regroupement 1 pour 10 transforme 10 anciennes parts en 1 nouvelle part.'}
                 </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <FormFieldLabel htmlFor="ratio-numerator">
+                    Nouvelles parts reçues
+                  </FormFieldLabel>
+                  <Input
+                    id="ratio-numerator"
+                    name="ratioNumerator"
+                    inputMode="numeric"
+                    required
+                    value={numerator}
+                    onChange={(event) => setNumerator(event.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <FormFieldLabel htmlFor="ratio-denominator">
+                    Anciennes parts échangées
+                  </FormFieldLabel>
+                  <Input
+                    id="ratio-denominator"
+                    name="ratioDenominator"
+                    inputMode="numeric"
+                    required
+                    value={denominator}
+                    onChange={(event) => setDenominator(event.target.value)}
+                  />
+                </div>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -204,22 +245,70 @@ export function AddPortfolioCorporateActionDialog({
               </div>
               <div className="space-y-2">
                 <FormFieldLabel htmlFor="resulting-quantity">
-                  Quantité indiquée sur le relevé
+                  Quantité finale selon le courtier (facultatif)
                 </FormFieldLabel>
                 <Input
                   id="resulting-quantity"
                   name="resultingQuantity"
                   inputMode="decimal"
                   defaultValue={initial.resultingQuantity}
-                  placeholder={theoreticalQuantity ?? 'Facultatif'}
+                  placeholder={formatOptionalQuantity(theoreticalQuantity)}
+                  aria-describedby="resulting-quantity-help"
                 />
+                <p
+                  id="resulting-quantity-help"
+                  className="text-xs text-muted-foreground"
+                >
+                  Laissez vide pour utiliser la quantité calculée. Renseignez-la
+                  seulement si votre relevé affiche une quantité différente.
+                </p>
               </div>
             </div>
-            <p className="text-muted-foreground text-sm" aria-live="polite">
-              Quantité avant : {getPositionHoldingValue(position) || '—'} ·
-              Quantité calculée : {theoreticalQuantity || '—'}. Laissez le champ
-              vide pour utiliser la quantité calculée.
-            </p>
+            <div
+              className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-muted/35 p-4"
+              aria-live="polite"
+            >
+              <div>
+                <p className="text-xs text-muted-foreground">Quantité avant</p>
+                <p className="mt-1 font-medium tabular-nums">
+                  {formatOptionalQuantity(getPositionHoldingValue(position))}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  Quantité calculée après
+                </p>
+                <p className="mt-1 font-medium tabular-nums">
+                  {formatOptionalQuantity(theoreticalQuantity)}
+                </p>
+              </div>
+            </div>
+            <details className="rounded-xl border border-border px-4 py-3">
+              <summary className="cursor-pointer text-sm font-medium">
+                Placement le même jour (avancé)
+              </summary>
+              <div className="mt-3 space-y-2">
+                <FormFieldLabel htmlFor="intraday-order">
+                  Priorité d’exécution
+                </FormFieldLabel>
+                <Input
+                  id="intraday-order"
+                  name="intradayOrder"
+                  type="number"
+                  min="0"
+                  defaultValue={initial.intradayOrder}
+                  aria-describedby="intraday-order-help"
+                />
+                <p
+                  id="intraday-order-help"
+                  className="text-xs text-muted-foreground"
+                >
+                  À modifier uniquement si d’autres opérations ont la même date.
+                  Une valeur plus basse place cette opération plus tôt dans la
+                  journée.
+                </p>
+              </div>
+            </details>
             <div className="space-y-2">
               <FormFieldLabel htmlFor="corporate-description">
                 Note
@@ -274,20 +363,29 @@ function getCorporateActionFormStatus(
 
 function getInitialCorporateActionFormValues(
   action: PortfolioCorporateActionSummary | undefined,
+  overrides: {
+    kind?: PortfolioCorporateActionKind | undefined;
+    positionId?: string | undefined;
+  } = {},
 ) {
   if (!action) {
+    const kind = overrides.kind ?? PORTFOLIO_CORPORATE_ACTION_KINDS.split;
+    const isReverseSplit =
+      kind === PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit;
     return {
       actionId: '',
-      denominator: '1',
+      denominator: isReverseSplit ? '10' : '1',
       description: '',
       effectiveAt: undefined,
       formAction: createPortfolioCorporateActionAction,
       intradayOrder: 100_000,
-      kind: PORTFOLIO_CORPORATE_ACTION_KINDS.split,
-      numerator: '2',
-      positionId: '',
+      kind,
+      numerator: isReverseSplit ? '1' : '2',
+      positionId: overrides.positionId ?? '',
       resultingQuantity: '',
-      title: 'Fractionnement ou regroupement',
+      title: isReverseSplit
+        ? 'Ajouter un regroupement'
+        : 'Ajouter un fractionnement',
       triggerLabel: 'Fractionnement',
     };
   }
@@ -308,6 +406,10 @@ function getInitialCorporateActionFormValues(
     title: 'Modifier l’opération sur titres',
     triggerLabel: 'Modifier',
   };
+}
+
+function formatOptionalQuantity(quantity: string | null | undefined) {
+  return quantity ? formatQuantity(quantity) : '—';
 }
 
 function getTheoreticalQuantity(

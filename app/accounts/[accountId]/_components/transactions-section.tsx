@@ -38,7 +38,6 @@ import {
 } from './account-detail-copy';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
-import { AddPortfolioCorporateActionDialog } from './add-portfolio-corporate-action-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { TransactionHistoryGroups } from './transaction-history-groups';
 import { PortfolioCorporateActionHistory } from './portfolio-corporate-action-history';
@@ -320,6 +319,7 @@ function TransactionHistoryContent({
         <>
           <PortfolioCorporateActionHistory
             accountId={accountId}
+            accountKind={accountKind}
             actions={corporateActions}
             positions={positions}
             readOnly={readOnly}
@@ -477,11 +477,6 @@ function TransactionCreationActions({
         onTransactionCreated={onTransactionCreated}
         positions={positions}
         triggerClassName="w-full sm:w-auto"
-        transactionLimitReached={transactionLimitReached}
-      />
-      <AddPortfolioCorporateActionDialog
-        accountId={accountId}
-        positions={positions}
         transactionLimitReached={transactionLimitReached}
       />
       <AddPortfolioArbitrageDialog

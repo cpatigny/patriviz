@@ -157,13 +157,19 @@ test('creates a calculated split from the account UI and refreshes displayed hol
 
   await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
-  await page.getByRole('button', { name: 'Fractionnement' }).click();
-  const dialog = page.getByRole('dialog', {
-    name: 'Fractionnement ou regroupement',
+  await page.getByRole('button', { name: 'Ajouter une opération' }).click();
+  const transactionDialog = page.getByRole('dialog', {
+    name: 'Ajouter une opération',
   });
-  await expect(
-    dialog.getByText(/Quantité calculée : 20\.00000000/),
-  ).toBeVisible();
+  await transactionDialog
+    .getByRole('combobox', { name: 'Type d’opération' })
+    .click();
+  await page.getByRole('option', { name: 'Fractionnement' }).click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Ajouter un fractionnement',
+  });
+  await expect(dialog.getByText('Quantité calculée après')).toBeVisible();
+  await expect(dialog.getByText('20')).toBeVisible();
   await dialog.getByLabel('Date d’effet').fill('2026-02-10');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
 
