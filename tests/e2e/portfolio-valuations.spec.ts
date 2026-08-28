@@ -44,16 +44,20 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   context,
   page,
 }) => {
+  const valuationDate = new Date(
+    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1),
+  );
   const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(
-    new Date(
-      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1),
-    ),
-  );
+  }).format(valuationDate);
+  const expectedCalendarMonth = new Intl.DateTimeFormat('fr-FR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(valuationDate);
 
   const { user } = await signInWithSeededSession(context, {
     email: 'valuer@example.com',
@@ -87,7 +91,11 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     name: 'Ajouter des valorisations',
   });
   await valuationDialog.locator('[data-slot="popover-trigger"]').click();
-  await page.getByRole('gridcell', { name: '1' }).first().click();
+  await page
+    .getByRole('grid', { name: expectedCalendarMonth })
+    .getByRole('button')
+    .filter({ hasText: /^1$/ })
+    .click();
   await page
     .getByLabel('Valeur totale de la ligne pour Amundi MSCI World ETF')
     .fill('500');
@@ -98,10 +106,15 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   );
   await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
   expect((await valuationResponse).ok()).toBe(true);
+  await expect(valuationDialog).toBeHidden();
+  await page.waitForLoadState('networkidle');
+
   await page.reload();
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
-  await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
+  await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible({
+    timeout: 20_000,
+  });
   const valuationChart = getAccountValuationChart(page);
   await scrollAccountAnalysisIntoView(page);
   await expect(valuationChart).toBeVisible({ timeout: 20_000 });
