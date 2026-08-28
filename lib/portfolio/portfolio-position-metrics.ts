@@ -13,6 +13,7 @@ import type {
   PortfolioTaxLotSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
@@ -56,6 +57,7 @@ export type PortfolioPositionMetricsSummary = {
 };
 
 type CalculatePortfolioPositionMetricsInput = {
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
@@ -92,6 +94,7 @@ type PositionCashFlow = {
  * @returns Metrics keyed by position id in a stable map.
  */
 export function calculatePortfolioPositionMetrics({
+  corporateActions = [],
   accountId,
   accountKind,
   accountName,
@@ -117,6 +120,7 @@ export function calculatePortfolioPositionMetrics({
     accountKind,
     positions,
     transactions,
+    corporateActions,
   );
   const positionValueTotalCents = isSingleBalancePortfolioAccountKind(
     accountKind,

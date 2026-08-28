@@ -11,6 +11,7 @@ import type {
   PortfolioTaxLotSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
@@ -50,6 +51,7 @@ import type {
 } from './portfolio-analytics-aggregate-types';
 
 export type CalculatePortfolioAccountAnalyticsAggregateInput = {
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   account: PortfolioAccountSummary;
   estimatedAt: Date;
   positions: readonly PortfolioPositionSummary[];
@@ -74,6 +76,7 @@ export type CalculatePortfolioProfileAnalyticsAggregateInput = {
  */
 export function calculatePortfolioAccountAnalyticsAggregate({
   account,
+  corporateActions = [],
   estimatedAt,
   positions,
   profileTaxSettings,
@@ -109,6 +112,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
       accountKind: account.kind,
+      corporateActions,
       accountName: account.name,
       positions: activePositions,
       transactions,
@@ -117,6 +121,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   ]);
   const realizedGainLoss = calculatePortfolioRealizedGainLoss({
     accountKind: account.kind,
+    corporateActions,
     positions,
     transactions,
     valuationSnapshots,

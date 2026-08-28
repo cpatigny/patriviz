@@ -5,7 +5,10 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
-import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_CALCULATION_ROW_LIMITS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountKind,
@@ -27,6 +30,10 @@ import {
   assertPortfolioCalculationRowsWithinLimit,
   getPortfolioCalculationRowProbeLimit,
 } from './portfolio-calculation-row-limit';
+import {
+  decimalStringToScaledBigInt,
+  scaledBigIntToDecimalString,
+} from './money';
 
 export type PortfolioTransactionSummaryWithAccountId =
   PortfolioTransactionSummary & {
@@ -124,6 +131,53 @@ export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
   });
 
   return transactions.map(mapPortfolioTransactionRecord);
+}
+
+/** Lists a calculation-only transaction ledger with corporate-action quantity adjustments. */
+export async function listPrismaPortfolioTransactionLedgerByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+) {
+  const [transactions, actions] = await Promise.all([
+    listPrismaPortfolioTransactionsByAccountIdForProfile(profileId, accountId),
+    prisma.portfolioCorporateAction.findMany({
+      where: { portfolioAccountId: accountId, portfolioAccount: { profileId } },
+      select: {
+        effectiveAt: true,
+        id: true,
+        intradayOrder: true,
+        portfolioPositionId: true,
+        resultingQuantity: true,
+      },
+    }),
+  ]);
+  return mergeCorporateActionsIntoTransactionLedger(transactions, actions);
+}
+
+/** Transaction-scoped variant used by atomic CSV imports. */
+export async function listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+  accountId: string,
+) {
+  const [transactions, actions] = await Promise.all([
+    listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction(
+      transaction,
+      profileId,
+      accountId,
+    ),
+    transaction.portfolioCorporateAction.findMany({
+      where: { portfolioAccountId: accountId, portfolioAccount: { profileId } },
+      select: {
+        effectiveAt: true,
+        id: true,
+        intradayOrder: true,
+        portfolioPositionId: true,
+        resultingQuantity: true,
+      },
+    }),
+  ]);
+  return mergeCorporateActionsIntoTransactionLedger(transactions, actions);
 }
 
 /**
@@ -708,13 +762,20 @@ export async function createPrismaPortfolioTransaction(
       throw new PortfolioTransactionPersistenceError(holdingCheck.code);
     }
 
-    assertPortfolioTransactionLedgerNeverNegative(account.kind, [
-      ...transactions,
-      createPortfolioTransactionSummaryFromInput(input),
-    ]);
+    await assertPortfolioTransactionLedgerNeverNegative(
+      transaction,
+      account.kind,
+      input.portfolioAccountId,
+      [...transactions, createPortfolioTransactionSummaryFromInput(input)],
+    );
 
+    const intradayOrder = await getNextPortfolioLedgerIntradayOrder(
+      transaction,
+      input.portfolioAccountId,
+      input.executedAt,
+    );
     const persistedTransaction = await transaction.portfolioTransaction.create({
-      data: getPortfolioTransactionPersistenceData(input),
+      data: { ...getPortfolioTransactionPersistenceData(input), intradayOrder },
       select: portfolioTransactionSelect,
     });
 
@@ -758,13 +819,20 @@ export async function createPrismaPortfolioTransactionInTransaction(
     throw new PortfolioTransactionPersistenceError(holdingCheck.code);
   }
 
-  assertPortfolioTransactionLedgerNeverNegative(account.kind, [
-    ...transactions,
-    createPortfolioTransactionSummaryFromInput(input),
-  ]);
+  await assertPortfolioTransactionLedgerNeverNegative(
+    transaction,
+    account.kind,
+    input.portfolioAccountId,
+    [...transactions, createPortfolioTransactionSummaryFromInput(input)],
+  );
 
+  const intradayOrder = await getNextPortfolioLedgerIntradayOrder(
+    transaction,
+    input.portfolioAccountId,
+    input.executedAt,
+  );
   const persistedTransaction = await transaction.portfolioTransaction.create({
-    data: getPortfolioTransactionPersistenceData(input),
+    data: { ...getPortfolioTransactionPersistenceData(input), intradayOrder },
     select: portfolioTransactionSelect,
   });
 
@@ -804,18 +872,34 @@ export async function createPrismaPortfolioArbitrage(
       throw new PortfolioTransactionPersistenceError(holdingCheck.code);
     }
 
-    assertPortfolioTransactionLedgerNeverNegative(account.kind, [
-      ...transactions,
-      createPortfolioTransactionSummaryFromInput(input.source),
-      createPortfolioTransactionSummaryFromInput(input.target),
-    ]);
+    await assertPortfolioTransactionLedgerNeverNegative(
+      transaction,
+      account.kind,
+      input.source.portfolioAccountId,
+      [
+        ...transactions,
+        createPortfolioTransactionSummaryFromInput(input.source),
+        createPortfolioTransactionSummaryFromInput(input.target),
+      ],
+    );
 
+    const intradayOrder = await getNextPortfolioLedgerIntradayOrder(
+      transaction,
+      input.source.portfolioAccountId,
+      input.source.executedAt,
+    );
     const sourceTransaction = await transaction.portfolioTransaction.create({
-      data: getPortfolioTransactionPersistenceData(input.source),
+      data: {
+        ...getPortfolioTransactionPersistenceData(input.source),
+        intradayOrder,
+      },
       select: portfolioTransactionSelect,
     });
     const targetTransaction = await transaction.portfolioTransaction.create({
-      data: getPortfolioTransactionPersistenceData(input.target),
+      data: {
+        ...getPortfolioTransactionPersistenceData(input.target),
+        intradayOrder: intradayOrder + 1,
+      },
       select: portfolioTransactionSelect,
     });
 
@@ -889,8 +973,10 @@ export async function updatePrismaPortfolioTransaction(
       throw new PortfolioTransactionPersistenceError(holdingCheck.code);
     }
 
-    assertPortfolioTransactionLedgerNeverNegative(
+    await assertPortfolioTransactionLedgerNeverNegative(
+      transaction,
       account.kind,
+      input.portfolioAccountId,
       transactions.map((transaction) =>
         transaction.id === transactionId
           ? createPortfolioTransactionSummaryFromInput(input, transactionId, {
@@ -980,8 +1066,10 @@ export async function deletePrismaPortfolioTransaction(
       existingTransaction,
     );
 
-    assertPortfolioTransactionLedgerNeverNegative(
+    await assertPortfolioTransactionLedgerNeverNegative(
+      transaction,
       account[0].kind,
+      input.accountId,
       transactions.filter(
         (transaction) => !deletedTransactionIds.includes(transaction.id),
       ),
@@ -1021,7 +1109,35 @@ const portfolioTransactionSelect = {
   transactionGroupId: true,
   createdAt: true,
   updatedAt: true,
+  intradayOrder: true,
+  corporateActionId: true,
 } as const;
+
+async function getNextPortfolioLedgerIntradayOrder(
+  transaction: Prisma.TransactionClient,
+  accountId: string,
+  executedAt: Date,
+) {
+  const [latestTransaction, latestAction] = await Promise.all([
+    transaction.portfolioTransaction.findFirst({
+      where: { portfolioAccountId: accountId, executedAt },
+      orderBy: { intradayOrder: 'desc' },
+      select: { intradayOrder: true },
+    }),
+    transaction.portfolioCorporateAction.findFirst({
+      where: { portfolioAccountId: accountId, effectiveAt: executedAt },
+      orderBy: { intradayOrder: 'desc' },
+      select: { intradayOrder: true },
+    }),
+  ]);
+
+  return (
+    Math.max(
+      latestTransaction?.intradayOrder ?? -1,
+      latestAction?.intradayOrder ?? -1,
+    ) + 1
+  );
+}
 
 function getPortfolioTransactionPageWhere(
   input: PortfolioTransactionPageInput,
@@ -1128,18 +1244,126 @@ async function listPortfolioTransactionRecordsForLockedAccount(
   return transactions.map(mapPortfolioTransactionRecord);
 }
 
-function assertPortfolioTransactionLedgerNeverNegative(
+async function assertPortfolioTransactionLedgerNeverNegative(
+  transaction: Prisma.TransactionClient,
   accountKind: PortfolioAccountKind,
+  accountId: string,
   transactions: readonly PortfolioTransactionSummary[],
 ) {
+  const actions = await transaction.portfolioCorporateAction.findMany({
+    where: { portfolioAccountId: accountId },
+    select: {
+      effectiveAt: true,
+      id: true,
+      intradayOrder: true,
+      portfolioPositionId: true,
+      resultingQuantity: true,
+    },
+  });
   const result = validatePortfolioTransactionLedgerNeverNegative(
     accountKind,
-    transactions,
+    mergeCorporateActionsIntoTransactionLedger(transactions, actions),
   );
 
   if (!result.ok) {
     throw new PortfolioTransactionPersistenceError(result.code);
   }
+}
+
+function mergeCorporateActionsIntoTransactionLedger(
+  transactions: readonly PortfolioTransactionSummary[],
+  actions: ReadonlyArray<{
+    effectiveAt: Date;
+    id: string;
+    intradayOrder: number;
+    portfolioPositionId: string;
+    resultingQuantity: { toString(): string };
+  }>,
+) {
+  const holdings = new Map<string, bigint>();
+  const merged: PortfolioTransactionSummary[] = [];
+  const events = [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...actions.map((action) => ({
+      action,
+      date: action.effectiveAt,
+      id: action.id,
+      order: action.intradayOrder,
+      type: 'ACTION' as const,
+    })),
+  ].sort(
+    (left, right) =>
+      left.date.getTime() - right.date.getTime() ||
+      left.order - right.order ||
+      left.id.localeCompare(right.id),
+  );
+
+  for (const event of events) {
+    if (event.type === 'TRANSACTION') {
+      merged.push(event.transaction);
+      const positionId = event.transaction.portfolioPositionId;
+      if (!positionId || !event.transaction.quantity) continue;
+      const movement = decimalStringToScaledBigInt(
+        event.transaction.quantity,
+        8,
+      );
+      const current = holdings.get(positionId) ?? BigInt(0);
+      const decreasing =
+        event.transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+        event.transaction.kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut;
+      holdings.set(
+        positionId,
+        decreasing ? current - movement : current + movement,
+      );
+      continue;
+    }
+
+    const positionId = event.action.portfolioPositionId;
+    const current = holdings.get(positionId) ?? BigInt(0);
+    const resulting = decimalStringToScaledBigInt(
+      event.action.resultingQuantity.toString(),
+      8,
+    );
+    const difference = resulting - current;
+    if (difference === BigInt(0)) continue;
+    holdings.set(positionId, resulting);
+    const quantity = scaledBigIntToDecimalString(
+      difference < BigInt(0) ? -difference : difference,
+      8,
+    );
+    merged.push({
+      amount: '0.00',
+      assetIsin: null,
+      assetLabel: null,
+      assetSymbol: null,
+      assetType: 'STOCK',
+      corporateActionId: event.action.id,
+      createdAt: event.action.effectiveAt,
+      currency: 'EUR',
+      description: null,
+      executedAt: event.action.effectiveAt,
+      feeAmount: null,
+      id: `corporate-action:${event.action.id}`,
+      intradayOrder: event.action.intradayOrder,
+      kind:
+        difference < BigInt(0)
+          ? PORTFOLIO_TRANSACTION_KINDS.sell
+          : PORTFOLIO_TRANSACTION_KINDS.buy,
+      portfolioPositionId: positionId,
+      quantity,
+      transactionGroupId: null,
+      unitPrice: null,
+      updatedAt: event.action.effectiveAt,
+    });
+  }
+
+  return merged;
 }
 
 function getPortfolioTransactionDeletionIds(

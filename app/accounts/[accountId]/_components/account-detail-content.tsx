@@ -30,6 +30,7 @@ import type {
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 
@@ -64,6 +65,7 @@ type AccountDetailContentProps = {
   accountOpenedAt: string;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
+  corporateActions?: PortfolioCorporateActionSummary[];
   currency: string;
   hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
@@ -120,6 +122,7 @@ export function AccountDetailContent({
   accountOpenedAt,
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
+  corporateActions = [],
   currency,
   hasFundingTransaction: hasServerFundingTransaction,
   hasAnyTransactions,
@@ -253,6 +256,7 @@ export function AccountDetailContent({
     addLocalPosition: handlePositionCreatedWithAnalytics,
     canUsePortfolioImports,
     currentPlan,
+    corporateActions,
     currency,
     hasFundingTransaction,
     hasAnyTransactions,
@@ -728,6 +732,7 @@ function getAccountDetailActivePanel({
   activePositions,
   addLocalPosition,
   canUsePortfolioImports,
+  corporateActions,
   currentPlan,
   currency,
   hasFundingTransaction,
@@ -763,6 +768,7 @@ function getAccountDetailActivePanel({
   activePositions: PortfolioPositionHoldingSummary[];
   addLocalPosition: (position: PortfolioPositionSummary) => void;
   canUsePortfolioImports: boolean;
+  corporateActions: PortfolioCorporateActionSummary[];
   currentPlan: BillingPlan;
   currency: string;
   hasFundingTransaction: boolean;
@@ -808,6 +814,7 @@ function getAccountDetailActivePanel({
         accountOpenedAt={accountOpenedAt}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
+        corporateActions={corporateActions}
         hasAnyTransactions={hasAnyTransactions}
         positions={activePositions}
         readOnly={readOnly}

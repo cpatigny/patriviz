@@ -298,6 +298,7 @@ export async function countBillingQuotaUsage(profileId: string) {
     portfolioAccountCount,
     portfolioPositionCount,
     portfolioTransactionCount,
+    portfolioCorporateActionCount,
     taxHistoryEntryCount,
     valuationCount,
   ] = await prisma.$transaction([
@@ -306,6 +307,9 @@ export async function countBillingQuotaUsage(profileId: string) {
       where: { portfolioAccount: { profileId } },
     }),
     prisma.portfolioTransaction.count({
+      where: { portfolioAccount: { profileId } },
+    }),
+    prisma.portfolioCorporateAction.count({
       where: { portfolioAccount: { profileId } },
     }),
     prisma.portfolioTaxLot.count({
@@ -325,7 +329,8 @@ export async function countBillingQuotaUsage(profileId: string) {
   return {
     portfolioAccountCount,
     portfolioPositionCount,
-    portfolioTransactionCount,
+    portfolioTransactionCount:
+      portfolioTransactionCount + portfolioCorporateActionCount,
     taxHistoryEntryCount,
     valuationCount,
   };

@@ -53,6 +53,7 @@ import {
   calculatePortfolioWealthValuationTimeline,
 } from './portfolio-valuations';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from './portfolio-position-repository';
+import { listPrismaPortfolioCorporateActionsByAccountIdForProfile } from './portfolio-corporate-action-repository';
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from './portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from './portfolio-valuation-repository';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from './tax/lots/portfolio-tax-lot-repository';
@@ -348,25 +349,34 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
   }
 
   try {
-    const [positions, transactions, valuationSnapshots, taxLots] =
-      await Promise.all([
-        listPrismaPortfolioPositionsByAccountIdForProfile(
-          input.profileId,
-          input.accountId,
-        ),
-        listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
-          input.profileId,
-          input.accountId,
-        ),
-        listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-          input.profileId,
-          input.accountId,
-        ),
-        listPrismaPortfolioTaxLotsByAccountIdForProfile({
-          accountId: input.accountId,
-          profileId: input.profileId,
-        }),
-      ]);
+    const [
+      positions,
+      transactions,
+      valuationSnapshots,
+      taxLots,
+      corporateActions,
+    ] = await Promise.all([
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+      listPrismaPortfolioTaxLotsByAccountIdForProfile({
+        accountId: input.accountId,
+        profileId: input.profileId,
+      }),
+      listPrismaPortfolioCorporateActionsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+    ]);
     const activePositions = positions.filter(
       (position) => !position.isArchived,
     );
@@ -378,6 +388,7 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
     );
     const aggregate = calculatePortfolioAccountAnalyticsAggregate({
       account,
+      corporateActions,
       estimatedAt: new Date(),
       positions,
       profileTaxSettings,

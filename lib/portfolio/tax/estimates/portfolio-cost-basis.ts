@@ -12,6 +12,7 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 
 import {
@@ -47,6 +48,7 @@ export function calculatePortfolioAccountPositionCostBasis(
   accountKind: PortfolioAccountKind,
   positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
   transactions: readonly PortfolioTransactionSummary[],
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ): Map<string, PortfolioPositionCostBasis> {
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
@@ -54,7 +56,29 @@ export function calculatePortfolioAccountPositionCostBasis(
   const positionIds = getInvestablePositionIds(positions);
   const costBasisByPositionId = new Map<string, PortfolioPositionCostBasis>();
 
-  for (const transaction of [...transactions].sort(compareTransactions)) {
+  const events = [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      date: action.effectiveAt,
+      id: action.id,
+      order: action.intradayOrder,
+      type: 'ACTION' as const,
+    })),
+  ].sort(compareCostBasisEvents);
+
+  for (const event of events) {
+    if (event.type === 'ACTION') {
+      applyCorporateActionToCostBasis(costBasisByPositionId, event.action);
+      continue;
+    }
+    const { transaction } = event;
     applyCostBasisTransaction({
       accountKind,
       costBasisByPositionId,
@@ -65,6 +89,46 @@ export function calculatePortfolioAccountPositionCostBasis(
   }
 
   return costBasisByPositionId;
+}
+
+function applyCorporateActionToCostBasis(
+  costBasisByPositionId: Map<string, PortfolioPositionCostBasis>,
+  action: PortfolioCorporateActionSummary,
+) {
+  const previous = costBasisByPositionId.get(action.portfolioPositionId);
+  if (
+    !previous ||
+    previous.quantity === null ||
+    previous.quantity <= BigInt(0)
+  ) {
+    return;
+  }
+  const theoretical =
+    (previous.quantity * BigInt(action.ratioNumerator) +
+      BigInt(Math.floor(action.ratioDenominator / 2))) /
+    BigInt(action.ratioDenominator);
+  const resulting = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  const retainedCostBasis =
+    resulting < theoretical && theoretical > BigInt(0)
+      ? Number((BigInt(previous.costBasisCents) * resulting) / theoretical)
+      : previous.costBasisCents;
+
+  costBasisByPositionId.set(action.portfolioPositionId, {
+    costBasisCents: retainedCostBasis,
+    isMeasurable: previous.isMeasurable && resulting <= theoretical,
+    quantity: resulting,
+  });
+}
+
+function compareCostBasisEvents(
+  left: { date: Date; id: string; order: number },
+  right: { date: Date; id: string; order: number },
+) {
+  return (
+    left.date.getTime() - right.date.getTime() ||
+    left.order - right.order ||
+    left.id.localeCompare(right.id)
+  );
 }
 
 /**

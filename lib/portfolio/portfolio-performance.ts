@@ -8,6 +8,7 @@ import type {
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import {
@@ -63,6 +64,7 @@ export type PortfolioInvestmentValueTimelinePoint = {
 };
 
 type PortfolioUnrealizedGainLossAccountInput = {
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   accountName?: string | undefined;
   accountKind: PortfolioAccountKind;
   positions: readonly Pick<
@@ -227,6 +229,7 @@ export function calculatePortfolioUnrealizedGainLoss(
         account.accountKind,
         account.positions,
         account.transactions,
+        account.corporateActions ?? [],
       );
 
       for (const position of account.positions) {

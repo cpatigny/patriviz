@@ -18,6 +18,7 @@ import type {
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 import {
   getDefaultPortfolioAccountTradeInputMode,
@@ -422,6 +423,7 @@ export function calculatePortfolioPositionHoldings(
     PortfolioValuationSnapshotSummary,
     'portfolioPositionId' | 'valuedAt'
   >[] = [],
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ): PortfolioPositionHoldingSummary[] {
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
@@ -438,7 +440,50 @@ export function calculatePortfolioPositionHoldings(
   const latestValuationAtByPositionId =
     getLatestValuationAtByPositionId(valuationSnapshots);
 
-  for (const transaction of transactions) {
+  const holdingEvents = [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((corporateAction) => ({
+      corporateAction,
+      date: corporateAction.effectiveAt,
+      id: corporateAction.id,
+      order: corporateAction.intradayOrder,
+      type: 'CORPORATE_ACTION' as const,
+    })),
+  ].sort(
+    (left, right) =>
+      left.date.getTime() - right.date.getTime() ||
+      left.order - right.order ||
+      left.id.localeCompare(right.id),
+  );
+
+  for (const event of holdingEvents) {
+    if (event.type === 'CORPORATE_ACTION') {
+      linkedHistoryPositionIds.add(event.corporateAction.portfolioPositionId);
+      holdingHistoryPositionIds.add(event.corporateAction.portfolioPositionId);
+      holdingsByPositionId.set(
+        event.corporateAction.portfolioPositionId,
+        event.corporateAction.resultingQuantity,
+      );
+      rememberFirstHoldingTransactionAt(
+        firstHoldingTransactionAtByPositionId,
+        event.corporateAction.portfolioPositionId,
+        event.corporateAction.effectiveAt,
+      );
+      rememberLatestHoldingTransactionAt(
+        latestHoldingTransactionAtByPositionId,
+        event.corporateAction.portfolioPositionId,
+        event.corporateAction.effectiveAt,
+      );
+      continue;
+    }
+
+    const { transaction } = event;
     if (transaction.portfolioPositionId) {
       linkedHistoryPositionIds.add(transaction.portfolioPositionId);
     }

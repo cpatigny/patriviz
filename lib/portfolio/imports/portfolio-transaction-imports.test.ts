@@ -55,6 +55,9 @@ const createPrismaPortfolioTransactionInTransactionMock =
       input: unknown,
     ) => Promise<PortfolioTransactionSummary>
   >();
+const createPrismaPortfolioCorporateActionInTransactionMock = jest.fn(
+  async () => ({ id: 'corporate-action-1' }),
+);
 const applyPrismaPortfolioImportBatchTransactionMock =
   jest.fn<
     (
@@ -94,6 +97,10 @@ jest.mock('../portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile:
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
 }));
+jest.mock('../portfolio-corporate-action-repository', () => ({
+  createPrismaPortfolioCorporateActionInTransaction:
+    createPrismaPortfolioCorporateActionInTransactionMock,
+}));
 jest.mock('../portfolio-transaction-repository', () => ({
   createPrismaPortfolioTransactionInTransaction:
     createPrismaPortfolioTransactionInTransactionMock,
@@ -102,6 +109,8 @@ jest.mock('../portfolio-transaction-repository', () => ({
   listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction: jest.fn(
     async () => [],
   ),
+  listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction:
+    jest.fn(async () => []),
 }));
 jest.mock('./portfolio-import-repository', () => ({
   applyPrismaPortfolioImportBatchTransaction:
@@ -175,6 +184,38 @@ describe('portfolio transaction imports', () => {
           }),
           expect.objectContaining({
             status: 'NEEDS_RESOLUTION',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('stages a split with an optional calculated resulting quantity', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;intraday_order',
+        '2026-05-12;SPLIT;ETF World;;CW8;;;;;;Split 2 pour 1;split-1;2;1;;',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              importRecordType: 'CORPORATE_ACTION',
+              kind: 'SPLIT',
+              ratioDenominator: 1,
+              ratioNumerator: 2,
+              resultingQuantity: null,
+            }),
+            status: 'READY',
           }),
         ],
       }),

@@ -58,6 +58,7 @@ export async function AccountDetailContentSection({
       accountOpenedAt={format(account.openedAt, 'yyyy-MM-dd')}
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
+      corporateActions={accountDetailData.corporateActions}
       currency={account.currency}
       hasFundingTransaction={accountDetailData.hasFundingTransaction}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}

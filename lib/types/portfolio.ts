@@ -21,6 +21,9 @@ import type {
   PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCIES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_CORPORATE_ACTION_KINDS,
+  PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
+  PORTFOLIO_CORPORATE_ACTION_SOURCES,
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 
@@ -35,6 +38,15 @@ export type PortfolioPositionAssetType =
 
 export type PortfolioTransactionKind =
   (typeof PORTFOLIO_TRANSACTION_KINDS)[keyof typeof PORTFOLIO_TRANSACTION_KINDS];
+
+export type PortfolioCorporateActionKind =
+  (typeof PORTFOLIO_CORPORATE_ACTION_KINDS)[keyof typeof PORTFOLIO_CORPORATE_ACTION_KINDS];
+
+export type PortfolioCorporateActionQuantitySource =
+  (typeof PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES)[keyof typeof PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES];
+
+export type PortfolioCorporateActionSource =
+  (typeof PORTFOLIO_CORPORATE_ACTION_SOURCES)[keyof typeof PORTFOLIO_CORPORATE_ACTION_SOURCES];
 
 export type PortfolioAccountTradeInputMode =
   (typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES)[keyof typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES];
@@ -180,6 +192,29 @@ export type PortfolioTransactionSummary = {
   quantity: string | null;
   transactionGroupId?: string | null;
   unitPrice: string | null;
+  updatedAt: Date;
+  intradayOrder?: number;
+  corporateActionId?: string | null;
+};
+
+/** A split or reverse split that changes units without creating cash flow. */
+export type PortfolioCorporateActionSummary = {
+  createdAt: Date;
+  description: string | null;
+  effectiveAt: Date;
+  externalId: string | null;
+  id: string;
+  intradayOrder: number;
+  kind: PortfolioCorporateActionKind;
+  portfolioAccountId: string;
+  portfolioPositionId: string;
+  positionLabel: string;
+  positionSymbol: string | null;
+  ratioDenominator: number;
+  ratioNumerator: number;
+  resultingQuantity: string;
+  resultingQuantitySource: PortfolioCorporateActionQuantitySource;
+  source: PortfolioCorporateActionSource;
   updatedAt: Date;
 };
 

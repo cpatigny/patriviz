@@ -22,6 +22,7 @@ import {
 } from '@/lib/portfolio/portfolio-realized-gain-loss';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
+import { listPrismaPortfolioCorporateActionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-corporate-action-repository';
 import {
   getPrismaPortfolioPositionFreshnessByAccountIdForProfile,
   listPrismaPortfolioPositionsByAccountIdForProfile,
@@ -71,6 +72,7 @@ import type {
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 
 import {
@@ -128,6 +130,7 @@ export type AccountDetailServerData = {
 };
 
 export type AccountDetailContentServerData = {
+  corporateActions: PortfolioCorporateActionSummary[];
   hasFundingTransaction: boolean;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
@@ -146,6 +149,7 @@ export type AccountDetailContentServerData = {
 };
 
 export type AccountDetailServerDataPromises = {
+  corporateActions?: Promise<PortfolioCorporateActionSummary[]>;
   accountHistoryQuery: LoadAccountDetailServerDataInput['accountHistoryQuery'];
   latestPositionValuations: Promise<PortfolioPositionLatestValuationSummary[]>;
   positionShells: Promise<PortfolioPositionSummary[]>;
@@ -242,6 +246,10 @@ export function loadAccountDetailServerDataPromises({
 }: LoadAccountDetailServerDataInput): AccountDetailServerDataPromises {
   return {
     accountHistoryQuery,
+    corporateActions: listPrismaPortfolioCorporateActionsByAccountIdForProfile(
+      profile.id,
+      account.id,
+    ),
     latestPositionValuations:
       listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
         profile.id,
@@ -768,6 +776,7 @@ export async function loadAccountDetailContentServerData({
   profile: ProfileSummary;
 }): Promise<AccountDetailContentServerData> {
   const [
+    corporateActions,
     positionShells,
     transactions,
     valuationSnapshots,
@@ -776,6 +785,7 @@ export async function loadAccountDetailContentServerData({
     latestPositionValuations,
     taxLots,
   ] = await Promise.all([
+    dataPromises.corporateActions ?? Promise.resolve([]),
     dataPromises.positionShells,
     dataPromises.transactions,
     dataPromises.valuationSnapshots,
@@ -790,6 +800,7 @@ export async function loadAccountDetailContentServerData({
     positionShells,
     transactions,
     valuationSnapshots,
+    corporateActions,
   );
   const calculationData = buildAccountCalculationData({
     account,
@@ -802,6 +813,7 @@ export async function loadAccountDetailContentServerData({
   });
 
   const contentData: AccountDetailContentServerData = {
+    corporateActions,
     hasFundingTransaction: transactions.some(
       (transaction) =>
         transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
@@ -822,6 +834,7 @@ export async function loadAccountDetailContentServerData({
         perDeductedContributionShareBps:
           account.perDeductedContributionShareBps,
         positions: positionShells,
+        corporateActions,
         taxExitMode: account.taxExitMode,
         taxLots,
         taxProfile: calculationData.taxProfile,

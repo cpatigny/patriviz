@@ -158,7 +158,7 @@ export const importKindCopy = {
       {
         column: 'type',
         description:
-          'Type d’opération. Valeurs acceptées : VERSEMENT, RETRAIT, ACHAT, VENTE, DIVIDENDE, FRAIS, SOLDE_INITIAL (position initiale).',
+          'Type d’opération. Valeurs acceptées : VERSEMENT, RETRAIT, ACHAT, VENTE, DIVIDENDE, FRAIS, SOLDE_INITIAL (position initiale), SPLIT et REVERSE_SPLIT.',
         required: true,
       },
       {
@@ -214,12 +214,36 @@ export const importKindCopy = {
         description: 'Référence d’import optionnelle pour éviter les doublons.',
         required: false,
       },
+      {
+        column: 'ratio_numerator',
+        description:
+          'Obligatoire pour SPLIT et REVERSE_SPLIT. Convention : quantité après = quantité avant × numérateur / dénominateur.',
+        required: false,
+      },
+      {
+        column: 'ratio_denominator',
+        description:
+          'Obligatoire pour SPLIT et REVERSE_SPLIT. Exemple : un regroupement 10 pour 1 utilise 1/10.',
+        required: false,
+      },
+      {
+        column: 'resulting_quantity',
+        description:
+          'Quantité finale indiquée par le courtier. Si vide, Patriviz la calcule avec un arrondi ROUND_HALF_UP à 8 décimales.',
+        required: false,
+      },
+      {
+        column: 'intraday_order',
+        description:
+          'Ordre optionnel parmi les événements du même jour. À défaut, l’ordre des lignes du fichier est utilisé.',
+        required: false,
+      },
     ],
     description:
-      'Collez un CSV Patriviz d’opérations. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les versements, retraits, achats, ventes, dividendes et frais sont vérifiés avant création.',
+      'Collez un CSV Patriviz d’opérations. Les transactions, fractionnements et regroupements sont vérifiés et rejoués chronologiquement avant création.',
     fileName: 'patriviz-operations-template.csv',
     template:
-      'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+      'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;intraday_order',
     title: 'Importer des opérations',
   },
 } as const satisfies Record<

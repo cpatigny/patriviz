@@ -12,6 +12,16 @@ import { TransactionsSection } from './transactions-section';
 jest.mock('./add-portfolio-transaction-dialog', () => ({
   AddPortfolioTransactionDialog: () => <button>Ajouter une opération</button>,
 }));
+
+jest.mock('./add-portfolio-corporate-action-dialog', () => ({
+  AddPortfolioCorporateActionDialog: () => (
+    <button>Ajouter un fractionnement</button>
+  ),
+}));
+
+jest.mock('./portfolio-corporate-action-history', () => ({
+  PortfolioCorporateActionHistory: () => null,
+}));
 jest.mock('./add-portfolio-arbitrage-dialog', () => ({
   AddPortfolioArbitrageDialog: () => <button>Ajouter un arbitrage</button>,
 }));
