@@ -73,6 +73,21 @@ enum PortfolioTransactionKind {
   FEE
 }
 
+enum PortfolioCorporateActionKind {
+  SPLIT
+  REVERSE_SPLIT
+}
+
+enum PortfolioCorporateActionQuantitySource {
+  REPORTED
+  CALCULATED
+}
+
+enum PortfolioCorporateActionSource {
+  MANUAL
+  IMPORT
+}
+
 enum PortfolioValuationSource {
   MANUAL
 }
@@ -484,6 +499,7 @@ model PortfolioAccount {
   profile                         Profile                                @relation(fields: [profileId], references: [id], onDelete: Cascade)
   positions                       PortfolioPosition[]
   transactions                    PortfolioTransaction[]
+  corporateActions                PortfolioCorporateAction[]
   taxLots                         PortfolioTaxLot[]
   importBatches                   PortfolioImportBatch[]
   taxImportBatches                PortfolioTaxImportBatch[]
@@ -496,17 +512,17 @@ model PortfolioAccount {
 }
 
 model PortfolioTermDepositContract {
-  id                       String                                        @id @default(cuid())
-  portfolioAccountId       String                                        @unique
-  principalAmount          Decimal                                       @db.Decimal(20, 2)
+  id                       String                                       @id @default(cuid())
+  portfolioAccountId       String                                       @unique
+  principalAmount          Decimal                                      @db.Decimal(20, 2)
   annualGrossRateBps       Int
-  maturityDate             DateTime                                      @db.Date
+  maturityDate             DateTime                                     @db.Date
   interestPaymentFrequency PortfolioTermDepositInterestPaymentFrequency
   interestPaymentDetails   String?
   earlyWithdrawalTerms     String?
-  createdAt                DateTime                                      @default(now())
-  updatedAt                DateTime                                      @updatedAt
-  portfolioAccount         PortfolioAccount                              @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+  createdAt                DateTime                                     @default(now())
+  updatedAt                DateTime                                     @updatedAt
+  portfolioAccount         PortfolioAccount                             @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
 
   @@index([maturityDate])
 }
@@ -647,6 +663,7 @@ model PortfolioPosition {
   updatedAt           DateTime                     @updatedAt
   portfolioAccount    PortfolioAccount             @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   transactions        PortfolioTransaction[]
+  corporateActions    PortfolioCorporateAction[]
   valuationSnapshots  PortfolioValuationSnapshot[]
   taxLots             PortfolioTaxLot[]
 
@@ -659,6 +676,7 @@ model PortfolioTransaction {
   portfolioAccountId  String
   portfolioPositionId String?
   transactionGroupId  String?
+  corporateActionId   String?
   kind                PortfolioTransactionKind
   amount              Decimal                     @db.Decimal(20, 2)
   currency            String                      @default("EUR")
@@ -671,16 +689,47 @@ model PortfolioTransaction {
   unitPrice           Decimal?                    @db.Decimal(20, 8)
   feeAmount           Decimal?                    @db.Decimal(20, 2)
   executedAt          DateTime                    @db.Date
+  intradayOrder       Int                         @default(0)
   createdAt           DateTime                    @default(now())
   updatedAt           DateTime                    @updatedAt
   portfolioAccount    PortfolioAccount            @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   portfolioPosition   PortfolioPosition?          @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
+  corporateAction     PortfolioCorporateAction?   @relation(fields: [corporateActionId], references: [id], onDelete: SetNull)
   taxLots             PortfolioTaxLot[]
 
   @@index([portfolioAccountId, executedAt, createdAt])
   @@index([portfolioAccountId, kind, executedAt])
   @@index([portfolioPositionId, executedAt, createdAt])
   @@index([transactionGroupId])
+  @@index([corporateActionId])
+  @@index([portfolioAccountId, executedAt, intradayOrder])
+}
+
+/// A non-cash split or reverse split. Ratios always follow
+/// resultingQuantity = quantityBefore * ratioNumerator / ratioDenominator.
+model PortfolioCorporateAction {
+  id                      String                                 @id @default(cuid())
+  portfolioAccountId      String
+  portfolioPositionId     String
+  kind                    PortfolioCorporateActionKind
+  effectiveAt             DateTime                               @db.Date
+  intradayOrder           Int                                    @default(0)
+  ratioNumerator          Int
+  ratioDenominator        Int
+  resultingQuantity       Decimal                                @db.Decimal(20, 8)
+  resultingQuantitySource PortfolioCorporateActionQuantitySource
+  source                  PortfolioCorporateActionSource         @default(MANUAL)
+  description             String?
+  externalId              String?
+  createdAt               DateTime                               @default(now())
+  updatedAt               DateTime                               @updatedAt
+  portfolioAccount        PortfolioAccount                       @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+  portfolioPosition       PortfolioPosition                      @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
+  linkedTransactions      PortfolioTransaction[]
+
+  @@unique([portfolioAccountId, source, externalId])
+  @@index([portfolioAccountId, effectiveAt, intradayOrder])
+  @@index([portfolioPositionId, effectiveAt, intradayOrder])
 }
 
 model PortfolioValuationSnapshot {

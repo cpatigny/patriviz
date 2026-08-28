@@ -55,6 +55,9 @@ const createPrismaPortfolioTransactionInTransactionMock =
       input: unknown,
     ) => Promise<PortfolioTransactionSummary>
   >();
+const createPrismaPortfolioCorporateActionInTransactionMock = jest.fn<
+  (transaction: unknown, input: unknown) => Promise<{ id: string }>
+>(async () => ({ id: 'corporate-action-1' }));
 const applyPrismaPortfolioImportBatchTransactionMock =
   jest.fn<
     (
@@ -94,6 +97,10 @@ jest.mock('../portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile:
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
 }));
+jest.mock('../portfolio-corporate-action-repository', () => ({
+  createPrismaPortfolioCorporateActionInTransaction:
+    createPrismaPortfolioCorporateActionInTransactionMock,
+}));
 jest.mock('../portfolio-transaction-repository', () => ({
   createPrismaPortfolioTransactionInTransaction:
     createPrismaPortfolioTransactionInTransactionMock,
@@ -102,6 +109,8 @@ jest.mock('../portfolio-transaction-repository', () => ({
   listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction: jest.fn(
     async () => [],
   ),
+  listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction:
+    jest.fn(async () => []),
 }));
 jest.mock('./portfolio-import-repository', () => ({
   applyPrismaPortfolioImportBatchTransaction:
@@ -175,6 +184,38 @@ describe('portfolio transaction imports', () => {
           }),
           expect.objectContaining({
             status: 'NEEDS_RESOLUTION',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('stages a split with an optional calculated resulting quantity', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;intraday_order',
+        '2026-05-12;SPLIT;ETF World;;CW8;;;;;;Split 2 pour 1;split-1;2;1;;',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              importRecordType: 'CORPORATE_ACTION',
+              kind: 'SPLIT',
+              ratioDenominator: 1,
+              ratioNumerator: 2,
+              resultingQuantity: null,
+            }),
+            status: 'READY',
           }),
         ],
       }),
@@ -289,6 +330,83 @@ describe('portfolio transaction imports', () => {
         portfolioPositionId: 'position-1',
         quantity: '2.00000000',
         unitPrice: '100.50000000',
+      }),
+    );
+  });
+
+  it('applies a calculated split row atomically through the corporate-action repository', async () => {
+    const batch = createBatchWithRows([
+      {
+        id: 'row-split',
+        normalizedData: {
+          accountId: 'account-1',
+          description: 'Split 2 pour 1',
+          effectiveAt: '2026-05-12',
+          externalId: 'split-1',
+          importRecordType: 'CORPORATE_ACTION',
+          intradayOrder: 7,
+          kind: 'SPLIT',
+          positionId: 'position-1',
+          profileId: 'profile-1',
+          ratioDenominator: 1,
+          ratioNumerator: 2,
+          resultingQuantity: null,
+        },
+        status: 'READY',
+      },
+    ]);
+    const updateRowsStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateRowsStatus']
+    >(async () => 1);
+    const updateBatchStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
+    >(async () => true);
+    const transaction: MockPortfolioImportTransaction = {
+      portfolioAccount: {
+        findFirst: jest.fn(async () => ({
+          id: 'account-1',
+          kind: 'PEA' as const,
+        })),
+      },
+      portfolioPosition: {
+        findFirst: jest.fn(async () => ({
+          assetType: 'ETF' as const,
+          id: 'position-1',
+          isin: null,
+          label: 'ETF World',
+          symbol: 'CW8',
+        })),
+      },
+      portfolioTransaction: { findMany: jest.fn(async () => [] as []) },
+    };
+    applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
+      async (_input, callback) =>
+        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+    );
+    createPrismaPortfolioCorporateActionInTransactionMock.mockResolvedValue(
+      {} as never,
+    );
+    const { applyPortfolioTransactionsImportBatch } =
+      await import('./portfolio-transaction-imports');
+
+    await expect(
+      applyPortfolioTransactionsImportBatch({
+        batchId: 'batch-1',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({ appliedRows: 1, failedRows: 0, ok: true });
+    expect(
+      createPrismaPortfolioCorporateActionInTransactionMock,
+    ).toHaveBeenCalledWith(
+      transaction,
+      expect.objectContaining({
+        intradayOrder: 7,
+        kind: 'SPLIT',
+        ratioDenominator: 1,
+        ratioNumerator: 2,
+        resultingQuantity: null,
+        source: 'IMPORT',
       }),
     );
   });

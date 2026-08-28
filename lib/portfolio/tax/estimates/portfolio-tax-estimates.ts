@@ -15,6 +15,7 @@ import {
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionSummary,
   PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
@@ -1076,6 +1077,7 @@ function calculateInvestmentCostBasisTaxEstimate({
 }): PortfolioAccountTaxEstimate {
   const taxLotGain = calculatePositionTaxLotGainCents({
     accountKind: input.accountKind,
+    corporateActions: input.corporateActions ?? [],
     estimatedAt: input.estimatedAt,
     positions: input.positions,
     taxLots: input.taxLots ?? [],
@@ -1108,6 +1110,7 @@ function calculateInvestmentCostBasisTaxEstimate({
 
   const transactionCostBasisGain = calculateTransactionCostBasisGainCents({
     accountKind: input.accountKind,
+    corporateActions: input.corporateActions ?? [],
     estimatedAt: input.estimatedAt,
     positions: input.positions,
     transactions: input.transactions,
@@ -1308,12 +1311,14 @@ type TaxLotGainResult =
 
 function calculatePositionTaxLotGainCents({
   accountKind,
+  corporateActions,
   estimatedAt,
   positions,
   taxLots,
   valuationSnapshots,
 }: {
   accountKind: PortfolioAccountKind;
+  corporateActions: readonly PortfolioCorporateActionSummary[];
   estimatedAt?: Date | undefined;
   positions: readonly PortfolioPositionSummary[];
   taxLots: readonly PortfolioTaxLotSummary[];
@@ -1345,6 +1350,7 @@ function calculatePositionTaxLotGainCents({
 
   const costBasis = buildPositionTaxLotCostBasis({
     accountKind,
+    corporateActions,
     estimatedAt,
     taxLots,
   });
@@ -1380,12 +1386,14 @@ function calculatePositionTaxLotGainCents({
 
 function calculateTransactionCostBasisGainCents({
   accountKind,
+  corporateActions,
   estimatedAt,
   positions,
   transactions,
   valuationSnapshots,
 }: {
   accountKind: PortfolioAccountKind;
+  corporateActions: readonly PortfolioCorporateActionSummary[];
   estimatedAt?: Date | undefined;
   positions: readonly PortfolioPositionSummary[];
   transactions: readonly PortfolioTransactionSummary[];
@@ -1414,6 +1422,9 @@ function calculateTransactionCostBasisGainCents({
     positions,
     transactions.filter((transaction) =>
       isDateOnOrBefore(transaction.executedAt, estimatedAt),
+    ),
+    corporateActions.filter((action) =>
+      isDateOnOrBefore(action.effectiveAt, estimatedAt),
     ),
   );
   let currentValueCents = 0;
@@ -1476,10 +1487,12 @@ type SecurityTaxLotFifoLot = {
 
 function buildPositionTaxLotCostBasis({
   accountKind,
+  corporateActions = [],
   estimatedAt,
   taxLots,
 }: {
   accountKind: PortfolioAccountKind;
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   estimatedAt?: Date | undefined;
   taxLots: readonly PortfolioTaxLotSummary[];
 }): SecurityTaxLotCostBasis {
@@ -1493,16 +1506,72 @@ function buildPositionTaxLotCostBasis({
     usedFifoCostBasis: false,
   };
 
-  for (const taxLot of [...taxLots].sort(compareTaxLotsByDate)) {
-    addPositionTaxLotCostBasis({
-      accountKind,
-      costBasis,
-      estimatedAt,
+  const events = [
+    ...taxLots.map((taxLot) => ({
+      date: taxLot.acquiredAt,
+      id: taxLot.id,
       taxLot,
-    });
+      type: 'TAX_LOT' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      date: action.effectiveAt,
+      id: action.id,
+      type: 'ACTION' as const,
+    })),
+  ].sort(
+    (left, right) =>
+      left.date.getTime() - right.date.getTime() ||
+      left.id.localeCompare(right.id),
+  );
+
+  for (const event of events) {
+    if (!isDateOnOrBefore(event.date, estimatedAt)) continue;
+    if (event.type === 'ACTION') {
+      applyCorporateActionToTaxLotCostBasis(costBasis, event.action);
+    } else {
+      addPositionTaxLotCostBasis({
+        accountKind,
+        costBasis,
+        estimatedAt,
+        taxLot: event.taxLot,
+      });
+    }
   }
 
   return costBasis;
+}
+
+function applyCorporateActionToTaxLotCostBasis(
+  costBasis: SecurityTaxLotCostBasis,
+  action: PortfolioCorporateActionSummary,
+) {
+  const lots = costBasis.fifoLotsByPositionId.get(action.portfolioPositionId);
+  if (!lots || lots.length === 0) return;
+  const denominator = BigInt(action.ratioDenominator);
+  const numerator = BigInt(action.ratioNumerator);
+
+  // Fiscal lots can be intentionally partial. Transform every known lot while
+  // leaving discrepancies between reported and theoretical portfolio totals to
+  // the unified transaction ledger, which has the complete position quantity.
+  for (const lot of lots) {
+    lot.remainingQuantity = roundHalfUpRatio(
+      lot.remainingQuantity,
+      numerator,
+      denominator,
+    );
+  }
+}
+
+function roundHalfUpRatio(
+  value: bigint,
+  numerator: bigint,
+  denominator: bigint,
+) {
+  const product = value * numerator;
+  const quotient = product / denominator;
+  const remainder = product % denominator;
+  return remainder * BigInt(2) >= denominator ? quotient + BigInt(1) : quotient;
 }
 
 function addPositionTaxLotCostBasis({
@@ -1731,17 +1800,6 @@ function scaledDecimalToBigInt(value: string, scale: number) {
   return (
     BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
     BigInt(normalizedDecimalPart || '0')
-  );
-}
-
-function compareTaxLotsByDate(
-  left: PortfolioTaxLotSummary,
-  right: PortfolioTaxLotSummary,
-) {
-  return (
-    left.acquiredAt.getTime() - right.acquiredAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
   );
 }
 
@@ -3308,6 +3366,7 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
   if ((input.taxLots ?? []).length > 0) {
     const taxLotCostBasis = buildPositionTaxLotCostBasis({
       accountKind: input.accountKind,
+      corporateActions: input.corporateActions ?? [],
       estimatedAt: input.estimatedAt,
       taxLots: input.taxLots ?? [],
     });

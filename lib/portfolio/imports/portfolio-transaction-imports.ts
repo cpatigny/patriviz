@@ -8,6 +8,8 @@ import { z } from 'zod';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_CORPORATE_ACTION_KINDS,
+  PORTFOLIO_CORPORATE_ACTION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type {
@@ -17,6 +19,7 @@ import type {
   PortfolioPositionSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
+  PortfolioCorporateActionKind,
 } from '@/lib/types/portfolio';
 import {
   addMoneyAmounts,
@@ -27,11 +30,12 @@ import {
 import { isDateOnlyOnOrBeforeToday } from '@/lib/validation/date-only';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
+import { createPrismaPortfolioCorporateActionInTransaction } from '../portfolio-corporate-action-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
 import {
   createPrismaPortfolioTransactionInTransaction,
   listPrismaPortfolioTransactionsByAccountIdForProfile,
-  listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction,
+  listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction,
 } from '../portfolio-transaction-repository';
 import {
   createPortfolioTransaction,
@@ -132,7 +136,7 @@ export async function stagePortfolioTransactionsCsv(
   return createPrismaPortfolioImportBatch({
     fileName: input.fileName ?? null,
     kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
-    metadata: { parser: 'TRANSACTIONS_CSV_V1' },
+    metadata: { parser: 'TRANSACTIONS_CSV_V2' },
     portfolioAccountId: input.portfolioAccountId,
     profileId: input.profileId,
     rows,
@@ -224,6 +228,7 @@ function parseTransactionImportRow({
     positions,
     profileId,
     record,
+    rowIndex,
   });
 
   if (!normalizedData.ok) {
@@ -257,10 +262,12 @@ function parseTransactionImportRow({
   }
 
   const existingTransactionDuplicateMessage =
-    getExistingTransactionDuplicateMessage(
-      existingTransactionDuplicateScope,
-      normalizedData.data,
-    );
+    'importRecordType' in normalizedData.data
+      ? null
+      : getExistingTransactionDuplicateMessage(
+          existingTransactionDuplicateScope,
+          normalizedData.data,
+        );
 
   if (existingTransactionDuplicateMessage) {
     return {
@@ -430,8 +437,30 @@ function getTransactionImportNormalizedData(input: {
   positions: readonly PortfolioPositionSummary[];
   profileId: string;
   record: PortfolioImportCsvRecord;
+  rowIndex: number;
 }):
-  | { data: PortfolioTransactionImportNormalizedData; ok: true }
+  | { data: PortfolioImportNormalizedData; ok: true }
+  | { message: string; ok: false; status: 'ERROR' | 'NEEDS_RESOLUTION' } {
+  const corporateActionKind = normalizeImportedCorporateActionKind(
+    readPortfolioImportCsvValue(input.record, 'type'),
+  );
+
+  if (corporateActionKind) {
+    return getCorporateActionImportNormalizedData(input, corporateActionKind);
+  }
+
+  return getRegularTransactionImportNormalizedData(input);
+}
+
+function getRegularTransactionImportNormalizedData(input: {
+  account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
+  existingTransactions: readonly PortfolioTransactionSummary[];
+  positions: readonly PortfolioPositionSummary[];
+  profileId: string;
+  record: PortfolioImportCsvRecord;
+  rowIndex: number;
+}):
+  | { data: PortfolioImportNormalizedData; ok: true }
   | { message: string; ok: false; status: 'ERROR' | 'NEEDS_RESOLUTION' } {
   const kind = normalizeImportedTransactionKind(
     readPortfolioImportCsvValue(input.record, 'type'),
@@ -504,6 +533,127 @@ function getTransactionImportNormalizedData(input: {
     },
     ok: true,
   };
+}
+
+function getCorporateActionImportNormalizedData(
+  input: {
+    account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
+    positions: readonly PortfolioPositionSummary[];
+    profileId: string;
+    record: PortfolioImportCsvRecord;
+    rowIndex: number;
+  },
+  kind: PortfolioCorporateActionKind,
+):
+  | { data: PortfolioCorporateActionImportNormalizedData; ok: true }
+  | { message: string; ok: false; status: 'ERROR' | 'NEEDS_RESOLUTION' } {
+  const effectiveAt = getValidCorporateActionDate(input.record);
+  if (!effectiveAt) {
+    return {
+      message: 'Ligne invalide : renseignez une date passée ou actuelle.',
+      ok: false,
+      status: 'ERROR',
+    };
+  }
+  const position = resolveImportedPosition({
+    isin: readPortfolioImportCsvValue(input.record, 'isin'),
+    label: readPortfolioImportCsvValue(input.record, 'position_label'),
+    positions: input.positions,
+    symbol: readPortfolioImportCsvValue(input.record, 'symbol'),
+  });
+  if (
+    !position ||
+    (position.assetType !== 'STOCK' && position.assetType !== 'ETF')
+  ) {
+    return {
+      message: 'Action ou ETF introuvable ou ambigu.',
+      ok: false,
+      status: 'NEEDS_RESOLUTION',
+    };
+  }
+  const ratio = getValidCorporateActionRatio(input.record, kind);
+  const resultingQuantityRaw = readPortfolioImportCsvValue(
+    input.record,
+    'resulting_quantity',
+  );
+  const resultingQuantity = resultingQuantityRaw
+    ? normalizeOptionalTransactionDecimal(resultingQuantityRaw, 8)
+    : null;
+  const intradayOrder = getCorporateActionIntradayOrder(input);
+  const hasMonetaryValues = ['gross_amount', 'fees', 'unit_price'].some(
+    (header) => Boolean(readPortfolioImportCsvValue(input.record, header)),
+  );
+  if (
+    !ratio ||
+    resultingQuantity === 'INVALID' ||
+    !Number.isSafeInteger(intradayOrder) ||
+    intradayOrder < 0 ||
+    hasMonetaryValues
+  ) {
+    return {
+      message:
+        'Ligne invalide : vérifiez le ratio, la quantité finale et l’ordre, puis laissez les colonnes monétaires vides.',
+      ok: false,
+      status: 'ERROR',
+    };
+  }
+
+  return {
+    data: {
+      accountId: input.account.id,
+      description: readOptionalImportText(input.record, 'description'),
+      effectiveAt,
+      externalId: readOptionalImportText(input.record, 'external_id'),
+      importRecordType: 'CORPORATE_ACTION',
+      intradayOrder,
+      kind,
+      positionId: position.id,
+      profileId: input.profileId,
+      ratioDenominator: ratio.denominator,
+      ratioNumerator: ratio.numerator,
+      resultingQuantity,
+    },
+    ok: true,
+  };
+}
+
+function getValidCorporateActionDate(record: PortfolioImportCsvRecord) {
+  const date = normalizePortfolioImportCsvDate(
+    readPortfolioImportCsvValue(record, 'date'),
+  );
+  return date && isDateOnlyOnOrBeforeToday(date) ? date : null;
+}
+
+function getValidCorporateActionRatio(
+  record: PortfolioImportCsvRecord,
+  kind: PortfolioCorporateActionKind,
+) {
+  const numerator = Number(
+    readPortfolioImportCsvValue(record, 'ratio_numerator'),
+  );
+  const denominator = Number(
+    readPortfolioImportCsvValue(record, 'ratio_denominator'),
+  );
+  if (
+    !Number.isSafeInteger(numerator) ||
+    !Number.isSafeInteger(denominator) ||
+    numerator <= 0 ||
+    denominator <= 0
+  )
+    return null;
+  const directionIsValid =
+    kind === PORTFOLIO_CORPORATE_ACTION_KINDS.split
+      ? numerator > denominator
+      : numerator < denominator;
+  return directionIsValid ? { denominator, numerator } : null;
+}
+
+function getCorporateActionIntradayOrder(input: {
+  record: PortfolioImportCsvRecord;
+  rowIndex: number;
+}) {
+  const raw = readPortfolioImportCsvValue(input.record, 'intraday_order');
+  return raw ? Number(raw) : 100_000 + input.rowIndex;
 }
 
 function getPositionOpeningImportError(input: {
@@ -748,9 +898,12 @@ async function applyTransactionImportRows(input: {
       continue;
     }
 
-    const normalizedData = transactionImportNormalizedDataSchema.safeParse(
-      row.normalizedData,
-    );
+    const normalizedData = z
+      .union([
+        transactionImportNormalizedDataSchema,
+        corporateActionImportNormalizedDataSchema,
+      ])
+      .safeParse(row.normalizedData);
 
     if (!normalizedData.success) {
       invalidRows.push({
@@ -758,6 +911,39 @@ async function applyTransactionImportRows(input: {
         rowId: row.id,
       });
       failedRows += 1;
+      continue;
+    }
+
+    if ('importRecordType' in normalizedData.data) {
+      try {
+        await createPrismaPortfolioCorporateActionInTransaction(
+          input.transaction,
+          {
+            description: normalizedData.data.description,
+            effectiveAt: new Date(
+              `${normalizedData.data.effectiveAt}T00:00:00.000Z`,
+            ),
+            externalId: normalizedData.data.externalId,
+            intradayOrder: normalizedData.data.intradayOrder,
+            kind: normalizedData.data.kind,
+            portfolioAccountId: normalizedData.data.accountId,
+            portfolioPositionId: normalizedData.data.positionId,
+            profileId: normalizedData.data.profileId,
+            ratioDenominator: normalizedData.data.ratioDenominator,
+            ratioNumerator: normalizedData.data.ratioNumerator,
+            resultingQuantity: normalizedData.data.resultingQuantity,
+            source: PORTFOLIO_CORPORATE_ACTION_SOURCES.import,
+          },
+        );
+        appliedRowIds.push(row.id);
+      } catch {
+        invalidRows.push({
+          errorMessage:
+            'Opération sur titres impossible : vérifiez le ratio, l’ordre et l’historique de quantité.',
+          rowId: row.id,
+        });
+        failedRows += 1;
+      }
       continue;
     }
 
@@ -780,7 +966,7 @@ async function applyTransactionImportRows(input: {
         ),
       buildTransactionServiceInputFromImport(normalizedData.data),
       (profileId, accountId) =>
-        listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction(
+        listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction(
           input.transaction,
           profileId,
           accountId,
@@ -821,6 +1007,25 @@ function normalizeImportedTransactionKind(value: string) {
   };
 
   return map[token] ?? null;
+}
+
+function normalizeImportedCorporateActionKind(
+  value: string,
+): PortfolioCorporateActionKind | null {
+  const token = normalizePortfolioImportCsvToken(value)
+    .replace(/[_\s-]+/g, '')
+    .toUpperCase();
+  if (token === 'SPLIT' || token === 'FRACTIONNEMENT') {
+    return PORTFOLIO_CORPORATE_ACTION_KINDS.split;
+  }
+  if (
+    token === 'REVERSESPLIT' ||
+    token === 'REGROUPEMENT' ||
+    token === 'REGROUPEMENTACTIONS'
+  ) {
+    return PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit;
+  }
+  return null;
 }
 
 function resolveImportedPosition(input: {
@@ -996,6 +1201,29 @@ const transactionImportNormalizedDataSchema = z.object({
   unitPrice: z.string().nullable().optional(),
 });
 
+const corporateActionImportNormalizedDataSchema = z.object({
+  accountId: z.string().min(1),
+  description: z.string().nullable(),
+  effectiveAt: z.string().min(1).refine(isDateOnlyOnOrBeforeToday),
+  externalId: z.string().nullable(),
+  importRecordType: z.literal('CORPORATE_ACTION'),
+  intradayOrder: z.number().int().nonnegative(),
+  kind: z.custom<PortfolioCorporateActionKind>(),
+  positionId: z.string().min(1),
+  profileId: z.string().min(1),
+  ratioDenominator: z.number().int().positive(),
+  ratioNumerator: z.number().int().positive(),
+  resultingQuantity: z.string().nullable(),
+});
+
 export type PortfolioTransactionImportNormalizedData = z.infer<
   typeof transactionImportNormalizedDataSchema
 >;
+
+type PortfolioCorporateActionImportNormalizedData = z.infer<
+  typeof corporateActionImportNormalizedDataSchema
+>;
+
+type PortfolioImportNormalizedData =
+  | PortfolioTransactionImportNormalizedData
+  | PortfolioCorporateActionImportNormalizedData;

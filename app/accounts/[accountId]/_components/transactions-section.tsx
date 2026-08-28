@@ -10,6 +10,7 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 
 import {
@@ -37,8 +38,10 @@ import {
 } from './account-detail-copy';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
+import { AddPortfolioCorporateActionDialog } from './add-portfolio-corporate-action-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { TransactionHistoryGroups } from './transaction-history-groups';
+import { PortfolioCorporateActionHistory } from './portfolio-corporate-action-history';
 import {
   getTransactionKindLabel,
   groupTransactionsByMonth,
@@ -50,6 +53,7 @@ type TransactionsSectionProps = {
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
+  corporateActions?: PortfolioCorporateActionSummary[];
   readOnly?: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -120,6 +124,7 @@ function TransactionsSectionView({
   accountOpenedAt,
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
+  corporateActions = [],
   readOnly = false,
   onTransactionCreated,
   onTransactionDeleted,
@@ -205,7 +210,9 @@ function TransactionsSectionView({
   const visibleTransactionKindOptions =
     transactionKindOptions ??
     getTransactionKindFilterOptions(accountKind, transactions);
-  const showsHistory = hasAnyTransactions ?? transactions.length > 0;
+  const showsHistory =
+    (hasAnyTransactions ?? transactions.length > 0) ||
+    corporateActions.length > 0;
   const introDescription =
     getAccountCalculationEducationCopy(accountKind).operationsTabDescription;
   const tabCopy = getAccountDetailTabCopy(accountKind);
@@ -217,6 +224,7 @@ function TransactionsSectionView({
           accountId={accountId}
           accountKind={accountKind}
           accountOpenedAt={accountOpenedAt}
+          corporateActions={corporateActions}
           creationActions={historyCreationActions}
           displayState={displayState}
           historyHandlers={historyHandlers}
@@ -250,6 +258,7 @@ function TransactionHistoryContent({
   accountId,
   accountKind,
   accountOpenedAt,
+  corporateActions,
   creationActions,
   displayState,
   historyHandlers,
@@ -265,6 +274,7 @@ function TransactionHistoryContent({
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  corporateActions: PortfolioCorporateActionSummary[];
   creationActions: ReactNode;
   displayState: TransactionsDisplayState;
   historyHandlers: TransactionsHistoryHandlers;
@@ -306,19 +316,27 @@ function TransactionHistoryContent({
         onReset={historyHandlers.resetFilters}
       />
 
-      {displayState.totalCount > 0 ? (
+      {displayState.totalCount > 0 || corporateActions.length > 0 ? (
         <>
-          <TransactionHistoryGroups
+          <PortfolioCorporateActionHistory
             accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
-            activePositionIds={activePositionIds}
-            groups={transactionsByMonth}
-            onTransactionDeleted={onTransactionDeleted}
-            onTransactionUpdated={onTransactionUpdated}
+            actions={corporateActions}
             positions={positions}
             readOnly={readOnly}
           />
+          {displayState.totalCount > 0 ? (
+            <TransactionHistoryGroups
+              accountId={accountId}
+              accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
+              activePositionIds={activePositionIds}
+              groups={transactionsByMonth}
+              onTransactionDeleted={onTransactionDeleted}
+              onTransactionUpdated={onTransactionUpdated}
+              positions={positions}
+              readOnly={readOnly}
+            />
+          ) : null}
           <AccountHistoryPaginationFooter
             currentPage={displayState.currentPage}
             itemLabelPlural={tabCopy.operations.toLowerCase()}
@@ -459,6 +477,11 @@ function TransactionCreationActions({
         onTransactionCreated={onTransactionCreated}
         positions={positions}
         triggerClassName="w-full sm:w-auto"
+        transactionLimitReached={transactionLimitReached}
+      />
+      <AddPortfolioCorporateActionDialog
+        accountId={accountId}
+        positions={positions}
         transactionLimitReached={transactionLimitReached}
       />
       <AddPortfolioArbitrageDialog

@@ -12,6 +12,7 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 
 import {
@@ -47,6 +48,7 @@ export function calculatePortfolioAccountPositionCostBasis(
   accountKind: PortfolioAccountKind,
   positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
   transactions: readonly PortfolioTransactionSummary[],
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ): Map<string, PortfolioPositionCostBasis> {
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
@@ -54,7 +56,29 @@ export function calculatePortfolioAccountPositionCostBasis(
   const positionIds = getInvestablePositionIds(positions);
   const costBasisByPositionId = new Map<string, PortfolioPositionCostBasis>();
 
-  for (const transaction of [...transactions].sort(compareTransactions)) {
+  const events = [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      date: action.effectiveAt,
+      id: action.id,
+      order: action.intradayOrder,
+      type: 'ACTION' as const,
+    })),
+  ].sort(compareCostBasisEvents);
+
+  for (const event of events) {
+    if (event.type === 'ACTION') {
+      applyCorporateActionToCostBasis(costBasisByPositionId, event.action);
+      continue;
+    }
+    const { transaction } = event;
     applyCostBasisTransaction({
       accountKind,
       costBasisByPositionId,
@@ -65,6 +89,46 @@ export function calculatePortfolioAccountPositionCostBasis(
   }
 
   return costBasisByPositionId;
+}
+
+function applyCorporateActionToCostBasis(
+  costBasisByPositionId: Map<string, PortfolioPositionCostBasis>,
+  action: PortfolioCorporateActionSummary,
+) {
+  const previous = costBasisByPositionId.get(action.portfolioPositionId);
+  if (
+    !previous ||
+    previous.quantity === null ||
+    previous.quantity <= BigInt(0)
+  ) {
+    return;
+  }
+  const theoretical =
+    (previous.quantity * BigInt(action.ratioNumerator) +
+      BigInt(Math.floor(action.ratioDenominator / 2))) /
+    BigInt(action.ratioDenominator);
+  const resulting = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  const retainedCostBasis =
+    resulting < theoretical && theoretical > BigInt(0)
+      ? Number((BigInt(previous.costBasisCents) * resulting) / theoretical)
+      : previous.costBasisCents;
+
+  costBasisByPositionId.set(action.portfolioPositionId, {
+    costBasisCents: retainedCostBasis,
+    isMeasurable: previous.isMeasurable && resulting <= theoretical,
+    quantity: resulting,
+  });
+}
+
+function compareCostBasisEvents(
+  left: { date: Date; id: string; order: number },
+  right: { date: Date; id: string; order: number },
+) {
+  return (
+    left.date.getTime() - right.date.getTime() ||
+    left.order - right.order ||
+    left.id.localeCompare(right.id)
+  );
 }
 
 /**
@@ -82,33 +146,54 @@ export function calculatePortfolioAccountPositionCostBasisByDay(
   positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
   transactions: readonly PortfolioTransactionSummary[],
   dayKeys: readonly string[],
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ): Map<string, Map<string, PortfolioPositionCostBasis>> {
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
   );
   const positionIds = getInvestablePositionIds(positions);
   const costBasisByPositionId = new Map<string, PortfolioPositionCostBasis>();
-  const sortedTransactions = [...transactions].sort(compareTransactions);
+  const sortedEvents = [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      date: action.effectiveAt,
+      id: action.id,
+      order: action.intradayOrder,
+      type: 'ACTION' as const,
+    })),
+  ].sort(compareCostBasisEvents);
   const costBasisByDay = new Map<
     string,
     Map<string, PortfolioPositionCostBasis>
   >();
   const sortedDayKeys = [...new Set(dayKeys)].sort();
-  let transactionCursor = 0;
+  let eventCursor = 0;
 
   for (const dayKey of sortedDayKeys) {
     while (
-      transactionCursor < sortedTransactions.length &&
-      getDayKey(sortedTransactions[transactionCursor]!.executedAt) <= dayKey
+      eventCursor < sortedEvents.length &&
+      getDayKey(sortedEvents[eventCursor]!.date) <= dayKey
     ) {
-      applyCostBasisTransaction({
-        accountKind,
-        costBasisByPositionId,
-        positionIds,
-        positionsById,
-        transaction: sortedTransactions[transactionCursor]!,
-      });
-      transactionCursor += 1;
+      const event = sortedEvents[eventCursor]!;
+      if (event.type === 'ACTION') {
+        applyCorporateActionToCostBasis(costBasisByPositionId, event.action);
+      } else {
+        applyCostBasisTransaction({
+          accountKind,
+          costBasisByPositionId,
+          positionIds,
+          positionsById,
+          transaction: event.transaction,
+        });
+      }
+      eventCursor += 1;
     }
 
     costBasisByDay.set(
@@ -391,15 +476,4 @@ function scaledDecimalToBigInt(value: string, scale: number) {
 
 function getDayKey(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-function compareTransactions(
-  left: PortfolioTransactionSummary,
-  right: PortfolioTransactionSummary,
-) {
-  return (
-    left.executedAt.getTime() - right.executedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
 }

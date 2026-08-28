@@ -28,6 +28,7 @@ import {
   type SerializedPortfolioInvestmentValueTimelinePoint,
 } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
+import { listPrismaPortfolioCorporateActionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-corporate-action-repository';
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
@@ -96,13 +97,14 @@ export async function loadAccountValuationChartDataAction(
         };
       }
 
-      const { positions, transactions, valuationSnapshots } =
+      const { corporateActions, positions, transactions, valuationSnapshots } =
         await loadAccountCalculationInputs({
           accountId: account.id,
           profileId,
         });
       const performanceData = buildAccountDetailPerformanceData({
         accountKind: account.kind,
+        corporateActions,
         positions,
         transactions,
         valuationSnapshots,
@@ -149,7 +151,7 @@ export async function loadAccountInvestmentValueChartDataAction(
         };
       }
 
-      const { positions, transactions, valuationSnapshots } =
+      const { corporateActions, positions, transactions, valuationSnapshots } =
         await loadAccountCalculationInputs({
           accountId: account.id,
           profileId,
@@ -158,6 +160,7 @@ export async function loadAccountInvestmentValueChartDataAction(
       return {
         investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({
           accountKind: account.kind,
+          corporateActions,
           positions,
           transactions,
           valuationSnapshots,
@@ -267,22 +270,28 @@ async function loadAccountCalculationInputs(input: {
   accountId: string;
   profileId: string;
 }) {
-  const [positions, transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioPositionsByAccountIdForProfile(
-      input.profileId,
-      input.accountId,
-    ),
-    listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
-      input.profileId,
-      input.accountId,
-    ),
-    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-      input.profileId,
-      input.accountId,
-    ),
-  ]);
+  const [corporateActions, positions, transactions, valuationSnapshots] =
+    await Promise.all([
+      listPrismaPortfolioCorporateActionsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        input.profileId,
+        input.accountId,
+      ),
+    ]);
 
   return {
+    corporateActions,
     positions,
     transactions,
     valuationSnapshots,

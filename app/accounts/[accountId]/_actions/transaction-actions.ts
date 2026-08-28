@@ -30,7 +30,7 @@ import {
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
   findPrismaEditablePortfolioTransactionByIdForProfileAndAccount,
-  listPrismaPortfolioTransactionsByAccountIdForProfile,
+  listPrismaPortfolioTransactionLedgerByAccountIdForProfile,
   updatePrismaPortfolioTransaction,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
@@ -231,7 +231,7 @@ export async function createPortfolioArbitrageAction(
           account.kind,
           parsedFormData.data,
         ),
-        listPrismaPortfolioTransactionsByAccountIdForProfile,
+        listPrismaPortfolioTransactionLedgerByAccountIdForProfile,
       );
     },
   );
@@ -418,7 +418,7 @@ async function submitPortfolioTransaction(
             findAccessiblePosition,
             createPrismaPortfolioTransaction,
             transactionInput,
-            listPrismaPortfolioTransactionsByAccountIdForProfile,
+            listPrismaPortfolioTransactionLedgerByAccountIdForProfile,
           );
         })
       : await updatePortfolioTransaction(
@@ -429,7 +429,7 @@ async function submitPortfolioTransaction(
             ...transactionInput,
             transactionId: actionContext.transactionId,
           },
-          listPrismaPortfolioTransactionsByAccountIdForProfile,
+          listPrismaPortfolioTransactionLedgerByAccountIdForProfile,
         );
 
   if (!result.ok && 'message' in result) {

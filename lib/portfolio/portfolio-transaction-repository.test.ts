@@ -13,12 +13,21 @@ const portfolioTransactionCreateMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const portfolioTransactionFindManyMock =
   jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioCorporateActionFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioCorporateActionFindFirstMock = jest.fn(async () => null);
+const portfolioTransactionFindFirstMock = jest.fn(async () => null);
 const transactionMock = jest.fn<
   (
     callback: (transaction: {
       $queryRaw: typeof queryRawMock;
+      portfolioCorporateAction: {
+        findFirst: typeof portfolioCorporateActionFindFirstMock;
+        findMany: typeof portfolioCorporateActionFindManyMock;
+      };
       portfolioTransaction: {
         create: typeof portfolioTransactionCreateMock;
+        findFirst: typeof portfolioTransactionFindFirstMock;
         findMany: typeof portfolioTransactionFindManyMock;
       };
     }) => Promise<unknown>,
@@ -41,8 +50,13 @@ describe('portfolio transaction repository', () => {
     transactionMock.mockImplementation(async (callback) =>
       callback({
         $queryRaw: queryRawMock,
+        portfolioCorporateAction: {
+          findFirst: portfolioCorporateActionFindFirstMock,
+          findMany: portfolioCorporateActionFindManyMock,
+        },
         portfolioTransaction: {
           create: portfolioTransactionCreateMock,
+          findFirst: portfolioTransactionFindFirstMock,
           findMany: portfolioTransactionFindManyMock,
         },
       }),
@@ -52,6 +66,7 @@ describe('portfolio transaction repository', () => {
       .mockResolvedValueOnce([{ assetType: 'ETF', id: 'position-1' }]);
     portfolioTransactionCountMock.mockResolvedValue(2);
     portfolioTransactionFindManyMock.mockResolvedValue([]);
+    portfolioCorporateActionFindManyMock.mockResolvedValue([]);
     portfolioTransactionCreateMock.mockResolvedValue({
       amount: { toString: () => '1026.59' },
       assetIsin: 'LU1681043599',

@@ -193,6 +193,8 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
     findPrismaPortfolioTransactionByIdForProfileAndAccountMock,
   listPrismaPortfolioTransactionsByAccountIdForProfile:
     listPrismaPortfolioTransactionsByAccountIdForProfileMock,
+  listPrismaPortfolioTransactionLedgerByAccountIdForProfile:
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock,
   updatePrismaPortfolioTransaction: updatePrismaPortfolioTransactionMock,
 }));
 
