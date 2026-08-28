@@ -13,6 +13,7 @@ import type {
   PortfolioWealthValuationTimelinePoint,
   PortfolioAccountKind,
   PortfolioAccountValuationFamily,
+  PortfolioCorporateActionSummary,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
@@ -537,7 +538,10 @@ export function calculatePortfolioAccountValuationTimeline(
   snapshots: readonly PortfolioValuationSnapshotSummary[],
   positions: readonly PortfolioPositionSummary[] = [],
   accountKind?: PortfolioAccountKind,
-  options: { includeValuationCoverage?: boolean } = {},
+  options: {
+    corporateActions?: readonly PortfolioCorporateActionSummary[];
+    includeValuationCoverage?: boolean;
+  } = {},
 ): PortfolioAccountValuationTimelinePoint[] {
   if (snapshots.length === 0) {
     return [];
@@ -545,6 +549,7 @@ export function calculatePortfolioAccountValuationTimeline(
 
   const resolvedAccountKind = accountKind ?? PORTFOLIO_ACCOUNT_KINDS.brokerage;
   const includeValuationCoverage = options.includeValuationCoverage ?? true;
+  const corporateActions = getTimelineCorporateActions(options);
   const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
     compareTransactionsAscending,
@@ -599,6 +604,7 @@ export function calculatePortfolioAccountValuationTimeline(
             sortedTransactions,
             sortedSnapshots,
             valuedAtKey,
+            corporateActions,
           ),
           datedSnapshots,
         )
@@ -624,6 +630,12 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+function getTimelineCorporateActions(options: {
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
+}) {
+  return options.corporateActions || [];
 }
 
 /**
@@ -723,6 +735,7 @@ export function getExpectedPortfolioValuationPositionsAtDate<
   transactions: readonly PortfolioTransactionSummary[],
   snapshots: readonly PortfolioValuationSnapshotSummary[],
   valuedAt: Date,
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ): TPosition[] {
   if (!accountKind) {
     return [...positions];
@@ -741,6 +754,9 @@ export function getExpectedPortfolioValuationPositionsAtDate<
   const snapshotsUpToDate = snapshots.filter(
     (snapshot) => getDayKey(snapshot.valuedAt) <= dayKey,
   );
+  const corporateActionsUpToDate = corporateActions.filter(
+    (action) => getDayKey(action.effectiveAt) <= dayKey,
+  );
   const positionIdsWithSnapshotHistory = new Set(
     snapshotsUpToDate.map((snapshot) => snapshot.portfolioPositionId),
   );
@@ -750,6 +766,7 @@ export function getExpectedPortfolioValuationPositionsAtDate<
       positions,
       transactionsUpToDate,
       snapshotsUpToDate,
+      corporateActionsUpToDate,
     ).map((position) => [position.id, position.holdingValue]),
   );
 
@@ -961,6 +978,7 @@ function getExpectedValuationPositionIdsForDay(
   transactions: readonly PortfolioTransactionSummary[],
   snapshots: readonly PortfolioValuationSnapshotSummary[],
   dayKey: string,
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ) {
   if (positions.length === 0) {
     return new Set(snapshots.map((snapshot) => snapshot.portfolioPositionId));
@@ -973,6 +991,7 @@ function getExpectedValuationPositionIdsForDay(
       transactions,
       snapshots,
       new Date(`${dayKey}T00:00:00.000Z`),
+      corporateActions,
     ).map((position) => position.id),
   );
 }

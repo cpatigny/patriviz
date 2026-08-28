@@ -93,7 +93,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
       valuationSnapshots,
       activePositions,
       account.kind,
-      { includeValuationCoverage: false },
+      { corporateActions, includeValuationCoverage: false },
     );
   const cashBalance = calculatePortfolioAccountCashBalance(
     account.kind,
@@ -130,6 +130,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   const taxTrackingSummary = createAccountTaxTrackingSummary({
     account,
     activePositions,
+    corporateActions,
     estimatedAt,
     latestTotalValue: latestValuationSummary.latestTotalValue,
     taxLots,
@@ -140,6 +141,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   const unrealizedGainTaxTrackingSummary =
     createUnrealizedGainTaxTrackingSummary({
       account,
+      corporateActions,
       estimatedAt,
       taxLots,
       taxProfile,
@@ -418,6 +420,7 @@ function createAggregateTaxProfile(
 function createAccountTaxTrackingSummary(input: {
   account: PortfolioAccountSummary;
   activePositions: readonly PortfolioPositionSummary[];
+  corporateActions: readonly PortfolioCorporateActionSummary[];
   estimatedAt: Date;
   latestTotalValue: string | null;
   taxLots: readonly PortfolioTaxLotSummary[];
@@ -434,6 +437,7 @@ function createAccountTaxTrackingSummary(input: {
       accountId: input.account.id,
       accountKind: input.account.kind,
       accountName: input.account.name,
+      corporateActions: input.corporateActions,
       estimatedAt: input.estimatedAt,
       grossValue: input.latestTotalValue,
       openedAt: input.account.openedAt,
@@ -454,6 +458,7 @@ function createAccountTaxTrackingSummary(input: {
 
 function createUnrealizedGainTaxTrackingSummary(input: {
   account: PortfolioAccountSummary;
+  corporateActions: readonly PortfolioCorporateActionSummary[];
   estimatedAt: Date;
   taxLots: readonly PortfolioTaxLotSummary[];
   taxProfile: ReturnType<typeof createPortfolioTaxProfile>;
@@ -464,6 +469,7 @@ function createUnrealizedGainTaxTrackingSummary(input: {
       accountId: input.account.id,
       accountKind: input.account.kind,
       accountName: input.account.name,
+      corporateActions: input.corporateActions,
       estimatedAt: input.estimatedAt,
       openedAt: input.account.openedAt,
       perAnnuityStartAge: input.account.perAnnuityStartAge,

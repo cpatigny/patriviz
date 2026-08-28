@@ -22,6 +22,10 @@ const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn() as jest.MockedFunction<
     (profileId: string, accountId: string) => Promise<unknown[]>
   >;
+const listPrismaPortfolioCorporateActionsByAccountIdForProfileMock =
+  jest.fn() as jest.MockedFunction<
+    (profileId: string, accountId: string) => Promise<unknown[]>
+  >;
 const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
   jest.fn() as jest.MockedFunction<
     (profileId: string, accountId: string) => Promise<unknown[]>
@@ -116,6 +120,11 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByAccountIdForProfile:
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
@@ -151,6 +160,9 @@ describe('account chart actions', () => {
     listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([
       { id: 'position-1' },
     ]);
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [{ id: 'transaction-1' }],
     );
@@ -186,6 +198,7 @@ describe('account chart actions', () => {
     ).toHaveBeenCalledWith('profile-1', 'account-1');
     expect(buildAccountDetailPerformanceDataMock).toHaveBeenCalledWith({
       accountKind: 'PEA',
+      corporateActions: [],
       positions: [{ id: 'position-1' }],
       transactions: [{ id: 'transaction-1' }],
       valuationSnapshots: [{ id: 'valuation-1' }],
@@ -216,6 +229,7 @@ describe('account chart actions', () => {
     });
     expect(buildAccountDetailInvestmentValueTimelineMock).toHaveBeenCalledWith({
       accountKind: 'PEA',
+      corporateActions: [],
       positions: [{ id: 'position-1' }],
       transactions: [{ id: 'transaction-1' }],
       valuationSnapshots: [{ id: 'valuation-1' }],

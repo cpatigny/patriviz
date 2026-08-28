@@ -146,33 +146,54 @@ export function calculatePortfolioAccountPositionCostBasisByDay(
   positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
   transactions: readonly PortfolioTransactionSummary[],
   dayKeys: readonly string[],
+  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
 ): Map<string, Map<string, PortfolioPositionCostBasis>> {
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
   );
   const positionIds = getInvestablePositionIds(positions);
   const costBasisByPositionId = new Map<string, PortfolioPositionCostBasis>();
-  const sortedTransactions = [...transactions].sort(compareTransactions);
+  const sortedEvents = [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      date: action.effectiveAt,
+      id: action.id,
+      order: action.intradayOrder,
+      type: 'ACTION' as const,
+    })),
+  ].sort(compareCostBasisEvents);
   const costBasisByDay = new Map<
     string,
     Map<string, PortfolioPositionCostBasis>
   >();
   const sortedDayKeys = [...new Set(dayKeys)].sort();
-  let transactionCursor = 0;
+  let eventCursor = 0;
 
   for (const dayKey of sortedDayKeys) {
     while (
-      transactionCursor < sortedTransactions.length &&
-      getDayKey(sortedTransactions[transactionCursor]!.executedAt) <= dayKey
+      eventCursor < sortedEvents.length &&
+      getDayKey(sortedEvents[eventCursor]!.date) <= dayKey
     ) {
-      applyCostBasisTransaction({
-        accountKind,
-        costBasisByPositionId,
-        positionIds,
-        positionsById,
-        transaction: sortedTransactions[transactionCursor]!,
-      });
-      transactionCursor += 1;
+      const event = sortedEvents[eventCursor]!;
+      if (event.type === 'ACTION') {
+        applyCorporateActionToCostBasis(costBasisByPositionId, event.action);
+      } else {
+        applyCostBasisTransaction({
+          accountKind,
+          costBasisByPositionId,
+          positionIds,
+          positionsById,
+          transaction: event.transaction,
+        });
+      }
+      eventCursor += 1;
     }
 
     costBasisByDay.set(
@@ -455,15 +476,4 @@ function scaledDecimalToBigInt(value: string, scale: number) {
 
 function getDayKey(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-function compareTransactions(
-  left: PortfolioTransactionSummary,
-  right: PortfolioTransactionSummary,
-) {
-  return (
-    left.executedAt.getTime() - right.executedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
 }

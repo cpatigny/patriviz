@@ -12,11 +12,16 @@ import type {
 import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
 import { calculatePortfolioPositionMetrics } from './portfolio-position-metrics';
 import { calculatePortfolioRealizedGainLoss } from './portfolio-realized-gain-loss';
+import { calculatePortfolioInvestmentValueTimeline } from './portfolio-performance';
+import { getExpectedPortfolioValuationPositionsAtDate } from './portfolio-valuations';
 import {
   isPortfolioCorporateActionRatioValid,
   resolvePortfolioCorporateActionResultingQuantity,
 } from './portfolio-corporate-actions';
-import { calculatePortfolioAccountPositionCostBasis } from './tax/estimates/portfolio-cost-basis';
+import {
+  calculatePortfolioAccountPositionCostBasis,
+  calculatePortfolioAccountPositionCostBasisByDay,
+} from './tax/estimates/portfolio-cost-basis';
 
 describe('portfolio corporate actions', () => {
   it('enforces ratio direction', () => {
@@ -224,7 +229,92 @@ describe('portfolio corporate actions', () => {
       }),
     ).toBeNull();
   });
+
+  it('keeps historical cost-basis timelines neutral across a split', () => {
+    const position = createPosition();
+    const byDay = calculatePortfolioAccountPositionCostBasisByDay(
+      'PEA',
+      [position],
+      [createOpeningTransaction()],
+      ['2026-01-15', '2026-02-15'],
+      [createAction()],
+    );
+
+    expect(byDay.get('2026-01-15')?.get(position.id)).toMatchObject({
+      costBasisCents: 100_000,
+      quantity: BigInt(1_000_000_000),
+    });
+    expect(byDay.get('2026-02-15')?.get(position.id)).toMatchObject({
+      costBasisCents: 100_000,
+      quantity: BigInt(2_000_000_000),
+    });
+  });
+
+  it('does not create a jump in the invested-value timeline', () => {
+    const position = createPosition();
+    const timeline = calculatePortfolioInvestmentValueTimeline([
+      {
+        accountKind: 'PEA',
+        corporateActions: [createAction()],
+        positions: [position],
+        transactions: [createOpeningTransaction()],
+        valuationSnapshots: [
+          createValuation('valuation-1', '2026-01-15', '1000.00'),
+          createValuation('valuation-2', '2026-02-15', '1000.00'),
+        ],
+      },
+    ]);
+
+    expect(timeline).toEqual([
+      expect.objectContaining({
+        investedValue: '1000.00',
+        totalValue: '1000.00',
+      }),
+      expect.objectContaining({
+        investedValue: '1000.00',
+        totalValue: '1000.00',
+      }),
+    ]);
+  });
+
+  it('uses the split when deciding valuation coverage after a partial sale', () => {
+    const position = createPosition();
+    const sell = createOpeningTransaction({
+      amount: '750.00',
+      executedAt: new Date('2026-02-10T00:00:00.000Z'),
+      id: 'tx-sell',
+      intradayOrder: 2,
+      kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+      quantity: '15.00000000',
+    });
+    const expected = getExpectedPortfolioValuationPositionsAtDate(
+      'PEA',
+      [position],
+      [createOpeningTransaction(), sell],
+      [],
+      new Date('2026-02-15T00:00:00.000Z'),
+      [createAction({ intradayOrder: 1 })],
+    );
+
+    expect(expected.map((item) => item.id)).toEqual(['position-1']);
+  });
 });
+
+function createValuation(id: string, day: string, value: string) {
+  const date = new Date(`${day}T00:00:00.000Z`);
+  return {
+    createdAt: date,
+    id,
+    portfolioPositionId: 'position-1',
+    positionAssetType: 'STOCK' as const,
+    positionLabel: 'Action Test',
+    positionSymbol: 'TEST',
+    source: 'MANUAL' as const,
+    updatedAt: date,
+    valuedAt: date,
+    value,
+  };
+}
 
 function createPosition(): PortfolioPositionSummary {
   const now = new Date('2026-01-01T00:00:00.000Z');

@@ -393,6 +393,7 @@ function createInvestmentTimelineAccountStates(
       account.positions,
       account.transactions,
       dayKeys,
+      account.corporateActions ?? [],
     ),
     latestValuationsByDay: getLatestValuationsByDay(account, dayKeys),
   }));

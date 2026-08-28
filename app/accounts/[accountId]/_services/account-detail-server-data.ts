@@ -411,16 +411,23 @@ export async function loadAccountSummaryServerData({
     return createAccountSummaryServerDataFromAggregate(account, aggregate);
   }
 
-  const [positionShells, transactions, valuationSnapshots, taxLots] =
-    await Promise.all([
-      dataPromises.positionShells,
-      dataPromises.transactions,
-      dataPromises.valuationSnapshots,
-      dataPromises.taxLots,
-    ]);
+  const [
+    corporateActions,
+    positionShells,
+    transactions,
+    valuationSnapshots,
+    taxLots,
+  ] = await Promise.all([
+    dataPromises.corporateActions ?? Promise.resolve([]),
+    dataPromises.positionShells,
+    dataPromises.transactions,
+    dataPromises.valuationSnapshots,
+    dataPromises.taxLots,
+  ]);
   const estimatedAt = new Date();
   const calculationData = buildAccountCalculationData({
     account,
+    corporateActions,
     estimatedAt,
     positionShells,
     profile,
@@ -443,6 +450,7 @@ export async function loadAccountSummaryServerData({
       taxProfile: calculationData.taxProfile,
       transactions,
       valuationSnapshots,
+      corporateActions,
     }),
     accountUnrealizedGainLoss: calculationData.accountUnrealizedGainLoss,
     accountUnrealizedGainTaxEstimate:
@@ -594,6 +602,7 @@ export async function loadAccountAnalysisServerData({
 }): Promise<AccountAnalysisServerData> {
   const [
     aggregate,
+    corporateActions,
     positionFreshness,
     positionShells,
     transactionFreshness,
@@ -606,6 +615,7 @@ export async function loadAccountAnalysisServerData({
       portfolioAccountId: account.id,
       profileId,
     }),
+    dataPromises.corporateActions ?? Promise.resolve([]),
     getPrismaPortfolioPositionFreshnessByAccountIdForProfile({
       accountId: account.id,
       profileId,
@@ -625,6 +635,7 @@ export async function loadAccountAnalysisServerData({
   ]);
   const performanceData = buildAccountDetailPerformanceData({
     accountKind: account.kind,
+    corporateActions,
     positions: positionShells,
     transactions,
     valuationSnapshots,
@@ -647,6 +658,7 @@ export async function loadAccountAnalysisServerData({
       positionShells,
       transactions,
       valuationSnapshots,
+      corporateActions,
     ).filter((position) => !position.isArchived),
     realizedGainLoss: createAccountRealizedGainLoss({
       accountKind: account.kind,
@@ -654,6 +666,7 @@ export async function loadAccountAnalysisServerData({
       positions: positionShells,
       transactions,
       valuationSnapshots,
+      corporateActions,
     }),
   };
 }
@@ -664,12 +677,14 @@ function createAccountRealizedGainLoss({
   positions,
   transactions,
   valuationSnapshots,
+  corporateActions,
 }: {
   accountKind: PortfolioAccountDetail['kind'];
   aggregate: PortfolioAccountAnalyticsAggregateSummary | null;
   positions: readonly PortfolioPositionSummary[];
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  corporateActions: readonly PortfolioCorporateActionSummary[];
 }): PortfolioRealizedGainLossSummary | null {
   const aggregateSummary =
     createAccountRealizedGainLossFromAggregate(aggregate);
@@ -683,6 +698,7 @@ function createAccountRealizedGainLoss({
     positions,
     transactions,
     valuationSnapshots,
+    corporateActions,
   });
 }
 
@@ -804,6 +820,7 @@ export async function loadAccountDetailContentServerData({
   );
   const calculationData = buildAccountCalculationData({
     account,
+    corporateActions,
     estimatedAt,
     positionShells,
     profile,
@@ -826,6 +843,7 @@ export async function loadAccountDetailContentServerData({
         accountId: account.id,
         accountKind: account.kind,
         accountName: account.name,
+        corporateActions,
         estimatedAt,
         openedAt: account.openedAt,
         perAnnuityStartAge: account.perAnnuityStartAge,
@@ -834,7 +852,6 @@ export async function loadAccountDetailContentServerData({
         perDeductedContributionShareBps:
           account.perDeductedContributionShareBps,
         positions: positionShells,
-        corporateActions,
         taxExitMode: account.taxExitMode,
         taxLots,
         taxProfile: calculationData.taxProfile,
@@ -880,6 +897,7 @@ export async function loadAccountDetailContentServerData({
       ...contentData,
       valuationCoverageByDate: getValuationCoverageByDate({
         accountKind: account.kind,
+        corporateActions,
         positions,
         transactions,
         valuationSnapshots,
@@ -903,6 +921,7 @@ export async function loadAccountDetailContentServerData({
 
 function calculateAccountTaxEstimateOrNull({
   account,
+  corporateActions,
   estimatedAt,
   latestAccountValuation,
   positionShells,
@@ -912,6 +931,7 @@ function calculateAccountTaxEstimateOrNull({
   valuationSnapshots,
 }: {
   account: PortfolioAccountDetail;
+  corporateActions: PortfolioCorporateActionSummary[];
   estimatedAt: Date;
   latestAccountValuation: { totalValue: string } | null;
   positionShells: PortfolioPositionSummary[];
@@ -928,6 +948,7 @@ function calculateAccountTaxEstimateOrNull({
     accountKind: account.kind,
     accountId: account.id,
     accountName: account.name,
+    corporateActions,
     estimatedAt,
     grossValue: latestAccountValuation.totalValue,
     openedAt: account.openedAt,
@@ -946,6 +967,7 @@ function calculateAccountTaxEstimateOrNull({
 
 function buildAccountCalculationData({
   account,
+  corporateActions,
   estimatedAt,
   positionShells,
   profile,
@@ -954,6 +976,7 @@ function buildAccountCalculationData({
   valuationSnapshots,
 }: {
   account: PortfolioAccountDetail;
+  corporateActions: PortfolioCorporateActionSummary[];
   estimatedAt: Date;
   positionShells: PortfolioPositionSummary[];
   profile: ProfileSummary;
@@ -963,6 +986,7 @@ function buildAccountCalculationData({
 }) {
   const performanceData = buildAccountDetailPerformanceData({
     accountKind: account.kind,
+    corporateActions,
     positions: positionShells,
     transactions,
     valuationSnapshots,
@@ -979,6 +1003,7 @@ function buildAccountCalculationData({
     {
       accountKind: account.kind,
       accountName: account.name,
+      corporateActions,
       positions: positionShells,
       transactions,
       valuationSnapshots,
@@ -1053,12 +1078,14 @@ function getValuationPositionFilterOptions(
 
 function getValuationCoverageByDate({
   accountKind,
+  corporateActions,
   positions,
   transactions,
   valuationSnapshots,
   visibleSnapshots,
 }: {
   accountKind: PortfolioAccountDetail['kind'];
+  corporateActions: readonly PortfolioCorporateActionSummary[];
   positions: readonly PortfolioPositionHoldingSummary[];
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
@@ -1094,6 +1121,7 @@ function getValuationCoverageByDate({
       transactions,
       valuationSnapshots,
       firstSnapshot.valuedAt,
+      corporateActions,
     );
 
     coverageByDate[dateKey] = expectedPositions.filter(
