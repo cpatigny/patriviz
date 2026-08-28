@@ -55,6 +55,7 @@ export async function resetTestAuthState() {
   await resetTestPortfolioCacheState();
   await pool.query('DELETE FROM "PortfolioTaxLot"');
   await pool.query('DELETE FROM "PortfolioValuationSnapshot"');
+  await pool.query('DELETE FROM "PortfolioCorporateAction"');
   await pool.query('DELETE FROM "PortfolioTransaction"');
   await pool.query('DELETE FROM "PortfolioPosition"');
   await pool.query('DELETE FROM "PortfolioAccount"');

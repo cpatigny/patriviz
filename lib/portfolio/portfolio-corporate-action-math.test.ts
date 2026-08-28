@@ -31,6 +31,33 @@ describe('portfolio corporate action quantity math', () => {
     );
   });
 
+  it.each([
+    ['0.0000000099999998', 1, 2, '0.00000000'],
+    ['0.0000000100000000', 1, 2, '0.00000001'],
+    ['0.0000000100000002', 1, 2, '0.00000001'],
+  ])(
+    'rounds %s × %d/%d around the exact half-unit boundary',
+    (before, numerator, denominator, expected) => {
+      expect(
+        calculatePortfolioCorporateActionQuantity(
+          before,
+          numerator,
+          denominator,
+        ),
+      ).toBe(expected);
+    },
+  );
+
+  it('does not lose precision for quantities above Number.MAX_SAFE_INTEGER', () => {
+    expect(
+      calculatePortfolioCorporateActionQuantity(
+        '9007199254740993.00000000',
+        3,
+        2,
+      ),
+    ).toBe('13510798882111489.50000000');
+  });
+
   it('compares only normalized quantities', () => {
     expect(
       getPortfolioCorporateActionQuantityDifference('0.33333333', '0.33333333'),

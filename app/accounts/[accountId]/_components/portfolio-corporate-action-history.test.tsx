@@ -53,4 +53,40 @@ describe('PortfolioCorporateActionHistory', () => {
       }),
     ).toBeVisible();
   });
+
+  it('shows reverse-split quantities and calculated provenance without money', () => {
+    render(
+      <PortfolioCorporateActionHistory
+        accountId="account-1"
+        readOnly
+        actions={[
+          {
+            createdAt: new Date('2026-03-01T00:00:00.000Z'),
+            description: null,
+            effectiveAt: new Date('2026-03-01T00:00:00.000Z'),
+            externalId: null,
+            id: 'action-2',
+            intradayOrder: 2,
+            kind: 'REVERSE_SPLIT',
+            portfolioAccountId: 'account-1',
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Action Test',
+            positionSymbol: 'TEST',
+            ratioDenominator: 10,
+            ratioNumerator: 1,
+            resultingQuantity: '1.00000000',
+            resultingQuantitySource: 'CALCULATED',
+            source: 'MANUAL',
+            updatedAt: new Date('2026-03-01T00:00:00.000Z'),
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/Regroupement · Action Test/)).toBeVisible();
+    expect(screen.getByText(/ratio 1\/10/)).toBeVisible();
+    expect(screen.getByText(/quantité finale 1\.00000000/)).toBeVisible();
+    expect(screen.getByText('Calculée à partir du ratio')).toBeVisible();
+    expect(document.body).not.toHaveTextContent('€');
+  });
 });

@@ -2,6 +2,7 @@ import {
   PORTFOLIO_CORPORATE_ACTION_KINDS,
   PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
   PORTFOLIO_CORPORATE_ACTION_SOURCES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioCorporateActionSummary,
@@ -9,6 +10,8 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
+import { calculatePortfolioPositionMetrics } from './portfolio-position-metrics';
+import { calculatePortfolioRealizedGainLoss } from './portfolio-realized-gain-loss';
 import {
   isPortfolioCorporateActionRatioValid,
   resolvePortfolioCorporateActionResultingQuantity,
@@ -69,6 +72,157 @@ describe('portfolio corporate actions', () => {
       isMeasurable: true,
       quantity: BigInt(2_000_000_000),
     });
+    expect(
+      calculatePortfolioPositionMetrics({
+        accountKind: 'PEA',
+        corporateActions: [action],
+        positions: [position],
+        transactions: [transaction],
+        valuationSnapshots: [],
+      }).get(position.id)?.averageCost,
+    ).toBe(50);
+  });
+
+  it('replays a reverse split and preserves its display-ready total cost', () => {
+    const position = createPosition();
+    const transaction = createOpeningTransaction();
+    const action = createAction({
+      kind: PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit,
+      ratioDenominator: 10,
+      ratioNumerator: 1,
+      resultingQuantity: '1.00000000',
+    });
+    const holdings = calculatePortfolioPositionHoldings(
+      'PEA',
+      [position],
+      [transaction],
+      [],
+      [action],
+    );
+    const costBasis = calculatePortfolioAccountPositionCostBasis(
+      'PEA',
+      [position],
+      [transaction],
+      [action],
+    ).get(position.id);
+
+    expect(holdings[0]?.holdingValue).toBe('1.00000000');
+    expect(costBasis).toMatchObject({
+      costBasisCents: 100_000,
+      isMeasurable: true,
+      quantity: BigInt(100_000_000),
+    });
+    expect((costBasis?.costBasisCents ?? 0) / 100).toBe(1000);
+    expect(
+      calculatePortfolioPositionMetrics({
+        accountKind: 'PEA',
+        corporateActions: [action],
+        positions: [position],
+        transactions: [transaction],
+        valuationSnapshots: [],
+      }).get(position.id)?.averageCost,
+    ).toBe(1000);
+  });
+
+  it('isolates the cost of a missing fractional unit without inventing proceeds', () => {
+    const position = createPosition();
+    const action = createAction({
+      kind: PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit,
+      ratioDenominator: 3,
+      ratioNumerator: 1,
+      resultingQuantity: '3.00000000',
+      resultingQuantitySource:
+        PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES.reported,
+    });
+    const costBasis = calculatePortfolioAccountPositionCostBasis(
+      'PEA',
+      [position],
+      [createOpeningTransaction()],
+      [action],
+    ).get(position.id);
+
+    expect(costBasis).toMatchObject({
+      costBasisCents: 90_000,
+      isMeasurable: true,
+      quantity: BigInt(300_000_000),
+    });
+  });
+
+  it('marks an unexplained positive adjustment as non measurable', () => {
+    const position = createPosition();
+    const action = createAction({
+      resultingQuantity: '21.00000000',
+      resultingQuantitySource:
+        PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES.reported,
+    });
+    const costBasis = calculatePortfolioAccountPositionCostBasis(
+      'PEA',
+      [position],
+      [createOpeningTransaction()],
+      [action],
+    ).get(position.id);
+
+    expect(costBasis).toMatchObject({ isMeasurable: false });
+  });
+
+  it('respects the explicit intraday order between a buy and a sell', () => {
+    const position = createPosition();
+    const day = new Date('2026-02-01T00:00:00.000Z');
+    const action = createAction({ effectiveAt: day, intradayOrder: 1 });
+    const buy = createOpeningTransaction({ executedAt: day, intradayOrder: 0 });
+    const sell = createOpeningTransaction({
+      amount: '1000.00',
+      executedAt: day,
+      id: 'tx-sell',
+      intradayOrder: 2,
+      kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+      quantity: '10.00000000',
+    });
+
+    expect(
+      calculatePortfolioPositionHoldings(
+        'PEA',
+        [position],
+        [buy, sell],
+        [],
+        [action],
+      )[0]?.holdingValue,
+    ).toBe('10.00000000');
+  });
+
+  it('replays successive split and reverse-split events without drift', () => {
+    const position = createPosition();
+    const split = createAction();
+    const reverseSplit = createAction({
+      effectiveAt: new Date('2026-03-01T00:00:00.000Z'),
+      id: 'action-2',
+      kind: PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit,
+      ratioDenominator: 4,
+      ratioNumerator: 1,
+      resultingQuantity: '5.00000000',
+    });
+
+    expect(
+      calculatePortfolioPositionHoldings(
+        'PEA',
+        [position],
+        [createOpeningTransaction()],
+        [],
+        [split, reverseSplit],
+      )[0]?.holdingValue,
+    ).toBe('5.00000000');
+  });
+
+  it('does not create a realized gain or synthetic sale', () => {
+    const position = createPosition();
+    expect(
+      calculatePortfolioRealizedGainLoss({
+        accountKind: 'PEA',
+        corporateActions: [createAction()],
+        positions: [position],
+        transactions: [createOpeningTransaction()],
+      }),
+    ).toBeNull();
   });
 });
 
@@ -85,7 +239,9 @@ function createPosition(): PortfolioPositionSummary {
   };
 }
 
-function createOpeningTransaction(): PortfolioTransactionSummary {
+function createOpeningTransaction(
+  overrides: Partial<PortfolioTransactionSummary> = {},
+): PortfolioTransactionSummary {
   const now = new Date('2026-01-01T00:00:00.000Z');
   return {
     amount: '1000.00',
@@ -106,10 +262,13 @@ function createOpeningTransaction(): PortfolioTransactionSummary {
     transactionGroupId: null,
     unitPrice: '100.00000000',
     updatedAt: now,
+    ...overrides,
   };
 }
 
-function createAction(): PortfolioCorporateActionSummary {
+function createAction(
+  overrides: Partial<PortfolioCorporateActionSummary> = {},
+): PortfolioCorporateActionSummary {
   const now = new Date('2026-02-01T00:00:00.000Z');
   return {
     createdAt: now,
@@ -130,5 +289,6 @@ function createAction(): PortfolioCorporateActionSummary {
       PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES.calculated,
     source: PORTFOLIO_CORPORATE_ACTION_SOURCES.manual,
     updatedAt: now,
+    ...overrides,
   };
 }
