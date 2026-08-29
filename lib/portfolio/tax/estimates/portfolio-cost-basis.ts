@@ -356,6 +356,11 @@ function applyCostBasisTransaction(input: {
   >;
   transaction: PortfolioTransactionSummary;
 }) {
+  // The corporate action already removed the fractional quantity and its
+  // proportional cost basis. Its linked cash row carries proceeds only.
+  if (input.transaction.corporateActionId) {
+    return;
+  }
   const portfolioPositionId = input.transaction.portfolioPositionId;
 
   if (!portfolioPositionId || !input.positionIds.has(portfolioPositionId)) {

@@ -16,6 +16,7 @@ import {
   type PersistPortfolioCorporateActionInput,
 } from './portfolio-corporate-actions';
 import { decimalStringToScaledBigInt } from './money';
+import { getPortfolioCorporateActionQuantityDifference } from './portfolio-corporate-action-math';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 
 export class PortfolioCorporateActionPersistenceError extends Error {
@@ -67,8 +68,14 @@ export async function createPrismaPortfolioCorporateActionInTransaction(
     quantityBefore,
     input,
   );
+  const theoreticalQuantity = resolvePortfolioCorporateActionResultingQuantity(
+    quantityBefore,
+    { ...input, resultingQuantity: null },
+  ).quantity;
+  assertCashInLieuValid(input, quantityBefore, resulting.quantity);
   const row = await transaction.portfolioCorporateAction.create({
     data: {
+      cashInLieuAmount: input.cashInLieuAmount,
       description: input.description,
       effectiveAt: input.effectiveAt,
       externalId: input.externalId,
@@ -76,8 +83,10 @@ export async function createPrismaPortfolioCorporateActionInTransaction(
       kind: input.kind,
       portfolioAccountId: input.portfolioAccountId,
       portfolioPositionId: input.portfolioPositionId,
+      quantityBefore,
       ratioDenominator: input.ratioDenominator,
       ratioNumerator: input.ratioNumerator,
+      theoreticalQuantity,
       resultingQuantity: resulting.quantity,
       resultingQuantitySource: resulting.source,
       source: input.source,
@@ -115,9 +124,16 @@ export async function updatePrismaPortfolioCorporateAction(
       quantityBefore,
       input,
     );
+    const theoreticalQuantity =
+      resolvePortfolioCorporateActionResultingQuantity(quantityBefore, {
+        ...input,
+        resultingQuantity: null,
+      }).quantity;
+    assertCashInLieuValid(input, quantityBefore, resulting.quantity);
     const row = await transaction.portfolioCorporateAction.update({
       where: { id: actionId },
       data: {
+        cashInLieuAmount: input.cashInLieuAmount,
         description: input.description,
         effectiveAt: input.effectiveAt,
         externalId: input.externalId,
@@ -125,8 +141,10 @@ export async function updatePrismaPortfolioCorporateAction(
         kind: input.kind,
         portfolioAccountId: input.portfolioAccountId,
         portfolioPositionId: input.portfolioPositionId,
+        quantityBefore,
         ratioDenominator: input.ratioDenominator,
         ratioNumerator: input.ratioNumerator,
+        theoreticalQuantity,
         resultingQuantity: resulting.quantity,
         resultingQuantitySource: resulting.source,
         source: input.source,
@@ -172,6 +190,7 @@ export async function deletePrismaPortfolioCorporateAction(input: {
 }
 
 const portfolioCorporateActionSelect = {
+  cashInLieuAmount: true,
   createdAt: true,
   description: true,
   effectiveAt: true,
@@ -181,16 +200,19 @@ const portfolioCorporateActionSelect = {
   kind: true,
   portfolioAccountId: true,
   portfolioPositionId: true,
+  quantityBefore: true,
   ratioDenominator: true,
   ratioNumerator: true,
   resultingQuantity: true,
   resultingQuantitySource: true,
   source: true,
+  theoreticalQuantity: true,
   updatedAt: true,
   portfolioPosition: { select: { label: true, symbol: true } },
 } as const;
 
 function mapPortfolioCorporateActionRecord(row: {
+  cashInLieuAmount: { toString(): string } | null;
   createdAt: Date;
   description: string | null;
   effectiveAt: Date;
@@ -200,11 +222,13 @@ function mapPortfolioCorporateActionRecord(row: {
   kind: PortfolioCorporateActionSummary['kind'];
   portfolioAccountId: string;
   portfolioPositionId: string;
+  quantityBefore: { toString(): string } | null;
   ratioDenominator: number;
   ratioNumerator: number;
   resultingQuantity: { toString(): string };
   resultingQuantitySource: PortfolioCorporateActionSummary['resultingQuantitySource'];
   source: PortfolioCorporateActionSummary['source'];
+  theoreticalQuantity: { toString(): string } | null;
   updatedAt: Date;
   portfolioPosition: { label: string; symbol: string | null };
 }): PortfolioCorporateActionSummary {
@@ -213,7 +237,10 @@ function mapPortfolioCorporateActionRecord(row: {
     ...action,
     positionLabel: portfolioPosition.label,
     positionSymbol: portfolioPosition.symbol,
+    quantityBefore: row.quantityBefore?.toString() ?? null,
+    cashInLieuAmount: row.cashInLieuAmount?.toString() ?? null,
     resultingQuantity: row.resultingQuantity.toString(),
+    theoreticalQuantity: row.theoreticalQuantity?.toString() ?? null,
   };
 }
 
@@ -455,6 +482,32 @@ function scaledQuantity(value: bigint) {
   const whole = absolute / BigInt(100_000_000);
   const fraction = (absolute % BigInt(100_000_000)).toString().padStart(8, '0');
   return `${negative ? '-' : ''}${whole}.${fraction}`;
+}
+
+function assertCashInLieuValid(
+  input: PersistPortfolioCorporateActionInput,
+  quantityBefore: string,
+  resultingQuantity: string,
+) {
+  if (input.cashInLieuAmount === null) return;
+  const theoreticalQuantity = resolvePortfolioCorporateActionResultingQuantity(
+    quantityBefore,
+    { ...input, resultingQuantity: null },
+  ).quantity;
+  const difference = getPortfolioCorporateActionQuantityDifference(
+    theoreticalQuantity,
+    resultingQuantity,
+  );
+  if (
+    input.kind !== 'REVERSE_SPLIT' ||
+    difference.kind !== 'MISSING' ||
+    !/^\d{1,16}(?:\.\d{1,2})?$/.test(input.cashInLieuAmount) ||
+    /^0+(?:\.0{1,2})?$/.test(input.cashInLieuAmount)
+  ) {
+    throw new PortfolioCorporateActionPersistenceError(
+      PORTFOLIO_CORPORATE_ACTION_ERRORS.invalidCashInLieu,
+    );
+  }
 }
 
 async function compactIntradayOrders(

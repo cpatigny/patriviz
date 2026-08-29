@@ -465,6 +465,45 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('respects an exact split that does not invalidate an older valuation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-exact-split',
+              {
+                ...createLatestValuation('position-exact-split'),
+                valuedAt: new Date('2026-07-01T00:00:00.000Z'),
+              },
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: true,
+            holdingChangeAfterLatestValuation: false,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '8.00000000',
+            id: 'position-exact-split',
+            label: 'Support fractionné',
+            latestHoldingTransactionAt: new Date('2026-07-08T00:00:00.000Z'),
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText(
+        /Opération enregistrée depuis la dernière valorisation/,
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows asset valuation guidance when an asset holding changed after the latest valuation', () => {
     render(
       <PositionsSection

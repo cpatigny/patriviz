@@ -502,6 +502,94 @@ describe('portfolio analytics aggregate service', () => {
     });
   });
 
+  it('materializes cash in lieu across cash, allocation, valuation and realized gain', () => {
+    const actionDate = new Date('2026-02-01T00:00:00.000Z');
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount(),
+      corporateActions: [
+        {
+          cashInLieuAmount: '70.00',
+          createdAt: actionDate,
+          description: null,
+          effectiveAt: actionDate,
+          externalId: null,
+          id: 'action-1',
+          intradayOrder: 1,
+          kind: 'REVERSE_SPLIT',
+          portfolioAccountId: 'account-1',
+          portfolioPositionId: 'position-1',
+          positionLabel: 'ETF World',
+          positionSymbol: 'CW8',
+          ratioDenominator: 10,
+          ratioNumerator: 1,
+          resultingQuantity: '3.00000000',
+          resultingQuantitySource: 'REPORTED',
+          source: 'MANUAL',
+          updatedAt: actionDate,
+        },
+      ],
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition()],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '370.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          id: 'opening-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+          quantity: '37.00000000',
+          unitPrice: '10.00000000',
+        }),
+        createTransaction({
+          amount: '70.00',
+          corporateActionId: 'action-1',
+          executedAt: actionDate,
+          id: 'corporate-action-cash:action-1',
+          intradayOrder: 1,
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-1',
+          quantity: null,
+          unitPrice: null,
+        }),
+      ],
+      valuationSnapshots: [
+        createSnapshot({
+          value: '300.00',
+          valuedAt: new Date('2026-03-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(aggregate).toMatchObject({
+      assetAllocation: {
+        families: expect.arrayContaining([
+          expect.objectContaining({ family: 'cash', totalValue: '70.00' }),
+        ]),
+        totalValue: '370.00',
+      },
+      cashBalance: '70.00',
+      latestCashBalance: '70.00',
+      latestPositionValue: '300.00',
+      latestTotalValue: '370.00',
+      netCashContributions: '0.00',
+      realizedGainLossAmount: '0.00',
+      realizedGainLossCostBasis: '70.00',
+      realizedGainLossSalesProceeds: '70.00',
+      unrealizedGainLossAmount: '0.00',
+    });
+    expect(
+      calculatePortfolioProfileAnalyticsAggregate({
+        accountAggregates: [aggregate],
+      }),
+    ).toMatchObject({
+      cashBalance: '70.00',
+      latestCashBalance: '70.00',
+      latestPositionValue: '300.00',
+      latestTotalValue: '370.00',
+    });
+  });
+
   it('aggregates profile realized gain/loss counters and nullable totals', () => {
     const completeAccount = calculatePortfolioAccountAnalyticsAggregate({
       account: createAccount({ id: 'account-1' }),

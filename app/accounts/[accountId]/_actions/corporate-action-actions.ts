@@ -110,6 +110,7 @@ async function mutatePortfolioCorporateAction(
     };
   }
   const input = {
+    cashInLieuAmount: parsed.data.cashInLieuAmount,
     description: parsed.data.description,
     effectiveAt: new Date(`${parsed.data.effectiveAt}T00:00:00.000Z`),
     externalId: null,

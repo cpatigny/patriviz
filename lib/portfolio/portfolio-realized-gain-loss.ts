@@ -179,10 +179,11 @@ function replayRealizedEvent(input: {
       input.accountKind,
       position.assetType,
     );
-    applyCorporateAction(state, input.event.action);
+    applyCorporateAction(state, input.event.action, input.totals);
     return;
   }
   const transaction = input.event.transaction;
+  if (transaction.corporateActionId) return;
   if (!transaction.portfolioPositionId) return;
   const position = input.positionsById.get(transaction.portfolioPositionId);
   if (!position || !isRealizedLedgerTransactionKind(transaction.kind)) return;
@@ -228,6 +229,7 @@ type RealizedReplayEvent =
 function applyCorporateAction(
   state: PositionLedgerState,
   action: PortfolioCorporateActionSummary,
+  totals: RealizedGainLossTotals,
 ) {
   if (state.invalid || state.quantity === null || state.quantity <= BigInt(0)) {
     return;
@@ -242,9 +244,18 @@ function applyCorporateAction(
     return;
   }
   if (resulting < theoretical && theoretical > BigInt(0)) {
-    state.costBasisCents = Number(
+    const retainedCostBasisCents = Number(
       (BigInt(state.costBasisCents) * resulting) / theoretical,
     );
+    const removedCostBasisCents = state.costBasisCents - retainedCostBasisCents;
+    state.costBasisCents = retainedCostBasisCents;
+    if (action.cashInLieuAmount) {
+      totals.removedCostBasisCents += removedCostBasisCents;
+      totals.salesProceedsCents += moneyAmountToCents(action.cashInLieuAmount);
+      totals.transactionCount += 1;
+    } else {
+      totals.excludedCount += 1;
+    }
   }
   state.quantity = resulting;
   state.lastMovementDayKey = getDayKey(action.effectiveAt);

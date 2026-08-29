@@ -143,6 +143,7 @@ export async function listPrismaPortfolioTransactionLedgerByAccountIdForProfile(
     prisma.portfolioCorporateAction.findMany({
       where: { portfolioAccountId: accountId, portfolioAccount: { profileId } },
       select: {
+        cashInLieuAmount: true,
         effectiveAt: true,
         id: true,
         intradayOrder: true,
@@ -169,6 +170,7 @@ export async function listPrismaPortfolioTransactionLedgerByAccountIdForProfileI
     transaction.portfolioCorporateAction.findMany({
       where: { portfolioAccountId: accountId, portfolioAccount: { profileId } },
       select: {
+        cashInLieuAmount: true,
         effectiveAt: true,
         id: true,
         intradayOrder: true,
@@ -222,34 +224,63 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
   accountId: string,
 ): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
   const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.accountTransactions;
-  const transactions = await prisma.portfolioTransaction.findMany({
-    where: {
-      portfolioAccountId: accountId,
-      portfolioAccount: {
-        profileId,
+  const [transactions, cashInLieuActions] = await Promise.all([
+    prisma.portfolioTransaction.findMany({
+      where: {
+        portfolioAccountId: accountId,
+        portfolioAccount: { profileId },
       },
-    },
-    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    take: getPortfolioCalculationRowProbeLimit(limit),
-    select: {
-      id: true,
-      kind: true,
-      portfolioAccountId: true,
-      portfolioPositionId: true,
-      amount: true,
-      assetType: true,
-      quantity: true,
-      feeAmount: true,
-      executedAt: true,
-      createdAt: true,
-    },
-  });
+      orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: getPortfolioCalculationRowProbeLimit(limit),
+      select: {
+        id: true,
+        kind: true,
+        portfolioAccountId: true,
+        portfolioPositionId: true,
+        amount: true,
+        assetType: true,
+        quantity: true,
+        feeAmount: true,
+        executedAt: true,
+        createdAt: true,
+      },
+    }),
+    prisma.portfolioCorporateAction.findMany({
+      where: {
+        cashInLieuAmount: { not: null },
+        portfolioAccountId: accountId,
+        portfolioAccount: { profileId },
+      },
+      select: {
+        cashInLieuAmount: true,
+        effectiveAt: true,
+        id: true,
+        intradayOrder: true,
+        portfolioPositionId: true,
+      },
+    }),
+  ]);
+  const calculationTransactions = [
+    ...transactions.map(mapPortfolioCalculationTransactionRecord),
+    ...cashInLieuActions.flatMap((action) =>
+      action.cashInLieuAmount
+        ? [
+            mapCashInLieuCalculationTransaction(
+              { ...action, cashInLieuAmount: action.cashInLieuAmount },
+              accountId,
+            ),
+          ]
+        : [],
+    ),
+  ];
 
-  return assertPortfolioCalculationRowsWithinLimit(
-    transactions,
-    'accountTransactions',
-    limit,
-  ).map(mapPortfolioCalculationTransactionRecord);
+  return [
+    ...assertPortfolioCalculationRowsWithinLimit(
+      calculationTransactions,
+      'accountTransactions',
+      limit,
+    ),
+  ];
 }
 
 /**
@@ -533,6 +564,10 @@ export async function listPrismaPortfolioDashboardTransactionAggregatesByProfile
             THEN -tx."amount"
           ELSE 0
         END
+      ), 0) + COALESCE((
+        SELECT SUM(action."cashInLieuAmount")
+        FROM "PortfolioCorporateAction" action
+        WHERE action."portfolioAccountId" = account."id"
       ), 0) AS "cashBalance",
       COALESCE(SUM(
         CASE
@@ -1253,6 +1288,7 @@ async function assertPortfolioTransactionLedgerNeverNegative(
   const actions = await transaction.portfolioCorporateAction.findMany({
     where: { portfolioAccountId: accountId },
     select: {
+      cashInLieuAmount: true,
       effectiveAt: true,
       id: true,
       intradayOrder: true,
@@ -1273,6 +1309,7 @@ async function assertPortfolioTransactionLedgerNeverNegative(
 function mergeCorporateActionsIntoTransactionLedger(
   transactions: readonly PortfolioTransactionSummary[],
   actions: ReadonlyArray<{
+    cashInLieuAmount: { toString(): string } | null;
     effectiveAt: Date;
     id: string;
     intradayOrder: number;
@@ -1507,6 +1544,40 @@ function mapPortfolioCalculationTransactionRecord(transaction: {
     transactionGroupId: null,
     unitPrice: null,
     updatedAt: transaction.createdAt,
+  };
+}
+
+function mapCashInLieuCalculationTransaction(
+  action: {
+    cashInLieuAmount: { toString(): string };
+    effectiveAt: Date;
+    id: string;
+    intradayOrder: number;
+    portfolioPositionId: string;
+  },
+  accountId: string,
+): PortfolioCalculationTransactionSummaryWithAccountId {
+  return {
+    amount: action.cashInLieuAmount.toString(),
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: 'STOCK',
+    corporateActionId: action.id,
+    createdAt: action.effectiveAt,
+    currency: 'EUR',
+    description: 'Soulte de regroupement',
+    executedAt: action.effectiveAt,
+    feeAmount: null,
+    id: `corporate-action-cash:${action.id}`,
+    intradayOrder: action.intradayOrder,
+    kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+    portfolioAccountId: accountId,
+    portfolioPositionId: action.portfolioPositionId,
+    quantity: null,
+    transactionGroupId: null,
+    unitPrice: null,
+    updatedAt: action.effectiveAt,
   };
 }
 
