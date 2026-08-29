@@ -155,8 +155,13 @@ test('position creation only exposes account-compatible position types', async (
       scenario.accountKind,
     );
     await page
+      .getByRole('tabpanel', {
+        name:
+          scenario.accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+            ? 'Actifs'
+            : 'Supports',
+      })
       .getByRole('button', { name: positionCreationCopy.triggerName })
-      .first()
       .click();
 
     const dialog = page.getByRole('dialog', {

@@ -99,6 +99,10 @@ import {
 } from '../_components/dashboard-allocation-model';
 import type { DashboardWealthEvolutionTimelinePoint } from '../_components/wealth-evolution-chart';
 import { createDashboardTaxSummary } from './dashboard-tax-summary';
+import {
+  createDashboardValuationFreshness,
+  createDashboardYtdReconciliation,
+} from './dashboard-cockpit-model';
 
 type AccountScopedDashboardRow =
   | PortfolioPositionSummaryWithAccountId
@@ -112,6 +116,9 @@ export type DashboardServerData = Awaited<
 >;
 export type DashboardSecondaryServerData = Awaited<
   ReturnType<typeof loadDashboardSecondaryServerData>
+>;
+export type DashboardCockpitServerData = Awaited<
+  ReturnType<typeof loadDashboardCockpitServerData>
 >;
 export type DashboardKpiServerData = Awaited<
   ReturnType<typeof loadDashboardKpiServerData>
@@ -239,12 +246,22 @@ async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
     profile,
     wealthTimeline,
   });
+  const valuationFreshness = createDashboardValuationFreshness({
+    accounts: accountAnalytics.map((account) => ({
+      accountId: account.accountId,
+      accountName: account.accountName,
+      hasValuablePositions: account.positions.length > 0,
+      valuedAt: getLatestValuationDate(account.latestValuationSnapshots),
+    })),
+    now: new Date(),
+  });
 
   return {
     cashBalanceBreakdown: currentSummary.cashBalanceBreakdown,
     currentWealth: currentSummary.currentWealth,
     estimatedAt: taxSummary.estimatedAt,
     taxEstimateSummary: taxSummary.taxEstimateSummary,
+    valuationFreshness,
     unrealizedGainLoss: currentPerformanceSummary.unrealizedGainLoss,
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
@@ -253,15 +270,17 @@ async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
 }
 
 async function loadDashboardAggregateKpiServerData(profile: ProfileSummary) {
-  const [accounts, accountCoverage, profileAggregate] = await Promise.all([
-    listDashboardActiveAccounts(profile.id),
-    listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
-      profileId: profile.id,
-    }),
-    findUsablePrismaPortfolioProfileAnalyticsAggregate({
-      profileId: profile.id,
-    }),
-  ]);
+  const [accounts, accountCoverage, profileAggregate, positions] =
+    await Promise.all([
+      listDashboardActiveAccounts(profile.id),
+      listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
+        profileId: profile.id,
+      }),
+      findUsablePrismaPortfolioProfileAnalyticsAggregate({
+        profileId: profile.id,
+      }),
+      listDashboardPositions(profile.id),
+    ]);
 
   if (!profileAggregate) {
     return null;
@@ -285,6 +304,20 @@ async function loadDashboardAggregateKpiServerData(profile: ProfileSummary) {
   const wealthTimeline =
     createPortfolioAggregateCurrentWealthTimeline(accountAggregates);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
+  const activePositionAccountIds = new Set(
+    filterActivePortfolioPositions(positions).map(
+      (position) => position.portfolioAccountId,
+    ),
+  );
+  const valuationFreshness = createDashboardValuationFreshness({
+    accounts: accountAggregates.map(({ account, aggregate }) => ({
+      accountId: account.id,
+      accountName: account.name,
+      hasValuablePositions: activePositionAccountIds.has(account.id),
+      valuedAt: aggregate.latestValuedAt,
+    })),
+    now: new Date(),
+  });
 
   return {
     cashBalanceBreakdown:
@@ -294,6 +327,7 @@ async function loadDashboardAggregateKpiServerData(profile: ProfileSummary) {
     currentWealth,
     estimatedAt: profileAggregate.computedAt ?? new Date(),
     taxEstimateSummary: profileAggregate.taxTrackingSummary,
+    valuationFreshness,
     unrealizedGainLoss:
       createDashboardUnrealizedGainLossFromAggregate(profileAggregate),
     unrealizedGainLossBreakdown:
@@ -483,6 +517,33 @@ export async function loadDashboardSecondaryServerData(
     scope: CACHE_SCOPES.dashboard,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
   });
+}
+
+/**
+ * Loads secondary chart data plus the current-year reconciliation required by
+ * the first-screen cockpit without widening the established secondary-data
+ * contract used by the demo and deferred chart components.
+ *
+ * @param profile Authenticated profile used to scope all dashboard rows.
+ * @returns Secondary dashboard data enriched with a tested YTD reconciliation.
+ */
+export async function loadDashboardCockpitServerData(profile: ProfileSummary) {
+  const [secondaryData, transactions] = await Promise.all([
+    loadDashboardSecondaryServerData(profile),
+    recoverPortfolioCalculationRows(
+      listDashboardCalculationTransactions(profile.id),
+      'dashboard.cockpit.transactions',
+    ),
+  ]);
+
+  return {
+    ...secondaryData,
+    ytdReconciliation: createDashboardYtdReconciliation({
+      annualPerformanceRows: secondaryData.annualPerformanceRows,
+      now: new Date(),
+      transactions,
+    }),
+  };
 }
 
 async function loadUncachedDashboardSecondaryServerData(
@@ -687,6 +748,16 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
       latestValuationSnapshots,
     };
   });
+}
+
+function getLatestValuationDate(
+  valuations: readonly { valuedAt: Date }[],
+): Date | null {
+  return valuations.reduce<Date | null>(
+    (latest, valuation) =>
+      !latest || valuation.valuedAt > latest ? valuation.valuedAt : latest,
+    null,
+  );
 }
 
 /**

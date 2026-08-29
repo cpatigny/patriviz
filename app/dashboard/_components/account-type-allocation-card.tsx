@@ -27,6 +27,7 @@ import {
 type AccountTypeAllocationCardProps = {
   allocation: DashboardAccountTypeAllocationData;
   currency: string;
+  showHeader?: boolean | undefined;
 };
 
 const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
@@ -45,20 +46,23 @@ const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 export function AccountTypeAllocationCard({
   allocation,
   currency,
+  showHeader = true,
 }: AccountTypeAllocationCardProps) {
   const chartConfig = getAccountTypeAllocationChartConfig(allocation.rows);
 
   return (
     <Card className="px-6 py-6">
       <div className="space-y-5">
-        <div className="space-y-2">
-          <CardLabel>Répartition</CardLabel>
-          <CardTitle size="lg">Par enveloppe</CardTitle>
-          <CardDescription>
-            Vue consolidée par type patrimonial ou juridique : PEA, CTO,
-            assurance-vie, retraite, épargne bancaire ou crypto.
-          </CardDescription>
-        </div>
+        {showHeader ? (
+          <div className="space-y-2">
+            <CardLabel>Répartition</CardLabel>
+            <CardTitle size="lg">Par enveloppe</CardTitle>
+            <CardDescription>
+              Vue consolidée par type patrimonial ou juridique : PEA, CTO,
+              assurance-vie, retraite, épargne bancaire ou crypto.
+            </CardDescription>
+          </div>
+        ) : null}
 
         {allocation.hasValuationData && allocation.rows.length > 0 ? (
           <div className="grid gap-5 min-[42rem]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] min-[42rem]:items-center lg:grid-cols-1 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">

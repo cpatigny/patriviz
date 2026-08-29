@@ -19,6 +19,7 @@ import { ResponsiveHelp } from '@/components/ui/help';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import { sumMoneyAmounts } from '@/lib/portfolio/money';
+import { cn } from '@/lib/utils';
 import {
   formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
@@ -73,6 +74,7 @@ export function CurrentWealthCard({
     return (
       <DashboardKpiStripCell
         label="Patrimoine brut"
+        primary
         value={
           currentWealth ? (
             formatMoneyCurrency(currentWealth.totalValue, currency)
@@ -252,9 +254,11 @@ export function CashBalanceCard({
 
 function DashboardKpiStripCell({
   label,
+  primary = false,
   value,
 }: {
   label: string;
+  primary?: boolean;
   value: ReactNode;
 }) {
   return (
@@ -262,7 +266,12 @@ function DashboardKpiStripCell({
       <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         <span className="min-w-0 truncate">{label}</span>
       </div>
-      <p className="truncate font-mono text-2xl font-semibold tabular-nums text-white">
+      <p
+        className={cn(
+          'truncate font-mono font-semibold tabular-nums text-foreground',
+          primary ? 'text-3xl' : 'text-2xl',
+        )}
+      >
         {value}
       </p>
     </div>

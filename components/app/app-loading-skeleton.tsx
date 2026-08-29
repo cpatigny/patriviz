@@ -41,18 +41,41 @@ export function AppLoadingShell({
   pageClassName,
 }: AppLoadingShellProps) {
   return (
-    <div className="min-h-screen bg-background text-white">
-      <header className="border-b border-border bg-background/85">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4 sm:px-6 lg:px-10">
-          <Skeleton className="h-9 w-9 rounded-xl md:hidden" />
-          <Skeleton className="h-6 w-24 rounded-full" />
-          <div className="ml-auto hidden items-center gap-3 md:flex">
-            <Skeleton className="h-10 w-28 rounded-xl" />
-            <Skeleton className="h-10 w-32 rounded-xl" />
-          </div>
+    <div className="min-h-screen bg-background text-foreground">
+      <header
+        className="border-b border-border bg-background/85 min-[56rem]:hidden"
+        data-slot="app-loading-mobile-header"
+      >
+        <div className="grid min-h-16 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6">
+          <Skeleton className="size-10 rounded-xl" />
+          <Skeleton className="mx-auto h-6 w-24 rounded-md" />
+          <Skeleton className="size-10 rounded-xl" />
         </div>
       </header>
-      <main className="flex-1">
+      <aside
+        className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-card/55 px-4 py-5 min-[56rem]:flex"
+        data-slot="app-loading-sidebar"
+      >
+        <Skeleton className="h-8 w-28 rounded-lg" />
+        <div className="mt-8 flex-1 space-y-3">
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+        </div>
+        <div className="space-y-3 border-t border-border pt-4">
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-10 w-full rounded-lg" />
+          ))}
+          <div className="flex items-center gap-3 border-t border-border pt-4">
+            <Skeleton className="size-9 rounded-lg" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className="h-4 w-28 rounded-md" />
+              <Skeleton className="h-3 w-full rounded-md" />
+            </div>
+          </div>
+        </div>
+      </aside>
+      <main className="flex-1 min-[56rem]:pl-64">
         <AppPage className={pageClassName}>{children}</AppPage>
       </main>
     </div>

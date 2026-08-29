@@ -21,15 +21,23 @@ describe('DashboardActivitySection', () => {
       createDashboardActivityData({ realizedGainLoss: null }),
     );
 
-    render(await DashboardActivitySection({ profile: createProfile() }));
+    const { container } = render(
+      await DashboardActivitySection({ profile: createProfile() }),
+    );
 
-    expect(screen.getByText('Mouvements et résultats')).toBeInTheDocument();
-    expect(screen.getByText('Revenus et frais')).toBeInTheDocument();
+    expect(
+      screen.getByText('Flux, revenus et résultats réalisés'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Revenus')).toBeInTheDocument();
+    expect(screen.getByText('Frais')).toBeInTheDocument();
     expect(screen.getByText('Apports nets')).toBeInTheDocument();
     expect(screen.getByText('Résultat réalisé')).toBeInTheDocument();
     expect(
       screen.getByText(/ne constituent pas une somme comptable/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('Depuis le début du suivi')).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-slot="card"]')).toHaveLength(1);
+    expect(container.querySelector('[data-activity-ledger]')).not.toBeNull();
   });
 
   it('keeps detailed cards available when requested', () => {
@@ -97,6 +105,29 @@ describe('DashboardActivitySection', () => {
 
     expect(screen.getByText('Résultat réalisé')).toBeInTheDocument();
     expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
+  });
+
+  it('displays fees as a negative cash impact', () => {
+    const { DashboardActivitySectionView } = jest.requireActual(
+      './dashboard-activity-section',
+    ) as typeof DashboardActivitySectionModule;
+
+    render(
+      <DashboardActivitySectionView
+        data={createDashboardActivityData({
+          incomeAndFees: {
+            couponsTotal: '0.00',
+            distributionsTotal: '0.00',
+            dividendsTotal: '0.00',
+            feesTotal: '18.25',
+            incomeTotal: '0.00',
+            otherIncomeTotal: '0.00',
+          },
+        })}
+      />,
+    );
+
+    expect(screen.getByText('-18,25 €')).toBeInTheDocument();
   });
 });
 

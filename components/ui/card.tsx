@@ -7,6 +7,8 @@ const cardVariants = cva('rounded-[1.5rem] border border-border', {
   variants: {
     variant: {
       panel: 'bg-card',
+      elevated:
+        'bg-card shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] dark:shadow-none',
       subtle: 'bg-muted',
       interactive:
         'bg-card transition-[background-color,border-color] duration-200 ease-out hover:border-app-border-hover hover:bg-muted',

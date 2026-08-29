@@ -252,9 +252,9 @@ test('non-admin users are redirected away from the accounts page', async ({
   await page.goto(APP_ROUTES.adminAccounts);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Votre patrimoine',
-  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Vue d’ensemble' }),
+  ).toBeVisible();
 });
 
 test('non-admin users are redirected away from the admin hub', async ({
@@ -269,7 +269,7 @@ test('non-admin users are redirected away from the admin hub', async ({
   await page.goto(APP_ROUTES.admin);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Votre patrimoine',
-  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Vue d’ensemble' }),
+  ).toBeVisible();
 });

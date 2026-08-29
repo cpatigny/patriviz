@@ -10,6 +10,7 @@ import { signOutAction } from './sign-out-actions';
 type SignOutButtonProps = {
   className?: string | undefined;
   iconStart?: ReactNode | undefined;
+  iconOnly?: boolean | undefined;
   kind?: 'action' | 'minimal';
   label?: string | undefined;
 };
@@ -20,15 +21,22 @@ type SignOutButtonProps = {
 export function SignOutButton({
   className,
   iconStart,
+  iconOnly = false,
   kind = 'action',
   label = APP_SHELL_COPY.signOut,
 }: SignOutButtonProps) {
   return (
     <form action={signOutAction}>
       {kind === 'minimal' ? (
-        <Button type="submit" variant="ghost" className={className}>
+        <Button
+          aria-label={iconOnly ? label : undefined}
+          title={iconOnly ? label : undefined}
+          type="submit"
+          variant="ghost"
+          className={className}
+        >
           {iconStart ?? <LogOut aria-hidden="true" className="h-4 w-4" />}
-          <span>{label}</span>
+          <span className={iconOnly ? 'sr-only' : undefined}>{label}</span>
         </Button>
       ) : (
         <ActionButton

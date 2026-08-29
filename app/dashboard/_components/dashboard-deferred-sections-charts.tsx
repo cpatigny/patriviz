@@ -51,9 +51,12 @@ export function DashboardAnnualPerformanceTable({
 }: DashboardDeferredSectionsChartsProps) {
   return (
     <AnnualPerformanceSection
+      cardLabel={null}
       currency={currency}
+      description="Comparez, année par année, la valeur de départ, les apports et le gain ou la perte estimée."
       rows={data.annualPerformanceRows}
       scope="portfolio"
+      title="Performance par année"
     />
   );
 }

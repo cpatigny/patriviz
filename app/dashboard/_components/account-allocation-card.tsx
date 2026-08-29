@@ -18,6 +18,7 @@ import { MetricShareBar } from './metric-share-bar';
 type AccountAllocationCardProps = {
   allocation: DashboardAccountAllocationData;
   currency: string;
+  showHeader?: boolean | undefined;
 };
 
 const ACCOUNT_ALLOCATION_HELP =
@@ -38,24 +39,27 @@ const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 export function AccountAllocationCard({
   allocation,
   currency,
+  showHeader = true,
 }: AccountAllocationCardProps) {
   return (
     <Card className="px-6 py-6">
       <div className="space-y-5">
-        <div className="space-y-2">
-          <CardLabel>Répartition</CardLabel>
-          <div className="flex items-center gap-2">
-            <CardTitle size="lg">Par compte</CardTitle>
-            <ResponsiveHelp
-              description={ACCOUNT_ALLOCATION_HELP}
-              label="Par compte"
-            />
+        {showHeader ? (
+          <div className="space-y-2">
+            <CardLabel>Répartition</CardLabel>
+            <div className="flex items-center gap-2">
+              <CardTitle size="lg">Par compte</CardTitle>
+              <ResponsiveHelp
+                description={ACCOUNT_ALLOCATION_HELP}
+                label="Par compte"
+              />
+            </div>
+            <CardDescription>
+              Dernière répartition connue de votre patrimoine par compte, avec
+              le type de valeur suivi.
+            </CardDescription>
           </div>
-          <CardDescription>
-            Dernière répartition connue de votre patrimoine par compte, avec le
-            type de valeur suivi.
-          </CardDescription>
-        </div>
+        ) : null}
 
         {allocation.rows.length > 0 ? (
           <AccountAllocationGrid

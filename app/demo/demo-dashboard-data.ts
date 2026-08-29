@@ -201,6 +201,11 @@ export const demoDashboardKpiData = {
     valuedAt: DEMO_LATEST_VALUED_AT,
   },
   estimatedAt: DEMO_ESTIMATED_AT,
+  valuationFreshness: {
+    observedAt: DEMO_ESTIMATED_AT,
+    staleAccounts: [],
+    thresholdDays: 45,
+  },
   taxEstimateSummary: {
     accountEstimates: [
       {
@@ -425,7 +430,7 @@ export const demoDashboardActivityData = {
     couponsTotal: '420.00',
     distributionsTotal: '1080.00',
     dividendsTotal: '1840.00',
-    feesTotal: '-210.00',
+    feesTotal: '210.00',
     incomeTotal: '3650.00',
     otherIncomeTotal: '310.00',
   },
@@ -570,6 +575,22 @@ export const demoDashboardSecondaryData = {
   investmentValueTimeline: createDemoInvestmentTimeline(demoInvestmentSeeds),
   wealthTimeline: createDemoWealthTimeline(demoWealthSeeds),
 } satisfies DashboardSecondaryServerData;
+
+export const demoDashboardCockpitData = {
+  ...demoDashboardSecondaryData,
+  ytdReconciliation: {
+    endValue: '331500.00',
+    fees: '485.00',
+    income: '3685.00',
+    marketEffect: '13500.00',
+    netCashContributions: '30000.00',
+    performanceRate: 0.058,
+    startValue: '284800.00',
+    status: 'complete' as const,
+    variation: '46700.00',
+    year: 2026,
+  },
+};
 
 export const demoDashboardAllocationData = {
   accountAllocation: {

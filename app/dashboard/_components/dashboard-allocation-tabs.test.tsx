@@ -11,24 +11,17 @@ describe('DashboardAllocationTabs', () => {
     mockResizeObserver();
 
     render(
-      <DashboardAllocationTabs
-        accountCta={{
-          description: 'Gérez les comptes qui alimentent les graphiques.',
-          href: '/accounts',
-          label: 'Voir les comptes',
-          title: 'Comptes suivis',
-        }}
-        currency="EUR"
-        data={createAllocationData()}
-      />,
+      <DashboardAllocationTabs currency="EUR" data={createAllocationData()} />,
     );
 
     expect(
       screen.getByRole('tab', { name: /Par classe d’actifs/u }),
     ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByText('Par classe d’actifs')).toHaveLength(1);
     expect(screen.getAllByText('Actions').length).toBeGreaterThan(0);
     expect(screen.queryByText('Compte-titres')).not.toBeInTheDocument();
     expect(screen.queryByText('Bourse')).not.toBeInTheDocument();
+    expect(screen.queryByText('Comptes suivis')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Par compte/u }));
 
@@ -46,12 +39,6 @@ describe('DashboardAllocationTabs', () => {
   it('keeps an explicit empty state for each allocation view', () => {
     render(
       <DashboardAllocationTabs
-        accountCta={{
-          description: 'Gérez les comptes qui alimentent les graphiques.',
-          href: '/accounts',
-          label: 'Voir les comptes',
-          title: 'Comptes suivis',
-        }}
         currency="EUR"
         data={{
           accountAllocation: {

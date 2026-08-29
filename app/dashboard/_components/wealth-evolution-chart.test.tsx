@@ -17,7 +17,7 @@ describe('WealthEvolutionChart', () => {
     expect(screen.getByText('Voir les comptes')).toBeInTheDocument();
   });
 
-  it('defaults to three account lines and lets users choose another account', () => {
+  it('defaults to total wealth only and lets users opt into account comparison', () => {
     mockResizeObserver();
 
     render(
@@ -27,8 +27,8 @@ describe('WealthEvolutionChart', () => {
       />,
     );
 
-    expect(screen.getAllByText('Compte 1').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Compte 3').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Compte 1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Compte 3')).not.toBeInTheDocument();
     expect(screen.queryByText('Compte 4')).not.toBeInTheDocument();
     expect(
       screen.getByText('Patrimoine total').closest('[data-slot="card"]'),
@@ -37,14 +37,15 @@ describe('WealthEvolutionChart', () => {
       screen.getByRole('group', { name: 'Période du graphique patrimoine' }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Masquer Compte 3' }));
-    fireEvent.click(screen.getByRole('button', { name: /Comptes affichés/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Comparer des comptes/i }),
+    );
     fireEvent.click(screen.getByText('Compte 4'));
 
     expect(screen.getAllByText('Compte 4').length).toBeGreaterThan(0);
   });
 
-  it('limits selected account lines on mobile', async () => {
+  it('limits voluntarily selected account lines on mobile', async () => {
     mockResizeObserver();
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
@@ -67,11 +68,15 @@ describe('WealthEvolutionChart', () => {
       />,
     );
 
+    fireEvent.click(
+      screen.getByRole('button', { name: /Comparer des comptes 0\/2/i }),
+    );
+    fireEvent.click(screen.getByText('Compte 1'));
+    fireEvent.click(screen.getByText('Compte 2'));
     expect((await screen.findAllByText('Compte 1')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Compte 2').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Compte 3')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Comptes affichés 2\/2/i }),
+      screen.getByRole('button', { name: /Comparer des comptes 2\/2/i }),
     ).toBeInTheDocument();
   });
 });

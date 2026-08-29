@@ -745,3 +745,12 @@ html.light
   background-color: rgb(8 127 104 / 0.18);
   color: var(--app-accent-soft);
 }
+
+/* The dashboard uses restrained elevation in the light theme only. */
+.dashboard-cockpit [data-slot='card'] {
+  box-shadow: 0 0.75rem 2.5rem rgb(15 23 42 / 0.07);
+}
+
+.dark .dashboard-cockpit [data-slot='card'] {
+  box-shadow: none;
+}
