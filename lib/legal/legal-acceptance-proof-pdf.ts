@@ -62,7 +62,7 @@ const PDF_BOTTOM_Y = 54;
 const PDF_KEY_COLUMN_WIDTH = 142;
 const PDF_VALUE_X = PDF_MARGIN_X + PDF_KEY_COLUMN_WIDTH;
 const LEGAL_ARCHIVE_BASE_PATH = 'legal/archive';
-const LEGAL_ARCHIVE_ROOT = path.join('legal', 'archive');
+type LegalArchiveDirectory = 'privacy' | 'subscription-terms' | 'terms';
 
 /**
  * Builds a downloadable PDF representation of an existing legal acceptance
@@ -219,15 +219,24 @@ function getLegalArchiveVerifications(
   acceptance: AdminLegalAcceptanceProofSummary,
 ): LegalArchiveVerification[] {
   return getLegalArchiveVerificationInputs(acceptance).map((document) => {
-    const actualHash = readLegalArchiveHash(document.archivePath);
+    const actualHash = readLegalArchiveHash(
+      document.archiveDirectory,
+      document.version,
+    );
 
     return {
-      ...document,
       actualHash,
+      archivePath: getLegalArchivePath(
+        document.archiveDirectory,
+        document.version,
+      ),
+      expectedHash: document.expectedHash,
+      label: document.label,
       status: getLegalArchiveVerificationStatus({
         actualHash,
         expectedHash: document.expectedHash,
       }),
+      version: document.version,
     };
   });
 }
@@ -260,35 +269,55 @@ function getLegalArchiveVerificationInputs(
     Boolean(document),
   );
 
-  return documents.map((document) => ({
-    archivePath: getLegalArchivePath(
-      document.archiveDirectory,
-      document.version,
-    ),
-    expectedHash: document.expectedHash,
-    label: document.label,
-    version: document.version,
-  }));
+  return documents;
 }
 
-function readLegalArchiveHash(archivePath: string) {
-  const absoluteArchivePath = path.resolve(process.cwd(), archivePath);
-  const archiveRoot = path.resolve(process.cwd(), LEGAL_ARCHIVE_ROOT);
-
-  if (
-    !absoluteArchivePath.startsWith(`${archiveRoot}${path.sep}`) ||
-    !archivePath.endsWith('.md')
-  ) {
+function readLegalArchiveHash(
+  archiveDirectory: LegalArchiveDirectory,
+  version: string,
+) {
+  if (!isSafeLegalArchiveVersion(version)) {
     return null;
   }
 
   try {
     return createHash('sha256')
-      .update(readFileSync(absoluteArchivePath))
+      .update(readLegalArchiveFile(archiveDirectory, version))
       .digest('hex');
   } catch {
     return null;
   }
+}
+
+function readLegalArchiveFile(
+  archiveDirectory: LegalArchiveDirectory,
+  version: string,
+) {
+  const filename = `${version}.md`;
+
+  switch (archiveDirectory) {
+    case 'privacy':
+      return readFileSync(
+        path.join(process.cwd(), 'legal/archive/privacy', filename),
+      );
+    case 'subscription-terms':
+      return readFileSync(
+        path.join(process.cwd(), 'legal/archive/subscription-terms', filename),
+      );
+    case 'terms':
+      return readFileSync(
+        path.join(process.cwd(), 'legal/archive/terms', filename),
+      );
+  }
+}
+
+function isSafeLegalArchiveVersion(version: string) {
+  return (
+    version.length > 0 &&
+    version !== '.' &&
+    version !== '..' &&
+    path.basename(version) === version
+  );
 }
 
 function getLegalArchiveVerificationStatus(input: {
@@ -619,7 +648,7 @@ function formatIsoDate(value: Date) {
 }
 
 function getLegalArchivePath(
-  archiveDirectory: 'privacy' | 'subscription-terms' | 'terms',
+  archiveDirectory: LegalArchiveDirectory,
   version: string,
 ) {
   return `${LEGAL_ARCHIVE_BASE_PATH}/${archiveDirectory}/${version}.md`;
