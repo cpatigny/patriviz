@@ -125,4 +125,39 @@ describe('legal acceptance proof PDF', () => {
     expect(pdfText).toContain('2026-01-05T10:00:00.000Z');
     expect(pdfText).not.toContain('2031-01-05T10:00:00.000Z');
   });
+
+  it('rejects archive versions that could escape their static legal directory', async () => {
+    const { createLegalAcceptanceProofPdf } =
+      await import('./legal-acceptance-proof-pdf');
+
+    const result = createLegalAcceptanceProofPdf({
+      acceptance: {
+        acceptedAt: new Date('2026-01-01T10:00:00.000Z'),
+        createdAt: new Date('2026-01-01T10:00:01.000Z'),
+        deletedAccountAt: null,
+        id: 'acceptance-invalid-version',
+        ipHash: null,
+        privacyHash: currentLegalDocuments.privacy.hash,
+        privacyVersion: currentLegalDocuments.privacy.version,
+        retentionUntil: null,
+        source: 'APP_GATE',
+        subscriptionTermsHash: null,
+        subscriptionTermsVersion: null,
+        termsHash: 'untrusted-hash',
+        termsVersion: '../../package',
+        userAgent: null,
+      },
+      adminUserId: 'admin-user',
+      exportedAt: new Date('2026-01-04T10:00:00.000Z'),
+      target: {
+        email: null,
+        profileId: 'profile-1',
+        userId: 'user-1',
+      },
+    });
+    const pdfText = new TextDecoder('latin1').decode(result.bytes);
+
+    expect(pdfText).toContain('archive introuvable');
+    expect(pdfText).toContain('ARCHIVE INTROUVABLE');
+  });
 });
