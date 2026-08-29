@@ -40,6 +40,8 @@ import {
 import { getCryptoDisposalImportValidationError } from '../../lib/portfolio/tax/imports/crypto-tax-import-validation';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionKind,
+  PortfolioCorporateActionQuantitySource,
   PortfolioPerContributionDeductibility,
   PortfolioPositionAssetType,
   PortfolioAccountSummary,
@@ -1825,6 +1827,40 @@ export async function seedPortfolioTransaction(input: {
   return mapPortfolioTransactionRow(
     result.rows[0] as Record<string, unknown>,
   ) as PortfolioTransactionSummary;
+}
+
+/** Inserts one split or reverse-split fixture without rewriting transaction history. */
+export async function seedPortfolioCorporateAction(input: {
+  accountId: string;
+  cashInLieuAmount?: string | null;
+  effectiveAt: Date;
+  intradayOrder?: number;
+  kind: PortfolioCorporateActionKind;
+  positionId: string;
+  ratioDenominator: number;
+  ratioNumerator: number;
+  resultingQuantity: string;
+  resultingQuantitySource?: PortfolioCorporateActionQuantitySource;
+}) {
+  const id = randomUUID();
+  await pool.query(
+    `INSERT INTO "PortfolioCorporateAction" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "effectiveAt", "intradayOrder", "ratioNumerator", "ratioDenominator", "resultingQuantity", "resultingQuantitySource", "cashInLieuAmount", "source", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'MANUAL', NOW(), NOW())`,
+    [
+      id,
+      input.accountId,
+      input.positionId,
+      input.kind,
+      input.effectiveAt,
+      input.intradayOrder ?? 1,
+      input.ratioNumerator,
+      input.ratioDenominator,
+      input.resultingQuantity,
+      input.resultingQuantitySource ?? 'CALCULATED',
+      input.cashInLieuAmount ?? null,
+    ],
+  );
+  return { id };
 }
 
 /**

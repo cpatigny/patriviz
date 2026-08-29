@@ -14,7 +14,17 @@ const devOnlyPortfolioSqlFiles = new Set([
 const protectedPortfolioMutationRules = [
   {
     allowedFiles: new Set([
+      path.normalize('lib/portfolio/portfolio-corporate-action-repository.ts'),
+    ]),
+    label: 'corporate action ledger writes',
+    pattern: new RegExp(
+      `portfolioCorporateAction\\.(${prismaWriteMethods})\\s*\\(`,
+    ),
+  },
+  {
+    allowedFiles: new Set([
       path.normalize('lib/portfolio/portfolio-transaction-repository.ts'),
+      path.normalize('lib/portfolio/portfolio-corporate-action-repository.ts'),
     ]),
     label: 'transaction ledger writes',
     pattern: new RegExp(
@@ -74,9 +84,20 @@ const protectedPortfolioMutationRules = [
     ),
   },
   {
-    allowedFiles: devOnlyPortfolioSqlFiles,
+    allowedFiles: new Set([
+      ...devOnlyPortfolioSqlFiles,
+      path.normalize('lib/portfolio/portfolio-corporate-action-repository.ts'),
+    ]),
     label: 'raw portfolio account SQL writes',
     pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioAccount"/,
+  },
+  {
+    allowedFiles: new Set([
+      path.normalize('lib/portfolio/portfolio-corporate-action-repository.ts'),
+    ]),
+    label: 'raw corporate action SQL writes',
+    pattern:
+      /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioCorporateAction"/,
   },
   {
     allowedFiles: devOnlyPortfolioSqlFiles,
@@ -84,7 +105,10 @@ const protectedPortfolioMutationRules = [
     pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioPosition"/,
   },
   {
-    allowedFiles: devOnlyPortfolioSqlFiles,
+    allowedFiles: new Set([
+      ...devOnlyPortfolioSqlFiles,
+      path.normalize('lib/portfolio/portfolio-corporate-action-repository.ts'),
+    ]),
     label: 'raw portfolio transaction SQL writes',
     pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioTransaction"/,
   },

@@ -100,8 +100,20 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 - Review Prisma migrations before deployment, especially `ALTER TABLE`,
   `DROP`, data rewrite, and constraint changes.
 - Back up production before applying migrations.
-- Apply migrations with `npx prisma migrate deploy` against the production
-  database.
+- Vercel runs `npm run build && npm run db:deploy` from `vercel.json`. Prisma
+  migrations are therefore applied only after the Next.js production build
+  succeeds, and a migration failure prevents the deployment from completing.
+- `npm run db:deploy` runs `prisma migrate deploy` against the `DATABASE_URL`
+  configured for the Vercel environment performing the deployment.
+- Keep Preview and staging deployments connected to a dedicated non-production
+  database. A Preview deployment must never receive the production
+  `DATABASE_URL`, because its successful build would migrate that database.
+- Keep production migrations backward-compatible with the previously deployed
+  application version. Prefer additive expand/contract migrations for column
+  renames, removals, or other changes that cannot safely coexist with an older
+  deployment.
+- For an exceptional manual deployment, run `npm run db:deploy` against the
+  intended database only after verifying the target environment.
 - Do not use `prisma migrate dev` or schema push against production.
 - If a migration adds constraints with `NOT VALID`, schedule validation after
   existing data has been checked or repaired.

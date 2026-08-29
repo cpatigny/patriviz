@@ -13,6 +13,7 @@ import type {
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 import { getPortfolioPositionCapabilities } from './portfolio-position-capabilities';
 import {
@@ -67,11 +68,13 @@ type RealizedGainLossTotals = {
  */
 export function calculatePortfolioRealizedGainLoss({
   accountKind,
+  corporateActions = [],
   positions,
   transactions,
   valuationSnapshots = [],
 }: {
   accountKind: PortfolioAccountKind;
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[];
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots?: readonly PortfolioValuationSnapshotSummary[];
@@ -90,36 +93,33 @@ export function calculatePortfolioRealizedGainLoss({
     transactionCount: 0,
   };
 
-  for (const transaction of [...transactions].sort(compareTransactions)) {
-    if (!transaction.portfolioPositionId) {
-      continue;
-    }
-
-    const position = positionsById.get(transaction.portfolioPositionId);
-
-    if (!position || !isRealizedLedgerTransactionKind(transaction.kind)) {
-      continue;
-    }
-
-    const state = getPositionLedgerState(
-      statesByPositionId,
-      transaction.portfolioPositionId,
-      accountKind,
-      position.assetType,
-    );
-
-    if (isPositionIncreasingTransactionKind(transaction.kind)) {
-      applyIncreasingTransaction(state, transaction);
-      continue;
-    }
-
-    applyDecreasingTransaction({
-      state,
-      totals,
+  const events = [
+    ...transactions.map((transaction) => ({
+      createdAt: transaction.createdAt,
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
       transaction,
-      valuationSnapshots:
-        valuationSnapshotsByPositionId.get(transaction.portfolioPositionId) ??
-        [],
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((action) => ({
+      action,
+      createdAt: action.createdAt,
+      date: action.effectiveAt,
+      id: action.id,
+      order: action.intradayOrder,
+      type: 'ACTION' as const,
+    })),
+  ].sort(compareRealizedEvents);
+
+  for (const event of events) {
+    replayRealizedEvent({
+      accountKind,
+      event,
+      positionsById,
+      statesByPositionId,
+      totals,
+      valuationSnapshotsByPositionId,
     });
   }
 
@@ -152,6 +152,125 @@ export function calculatePortfolioRealizedGainLoss({
     status,
     transactionCount: totals.transactionCount,
   };
+}
+
+function replayRealizedEvent(input: {
+  accountKind: PortfolioAccountKind;
+  event: RealizedReplayEvent;
+  positionsById: Map<
+    string,
+    Pick<PortfolioPositionSummary, 'assetType' | 'id'>
+  >;
+  statesByPositionId: Map<string, PositionLedgerState>;
+  totals: RealizedGainLossTotals;
+  valuationSnapshotsByPositionId: Map<
+    string,
+    PortfolioValuationSnapshotSummary[]
+  >;
+}) {
+  if (input.event.type === 'ACTION') {
+    const position = input.positionsById.get(
+      input.event.action.portfolioPositionId,
+    );
+    if (!position) return;
+    const state = getPositionLedgerState(
+      input.statesByPositionId,
+      input.event.action.portfolioPositionId,
+      input.accountKind,
+      position.assetType,
+    );
+    applyCorporateAction(state, input.event.action, input.totals);
+    return;
+  }
+  const transaction = input.event.transaction;
+  if (transaction.corporateActionId) return;
+  if (!transaction.portfolioPositionId) return;
+  const position = input.positionsById.get(transaction.portfolioPositionId);
+  if (!position || !isRealizedLedgerTransactionKind(transaction.kind)) return;
+  const state = getPositionLedgerState(
+    input.statesByPositionId,
+    transaction.portfolioPositionId,
+    input.accountKind,
+    position.assetType,
+  );
+  if (isPositionIncreasingTransactionKind(transaction.kind)) {
+    applyIncreasingTransaction(state, transaction);
+    return;
+  }
+  applyDecreasingTransaction({
+    state,
+    totals: input.totals,
+    transaction,
+    valuationSnapshots:
+      input.valuationSnapshotsByPositionId.get(
+        transaction.portfolioPositionId,
+      ) ?? [],
+  });
+}
+
+type RealizedReplayEvent =
+  | {
+      action: PortfolioCorporateActionSummary;
+      createdAt: Date;
+      date: Date;
+      id: string;
+      order: number;
+      type: 'ACTION';
+    }
+  | {
+      createdAt: Date;
+      date: Date;
+      id: string;
+      order: number;
+      transaction: PortfolioTransactionSummary;
+      type: 'TRANSACTION';
+    };
+
+function applyCorporateAction(
+  state: PositionLedgerState,
+  action: PortfolioCorporateActionSummary,
+  totals: RealizedGainLossTotals,
+) {
+  if (state.invalid || state.quantity === null || state.quantity <= BigInt(0)) {
+    return;
+  }
+  const theoretical =
+    (state.quantity * BigInt(action.ratioNumerator) +
+      BigInt(Math.floor(action.ratioDenominator / 2))) /
+    BigInt(action.ratioDenominator);
+  const resulting = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  if (resulting > theoretical) {
+    state.invalid = true;
+    return;
+  }
+  if (resulting < theoretical && theoretical > BigInt(0)) {
+    const retainedCostBasisCents = Number(
+      (BigInt(state.costBasisCents) * resulting) / theoretical,
+    );
+    const removedCostBasisCents = state.costBasisCents - retainedCostBasisCents;
+    state.costBasisCents = retainedCostBasisCents;
+    if (action.cashInLieuAmount) {
+      totals.removedCostBasisCents += removedCostBasisCents;
+      totals.salesProceedsCents += moneyAmountToCents(action.cashInLieuAmount);
+      totals.transactionCount += 1;
+    } else {
+      totals.excludedCount += 1;
+    }
+  }
+  state.quantity = resulting;
+  state.lastMovementDayKey = getDayKey(action.effectiveAt);
+}
+
+function compareRealizedEvents(
+  left: { createdAt: Date; date: Date; id: string; order: number },
+  right: { createdAt: Date; date: Date; id: string; order: number },
+) {
+  return (
+    left.date.getTime() - right.date.getTime() ||
+    left.order - right.order ||
+    left.createdAt.getTime() - right.createdAt.getTime() ||
+    left.id.localeCompare(right.id)
+  );
 }
 
 /**
@@ -406,17 +525,6 @@ function scaledDecimalToBigInt(value: string, scale: number) {
   return (
     BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
     BigInt(normalizedDecimalPart || '0')
-  );
-}
-
-function compareTransactions(
-  left: PortfolioTransactionSummary,
-  right: PortfolioTransactionSummary,
-) {
-  return (
-    left.executedAt.getTime() - right.executedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
   );
 }
 

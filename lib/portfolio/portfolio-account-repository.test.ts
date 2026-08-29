@@ -9,6 +9,10 @@ const portfolioTransactionFindManyMock = jest.fn();
 const portfolioValuationSnapshotFindManyMock = jest.fn();
 const transactionMock = {
   $queryRaw: jest.fn(),
+  portfolioCorporateAction: {
+    findFirst: jest.fn<() => Promise<null>>().mockResolvedValue(null),
+    findMany: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
+  },
   portfolioAccount: {
     create: jest.fn(),
     deleteMany: jest.fn(),
@@ -28,6 +32,7 @@ const transactionMock = {
     aggregate: jest.fn(),
     count: jest.fn(),
     create: jest.fn(),
+    findFirst: jest.fn<() => Promise<null>>().mockResolvedValue(null),
     findMany: jest.fn(),
   },
   portfolioValuationSnapshot: {
@@ -290,6 +295,7 @@ describe('portfolio account repository', () => {
         description: 'Capital placé à l’ouverture',
         executedAt: new Date('2026-01-15T00:00:00.000Z'),
         feeAmount: null,
+        intradayOrder: 0,
         kind: 'POSITION_OPENING',
         portfolioAccountId: 'account-1',
         portfolioPositionId: 'position-1',

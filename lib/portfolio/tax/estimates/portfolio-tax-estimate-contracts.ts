@@ -4,6 +4,7 @@
 
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionSummary,
   PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
@@ -198,6 +199,7 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
   accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   estimatedAt?: Date | undefined;
   openedAt: Date;
   perContributionDeductibility?:
@@ -220,6 +222,7 @@ export type PortfolioAccountTaxEstimateInput = {
   accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   estimatedAt?: Date | undefined;
   grossValue: string;
   openedAt: Date;

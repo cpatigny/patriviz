@@ -20,8 +20,13 @@ const PORTFOLIO_IMPORT_HEADERS = {
   [PORTFOLIO_IMPORT_KINDS.positionsCsv]:
     'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
   [PORTFOLIO_IMPORT_KINDS.transactionsCsv]:
-    'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+    'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;cash_in_lieu_amount;intraday_order',
 } as const satisfies Record<PortfolioImportKind, string>;
+
+const LEGACY_TRANSACTION_HEADER =
+  'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id';
+const LEGACY_CORPORATE_ACTION_TRANSACTION_HEADER =
+  'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;intraday_order';
 
 /**
  * Parses a strict Patriviz CSV template using semicolon separators.
@@ -75,6 +80,14 @@ export function detectPortfolioImportKindFromCsvHeader(
     ([, expectedHeader]) =>
       normalizePortfolioImportHeader(expectedHeader) === normalizedHeader,
   );
+
+  if (
+    [LEGACY_TRANSACTION_HEADER, LEGACY_CORPORATE_ACTION_TRANSACTION_HEADER]
+      .map(normalizePortfolioImportHeader)
+      .includes(normalizedHeader)
+  ) {
+    return PORTFOLIO_IMPORT_KINDS.transactionsCsv;
+  }
 
   return (matchingEntry?.[0] as PortfolioImportKind | undefined) ?? null;
 }

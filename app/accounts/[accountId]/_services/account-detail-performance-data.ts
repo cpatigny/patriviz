@@ -24,6 +24,7 @@ import {
 } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionSummary,
   PortfolioAccountValuationTimelinePoint,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
@@ -38,6 +39,7 @@ export type AccountDetailPerformanceData = {
 
 type BuildAccountDetailPerformanceDataInput = {
   accountKind: PortfolioAccountKind;
+  corporateActions?: readonly PortfolioCorporateActionSummary[];
   positions: readonly PortfolioPositionSummary[];
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
@@ -52,6 +54,7 @@ type BuildAccountDetailPerformanceDataInput = {
  */
 export function buildAccountDetailPerformanceData({
   accountKind,
+  corporateActions = [],
   positions,
   transactions,
   valuationSnapshots,
@@ -61,6 +64,7 @@ export function buildAccountDetailPerformanceData({
     valuationSnapshots,
     positions,
     accountKind,
+    { corporateActions },
   );
   const latestAccountValuation = createPortfolioCurrentAccountValuationPoint(
     accountValuationTimeline[0],
@@ -115,6 +119,7 @@ export function buildAccountDetailPerformanceData({
  */
 export function buildAccountDetailInvestmentValueTimeline({
   accountKind,
+  corporateActions = [],
   positions,
   transactions,
   valuationSnapshots,
@@ -124,6 +129,7 @@ export function buildAccountDetailInvestmentValueTimeline({
       [
         {
           accountKind,
+          corporateActions,
           positions,
           transactions,
           valuationSnapshots,

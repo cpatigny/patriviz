@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
+  PortfolioCorporateActionSummary,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
@@ -12,6 +13,13 @@ import { TransactionsSection } from './transactions-section';
 jest.mock('./add-portfolio-transaction-dialog', () => ({
   AddPortfolioTransactionDialog: () => <button>Ajouter une opération</button>,
 }));
+
+jest.mock('./add-portfolio-corporate-action-dialog', () => ({
+  AddPortfolioCorporateActionDialog: () => (
+    <button>Ajouter un fractionnement</button>
+  ),
+}));
+
 jest.mock('./add-portfolio-arbitrage-dialog', () => ({
   AddPortfolioArbitrageDialog: () => <button>Ajouter un arbitrage</button>,
 }));
@@ -22,6 +30,11 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 jest.mock('./portfolio-transaction-row-actions', () => ({
   PortfolioTransactionRowActions: () => <button>Actions</button>,
+}));
+jest.mock('./portfolio-corporate-action-row-actions', () => ({
+  PortfolioCorporateActionRowActions: () => (
+    <button>Actions opération sur titres</button>
+  ),
 }));
 
 describe('TransactionsSection', () => {
@@ -43,6 +56,67 @@ describe('TransactionsSection', () => {
 
     expect(screen.getByRole('heading', { name: 'Opérations' })).toBeVisible();
     expect(screen.getByText(/prix de revient/i)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter un fractionnement' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders corporate actions as regular rows in the unified monthly history', () => {
+    const stockPosition = createPosition({
+      assetType: 'STOCK',
+      holdingValue: '3.00000000',
+      id: 'position-stock',
+      label: 'Action Test',
+    });
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        corporateActions={[createCorporateAction()]}
+        positions={[stockPosition]}
+        transactions={[
+          createTransaction({
+            amount: '100.00',
+            assetLabel: 'Action Test',
+            assetType: 'STOCK',
+            executedAt: new Date('2026-05-02T00:00:00.000Z'),
+            id: 'transaction-buy',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-stock',
+            quantity: '10.00000000',
+            unitPrice: '10.00000000',
+          }),
+        ]}
+      />,
+    );
+
+    const desktopRows = document.querySelectorAll('tbody tr');
+    expect(desktopRows).toHaveLength(2);
+    expect(desktopRows[0]).toHaveTextContent('Regroupement');
+    expect(desktopRows[0]).toHaveTextContent('Ratio 1/10');
+    expect(desktopRows[0]).toHaveTextContent('+50,00 €');
+    expect(screen.queryByText('Fractionnements et regroupements')).toBeNull();
+    expect(screen.getAllByText('2 opérations').length).toBeGreaterThan(0);
+  });
+
+  it('uses a neutral amount tone when a corporate action has no cash flow', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        corporateActions={[
+          createCorporateAction({ cashInLieuAmount: null, kind: 'SPLIT' }),
+        ]}
+        positions={positionsFixture}
+        readOnly
+        transactions={[]}
+      />,
+    );
+
+    const amountCell = document.querySelector('tbody tr td:last-child');
+    expect(amountCell).toHaveTextContent('—');
+    expect(amountCell).toHaveClass('text-muted-foreground');
+    expect(amountCell).not.toHaveClass('text-accent');
   });
 
   it('uses balance wording in the empty operation guidance', () => {
@@ -521,6 +595,35 @@ function createTransaction(
     portfolioPositionId: null,
     quantity: null,
     unitPrice: null,
+    updatedAt: now,
+    ...overrides,
+  };
+}
+
+function createCorporateAction(
+  overrides: Partial<PortfolioCorporateActionSummary> = {},
+): PortfolioCorporateActionSummary {
+  const now = new Date('2026-05-03T00:00:00.000Z');
+  return {
+    cashInLieuAmount: '50.00',
+    createdAt: now,
+    description: null,
+    effectiveAt: now,
+    externalId: null,
+    id: 'corporate-action-1',
+    intradayOrder: 1,
+    kind: 'REVERSE_SPLIT',
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: 'position-stock',
+    positionLabel: 'Action Test',
+    positionSymbol: null,
+    quantityBefore: '37.00000000',
+    ratioDenominator: 10,
+    ratioNumerator: 1,
+    resultingQuantity: '3.00000000',
+    resultingQuantitySource: 'REPORTED',
+    source: 'MANUAL',
+    theoreticalQuantity: '3.70000000',
     updatedAt: now,
     ...overrides,
   };

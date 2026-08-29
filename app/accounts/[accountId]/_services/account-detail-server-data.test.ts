@@ -8,6 +8,7 @@ import {
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type {
+  PortfolioCorporateActionSummary,
   PortfolioAccountDetail,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
@@ -212,6 +213,91 @@ describe('account detail server data split loaders', () => {
       profileId: 'profile-1',
     });
   });
+
+  it.each([
+    {
+      action: createCorporateAction(),
+      averageCost: 50,
+      expectedQuantity: '20.00000000',
+      label: 'split',
+    },
+    {
+      action: createCorporateAction({
+        kind: 'REVERSE_SPLIT',
+        ratioDenominator: 10,
+        ratioNumerator: 1,
+        resultingQuantity: '1.00000000',
+      }),
+      averageCost: 1000,
+      expectedQuantity: '1.00000000',
+      label: 'reverse split',
+    },
+  ])(
+    'returns coherent display data after a $label',
+    async ({ action, averageCost, expectedQuantity }) => {
+      const { loadAccountDetailContentServerData } =
+        await import('./account-detail-server-data');
+      const transaction = createTransaction({
+        amount: '1000.00',
+        assetLabel: 'Air Liquide',
+        assetSymbol: 'AI',
+        assetType: 'STOCK',
+        intradayOrder: 0,
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'position-1',
+        quantity: '10.00000000',
+        unitPrice: '100.00000000',
+      });
+
+      const result = await loadAccountDetailContentServerData({
+        account: createAccount(),
+        dataPromises: {
+          accountHistoryQuery: createHistoryQuery(),
+          corporateActions: Promise.resolve([action]),
+          latestPositionValuations: Promise.resolve([]),
+          positionShells: Promise.resolve([createPosition()]),
+          taxLots: Promise.resolve([]),
+          transactionHistoryPresence: Promise.resolve({
+            hasAnyTransactions: true,
+          }),
+          transactionKindFilterSummaries: Promise.resolve([]),
+          transactionPage: Promise.resolve({
+            currentPage: 1,
+            items: [transaction],
+            pageCount: 1,
+            totalCount: 1,
+          }),
+          transactions: Promise.resolve([transaction]),
+          valuationHistoryPresence: Promise.resolve({
+            hasAnyValuationSnapshots: false,
+          }),
+          valuationPositionFilterSummaries: Promise.resolve([]),
+          valuationSnapshotGroupPage: Promise.resolve({
+            currentPage: 1,
+            items: [],
+            pageCount: 1,
+            totalCount: 0,
+          }),
+          valuationSnapshots: Promise.resolve([]),
+        },
+        profile: createProfile(),
+      });
+
+      expect(result.positions).toEqual([
+        expect.objectContaining({
+          holdingValue: expectedQuantity,
+          id: 'position-1',
+        }),
+      ]);
+      expect(result.positionMetrics).toEqual([
+        expect.objectContaining({
+          averageCost,
+          portfolioPositionId: 'position-1',
+        }),
+      ]);
+      expect(result.corporateActions).toEqual([action]);
+    },
+  );
 
   it('resolves header action data without waiting for full histories', async () => {
     const { loadAccountHeaderActionsServerData } =
@@ -712,6 +798,32 @@ function createValuationSnapshot(
     updatedAt: new Date('2026-06-01T00:00:00.000Z'),
     valuedAt: new Date('2026-06-01T00:00:00.000Z'),
     value: '1250.00',
+    ...overrides,
+  };
+}
+
+function createCorporateAction(
+  overrides: Partial<PortfolioCorporateActionSummary> = {},
+): PortfolioCorporateActionSummary {
+  const effectiveAt = new Date('2026-02-01T00:00:00.000Z');
+  return {
+    createdAt: effectiveAt,
+    description: null,
+    effectiveAt,
+    externalId: null,
+    id: 'action-1',
+    intradayOrder: 0,
+    kind: 'SPLIT',
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: 'position-1',
+    positionLabel: 'Air Liquide',
+    positionSymbol: 'AI',
+    ratioDenominator: 1,
+    ratioNumerator: 2,
+    resultingQuantity: '20.00000000',
+    resultingQuantitySource: 'CALCULATED',
+    source: 'MANUAL',
+    updatedAt: effectiveAt,
     ...overrides,
   };
 }

@@ -275,6 +275,26 @@ export const PORTFOLIO_TRANSACTION_KINDS = {
   fee: 'FEE',
 } as const;
 
+export const PORTFOLIO_CORPORATE_ACTION_KINDS = {
+  reverseSplit: 'REVERSE_SPLIT',
+  split: 'SPLIT',
+} as const;
+
+export const PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES = {
+  calculated: 'CALCULATED',
+  reported: 'REPORTED',
+} as const;
+
+export const PORTFOLIO_CORPORATE_ACTION_SOURCES = {
+  import: 'IMPORT',
+  manual: 'MANUAL',
+} as const;
+
+export const PORTFOLIO_CORPORATE_ACTION_KIND_LABELS = {
+  [PORTFOLIO_CORPORATE_ACTION_KINDS.split]: 'Fractionnement',
+  [PORTFOLIO_CORPORATE_ACTION_KINDS.reverseSplit]: 'Regroupement',
+} as const;
+
 export const PORTFOLIO_TRANSACTION_KIND_LABELS = {
   [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]: 'Versement',
   [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]: 'Retrait',

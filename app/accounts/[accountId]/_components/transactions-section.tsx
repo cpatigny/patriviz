@@ -10,6 +10,7 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
+  PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
 
 import {
@@ -41,7 +42,7 @@ import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { TransactionHistoryGroups } from './transaction-history-groups';
 import {
   getTransactionKindLabel,
-  groupTransactionsByMonth,
+  groupPortfolioOperationsByMonth,
 } from './transaction-display-helpers';
 
 type TransactionsSectionProps = {
@@ -50,6 +51,7 @@ type TransactionsSectionProps = {
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
+  corporateActions?: PortfolioCorporateActionSummary[];
   readOnly?: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -120,6 +122,7 @@ function TransactionsSectionView({
   accountOpenedAt,
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
+  corporateActions = [],
   readOnly = false,
   onTransactionCreated,
   onTransactionDeleted,
@@ -172,8 +175,9 @@ function TransactionsSectionView({
     serverControls,
     serverHistory,
   });
-  const transactionsByMonth = groupTransactionsByMonth(
+  const operationsByMonth = groupPortfolioOperationsByMonth(
     displayState.transactions,
+    corporateActions,
   );
   const historyCreationActions = readOnly ? null : (
     <TransactionCreationActions
@@ -205,7 +209,9 @@ function TransactionsSectionView({
   const visibleTransactionKindOptions =
     transactionKindOptions ??
     getTransactionKindFilterOptions(accountKind, transactions);
-  const showsHistory = hasAnyTransactions ?? transactions.length > 0;
+  const showsHistory =
+    (hasAnyTransactions ?? transactions.length > 0) ||
+    corporateActions.length > 0;
   const introDescription =
     getAccountCalculationEducationCopy(accountKind).operationsTabDescription;
   const tabCopy = getAccountDetailTabCopy(accountKind);
@@ -217,6 +223,7 @@ function TransactionsSectionView({
           accountId={accountId}
           accountKind={accountKind}
           accountOpenedAt={accountOpenedAt}
+          corporateActions={corporateActions}
           creationActions={historyCreationActions}
           displayState={displayState}
           historyHandlers={historyHandlers}
@@ -226,7 +233,7 @@ function TransactionsSectionView({
           positions={positions}
           readOnly={readOnly}
           tabCopy={tabCopy}
-          transactionsByMonth={transactionsByMonth}
+          operationsByMonth={operationsByMonth}
           transactionKindOptions={visibleTransactionKindOptions}
         />
       ) : (
@@ -250,6 +257,7 @@ function TransactionHistoryContent({
   accountId,
   accountKind,
   accountOpenedAt,
+  corporateActions,
   creationActions,
   displayState,
   historyHandlers,
@@ -259,12 +267,13 @@ function TransactionHistoryContent({
   positions,
   readOnly,
   tabCopy,
-  transactionsByMonth,
+  operationsByMonth,
   transactionKindOptions,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  corporateActions: PortfolioCorporateActionSummary[];
   creationActions: ReactNode;
   displayState: TransactionsDisplayState;
   historyHandlers: TransactionsHistoryHandlers;
@@ -276,7 +285,7 @@ function TransactionHistoryContent({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   tabCopy: ReturnType<typeof getAccountDetailTabCopy>;
-  transactionsByMonth: ReturnType<typeof groupTransactionsByMonth>;
+  operationsByMonth: ReturnType<typeof groupPortfolioOperationsByMonth>;
   transactionKindOptions: readonly AccountHistoryFilterOption[];
 }) {
   const activePositionIds = new Set(positions.map((position) => position.id));
@@ -306,19 +315,21 @@ function TransactionHistoryContent({
         onReset={historyHandlers.resetFilters}
       />
 
-      {displayState.totalCount > 0 ? (
+      {displayState.totalCount > 0 || corporateActions.length > 0 ? (
         <>
-          <TransactionHistoryGroups
-            accountId={accountId}
-            accountKind={accountKind}
-            accountOpenedAt={accountOpenedAt}
-            activePositionIds={activePositionIds}
-            groups={transactionsByMonth}
-            onTransactionDeleted={onTransactionDeleted}
-            onTransactionUpdated={onTransactionUpdated}
-            positions={positions}
-            readOnly={readOnly}
-          />
+          {operationsByMonth.length > 0 ? (
+            <TransactionHistoryGroups
+              accountId={accountId}
+              accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
+              activePositionIds={activePositionIds}
+              groups={operationsByMonth}
+              onTransactionDeleted={onTransactionDeleted}
+              onTransactionUpdated={onTransactionUpdated}
+              positions={positions}
+              readOnly={readOnly}
+            />
+          ) : null}
           <AccountHistoryPaginationFooter
             currentPage={displayState.currentPage}
             itemLabelPlural={tabCopy.operations.toLowerCase()}

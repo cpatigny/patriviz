@@ -224,6 +224,7 @@ function comparePortfolioTransactionsChronologically(
 ) {
   return (
     left.executedAt.getTime() - right.executedAt.getTime() ||
+    (left.intradayOrder ?? 0) - (right.intradayOrder ?? 0) ||
     left.createdAt.getTime() - right.createdAt.getTime() ||
     left.id.localeCompare(right.id)
   );

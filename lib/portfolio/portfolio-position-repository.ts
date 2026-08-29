@@ -666,11 +666,16 @@ export async function deletePrismaPortfolioPosition(
 export async function countPrismaPortfolioTransactionsForPosition(
   positionId: string,
 ) {
-  return prisma.portfolioTransaction.count({
-    where: {
-      portfolioPositionId: positionId,
-    },
-  });
+  const [transactions, corporateActions] = await Promise.all([
+    prisma.portfolioTransaction.count({
+      where: { portfolioPositionId: positionId },
+    }),
+    prisma.portfolioCorporateAction.count({
+      where: { portfolioPositionId: positionId },
+    }),
+  ]);
+
+  return transactions + corporateActions;
 }
 
 /**

@@ -602,6 +602,62 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('keeps CTO tax measurable after a split and a post-split partial sale', () => {
+    const actionDate = new Date('2026-02-01T00:00:00.000Z');
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        corporateActions: [
+          {
+            createdAt: actionDate,
+            description: null,
+            effectiveAt: actionDate,
+            externalId: null,
+            id: 'action-1',
+            intradayOrder: 1,
+            kind: 'SPLIT',
+            portfolioAccountId: 'account-1',
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Position',
+            positionSymbol: null,
+            ratioDenominator: 1,
+            ratioNumerator: 2,
+            resultingQuantity: '20.00000000',
+            resultingQuantitySource: 'CALCULATED',
+            source: 'MANUAL',
+            updatedAt: actionDate,
+          },
+        ],
+        estimatedAt: estimateDate,
+        grossValue: '500.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            executedAt: new Date('2026-01-01T00:00:00.000Z'),
+            intradayOrder: 0,
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+          createTransaction({
+            amount: '750.00',
+            executedAt: new Date('2026-03-01T00:00:00.000Z'),
+            intradayOrder: 2,
+            kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+            portfolioPositionId: 'position-1',
+            quantity: '15.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '500.00' })],
+      }),
+    ).toMatchObject({
+      status: 'estimated',
+      taxableGainCents: 25000,
+    });
+  });
+
   it('applies profile capital loss carryforward to measurable CTO gains', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
@@ -1087,6 +1143,109 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 8792,
       status: 'estimated',
       taxableGainCents: 28000,
+    });
+  });
+
+  it('transforms FIFO fiscal-lot quantities before a post-split disposal', () => {
+    const actionDate = new Date('2025-01-01T00:00:00.000Z');
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        corporateActions: [
+          {
+            createdAt: actionDate,
+            description: null,
+            effectiveAt: actionDate,
+            externalId: null,
+            id: 'action-tax-lot',
+            intradayOrder: 0,
+            kind: 'SPLIT',
+            portfolioAccountId: 'account-1',
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Position',
+            positionSymbol: null,
+            ratioDenominator: 1,
+            ratioNumerator: 2,
+            resultingQuantity: '20.00000000',
+            resultingQuantitySource: 'CALCULATED',
+            source: 'MANUAL',
+            updatedAt: actionDate,
+          },
+        ],
+        estimatedAt: estimateDate,
+        grossValue: '500.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '10',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2026-03-01T00:00:00.000Z'),
+            amount: '750.00',
+            costBasisAmount: null,
+            kind: 'SECURITY_DISPOSAL',
+            quantity: '15',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '500.00' })],
+      }),
+    ).toMatchObject({ status: 'estimated', taxableGainCents: 25000 });
+  });
+
+  it('retains only the delivered reverse-split tax-lot cost when cash in lieu is recorded', () => {
+    const actionDate = new Date('2025-01-01T00:00:00.000Z');
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        corporateActions: [
+          {
+            cashInLieuAmount: '70.00',
+            createdAt: actionDate,
+            description: null,
+            effectiveAt: actionDate,
+            externalId: null,
+            id: 'reverse-action-tax-lot',
+            intradayOrder: 0,
+            kind: 'REVERSE_SPLIT',
+            portfolioAccountId: 'account-1',
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Position',
+            positionSymbol: null,
+            ratioDenominator: 10,
+            ratioNumerator: 1,
+            resultingQuantity: '3.00000000',
+            resultingQuantitySource: 'REPORTED',
+            source: 'MANUAL',
+            updatedAt: actionDate,
+          },
+        ],
+        estimatedAt: estimateDate,
+        grossValue: '370.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
+            amount: '370.00',
+            costBasisAmount: '370.00',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '37',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '300.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 37000,
+      estimatedTaxCents: 0,
+      status: 'estimated',
+      taxableGainCents: 0,
     });
   });
 

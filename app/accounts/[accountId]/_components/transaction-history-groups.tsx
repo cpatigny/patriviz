@@ -5,6 +5,11 @@
 import type { ReactNode } from 'react';
 
 import {
+  PORTFOLIO_CORPORATE_ACTION_KIND_LABELS,
+  PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
+} from '@/lib/constants/portfolio';
+import { getPortfolioCorporateActionQuantityDifference } from '@/lib/portfolio/portfolio-corporate-action-math';
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -20,13 +25,16 @@ import {
 } from '@/components/ui/table';
 import type {
   PortfolioAccountKind,
+  PortfolioCorporateActionSummary,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
 import {
   formatDate,
+  formatCurrency,
   formatMonthYear,
+  formatQuantity,
   formatSignedCurrency,
 } from './account-detail-formatters';
 import {
@@ -38,6 +46,7 @@ import {
   AccountHistoryGroupHeader,
 } from './account-detail-section-primitives';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
+import { PortfolioCorporateActionRowActions } from './portfolio-corporate-action-row-actions';
 import {
   formatSignedTransactionAmount,
   getArchivedLinkedTransactionLabel,
@@ -49,10 +58,14 @@ import {
   getTransactionMobileSummaryLabel,
   isLinkedToArchivedPosition,
   isPositionValuationTransaction,
-  type groupTransactionsByMonth,
+  getPortfolioOperationDate,
+  type groupPortfolioOperationsByMonth,
+  type PortfolioOperationHistoryItem,
 } from './transaction-display-helpers';
 
-type TransactionMonthGroups = ReturnType<typeof groupTransactionsByMonth>;
+type TransactionMonthGroups = ReturnType<
+  typeof groupPortfolioOperationsByMonth
+>;
 
 type TransactionHistoryGroupsProps = {
   accountId: string;
@@ -96,29 +109,40 @@ function TransactionHistoryMobileGroups({
 }: TransactionHistoryGroupsProps) {
   return (
     <div className="space-y-3 lg:hidden">
-      {groups.map(([monthKey, monthlyTransactions]) => (
+      {groups.map(([monthKey, monthlyOperations]) => (
         <AccountHistoryGroupCard key={monthKey}>
           <TransactionMonthHeader
             accountKind={accountKind}
             compact
-            transactions={monthlyTransactions}
+            operations={monthlyOperations}
           />
 
           <Accordion multiple className="gap-2">
-            {monthlyTransactions.map((transaction) => (
-              <TransactionMobileAccordionItem
-                accountId={accountId}
-                accountKind={accountKind}
-                accountOpenedAt={accountOpenedAt}
-                activePositionIds={activePositionIds}
-                key={transaction.id}
-                positions={positions}
-                readOnly={readOnly}
-                transaction={transaction}
-                onTransactionDeleted={onTransactionDeleted}
-                onTransactionUpdated={onTransactionUpdated}
-              />
-            ))}
+            {monthlyOperations.map((operation) =>
+              operation.type === 'TRANSACTION' ? (
+                <TransactionMobileAccordionItem
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  activePositionIds={activePositionIds}
+                  key={operation.transaction.id}
+                  positions={positions}
+                  readOnly={readOnly}
+                  transaction={operation.transaction}
+                  onTransactionDeleted={onTransactionDeleted}
+                  onTransactionUpdated={onTransactionUpdated}
+                />
+              ) : (
+                <CorporateActionMobileAccordionItem
+                  key={operation.action.id}
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  action={operation.action}
+                  positions={positions}
+                  readOnly={readOnly}
+                />
+              ),
+            )}
           </Accordion>
         </AccountHistoryGroupCard>
       ))}
@@ -142,11 +166,11 @@ function TransactionHistoryDesktopGroups({
   return (
     <div className="hidden lg:block">
       <div className="space-y-4">
-        {groups.map(([monthKey, monthlyTransactions]) => (
+        {groups.map(([monthKey, monthlyOperations]) => (
           <AccountHistoryGroupCard key={monthKey}>
             <TransactionMonthHeader
               accountKind={accountKind}
-              transactions={monthlyTransactions}
+              operations={monthlyOperations}
             />
 
             <Table
@@ -184,20 +208,31 @@ function TransactionHistoryDesktopGroups({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {monthlyTransactions.map((transaction) => (
-                  <TransactionDesktopRow
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    accountOpenedAt={accountOpenedAt}
-                    activePositionIds={activePositionIds}
-                    key={transaction.id}
-                    onTransactionDeleted={onTransactionDeleted}
-                    onTransactionUpdated={onTransactionUpdated}
-                    positions={positions}
-                    showsActionsColumn={showsActionsColumn}
-                    transaction={transaction}
-                  />
-                ))}
+                {monthlyOperations.map((operation) =>
+                  operation.type === 'TRANSACTION' ? (
+                    <TransactionDesktopRow
+                      accountId={accountId}
+                      accountKind={accountKind}
+                      accountOpenedAt={accountOpenedAt}
+                      activePositionIds={activePositionIds}
+                      key={operation.transaction.id}
+                      onTransactionDeleted={onTransactionDeleted}
+                      onTransactionUpdated={onTransactionUpdated}
+                      positions={positions}
+                      showsActionsColumn={showsActionsColumn}
+                      transaction={operation.transaction}
+                    />
+                  ) : (
+                    <CorporateActionDesktopRow
+                      key={operation.action.id}
+                      accountId={accountId}
+                      accountKind={accountKind}
+                      action={operation.action}
+                      positions={positions}
+                      showsActionsColumn={showsActionsColumn}
+                    />
+                  ),
+                )}
               </TableBody>
             </Table>
           </AccountHistoryGroupCard>
@@ -210,23 +245,142 @@ function TransactionHistoryDesktopGroups({
 function TransactionMonthHeader({
   accountKind,
   compact = false,
-  transactions,
+  operations,
 }: {
   accountKind: PortfolioAccountKind;
   compact?: boolean;
-  transactions: PortfolioTransactionSummary[];
+  operations: PortfolioOperationHistoryItem[];
 }) {
+  const currency = getOperationGroupCurrency(operations);
   return (
     <AccountHistoryGroupHeader
       compact={compact}
-      label={formatMonthYear(transactions[0]!.executedAt)}
-      description={`${transactions.length} opération${transactions.length > 1 ? 's' : ''}`}
+      label={formatMonthYear(getPortfolioOperationDate(operations[0]!))}
+      description={`${operations.length} opération${operations.length > 1 ? 's' : ''}`}
       total={formatSignedCurrency(
-        getTransactionGroupTotal(accountKind, transactions),
-        transactions[0]!.currency,
+        getOperationGroupTotal(accountKind, operations),
+        currency,
       )}
     />
   );
+}
+
+function getOperationGroupCurrency(
+  operations: PortfolioOperationHistoryItem[],
+) {
+  return (
+    operations.find(
+      (
+        operation,
+      ): operation is Extract<
+        PortfolioOperationHistoryItem,
+        { type: 'TRANSACTION' }
+      > => operation.type === 'TRANSACTION',
+    )?.transaction.currency ?? 'EUR'
+  );
+}
+
+function getOperationGroupTotal(
+  accountKind: PortfolioAccountKind,
+  operations: PortfolioOperationHistoryItem[],
+) {
+  return operations.reduce((total, operation) => {
+    if (operation.type === 'TRANSACTION') {
+      return (
+        total + getTransactionGroupTotal(accountKind, [operation.transaction])
+      );
+    }
+    return total + Number(operation.action.cashInLieuAmount ?? 0);
+  }, 0);
+}
+
+function CorporateActionDesktopRow({
+  accountId,
+  accountKind,
+  action,
+  positions,
+  showsActionsColumn,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  action: PortfolioCorporateActionSummary;
+  positions: PortfolioPositionHoldingSummary[];
+  showsActionsColumn: boolean;
+}) {
+  return (
+    <TableRow className="border-border">
+      <TableCell className={ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS}>
+        {formatDate(action.effectiveAt)}
+      </TableCell>
+      <TableCell className="px-4 py-4 whitespace-normal">
+        <p className="font-medium text-white">
+          {PORTFOLIO_CORPORATE_ACTION_KIND_LABELS[action.kind]}
+        </p>
+      </TableCell>
+      <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+        <CorporateActionDetail action={action} />
+      </TableCell>
+      <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+        {action.description ?? '—'}
+      </TableCell>
+      <TableCell
+        className={`px-4 py-4 text-right font-mono font-medium tabular-nums ${
+          action.cashInLieuAmount ? 'text-accent' : 'text-muted-foreground'
+        }`}
+      >
+        {action.cashInLieuAmount
+          ? `+${formatCurrency(action.cashInLieuAmount, 'EUR')}`
+          : '—'}
+      </TableCell>
+      {showsActionsColumn ? (
+        <TableCell className={ACCOUNT_TABLE_ACTION_CELL_CLASS}>
+          <div className="flex justify-end">
+            <PortfolioCorporateActionRowActions
+              accountId={accountId}
+              accountKind={accountKind}
+              action={action}
+              positions={positions}
+            />
+          </div>
+        </TableCell>
+      ) : null}
+    </TableRow>
+  );
+}
+
+function CorporateActionDetail({
+  action,
+}: {
+  action: PortfolioCorporateActionSummary;
+}) {
+  const fraction = getCorporateActionCashInLieuFraction(action);
+  return (
+    <div className="space-y-1">
+      <p className="font-medium text-white">{action.positionLabel}</p>
+      <p>
+        Ratio {action.ratioNumerator}/{action.ratioDenominator}
+        {' · '}Quantité finale {formatQuantity(action.resultingQuantity)}
+      </p>
+      <p className="text-xs">
+        {action.resultingQuantitySource ===
+        PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES.reported
+          ? 'Indiquée sur le relevé'
+          : 'Calculée à partir du ratio'}
+        {fraction ? ` · Soulte pour ${formatQuantity(fraction)} part` : ''}
+      </p>
+    </div>
+  );
+}
+
+function getCorporateActionCashInLieuFraction(
+  action: PortfolioCorporateActionSummary,
+) {
+  if (!action.cashInLieuAmount || !action.theoreticalQuantity) return null;
+  const difference = getPortfolioCorporateActionQuantityDifference(
+    action.theoreticalQuantity,
+    action.resultingQuantity,
+  );
+  return difference.kind === 'MISSING' ? difference.quantity : null;
 }
 
 function TransactionDesktopRow({
@@ -408,6 +562,68 @@ function TransactionMobileAccordionItem({
             />
           </AccordionContent>
         </>
+      ) : null}
+    </AccordionItem>
+  );
+}
+
+function CorporateActionMobileAccordionItem({
+  accountId,
+  accountKind,
+  action,
+  positions,
+  readOnly,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  action: PortfolioCorporateActionSummary;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+}) {
+  return (
+    <AccordionItem
+      value={action.id}
+      className="bg-app-surface-raised px-4 py-4 not-last:border-b-0"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-medium text-white">
+            {PORTFOLIO_CORPORATE_ACTION_KIND_LABELS[action.kind]} ·{' '}
+            {action.positionLabel}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {formatDate(action.effectiveAt)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Ratio {action.ratioNumerator}/{action.ratioDenominator} · quantité{' '}
+            {formatQuantity(action.resultingQuantity)}
+          </p>
+        </div>
+        <p
+          className={`shrink-0 pt-0.5 text-right font-mono text-sm font-medium tabular-nums ${
+            action.cashInLieuAmount ? 'text-accent' : 'text-muted-foreground'
+          }`}
+        >
+          {action.cashInLieuAmount
+            ? `+${formatCurrency(action.cashInLieuAmount, 'EUR')}`
+            : '—'}
+        </p>
+      </div>
+      {!readOnly ? (
+        <dl className="mt-4 grid gap-3 border-t border-border/60 pt-3 text-sm">
+          <MobileMetricRow
+            label="Actions"
+            value={
+              <PortfolioCorporateActionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                action={action}
+                layout="inline"
+                positions={positions}
+              />
+            }
+          />
+        </dl>
       ) : null}
     </AccordionItem>
   );

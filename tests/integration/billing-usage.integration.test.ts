@@ -61,6 +61,22 @@ jest.doMock('@/lib/prisma', () => {
           return Number(result.rows[0]?.count ?? 0);
         },
       },
+      portfolioCorporateAction: {
+        async count(input: {
+          where: { portfolioAccount: { profileId: string } };
+        }) {
+          const result = await pool.query(
+            `SELECT COUNT(*)::int AS "count"
+             FROM "PortfolioCorporateAction"
+             INNER JOIN "PortfolioAccount"
+               ON "PortfolioAccount"."id" = "PortfolioCorporateAction"."portfolioAccountId"
+             WHERE "PortfolioAccount"."profileId" = $1`,
+            [input.where.portfolioAccount.profileId],
+          );
+
+          return Number(result.rows[0]?.count ?? 0);
+        },
+      },
       portfolioTaxLot: {
         async count(input: {
           where: { portfolioAccount: { profileId: string } };

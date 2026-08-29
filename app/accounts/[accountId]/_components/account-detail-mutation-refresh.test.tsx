@@ -65,6 +65,12 @@ jest.mock('../_actions/transaction-actions', () => ({
   updatePortfolioTransactionAction: jest.fn(),
 }));
 
+jest.mock('../_actions/corporate-action-actions', () => ({
+  createPortfolioCorporateActionAction: jest.fn(),
+  deletePortfolioCorporateActionAction: jest.fn(),
+  updatePortfolioCorporateActionAction: jest.fn(),
+}));
+
 jest.mock('../_actions/valuation-actions', () => ({
   deletePortfolioValuationSnapshotAction: jest.fn(),
   updatePortfolioValuationSnapshotAction: jest.fn(),

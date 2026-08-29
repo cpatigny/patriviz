@@ -128,6 +128,12 @@ jest.mock('./portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile: listPositionsMock,
 }));
 
+jest.mock('./portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByAccountIdForProfile: jest.fn(
+    async () => [],
+  ),
+}));
+
 jest.mock('./portfolio-transaction-repository', () => ({
   listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
     listTransactionsMock,
