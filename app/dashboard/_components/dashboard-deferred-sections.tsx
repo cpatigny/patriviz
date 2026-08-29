@@ -3,7 +3,6 @@
  */
 
 import type { ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
 
 import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -18,7 +17,14 @@ import {
   type DashboardSecondaryServerData,
 } from '../_services/dashboard-server-data';
 import { DashboardDeferredSectionsClient } from './dashboard-deferred-sections-client';
-import { DashboardKpiDetailsCard } from './dashboard-kpi-details-card';
+import { formatMoneyCurrency } from '@/lib/formatters/money';
+import { centsToMoneyAmount } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
+
+import {
+  CurrentWealthTaxDetailsTrigger,
+  getCurrentWealthTaxDisplay,
+} from './current-wealth-card';
+import { UnrealizedGainLossAccountBreakdown } from './unrealized-gain-loss-account-breakdown';
 import {
   DashboardAnnualPerformanceTable,
   DashboardInvestmentValueChart,
@@ -191,19 +197,30 @@ export async function DashboardUnrealizedGainsSection({
   currency,
   profile,
 }: DashboardDeferredSectionsProps) {
-  const data = await loadDashboardSecondaryDataOrNull();
+  const result = await loadDashboardDataOrNull();
 
-  if (!data) {
+  if (!result) {
     return (
       <DashboardDeferredSectionsError message="L’évolution des plus-values n'a pas pu être chargée pour le moment." />
     );
   }
 
-  return <DashboardUnrealizedGainsView currency={currency} data={data} />;
+  return (
+    <DashboardUnrealizedGainsView
+      currency={currency}
+      data={result.data}
+      kpiData={result.kpiData}
+    />
+  );
 
-  async function loadDashboardSecondaryDataOrNull() {
+  async function loadDashboardDataOrNull() {
     try {
-      return await loadDashboardSecondaryServerData(profile);
+      const [data, kpiData] = await Promise.all([
+        loadDashboardSecondaryServerData(profile),
+        loadDashboardKpiServerData(profile),
+      ]);
+
+      return { data, kpiData };
     } catch (error) {
       captureServerError(error, {
         event: 'dashboard.unrealized_gains.load_failed',
@@ -278,17 +295,107 @@ export async function DashboardKpiDetailsSection({
 export function DashboardUnrealizedGainsView({
   currency,
   data,
+  kpiData,
 }: {
   currency: string;
   data: DashboardSecondaryServerData;
+  kpiData: Awaited<ReturnType<typeof loadDashboardKpiServerData>>;
 }) {
+  const taxSummary = kpiData.unrealizedGainTaxEstimateSummary;
+  const displayedNetGainCents = taxSummary
+    ? taxSummary.afterTaxGainForEstimableAccountsCents +
+      taxSummary.grossGainForNotEstimableAccountsCents
+    : null;
+  const contributors = [...kpiData.unrealizedGainLossBreakdown]
+    .sort(
+      (left, right) =>
+        Math.abs(Number(right.grossValue)) - Math.abs(Number(left.grossValue)),
+    )
+    .slice(0, 5);
+  const grossGain = kpiData.unrealizedGainLoss;
+
   return (
     <DashboardResponsiveAnalysisSection
-      label="Plus-values"
-      title="Évolution des plus-values latentes"
-      description="Suivez la part de performance encore non réalisée, en montant ou en pourcentage du capital mesuré."
-      mobileActionLabel="Voir l’évolution"
+      title="Plus-values latentes"
+      description="Mesurez l’écart entre le prix de revient et la valeur actuelle, puis suivez son évolution dans le temps."
     >
+      <Card className="overflow-hidden">
+        <div className="grid border-b border-border md:grid-cols-2 md:divide-x md:divide-border">
+          <DashboardAnalysisMetric
+            label="Plus-value brute"
+            value={
+              grossGain?.amount == null
+                ? '—'
+                : formatMoneyCurrency(grossGain.amount, currency)
+            }
+            description={
+              grossGain?.rate == null
+                ? 'Prix de revient incomplet ou indisponible.'
+                : `${new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1 }).format(grossGain.rate)} du prix de revient mesuré.`
+            }
+          />
+          <DashboardAnalysisMetric
+            label="Net estimé"
+            value={
+              displayedNetGainCents == null
+                ? '—'
+                : formatMoneyCurrency(
+                    centsToMoneyAmount(displayedNetGainCents),
+                    currency,
+                  )
+            }
+            description={
+              taxSummary?.hasPartialOrNonEstimableAccounts
+                ? 'Estimation fiscale partielle.'
+                : 'Après fiscalité estimée sur les comptes calculables.'
+            }
+          />
+        </div>
+        <div className="px-5 py-5 sm:px-6">
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <CardTitle size="lg">Principaux comptes</CardTitle>
+            <span className="text-xs text-muted-foreground">
+              Brut · net estimé
+            </span>
+          </div>
+          <div className="divide-y divide-border">
+            {contributors.map((row) => (
+              <div
+                className="grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-5"
+                key={row.accountId}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {row.accountName}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {row.secondaryLabel}
+                  </p>
+                </div>
+                <p className="font-mono text-sm tabular-nums text-foreground">
+                  {formatMoneyCurrency(row.grossValue, currency)}
+                </p>
+                <p className="font-mono text-sm tabular-nums text-muted-foreground">
+                  {row.afterTaxGainCents == null
+                    ? '—'
+                    : formatMoneyCurrency(
+                        centsToMoneyAmount(row.afterTaxGainCents),
+                        currency,
+                      )}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 border-t border-border pt-3">
+            <UnrealizedGainLossAccountBreakdown
+              currency={currency}
+              rows={kpiData.unrealizedGainLossBreakdown}
+              showDivider={false}
+              triggerLabel="Voir par compte"
+            />
+          </div>
+        </div>
+      </Card>
       <DashboardUnrealizedGainEvolutionChart currency={currency} data={data} />
     </DashboardResponsiveAnalysisSection>
   );
@@ -310,10 +417,8 @@ export function DashboardInvestmentCapitalView({
 }) {
   return (
     <DashboardResponsiveAnalysisSection
-      label="Apports nets"
-      title="Apports nets et patrimoine total"
-      description="Comparez vos apports nets au patrimoine total suivi dans le dashboard."
-      mobileActionLabel="Voir l’analyse"
+      title="Apports et patrimoine total"
+      description="Comparez le capital versé à la valeur du patrimoine pour distinguer l’effort d’épargne de son évolution."
     >
       <DashboardInvestmentValueChart currency={currency} data={data} />
     </DashboardResponsiveAnalysisSection>
@@ -334,92 +439,172 @@ export function DashboardKpiDetailsView({
   currency: string;
   kpiData: Awaited<ReturnType<typeof loadDashboardKpiServerData>>;
 }) {
+  const taxSummary = kpiData.taxEstimateSummary;
+
+  if (!taxSummary) {
+    return (
+      <DashboardResponsiveAnalysisSection
+        title="Fiscalité estimée et hypothèses"
+        description="Contrôlez la couverture de l’estimation, les hypothèses retenues et leur effet sur la valeur nette."
+      >
+        <Card className="px-5 py-6 sm:px-6">
+          <CardTitle size="lg">Estimation indisponible</CardTitle>
+          <CardDescription className="mt-2">
+            Complétez les données fiscales et les valorisations de vos comptes
+            pour obtenir cette analyse.
+          </CardDescription>
+        </Card>
+      </DashboardResponsiveAnalysisSection>
+    );
+  }
+
+  const taxDisplay = getCurrentWealthTaxDisplay(taxSummary, currency);
+  const computedAccounts = taxSummary.accountEstimates.filter(
+    (account) => account.afterTaxValueCents !== null,
+  ).length;
+  const estimatedTaxCents = taxSummary.accountEstimates.reduce(
+    (total, account) => total + (account.estimatedTaxCents ?? 0),
+    0,
+  );
+
   return (
     <DashboardResponsiveAnalysisSection
-      label="Détail des indicateurs"
-      title="Comprendre les indicateurs clés"
-      description="Retrouvez les répartitions et hypothèses qui expliquent les quatre indicateurs de synthèse."
-      mobileActionLabel="Voir les détails"
+      title="Fiscalité estimée et hypothèses"
+      description="Contrôlez la couverture de l’estimation, les hypothèses retenues et leur effet sur la valeur nette."
     >
-      <DashboardKpiDetailsCard
-        cashBalanceBreakdown={kpiData.cashBalanceBreakdown}
-        currency={currency}
-        currentWealth={kpiData.currentWealth}
-        estimatedAt={kpiData.estimatedAt}
-        taxEstimateSummary={kpiData.taxEstimateSummary}
-        unrealizedGainLoss={kpiData.unrealizedGainLoss}
-        unrealizedGainLossBreakdown={kpiData.unrealizedGainLossBreakdown}
-        unrealizedGainTaxEstimateSummary={
-          kpiData.unrealizedGainTaxEstimateSummary
-        }
-        showHeader={false}
-      />
+      <Card className="overflow-hidden">
+        <div className="grid border-b border-border md:grid-cols-3 md:divide-x md:divide-border">
+          <DashboardAnalysisMetric
+            label="Valeur brute"
+            value={formatMoneyCurrency(
+              centsToMoneyAmount(taxSummary.grossTotalValueCents),
+              currency,
+            )}
+          />
+          <DashboardAnalysisMetric
+            label="Valeur nette estimée"
+            value={taxDisplay.amount}
+            description={taxDisplay.status}
+          />
+          <DashboardAnalysisMetric
+            label="Impact fiscal estimé"
+            value={formatMoneyCurrency(
+              centsToMoneyAmount(estimatedTaxCents),
+              currency,
+            )}
+            description="Écart estimé en cas de liquidation aujourd’hui."
+          />
+        </div>
+        <div className="px-5 py-5 sm:px-6 sm:py-6">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+            <div className="space-y-1">
+              <CardTitle size="lg">Couverture fiscale</CardTitle>
+              <CardDescription>
+                {computedAccounts} comptes calculés sur{' '}
+                {taxSummary.accountEstimates.length}
+              </CardDescription>
+            </div>
+            <CurrentWealthTaxDetailsTrigger
+              currency={currency}
+              estimatedAt={kpiData.estimatedAt}
+              taxEstimateSummary={taxSummary}
+              triggerLabel="Comprendre l’estimation"
+            />
+          </div>
+          <div className="divide-y divide-border">
+            {taxSummary.accountEstimates.map((account) => (
+              <div
+                className="grid gap-2 py-4 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-5"
+                key={account.accountId ?? account.accountName}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {account.accountName}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {account.ruleLabel}
+                  </p>
+                </div>
+                <div className="sm:text-right">
+                  <p className="text-[0.6875rem] uppercase tracking-[0.12em] text-muted-foreground">
+                    Brut
+                  </p>
+                  <p className="font-mono text-sm tabular-nums text-foreground">
+                    {formatMoneyCurrency(
+                      centsToMoneyAmount(account.grossValueCents),
+                      currency,
+                    )}
+                  </p>
+                </div>
+                <div className="sm:min-w-32 sm:text-right">
+                  <p className="text-[0.6875rem] uppercase tracking-[0.12em] text-muted-foreground">
+                    Net estimé
+                  </p>
+                  <p className="font-mono text-sm tabular-nums text-foreground">
+                    {account.afterTaxValueCents == null
+                      ? '—'
+                      : formatMoneyCurrency(
+                          centsToMoneyAmount(account.afterTaxValueCents),
+                          currency,
+                        )}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Card>
     </DashboardResponsiveAnalysisSection>
+  );
+}
+
+function DashboardAnalysisMetric({
+  description,
+  label,
+  value,
+}: {
+  description?: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2 px-5 py-5 sm:px-6">
+      <CardLabel>{label}</CardLabel>
+      <p className="font-mono text-xl font-semibold tabular-nums text-foreground">
+        {value}
+      </p>
+      {description ? <CardDescription>{description}</CardDescription> : null}
+    </div>
   );
 }
 
 function DashboardResponsiveAnalysisSection({
   children,
   description,
-  label,
-  mobileActionLabel,
   title,
 }: {
   children: ReactNode;
   description: string;
-  label: string;
-  mobileActionLabel: string;
   title: string;
 }) {
   return (
-    <>
-      <section className="md:hidden">
-        <details className="group rounded-[1.5rem] border border-border bg-card px-5 py-5">
-          <summary className="cursor-pointer list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 [&::-webkit-details-marker]:hidden">
-            <div className="space-y-3">
-              <DashboardSectionHeader
-                label={label}
-                title={title}
-                description={description}
-              />
-              <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/40 px-4 py-3 text-sm font-medium text-foreground transition group-open:border-app-divider-accent-soft group-open:bg-app-accent-muted/30 dark:bg-white/[0.03] dark:text-zinc-200 dark:group-open:border-border dark:group-open:bg-white/[0.04]">
-                <span>{mobileActionLabel}</span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground transition group-open:rotate-180"
-                />
-              </div>
-            </div>
-          </summary>
-          <div className="mt-4 border-t border-border/70 pt-4">{children}</div>
-        </details>
-      </section>
-
-      <section className="hidden space-y-4 md:block">
-        <DashboardSectionHeader
-          label={label}
-          title={title}
-          description={description}
-        />
-        {children}
-      </section>
-    </>
+    <section className="space-y-4">
+      <DashboardSectionHeader title={title} description={description} />
+      {children}
+    </section>
   );
 }
 
 function DashboardSectionHeader({
   description,
-  label,
   title,
 }: {
   description: string;
-  label: string;
   title: string;
 }) {
   return (
     <div className="max-w-3xl space-y-2 px-1">
-      <CardLabel>{label}</CardLabel>
-      <CardTitle size="lg">{title}</CardTitle>
+      <CardTitle size="xl">{title}</CardTitle>
       <CardDescription>{description}</CardDescription>
     </div>
   );

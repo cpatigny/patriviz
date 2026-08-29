@@ -17,8 +17,10 @@ import type { UserRole } from '@/lib/types/auth';
 
 type AppUserMenuClientProps = {
   billingPlan: BillingPlan;
+  contentSide?: 'bottom' | 'right';
   isAdmin: boolean;
   role: UserRole;
+  showAccountLinks?: boolean;
   userEmail: string;
   userName: string | null;
 };
@@ -31,8 +33,10 @@ type AppUserMenuClientProps = {
  */
 export function AppUserMenuClient({
   billingPlan,
+  contentSide = 'bottom',
   isAdmin,
   role,
+  showAccountLinks = true,
   userEmail,
   userName,
 }: AppUserMenuClientProps) {
@@ -41,6 +45,7 @@ export function AppUserMenuClient({
   return (
     <AppUserMenuContent
       billingPlan={billingPlan}
+      contentSide={contentSide}
       isAdmin={isAdmin}
       role={role}
       signOutAction={
@@ -59,6 +64,7 @@ export function AppUserMenuClient({
           <span>{APP_SHELL_COPY.signOut}</span>
         </DropdownMenuItem>
       }
+      showAccountLinks={showAccountLinks}
       userEmail={userEmail}
       userName={userName}
     />

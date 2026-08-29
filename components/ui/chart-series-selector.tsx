@@ -29,6 +29,7 @@ export type ChartSelectableSeries = {
 };
 
 type ChartSeriesSelectorProps = {
+  allowEmpty?: boolean;
   align?: 'start' | 'end';
   availableSeries: ChartSelectableSeries[];
   className?: string;
@@ -64,6 +65,7 @@ type ChartSeriesSelectorProps = {
  */
 export function ChartSeriesSelector({
   align = 'end',
+  allowEmpty = false,
   availableSeries,
   className,
   description,
@@ -152,7 +154,7 @@ export function ChartSeriesSelector({
         {selectedSeries.map((series) => (
           <ChartSelectedSeriesBadge
             key={series.id}
-            canRemove={selectedSeriesIds.length > 1}
+            canRemove={allowEmpty || selectedSeriesIds.length > 1}
             onSelectedSeriesIdsChange={onSelectedSeriesIdsChange}
             series={series}
           />

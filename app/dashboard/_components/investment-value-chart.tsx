@@ -7,6 +7,7 @@
 import { useMemo } from 'react';
 import {
   Line,
+  ReferenceDot,
   type TooltipContentProps,
   type TooltipValueType,
 } from 'recharts';
@@ -133,7 +134,7 @@ export function InvestmentValueChart({
           <Line
             activeDot={{ r: 6 }}
             dataKey="totalValue"
-            dot={{ fill: 'var(--color-totalValue)' }}
+            dot={false}
             isAnimationActive={false}
             name="Patrimoine total"
             stroke="var(--color-totalValue)"
@@ -148,8 +149,17 @@ export function InvestmentValueChart({
             name="Apports nets"
             stroke="var(--color-investedValue)"
             strokeDasharray="4 6"
+            strokeOpacity={0.72}
             strokeWidth={1.75}
             type={MONEY_LINE_CHART_LINE_TYPE}
+          />
+          <ReferenceDot
+            fill="var(--color-totalValue)"
+            r={4.5}
+            stroke="var(--card)"
+            strokeWidth={2}
+            x={visibleLatestPoint.valuedAt}
+            y={visibleLatestPoint.totalValue}
           />
         </MoneyLineChartFrame>
       ) : (

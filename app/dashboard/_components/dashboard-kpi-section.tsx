@@ -53,7 +53,7 @@ export function DashboardKpiSectionView({
 }) {
   return (
     <>
-      <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
+      <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] md:grid-cols-2 xl:grid-cols-4 dark:shadow-none [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
         <CurrentWealthCard
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           currentWealth={dashboardData.currentWealth}
@@ -66,6 +66,11 @@ export function DashboardKpiSectionView({
           presentation="strip"
           taxEstimateSummary={dashboardData.taxEstimateSummary}
         />
+        <CashBalanceCard
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          currentWealth={dashboardData.currentWealth}
+          presentation="strip"
+        />
         <UnrealizedGainLossCard
           breakdownRows={dashboardData.unrealizedGainLossBreakdown}
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
@@ -73,11 +78,6 @@ export function DashboardKpiSectionView({
           presentation="strip"
           taxEstimateSummary={dashboardData.unrealizedGainTaxEstimateSummary}
           unrealizedGainLoss={dashboardData.unrealizedGainLoss}
-        />
-        <CashBalanceCard
-          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          currentWealth={dashboardData.currentWealth}
-          presentation="strip"
         />
       </section>
 

@@ -44,4 +44,17 @@ describe('AppShellDesktopNav', () => {
       screen.getByRole('link', { name: APP_NAVIGATION_ITEMS[1].label }),
     ).toBeInTheDocument();
   });
+
+  it('uses identifiable icons and the app tab radius for every destination', () => {
+    usePathnameMock.mockReturnValue('/dashboard');
+
+    render(<AppShellDesktopNav items={APP_NAVIGATION_ITEMS} />);
+
+    const dashboardLink = screen.getByRole('link', {
+      name: APP_NAVIGATION_ITEMS[0].label,
+    });
+    expect(dashboardLink.querySelector('svg')).not.toBeNull();
+    expect(dashboardLink).toHaveClass('rounded-lg');
+    expect(dashboardLink).not.toHaveClass('rounded-2xl');
+  });
 });

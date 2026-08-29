@@ -32,9 +32,11 @@ import type { UserRole } from '@/lib/types/auth';
 
 type AppUserMenuContentProps = {
   billingPlan: BillingPlan;
+  contentSide?: 'bottom' | 'right';
   isAdmin: boolean;
   role: UserRole;
   signOutAction: ReactNode;
+  showAccountLinks?: boolean;
   userEmail: string;
   userName: string | null;
 };
@@ -47,9 +49,11 @@ type AppUserMenuContentProps = {
  */
 export function AppUserMenuContent({
   billingPlan,
+  contentSide = 'bottom',
   isAdmin,
   role,
   signOutAction,
+  showAccountLinks = true,
   userEmail,
   userName,
 }: AppUserMenuContentProps) {
@@ -62,9 +66,9 @@ export function AppUserMenuContent({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={APP_SHELL_COPY.openUserMenu}
-        className="inline-flex h-11 max-w-[18rem] items-center gap-3 rounded-xl border border-transparent px-3 text-left text-white transition-colors hover:bg-white/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+        className="inline-flex h-11 w-full max-w-[18rem] items-center gap-3 rounded-xl border border-transparent px-3 text-left text-foreground transition-colors hover:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-input bg-secondary text-zinc-300">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-input bg-secondary text-muted-foreground">
           <UserRound aria-hidden="true" className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">
@@ -76,9 +80,14 @@ export function AppUserMenuContent({
         />
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-72 min-w-72 p-0">
+      <DropdownMenuContent
+        align="end"
+        className="w-72 min-w-72 p-0"
+        side={contentSide}
+        sideOffset={12}
+      >
         <div className="px-4 py-3">
-          <p className="text-sm font-medium text-white">
+          <p className="text-sm font-medium text-foreground">
             {userName ?? 'Session active'}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">{userEmail}</p>
@@ -92,31 +101,37 @@ export function AppUserMenuContent({
           ) : null}
         </div>
 
-        <DropdownMenuSeparator className="mx-0 my-0" />
-
         <div className="p-1">
-          <DropdownMenuItem
-            className="w-full"
-            render={<Link href={APP_ROUTES.settingsBilling} />}
-          >
-            <CreditCard aria-hidden="true" className="h-4 w-4" />
-            <span>{APP_SHELL_COPY.subscription}</span>
-            <BillingPlanBadge
-              aria-hidden
-              className="ml-auto"
-              plan={billingPlan}
-            />
-          </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
-            <Settings aria-hidden="true" className="h-4 w-4" />
-            <span>{APP_SHELL_COPY.settings}</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href={APP_ROUTES.support} />}>
-            <MessageCircleQuestionMark aria-hidden="true" className="h-4 w-4" />
-            <span>Support</span>
-          </DropdownMenuItem>
+          {showAccountLinks ? (
+            <>
+              <DropdownMenuSeparator className="mx-0 mb-1 mt-0" />
+              <DropdownMenuItem
+                className="w-full"
+                render={<Link href={APP_ROUTES.settingsBilling} />}
+              >
+                <CreditCard aria-hidden="true" className="h-4 w-4" />
+                <span>{APP_SHELL_COPY.subscription}</span>
+                <BillingPlanBadge
+                  aria-hidden
+                  className="ml-auto"
+                  plan={billingPlan}
+                />
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
+                <Settings aria-hidden="true" className="h-4 w-4" />
+                <span>{APP_SHELL_COPY.settings}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href={APP_ROUTES.support} />}>
+                <MessageCircleQuestionMark
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                />
+                <span>Support</span>
+              </DropdownMenuItem>
+            </>
+          ) : null}
 
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="mt-1" />
 
           {signOutAction}
         </div>

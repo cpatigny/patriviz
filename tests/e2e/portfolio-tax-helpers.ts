@@ -24,9 +24,7 @@ export async function resetPortfolioTaxE2EState() {
  * @param page - Playwright page under test.
  */
 export function dashboardKpiDetailsCard(page: Page) {
-  return page.locator('section:visible').filter({
-    has: page.getByText(/Comprendre les indicateurs cl.s/),
-  });
+  return page.locator('#analysis-fiscalite');
 }
 
 /**
@@ -37,7 +35,7 @@ export function dashboardKpiDetailsCard(page: Page) {
 export async function openDashboardTaxDetails(page: Page) {
   const trigger = dashboardKpiDetailsCard(page)
     .getByRole('button', {
-      name: /D.tail fiscal|M.thode fiscale|Voir pourquoi/i,
+      name: /Comprendre l.estimation|D.tail fiscal|M.thode fiscale|Voir pourquoi/i,
     })
     .first();
 

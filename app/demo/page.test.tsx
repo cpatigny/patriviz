@@ -1,5 +1,7 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+
+import { mockResizeObserver } from '@/tests/support/dom';
 
 import DemoPage, { metadata } from './page';
 
@@ -52,13 +54,17 @@ jest.mock('@/app/dashboard/_components/dashboard-allocation-section', () => ({
 }));
 
 describe('DemoPage', () => {
+  beforeEach(() => {
+    mockResizeObserver();
+  });
+
   it('declares public demo metadata', () => {
     expect(metadata.title).toBe('Démo tableau de bord patrimoine');
     expect(metadata.alternates?.canonical).toBe('/demo');
   });
 
-  it('renders a read-only public demo with a signup CTA', () => {
-    render(<DemoPage />);
+  it('renders a read-only public demo with a signup CTA', async () => {
+    render(await DemoPage());
 
     expect(
       screen.getByRole('heading', {
@@ -89,12 +95,19 @@ describe('DemoPage', () => {
     expect(sectionTexts).toEqual([
       'KPI démo',
       'Évolution du patrimoine démo',
-      'Activité démo',
       'Performance annuelle démo',
-      'Plus-values démo',
-      'Allocation démo',
-      'Apports nets démo',
-      'Détail indicateurs démo',
     ]);
+  });
+
+  it('shows only the analysis selected in the public demo', async () => {
+    render(
+      await DemoPage({
+        searchParams: Promise.resolve({ analysis: 'allocation' }),
+      }),
+    );
+
+    expect(screen.getByText('Allocation démo')).toBeVisible();
+    expect(screen.queryByText('Performance annuelle démo')).toBeNull();
+    expect(screen.queryByText('Activité démo')).toBeNull();
   });
 });

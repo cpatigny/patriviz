@@ -35,43 +35,45 @@ function visiblePublicHero(page: Page) {
     .first();
 }
 
-async function openUserMenu(page: Page, expectedItemName: string) {
-  const userMenuButton = page.getByRole('button', {
-    name: APP_SHELL_COPY.openUserMenu,
-  });
-  const expectedItem = page.getByText(expectedItemName, { exact: true });
-
-  await expect(async () => {
-    await userMenuButton.click();
-    await expect(expectedItem).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 5_000 });
+function desktopWorkspace(page: Page) {
+  return page.getByRole('complementary', { name: 'Espace Patriviz' });
 }
 
-async function openSettingsFromUserMenu(page: Page) {
+async function openSettingsFromSidebar(page: Page) {
   await expect(async () => {
     if (new URL(page.url()).pathname !== APP_ROUTES.dashboard) {
       await page.goto(APP_ROUTES.dashboard);
     }
 
-    const userMenuButton = page.getByRole('button', {
-      name: APP_SHELL_COPY.openUserMenu,
-    });
-    await expect(userMenuButton).toHaveAttribute('aria-haspopup', 'menu', {
-      timeout: 2_000,
-    });
-    await userMenuButton.click();
-
-    const settingsMenuItem = page.getByRole('menuitem', {
+    const settingsLink = page.getByRole('link', {
       name: APP_SHELL_COPY.settings,
     });
-    await expect(settingsMenuItem).toBeVisible({ timeout: 2_000 });
+    await expect(settingsLink).toBeVisible({ timeout: 2_000 });
     await Promise.all([
       page.waitForURL((url) => url.pathname === APP_ROUTES.settings, {
         timeout: 3_000,
       }),
-      settingsMenuItem.click(),
+      settingsLink.click(),
     ]);
   }).toPass({ timeout: 20_000 });
+}
+
+async function openDashboardAnalysis(
+  page: Page,
+  label: string,
+  analysis: string,
+) {
+  await Promise.all([
+    page.waitForURL(
+      (url) =>
+        url.pathname === APP_ROUTES.dashboard &&
+        url.searchParams.get('analysis') === analysis,
+    ),
+    page
+      .getByRole('navigation', { name: 'Analyses du patrimoine' })
+      .getByRole('link', { name: label })
+      .click(),
+  ]);
 }
 
 test.beforeEach(async () => {
@@ -103,11 +105,9 @@ test('authenticated users visiting / are redirected to /dashboard', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Votre patrimoine',
+    'Vue d’ensemble',
   );
-  await expect(
-    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
-  ).toContainText('Brother');
+  await expect(desktopWorkspace(page)).toContainText('Brother');
 });
 
 test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard', async ({
@@ -123,18 +123,17 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await page.goto(APP_ROUTES.dashboard);
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Votre patrimoine',
+    'Vue d’ensemble',
   );
   await expect(
-    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
-  ).toContainText('Owner');
-  await openUserMenu(page, USER_ROLE_LABELS[USER_ROLES.admin]);
-  await expect(
-    page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
+    desktopWorkspace(page).getByText(USER_ROLE_LABELS[USER_ROLES.admin], {
+      exact: true,
+    }),
   ).toBeVisible();
+  await expect(desktopWorkspace(page)).toContainText('Owner');
 });
 
-test('authenticated users can open settings from the user menu', async ({
+test('authenticated users can open settings from the sidebar', async ({
   context,
   page,
 }) => {
@@ -144,12 +143,14 @@ test('authenticated users can open settings from the user menu', async ({
   });
 
   await page.goto(APP_ROUTES.dashboard);
-  await openSettingsFromUserMenu(page);
+  await openSettingsFromSidebar(page);
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Compte' }),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('settings@example.com')).toBeVisible();
+  await expect(
+    page.getByRole('main').getByText('settings@example.com'),
+  ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Paramètres fiscaux' }),
   ).toBeVisible();
@@ -160,6 +161,7 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   context,
   page,
 }) => {
+  await page.setViewportSize({ width: 1507, height: 1044 });
   const { user } = await signInWithSeededSession(context, {
     email: 'dashboard-chart@example.com',
     name: 'Dashboard chart',
@@ -241,16 +243,43 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
 
   await page.goto(APP_ROUTES.dashboard);
 
+  const desktopWorkspace = page.getByRole('complementary', {
+    name: 'Espace Patriviz',
+  });
+  await expect(desktopWorkspace).toBeVisible();
+  await expect(
+    desktopWorkspace.getByRole('link', { name: 'Patriviz' }),
+  ).toBeVisible();
+  await expect(
+    desktopWorkspace.getByRole('link', { name: 'Tableau de bord' }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Vue d’ensemble' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Ce qui a fait évoluer votre patrimoine',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Principaux contributeurs' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Répartition du patrimoine' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Qualité des données' }),
+  ).toBeVisible();
   const wealthChart = page.locator('[data-slot="card"]:visible').filter({
     has: page.getByText('Évolution du patrimoine', { exact: true }),
   });
 
-  await page.mouse.wheel(0, 1200);
   await expect(wealthChart).toBeVisible();
   await expect(wealthChart).toContainText('4 700,00 €');
   await expect(wealthChart).toContainText('3 comptes valorisés');
   await expect(wealthChart.locator('[data-chart]')).toBeVisible();
 
+  await openDashboardAnalysis(page, 'Flux et revenus', 'flux');
   const investmentValueChart = page
     .locator('[data-slot="card"]:visible')
     .filter({
@@ -264,16 +293,14 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
 
   await expect(page.getByText('Patrimoine brut')).toBeVisible();
   await expect(page.getByText(/Apr.s fiscalit. estim.e/)).toBeVisible();
-  const kpiDetailsCard = page.locator('section:visible').filter({
-    has: page.getByText(/Comprendre les indicateurs cl.s/),
-  });
-  await expect(kpiDetailsCard).toContainText('Composition');
+  await openDashboardAnalysis(page, 'Fiscalité', 'fiscalite');
+  const kpiDetailsCard = page.locator('#analysis-fiscalite');
   await expect(kpiDetailsCard).toContainText(/Fiscalit. estim.e/);
-  await expect(kpiDetailsCard).toContainText(
-    /Placements valoris.s, soldes bancaires et liquidit.s d.investissement/,
-  );
+  await expect(kpiDetailsCard).toContainText('Couverture fiscale');
+  await expect(kpiDetailsCard).toContainText('3 comptes calculés sur 3');
 
-  const allocationSection = page.locator('section:visible').filter({
+  await openDashboardAnalysis(page, 'Allocation', 'allocation');
+  const allocationSection = page.locator('#analysis-allocation').filter({
     has: page.getByText(/O. votre patrimoine est investi/),
   });
   await expect(allocationSection).toContainText('ETF');
@@ -288,6 +315,13 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   await expect(allocationSection).toContainText('Bourse');
   await expect(allocationSection).toContainText('Assurance-vie');
   await expect(allocationSection).toContainText(/.pargne bancaire/);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(desktopWorkspace).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Patriviz' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Analyses du patrimoine' }),
+  ).toBeVisible();
 });
 
 test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({
@@ -318,9 +352,7 @@ test('protected pages expose shared desktop navigation and hide admin links from
       name: APP_NAVIGATION_ITEMS[2].label,
     }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
-  ).toContainText('Brother');
+  await expect(desktopWorkspace(page)).toContainText('Brother');
 });
 
 test('admins can open shared mobile navigation and reach the admin hub', async ({
@@ -379,8 +411,17 @@ test('signing out clears the session and sends the user back to the public entry
   });
 
   await page.goto(APP_ROUTES.accounts);
-  await openUserMenu(page, APP_SHELL_COPY.signOut);
-  await page.getByText(APP_SHELL_COPY.signOut, { exact: true }).click();
+  const consentRegion = page.getByRole('region', {
+    name: 'Choix de confidentialité',
+  });
+  if (await consentRegion.isVisible()) {
+    await consentRegion
+      .getByRole('button', { name: 'Refuser l’analyse' })
+      .click();
+  }
+  await desktopWorkspace(page)
+    .getByRole('button', { name: APP_SHELL_COPY.signOut })
+    .click();
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(

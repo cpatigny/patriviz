@@ -1,0 +1,69 @@
+# Patriviz Design System
+
+<!-- impeccable:design-schema 1 -->
+
+## Visual World
+
+Patriviz utilise le langage familier d’un SaaS financier contemporain, exécuté avec précision. Sa personnalité ne repose pas sur des artifices décoratifs, mais sur la qualité de la hiérarchie financière, les relations entre données et la transparence des calculs.
+
+Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler ni à une banque grand public chaleureuse, ni à un terminal de trading agressif, ni à un catalogue de cartes SaaS interchangeables.
+
+## Brand Invariants
+
+- Le logo Patriviz existant est conservé strictement, sans nouvelle interprétation ou symbole généré.
+- Le vert Patriviz reste l’accent principal.
+- Les thèmes clair et sombre sont deux expressions complètes du même système.
+- Les chiffres importants emploient une typographie tabulaire ou monospace adaptée.
+- Les données synthétiques sont explicitement identifiées comme exemples fictifs.
+
+## Color and Material
+
+### Dark
+
+- Fond presque noir, jamais noir pur uniforme sur toutes les surfaces.
+- Surfaces graphite discrètes, séparées par des règles et contrastes plutôt que par des ombres abondantes.
+- Vert Patriviz réservé aux actions, variations, états et relations significatives.
+- Texte principal blanc cassé ; texte secondaire gris lisible.
+
+### Light
+
+- Fond blanc cassé et surfaces très légèrement différenciées.
+- Texte graphite, jamais noir absolu dominant.
+- Vert Patriviz plus contenu pour conserver le contraste et éviter l’effet promotionnel.
+- Graphiques, séparateurs et états restent lisibles sans dépendre d’une inversion automatique du thème sombre.
+
+## Typography
+
+- Sans-serif actuelle pour la navigation, les titres et le texte fonctionnel.
+- Monospace/tabulaire pour les valeurs, variations, dates et rapprochements financiers.
+- Hiérarchie courte : un chiffre dominant, quelques indicateurs secondaires, détails à la demande.
+- Les surtitres uppercase sont utilisés avec parcimonie et ne précèdent pas chaque section.
+
+## Composition
+
+- La première vue doit répondre à une question financière avant de présenter les modules.
+- Les règles, alignements et rapprochements remplacent une partie des cartes encadrées.
+- Les cartes sont réservées aux objets réellement indépendants ou interactifs.
+- Les sections alternent synthèse, analyse et respiration ; elles ne répètent pas toutes titre, description et grille.
+- Les états de fraîcheur, couverture et confiance sont visibles près des chiffres qu’ils qualifient.
+
+## Data Visualization
+
+- Chaque graphique répond à une question explicite.
+- Les périodes et dates de référence sont visibles et cohérentes.
+- Les séries temporelles disposent d’un résumé textuel ou tabulaire accessible.
+- La couleur ne porte jamais seule le sens ; signes, labels et valeurs restent explicites.
+- Les rapprochements indiquent honnêtement les parts non attribuables ou partielles.
+
+## Motion
+
+- Animation courte et fonctionnelle lors d’un changement de période, d’une actualisation ou d’un rapprochement.
+- Aucun mouvement décoratif continu.
+- Les transitions respectent `prefers-reduced-motion` et le contenu reste visible sans animation.
+
+## Responsive
+
+- Desktop privilégie la comparaison et l’analyse côte à côte.
+- Mobile montre d’abord valeur, variation, fraîcheur et alertes prioritaires.
+- Les analyses détaillées utilisent onglets, accordéons ou navigation dédiée plutôt qu’un empilement intégral.
+- Les thèmes clair et sombre sont contrôlés sur desktop et mobile.

@@ -48,6 +48,7 @@ type AssetFamilyDetailVariant = 'drawer' | 'inline' | 'panel';
 type AssetTypeAllocationCardProps = {
   allocation: DashboardAssetTypeAllocationData;
   currency: string;
+  showHeader?: boolean | undefined;
 };
 
 /**
@@ -60,20 +61,23 @@ type AssetTypeAllocationCardProps = {
 export function AssetTypeAllocationCard({
   allocation,
   currency,
+  showHeader = true,
 }: AssetTypeAllocationCardProps) {
   const hasAllocation = allocation.families.length > 0;
 
   return (
     <Card className="px-6 py-6">
       <div className="space-y-5">
-        <div className="space-y-2">
-          <CardLabel>Répartition</CardLabel>
-          <CardTitle size="lg">Par classe d’actifs</CardTitle>
-          <CardDescription>
-            Dernière valeur connue de vos liquidités et supports, regroupée par
-            grande famille d’actifs.
-          </CardDescription>
-        </div>
+        {showHeader ? (
+          <div className="space-y-2">
+            <CardLabel>Répartition</CardLabel>
+            <CardTitle size="lg">Par classe d’actifs</CardTitle>
+            <CardDescription>
+              Dernière valeur connue de vos liquidités et supports, regroupée
+              par grande famille d’actifs.
+            </CardDescription>
+          </div>
+        ) : null}
 
         {hasAllocation ? (
           <AssetAllocationRows allocation={allocation} currency={currency} />

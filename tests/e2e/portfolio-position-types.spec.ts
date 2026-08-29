@@ -382,11 +382,9 @@ test('dashboard reflects type-specific income buckets and ignores archived curre
     value: '999999.00',
   });
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=flux#analyses`);
 
-  const incomeCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Revenus et frais', { exact: true }),
-  });
+  const incomeCard = page.locator('[data-activity-ledger]');
 
   await expect(page.getByText(/6.?410,00/).first()).toBeVisible();
   await expect(page.getByText(/999.?999/)).toHaveCount(0);

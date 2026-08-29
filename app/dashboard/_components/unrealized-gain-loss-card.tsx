@@ -163,12 +163,12 @@ function UnrealizedGainLossStripCell({
   const numericAmount = amount == null ? null : Number(amount);
   const amountToneClassName =
     numericAmount == null
-      ? 'text-white'
+      ? 'text-foreground'
       : numericAmount > 0
         ? 'text-emerald-300'
         : numericAmount < 0
           ? 'text-red-300'
-          : 'text-white';
+          : 'text-foreground';
 
   return (
     <div className="flex min-h-[5.5rem] min-w-0 flex-col justify-center gap-2 px-5 py-4">

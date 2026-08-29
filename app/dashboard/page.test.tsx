@@ -36,15 +36,22 @@ const mockDashboardKpiDetailsSection = jest.fn<
 const mockDashboardAllocationSection = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Allocation section</section>);
+const mockDashboardCockpitSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Cockpit section</section>);
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
 }));
 
 jest.mock('@/components/app/app-page', () => ({
-  AppPage: ({ children }: { children: React.ReactNode }) => (
-    <main>{children}</main>
-  ),
+  AppPage: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode;
+    className?: string;
+  }) => <main className={className}>{children}</main>,
 }));
 
 jest.mock('@/components/app/app-shell', () => ({
@@ -109,6 +116,10 @@ jest.mock('./_components/dashboard-allocation-section', () => ({
   DashboardAllocationSection: mockDashboardAllocationSection,
 }));
 
+jest.mock('./_components/dashboard-cockpit-section', () => ({
+  DashboardCockpitSection: mockDashboardCockpitSection,
+}));
+
 jest.mock('./_components/dashboard-onboarding-section', () => ({
   DashboardOnboardingSection: () => <section>Onboarding section</section>,
   DashboardSetupChecklistSection: ({
@@ -140,27 +151,19 @@ describe('DashboardPage', () => {
 
     render(await DashboardPage());
 
+    expect(screen.getByRole('main')).toHaveClass('dashboard-cockpit');
     expect(
-      screen.getByRole('heading', { name: 'Votre patrimoine' }),
+      screen.getByRole('heading', { name: 'Vue d’ensemble' }),
     ).toBeVisible();
     const sectionTexts = screen
       .getAllByText(
-        /KPI section|Main wealth chart section|Activity section|Annual performance section|Unrealized gains section|Allocation section|Investment capital section|KPI details section/u,
+        /Cockpit section|Activity section|Annual performance section|Unrealized gains section|Allocation section|Investment capital section|KPI details section/u,
       )
       .map((node) => node.textContent);
     expect(sectionTexts).toEqual([
-      'KPI section',
-      'Main wealth chart section',
-      'Activity section',
+      'Cockpit section',
       'Annual performance section',
-      'Unrealized gains section',
-      'Allocation section',
-      'Investment capital section',
-      'KPI details section',
     ]);
-    expect(
-      screen.getByRole('link', { name: 'Gérer mes comptes' }),
-    ).toHaveAttribute('href', '/accounts');
     expect(screen.queryByText(/cette année/u)).not.toBeInTheDocument();
   });
 
@@ -169,36 +172,19 @@ describe('DashboardPage', () => {
 
     render(await DashboardPage());
 
-    expect(mockDashboardKpiSection.mock.calls[0]?.[0]).toEqual({
-      profile: { id: 'profile-1' },
-      showDetails: false,
-    });
-    expect(mockDashboardMainWealthChartSection.mock.calls[0]?.[0]).toEqual({
+    expect(mockDashboardCockpitSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
-      profile: { id: 'profile-1' },
-    });
-    expect(mockDashboardActivitySection.mock.calls[0]?.[0]).toEqual({
       profile: { id: 'profile-1' },
     });
     expect(mockDashboardAnnualPerformanceSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
       profile: { id: 'profile-1' },
     });
-    expect(mockDashboardUnrealizedGainsSection.mock.calls[0]?.[0]).toEqual({
-      currency: 'EUR',
-      profile: { id: 'profile-1' },
-    });
-    expect(mockDashboardAllocationSection.mock.calls[0]?.[0]).toEqual({
-      profileId: 'profile-1',
-    });
-    expect(mockDashboardInvestmentCapitalSection.mock.calls[0]?.[0]).toEqual({
-      currency: 'EUR',
-      profile: { id: 'profile-1' },
-    });
-    expect(mockDashboardKpiDetailsSection.mock.calls[0]?.[0]).toEqual({
-      currency: 'EUR',
-      profile: { id: 'profile-1' },
-    });
+    expect(mockDashboardActivitySection).not.toHaveBeenCalled();
+    expect(mockDashboardUnrealizedGainsSection).not.toHaveBeenCalled();
+    expect(mockDashboardInvestmentCapitalSection).not.toHaveBeenCalled();
+    expect(mockDashboardAllocationSection).not.toHaveBeenCalled();
+    expect(mockDashboardKpiDetailsSection).not.toHaveBeenCalled();
   });
 
   it('shows onboarding instead of empty dashboard sections without accounts', async () => {
@@ -209,10 +195,7 @@ describe('DashboardPage', () => {
     render(await DashboardPage());
 
     expect(screen.getByText('Onboarding section')).toBeVisible();
-    expect(screen.queryByText('KPI section')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('link', { name: 'Gérer mes comptes' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Cockpit section')).not.toBeInTheDocument();
   });
 
   it('keeps a setup checklist visible until the first operation and valuation exist', async () => {
@@ -232,6 +215,23 @@ describe('DashboardPage', () => {
         'Setup checklist {"hasAccount":true,"hasOperation":false,"hasPosition":true,"hasValuation":false}',
       ),
     ).toBeVisible();
-    expect(screen.getByText('KPI section')).toBeVisible();
+    expect(screen.getByText('Cockpit section')).toBeVisible();
+  });
+
+  it('renders only the analysis selected in the dashboard query', async () => {
+    const { default: DashboardPage } = await import('./page');
+
+    render(
+      await DashboardPage({
+        searchParams: Promise.resolve({ analysis: 'allocation' }),
+      }),
+    );
+
+    expect(screen.getByText('Allocation section')).toBeVisible();
+    expect(screen.queryByText('Annual performance section')).toBeNull();
+    expect(screen.queryByText('Activity section')).toBeNull();
+    expect(screen.queryByText('Unrealized gains section')).toBeNull();
+    expect(screen.queryByText('Investment capital section')).toBeNull();
+    expect(screen.queryByText('KPI details section')).toBeNull();
   });
 });
