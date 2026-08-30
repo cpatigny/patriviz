@@ -97,6 +97,17 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('button', { name: 'Comprendre les supports' }),
     ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre les supports' }),
+    );
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Supports',
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'À quoi sert une position initiale ?',
+      }),
+    ).toBeVisible();
   });
 
   it('uses asset wording for an empty crypto account', () => {

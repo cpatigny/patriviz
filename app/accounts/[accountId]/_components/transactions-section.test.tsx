@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
@@ -38,6 +38,22 @@ jest.mock('./portfolio-corporate-action-row-actions', () => ({
 }));
 
 describe('TransactionsSection', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        addEventListener: () => undefined,
+        addListener: () => undefined,
+        dispatchEvent: () => false,
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: () => undefined,
+        removeListener: () => undefined,
+      }),
+    });
+  });
+
   it('explains how operations feed account calculations', () => {
     render(
       <TransactionsSection
@@ -58,6 +74,15 @@ describe('TransactionsSection', () => {
     expect(screen.getByText(/prix de revient/i)).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Comprendre les opérations' }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre les opérations' }),
+    );
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Opérations',
+    );
+    expect(
+      screen.getByRole('button', { name: 'À quoi servent les opérations ?' }),
     ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Ajouter un fractionnement' }),

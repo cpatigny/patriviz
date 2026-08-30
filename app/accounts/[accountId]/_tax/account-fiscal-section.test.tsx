@@ -1,5 +1,12 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
@@ -22,6 +29,22 @@ jest.mock('./account-fiscal-card-server', () => ({
 }));
 
 describe('AccountFiscalSection', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn((query: string) => ({
+        addEventListener: jest.fn(),
+        addListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: jest.fn(),
+        removeListener: jest.fn(),
+      })),
+    });
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -50,6 +73,15 @@ describe('AccountFiscalSection', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Comprendre la fiscalité' }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre la fiscalité' }),
+    );
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Fiscalité',
+    );
+    expect(
+      screen.getByText(/aucune question fréquente existante/i),
     ).toBeVisible();
     expect(screen.getByText('Carte fiscale')).toBeInTheDocument();
   });

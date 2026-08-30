@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
@@ -39,6 +39,10 @@ describe('AccountFrequentQuestionsDrawer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ouvrir l’aide' }));
 
+    expect(getRenderedQuestions()).toEqual(
+      getAccountDetailFaqItems(accountKind).map((item) => item.question),
+    );
+
     for (const item of getAccountDetailFaqItems(accountKind)) {
       const question = screen.getByRole('button', { name: item.question });
 
@@ -54,6 +58,42 @@ describe('AccountFrequentQuestionsDrawer', () => {
     expect(
       screen.getByRole('button', { name: 'Ouvrir les questions fréquentes' }),
     ).toBeVisible();
+  });
+
+  it('overrides the directional primitive width for a full phone panel and capped desktop panel', () => {
+    render(<AccountFrequentQuestionsDrawer accountKind="PEA" />);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Ouvrir les questions fréquentes',
+      }),
+    );
+
+    expect(screen.getByRole('dialog')).toHaveClass(
+      'data-[vaul-drawer-direction=right]:!w-full',
+      'sm:data-[vaul-drawer-direction=right]:!w-[42rem]',
+      'sm:data-[vaul-drawer-direction=right]:!max-w-[42rem]',
+    );
+  });
+
+  it('moves focus into the drawer and restores the global trigger after Escape', async () => {
+    render(<AccountFrequentQuestionsDrawer accountKind="PEA" />);
+
+    const trigger = screen.getByRole('button', {
+      name: 'Ouvrir les questions fréquentes',
+    });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Fermer les questions fréquentes' }),
+      ).toHaveFocus();
+    });
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('opens a contextual support topic without changing the FAQ items', () => {
@@ -84,6 +124,51 @@ describe('AccountFrequentQuestionsDrawer', () => {
     )) {
       expect(screen.getByRole('button', { name: item.question })).toBeVisible();
     }
+  });
+
+  it('restores the entry point topic each time a contextual drawer reopens', async () => {
+    render(
+      <AccountFrequentQuestionsDrawer
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        initialTopic="supports"
+        trigger="Comprendre les supports"
+      />,
+    );
+
+    const trigger = screen.getByRole('button', {
+      name: 'Comprendre les supports',
+    });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name: 'Général' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Fermer les questions fréquentes' }),
+    );
+
+    await waitFor(() => expect(trigger).toHaveFocus());
+    fireEvent.click(trigger);
+
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Supports',
+    );
+  });
+
+  it('shows no unrelated question when a fiscal topic has no mapped FAQ item', () => {
+    render(
+      <AccountFrequentQuestionsDrawer
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        initialTopic="fiscality"
+        trigger="Comprendre la fiscalité"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre la fiscalité' }),
+    );
+
+    expect(
+      screen.getByText(/aucune question fréquente existante/i),
+    ).toBeVisible();
+    expect(getRenderedQuestions()).toEqual([]);
   });
 
   it.each([
@@ -124,3 +209,9 @@ describe('AccountFrequentQuestionsDrawer', () => {
     },
   );
 });
+
+function getRenderedQuestions() {
+  return screen
+    .queryAllByTestId('account-faq-question')
+    .map((question) => question.textContent);
+}

@@ -52,10 +52,8 @@ import type {
 import { cn } from '@/lib/utils';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
-import {
-  ACCOUNT_FAQ_TOPICS,
-  AccountFrequentQuestionsDrawer,
-} from './account-frequent-questions-drawer';
+import { AccountFrequentQuestionsDrawer } from './account-frequent-questions-drawer';
+import { ACCOUNT_FAQ_TOPICS } from './account-frequent-questions-topics';
 import {
   formatCurrency,
   formatDate,

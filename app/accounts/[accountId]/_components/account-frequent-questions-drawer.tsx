@@ -5,7 +5,7 @@
  * selection owned by the legacy FAQ section.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleHelp, X } from 'lucide-react';
 
 import {
@@ -27,17 +27,11 @@ import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 import { getAccountDetailFaqItems } from './account-detail-faq-section';
-
-export const ACCOUNT_FAQ_TOPICS = {
-  fiscality: 'fiscality',
-  general: 'general',
-  operations: 'operations',
-  supports: 'supports',
-  valuations: 'valuations',
-} as const;
-
-export type AccountFaqTopic =
-  (typeof ACCOUNT_FAQ_TOPICS)[keyof typeof ACCOUNT_FAQ_TOPICS];
+import {
+  ACCOUNT_FAQ_TOPICS,
+  getAccountFaqTopicItemIndexes,
+  type AccountFaqTopic,
+} from './account-frequent-questions-topics';
 
 type AccountFrequentQuestionsDrawerProps = {
   accountKind: PortfolioAccountKind;
@@ -68,12 +62,34 @@ export function AccountFrequentQuestionsDrawer({
   initialTopic = ACCOUNT_FAQ_TOPICS.general,
   trigger,
 }: AccountFrequentQuestionsDrawerProps) {
+  const [open, setOpen] = useState(false);
   const [activeTopic, setActiveTopic] = useState(initialTopic);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
   const accountLabel = PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind];
   const items = getAccountFaqItemsForTopic(accountKind, activeTopic);
 
+  useEffect(() => {
+    if (wasOpenRef.current && !open) {
+      triggerRef.current?.focus();
+    }
+
+    wasOpenRef.current = open;
+  }, [open]);
+
   return (
-    <Drawer direction="right">
+    <Drawer
+      autoFocus
+      direction="right"
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) {
+          setActiveTopic(initialTopic);
+        }
+
+        setOpen(nextOpen);
+      }}
+    >
       <DrawerTrigger
         aria-label={trigger ? undefined : 'Ouvrir les questions fréquentes'}
         className={
@@ -81,10 +97,11 @@ export function AccountFrequentQuestionsDrawer({
             ? 'rounded-lg text-sm font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
             : 'inline-flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
         }
+        ref={triggerRef}
       >
         {trigger ?? <CircleHelp aria-hidden="true" className="size-4" />}
       </DrawerTrigger>
-      <DrawerContent className="h-[100dvh] w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card sm:h-full sm:max-w-[42rem]">
+      <DrawerContent className="h-[100dvh] overflow-hidden border-border bg-card data-[vaul-drawer-direction=right]:!w-full data-[vaul-drawer-direction=right]:!max-w-none data-[vaul-drawer-direction=right]:!rounded-none sm:h-full sm:data-[vaul-drawer-direction=right]:!w-[42rem] sm:data-[vaul-drawer-direction=right]:!max-w-[42rem] sm:data-[vaul-drawer-direction=right]:!rounded-l-[1.5rem]">
         <DrawerHeader className="shrink-0 border-b border-border/70 px-5 py-5 text-left !text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
           <div className="flex w-full items-start justify-between gap-4">
             <div className="min-w-0 space-y-3">
@@ -134,7 +151,10 @@ export function AccountFrequentQuestionsDrawer({
                 className="border-b-0"
                 value={item.question}
               >
-                <AccordionTrigger className="py-4 text-base hover:no-underline">
+                <AccordionTrigger
+                  className="py-4 text-base hover:no-underline"
+                  data-testid="account-faq-question"
+                >
                   {item.question}
                 </AccordionTrigger>
                 <AccordionContent className="pb-4 text-sm leading-6 text-muted-foreground">
@@ -143,6 +163,12 @@ export function AccountFrequentQuestionsDrawer({
               </AccordionItem>
             ))}
           </Accordion>
+          {items.length === 0 ? (
+            <p className="py-4 text-sm leading-6 text-muted-foreground">
+              Aucune question fréquente existante ne concerne directement ce
+              thème.
+            </p>
+          ) : null}
         </div>
       </DrawerContent>
     </Drawer>
@@ -151,8 +177,8 @@ export function AccountFrequentQuestionsDrawer({
 
 /**
  * Groups the already selected FAQ items for contextual entry points while
- * preserving item text and source order. A topic without a matching item
- * falls back to the account's complete FAQ rather than hiding help content.
+ * preserving item text and source order. A topic without an explicit mapping
+ * stays empty so the drawer never misrepresents general help as topic help.
  */
 function getAccountFaqItemsForTopic(
   accountKind: PortfolioAccountKind,
@@ -164,25 +190,7 @@ function getAccountFaqItemsForTopic(
     return items;
   }
 
-  const matchingItems = items.filter((item) =>
-    getAccountFaqTopicMatcher(topic).test(item.question),
-  );
-
-  return matchingItems.length > 0 ? matchingItems : items;
-}
-
-/**
- * Returns the presentation-only matcher used to focus an FAQ topic.
- */
-function getAccountFaqTopicMatcher(topic: Exclude<AccountFaqTopic, 'general'>) {
-  switch (topic) {
-    case ACCOUNT_FAQ_TOPICS.supports:
-      return /support|position initiale|actif/i;
-    case ACCOUNT_FAQ_TOPICS.operations:
-      return /opération|mouvement|versement|retrait|achat|vente|dépôt|intérêt/i;
-    case ACCOUNT_FAQ_TOPICS.valuations:
-      return /valorisation|valeur|solde relevé|prix de marché/i;
-    case ACCOUNT_FAQ_TOPICS.fiscality:
-      return /date d’ouverture|disponibilité/i;
-  }
+  return getAccountFaqTopicItemIndexes(accountKind, topic)
+    .map((itemIndex) => items[itemIndex])
+    .filter((item) => item !== undefined);
 }

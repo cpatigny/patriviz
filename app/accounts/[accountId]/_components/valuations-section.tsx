@@ -43,10 +43,8 @@ import {
   getAccountDetailSubjectCopy,
   getAccountDetailTabCopy,
 } from './account-detail-copy';
-import {
-  ACCOUNT_FAQ_TOPICS,
-  AccountFrequentQuestionsDrawer,
-} from './account-frequent-questions-drawer';
+import { AccountFrequentQuestionsDrawer } from './account-frequent-questions-drawer';
+import { ACCOUNT_FAQ_TOPICS } from './account-frequent-questions-topics';
 import { ValuationHistoryGroups } from './valuation-history-groups';
 import {
   formatSubjectCount,

@@ -36,10 +36,8 @@ import {
   getAccountCalculationEducationCopy,
   getAccountDetailTabCopy,
 } from './account-detail-copy';
-import {
-  ACCOUNT_FAQ_TOPICS,
-  AccountFrequentQuestionsDrawer,
-} from './account-frequent-questions-drawer';
+import { AccountFrequentQuestionsDrawer } from './account-frequent-questions-drawer';
+import { ACCOUNT_FAQ_TOPICS } from './account-frequent-questions-topics';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';

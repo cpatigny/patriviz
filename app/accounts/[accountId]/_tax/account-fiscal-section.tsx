@@ -7,10 +7,8 @@ import {
 } from '../_services/account-detail-server-data';
 import { AccountFiscalCardServer } from './account-fiscal-card-server';
 import { supportsAccountFiscalCard } from './account-fiscal-support';
-import {
-  ACCOUNT_FAQ_TOPICS,
-  AccountFrequentQuestionsDrawer,
-} from '../_components/account-frequent-questions-drawer';
+import { AccountFrequentQuestionsDrawer } from '../_components/account-frequent-questions-drawer';
+import { ACCOUNT_FAQ_TOPICS } from '../_components/account-frequent-questions-topics';
 
 type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;

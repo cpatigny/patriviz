@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import type {
@@ -46,6 +46,22 @@ jest.mock('./portfolio-valuation-row-actions', () => ({
 }));
 
 describe('ValuationHistorySection', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        addEventListener: () => undefined,
+        addListener: () => undefined,
+        dispatchEvent: () => false,
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: () => undefined,
+        removeListener: () => undefined,
+      }),
+    });
+  });
+
   it('explains how valuations feed account calculations', () => {
     render(
       <ValuationHistorySection
@@ -293,6 +309,17 @@ describe('ValuationHistorySection', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Comprendre les valorisations' }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre les valorisations' }),
+    );
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Valorisations',
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Pourquoi un achat ne suffit pas à connaître la valeur actuelle ?',
+      }),
     ).toBeVisible();
   });
 
