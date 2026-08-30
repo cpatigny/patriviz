@@ -630,7 +630,30 @@ function CorporateActionMobileAccordionItem({
           />
         </dl>
       ) : null}
+      <div className="mt-4 border-t border-border/60 pt-3">
+        <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
+          Détails de l’opération
+        </AccordionTrigger>
+      </div>
+      <AccordionContent className="pt-4">
+        <CompactCorporateActionDetails action={action} />
+      </AccordionContent>
     </AccordionItem>
+  );
+}
+
+function CompactCorporateActionDetails({
+  action,
+}: {
+  action: PortfolioCorporateActionSummary;
+}) {
+  return (
+    <div className="space-y-3 border-t border-border/60 pt-3 text-sm text-muted-foreground">
+      <CorporateActionDetail action={action} />
+      <dl className="grid gap-3">
+        <MobileMetricRow label="Note" value={action.description ?? '—'} />
+      </dl>
+    </div>
   );
 }
 
