@@ -63,9 +63,17 @@ const mockAccountDetailContentSection = jest.fn<
 const mockAccountAnalysisSectionServer = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Analyse du compte</section>);
+let shouldSuspendActiveSection = false;
+const suspendedActiveSection = new Promise<never>(() => undefined);
 const mockAccountDetailActiveSection = jest.fn<
   (props: unknown) => React.ReactNode
->(() => <section>Section active du compte</section>);
+>(() => {
+  if (shouldSuspendActiveSection) {
+    throw suspendedActiveSection;
+  }
+
+  return <section>Section active du compte</section>;
+});
 const mockAccountDetailNavigation = jest.fn<
   (props: { activePanel: React.ReactNode }) => React.ReactNode
 >(({ activePanel }) => <section>{activePanel}</section>);
@@ -191,6 +199,9 @@ jest.mock('./_components/account-detail-active-section', () => ({
 jest.mock('./_components/account-detail-navigation', () => ({
   AccountDetailNavigation: (props: { activePanel: React.ReactNode }) =>
     mockAccountDetailNavigation(props),
+  AccountDetailNavigationSkeleton: () => (
+    <nav data-testid="account-navigation-skeleton" />
+  ),
 }));
 
 jest.mock('./_tax/account-tax-import-card', () => ({
@@ -200,6 +211,7 @@ jest.mock('./_tax/account-tax-import-card', () => ({
 describe('AccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    shouldSuspendActiveSection = false;
     getAuthenticatedAppUserMock.mockResolvedValue({
       email: 'owner@example.com',
     });
@@ -305,6 +317,28 @@ describe('AccountDetailPage', () => {
     );
     expect(mockAccountFiscalSection).not.toHaveBeenCalled();
     expect(mockAccountDetailContentSection).not.toHaveBeenCalled();
+  });
+
+  it('keeps a suspended active section inside the loaded navigation wrapper geometry', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+    shouldSuspendActiveSection = true;
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+      }),
+    );
+
+    const navigation = screen.getByTestId('account-navigation-skeleton');
+    const register = screen.getByTestId('account-register-skeleton');
+    const contentGroup = navigation.parentElement;
+
+    expect(contentGroup).toContainElement(register);
+    expect(contentGroup).toHaveClass('flex', 'flex-col', 'gap-6');
   });
 
   it('allows deleting an archived single-balance account with only its required position', async () => {

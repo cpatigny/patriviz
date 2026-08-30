@@ -33,14 +33,11 @@ import {
 } from './_components/account-detail-tab-values';
 import {
   AccountAnalysisSkeleton,
+  AccountDetailContentSkeleton,
   AccountHeaderActionsSkeleton,
-  AccountRegisterSkeleton,
   AccountSummaryStripSkeleton,
 } from './_components/account-detail-loading-shell';
-import {
-  AccountDetailNavigation,
-  AccountDetailNavigationSkeleton,
-} from './_components/account-detail-navigation';
+import { AccountDetailNavigation } from './_components/account-detail-navigation';
 import { AccountSummarySection } from './_components/account-summary-section';
 import {
   loadAccountDetailServerDataPromises,
@@ -214,14 +211,7 @@ export default async function AccountDetailPage({
           }
         />
 
-        <Suspense
-          fallback={
-            <>
-              <AccountDetailNavigationSkeleton />
-              <AccountRegisterSkeleton />
-            </>
-          }
-        >
+        <Suspense fallback={<AccountDetailContentSkeleton />}>
           <AccountDetailNavigation
             accountKind={account.kind}
             activePanel={

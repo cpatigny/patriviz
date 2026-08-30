@@ -6,6 +6,21 @@ import {
 } from './account-summary-strip';
 
 describe('AccountSummaryStrip', () => {
+  it('keeps a single-balance account to its one supplied metric', () => {
+    render(
+      <AccountSummaryStrip>
+        <AccountSummaryMetric label="Solde" value="1 200,00 €" />
+      </AccountSummaryStrip>,
+    );
+
+    expect(screen.getAllByTestId('account-summary-metric')).toHaveLength(1);
+    expect(screen.getByTestId('account-summary-strip')).toHaveClass(
+      'grid-cols-1',
+      'sm:grid-cols-2',
+      'xl:grid-flow-col',
+    );
+  });
+
   it('keeps the supplied financial metrics together without manufacturing placeholders', () => {
     render(
       <AccountSummaryStrip>

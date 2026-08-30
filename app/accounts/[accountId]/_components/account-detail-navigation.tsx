@@ -55,7 +55,6 @@ export function AccountDetailNavigationSkeleton() {
   return (
     <nav
       aria-hidden="true"
-      className="mt-6"
       data-account-detail-loading-region="navigation"
       data-testid="account-navigation-skeleton"
     >

@@ -21,12 +21,15 @@ const ACCOUNT_REGISTER_ROW_KEYS = [
 export function AccountDetailLoadingShell() {
   return (
     <AppLoadingShell>
-      <div aria-busy="true" aria-label="Chargement du compte" role="status">
+      <div
+        aria-busy="true"
+        aria-label="Chargement du compte"
+        className="flex flex-col gap-8 lg:gap-10"
+        role="status"
+      >
         <AccountHeaderSkeleton />
-        <AccountSummaryStripSkeleton />
         <AccountOverviewSkeleton />
-        <AccountDetailNavigationSkeleton />
-        <AccountRegisterSkeleton />
+        <AccountDetailContentSkeleton />
       </div>
     </AppLoadingShell>
   );
@@ -83,23 +86,15 @@ export function AccountHeaderActionsSkeleton() {
 export function AccountSummaryStripSkeleton() {
   return (
     <section
-      className="mt-5 border-y border-border sm:mt-6"
+      className="border-y border-border"
       data-account-detail-loading-region="summary"
       data-testid="account-summary-strip-skeleton"
     >
-      <div className="grid gap-x-8 gap-y-4 py-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
-        <div className="min-w-0 space-y-2">
+      <div className="max-w-md py-5">
+        <div className="space-y-2">
           <Skeleton className="h-4 w-32 rounded-full" />
           <Skeleton className="h-8 w-48 max-w-full rounded-full" />
-        </div>
-        <div className="min-w-0 space-y-2 border-border sm:border-l sm:pl-5">
-          <Skeleton className="h-4 w-28 rounded-full" />
-          <Skeleton className="h-6 w-36 max-w-full rounded-full" />
           <Skeleton className="h-4 w-4/5 rounded-full" />
-        </div>
-        <div className="min-w-0 space-y-2 border-border sm:col-span-2 xl:col-span-1 xl:border-l xl:pl-5">
-          <Skeleton className="h-4 w-36 rounded-full" />
-          <Skeleton className="h-4 w-full max-w-xs rounded-full" />
         </div>
       </div>
     </section>
@@ -113,16 +108,19 @@ export function AccountSummaryStripSkeleton() {
  */
 export function AccountOverviewSkeleton() {
   return (
-    <section
-      className="space-y-5 pt-5 sm:space-y-6 sm:pt-6"
-      data-account-detail-loading-region="overview"
-      data-testid="account-overview-skeleton"
-    >
-      <div className="rounded-xl border border-border bg-card px-5 py-5 sm:px-6">
-        <Skeleton className="h-5 w-48 max-w-full rounded-full" />
-        <Skeleton className="mt-3 h-4 w-full max-w-xl rounded-full" />
+    <section className="space-y-5 sm:space-y-6">
+      <AccountSummaryStripSkeleton />
+      <div
+        className="space-y-5 sm:space-y-6"
+        data-account-detail-loading-region="overview"
+        data-testid="account-overview-skeleton"
+      >
+        <div className="rounded-xl border border-border bg-card px-5 py-5 sm:px-6">
+          <Skeleton className="h-5 w-48 max-w-full rounded-full" />
+          <Skeleton className="mt-3 h-4 w-full max-w-xl rounded-full" />
+        </div>
+        <AccountAnalysisSkeleton />
       </div>
-      <AccountAnalysisSkeleton />
     </section>
   );
 }
@@ -163,7 +161,7 @@ export function AccountAnalysisSkeleton() {
 export function AccountRegisterSkeleton() {
   return (
     <section
-      className="mt-6 space-y-4"
+      className="space-y-4"
       data-account-detail-loading-region="register"
       data-testid="account-register-skeleton"
     >
@@ -190,5 +188,20 @@ export function AccountRegisterSkeleton() {
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * Keeps route and Suspense account-section loading states in the same wrapper
+ * and sibling rhythm as the loaded account navigation.
+ *
+ * @returns Navigation and register loading group.
+ */
+export function AccountDetailContentSkeleton() {
+  return (
+    <div className="flex flex-col gap-6">
+      <AccountDetailNavigationSkeleton />
+      <AccountRegisterSkeleton />
+    </div>
   );
 }

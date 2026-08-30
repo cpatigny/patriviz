@@ -6,10 +6,12 @@ describe('AccountDetailLoadingShell', () => {
   it('keeps the loading regions in the same order as the account workspace', () => {
     const { container } = render(<AccountDetailLoadingShell />);
 
-    expect(screen.getByRole('status')).toHaveAccessibleName(
-      'Chargement du compte',
-    );
-    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+    const loadingStatus = screen.getByRole('status');
+
+    expect(loadingStatus).toHaveAccessibleName('Chargement du compte');
+    expect(loadingStatus).toHaveAttribute('aria-busy', 'true');
+    expect(loadingStatus).toHaveClass('flex', 'flex-col', 'gap-8', 'lg:gap-10');
+    expect(loadingStatus.children).toHaveLength(3);
 
     const regionOrder = Array.from(
       container.querySelectorAll('[data-account-detail-loading-region]'),
@@ -25,15 +27,28 @@ describe('AccountDetailLoadingShell', () => {
     ]);
   });
 
-  it('uses one adaptive summary strip instead of a fixed KPI-card grid', () => {
-    const { container } = render(<AccountDetailLoadingShell />);
+  it('uses a count-neutral summary strip instead of preallocating metric columns', () => {
+    render(<AccountDetailLoadingShell />);
 
     const summary = screen.getByTestId('account-summary-strip-skeleton');
+    const summaryContent = summary.firstElementChild;
 
     expect(summary.querySelectorAll('[data-slot="card"]')).toHaveLength(0);
-    expect(
-      container.querySelector('[class*="grid-cols-4"]'),
-    ).not.toBeInTheDocument();
+    expect(summaryContent).not.toHaveClass('grid');
+    expect(summaryContent?.children).toHaveLength(1);
+  });
+
+  it('groups loading navigation and register content with the loaded navigation rhythm', () => {
+    render(<AccountDetailLoadingShell />);
+
+    const navigation = screen.getByTestId('account-navigation-skeleton');
+    const register = screen.getByTestId('account-register-skeleton');
+    const contentGroup = navigation.parentElement;
+
+    expect(contentGroup).toContainElement(register);
+    expect(contentGroup).toHaveClass('flex', 'flex-col', 'gap-6');
+    expect(navigation).not.toHaveClass('mt-6');
+    expect(register).not.toHaveClass('mt-6');
   });
 
   it('keeps analysis above navigation and the active register', () => {
