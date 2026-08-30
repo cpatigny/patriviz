@@ -68,4 +68,21 @@ describe('AccountsLoading', () => {
       'dark:shadow-none',
     );
   });
+
+  it('matches the live KPI strip two-column mobile grid and internal borders', () => {
+    render(<AccountsLoading />);
+
+    expect(screen.getByTestId('accounts-kpi-skeleton')).toHaveClass(
+      'grid-cols-2',
+      'xl:grid-cols-4',
+      '[&>*:nth-child(n+2)]:border-t',
+      '[&>*:nth-child(2)]:border-t-0',
+      '[&>*:nth-child(2n)]:border-l',
+      'xl:[&>*:nth-child(n+2)]:border-t-0',
+      'xl:[&>*:nth-child(n+2)]:border-l',
+    );
+    expect(screen.getByTestId('accounts-kpi-skeleton')).not.toHaveClass(
+      'md:grid-cols-2',
+    );
+  });
 });
