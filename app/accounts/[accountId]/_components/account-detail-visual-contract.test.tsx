@@ -96,7 +96,13 @@ const VISUAL_CONTRACT_CASES = [
   {
     actionLabel: 'Ajouter un support',
     family: 'position',
-    faqQuestion: 'À quoi sert une position initiale ?',
+    faqQuestions: [
+      'Quel montant Patriviz affiche-t-il pour ce compte ?',
+      'À quoi sert une position initiale ?',
+      'Pourquoi un achat ne suffit pas à connaître la valeur actuelle ?',
+      'À quoi servent les opérations ?',
+      'Je commence avec un portefeuille déjà existant : que saisir ?',
+    ],
     fiscal: true,
     kind: PORTFOLIO_ACCOUNT_KINDS.pea,
     summaryLabel: 'Dernière valorisation',
@@ -104,7 +110,14 @@ const VISUAL_CONTRACT_CASES = [
   {
     actionLabel: 'Ajouter un support',
     family: 'support',
-    faqQuestion: 'Pourquoi ajouter des supports ?',
+    faqQuestions: [
+      'Quel montant Patriviz affiche-t-il pour ce compte ?',
+      'Pourquoi ajouter des supports ?',
+      'À quoi sert une position initiale ?',
+      'Pourquoi une opération ne met pas à jour la valeur affichée ?',
+      'Quand ajouter une valorisation ?',
+      'Je commence avec un compte déjà existant : que saisir ?',
+    ],
     fiscal: true,
     kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
     summaryLabel: 'Dernière valorisation',
@@ -112,7 +125,13 @@ const VISUAL_CONTRACT_CASES = [
   {
     actionLabel: 'Ajouter le solde relevé',
     family: 'balance',
-    faqQuestion: 'À quoi sert le solde initial ?',
+    faqQuestions: [
+      'Quel montant Patriviz affiche-t-il pour ce compte ?',
+      'Pourquoi mon versement ne change pas le solde affiché ?',
+      'À quoi sert le solde initial ?',
+      'Quand ajouter un solde relevé ?',
+      'Pourquoi mes mouvements ne correspondent pas au solde relevé ?',
+    ],
     fiscal: false,
     kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
     summaryLabel: 'Dernier solde relevé',
@@ -120,7 +139,12 @@ const VISUAL_CONTRACT_CASES = [
   {
     actionLabel: 'Ajouter la valeur du compte',
     family: 'balance',
-    faqQuestion: 'À quoi sert la valeur actuelle ?',
+    faqQuestions: [
+      'Quel montant Patriviz affiche-t-il pour ce compte ?',
+      'À quoi sert la valeur actuelle ?',
+      'Quand mettre à jour la valeur actuelle ?',
+      'À quoi servent les mouvements ?',
+    ],
     fiscal: false,
     kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
     summaryLabel: 'Valeur actuelle suivie',
@@ -165,7 +189,7 @@ describe('account detail visual contract', () => {
     async ({
       actionLabel,
       family,
-      faqQuestion,
+      faqQuestions,
       fiscal,
       kind,
       summaryLabel,
@@ -174,7 +198,7 @@ describe('account detail visual contract', () => {
       expect(supportsAccountFiscalCard(kind)).toBe(fiscal);
       expect(
         getAccountDetailFaqItems(kind).map((item) => item.question),
-      ).toContain(faqQuestion);
+      ).toEqual(faqQuestions);
 
       const summary = renderAccountSummary(kind);
       expect(screen.getByText(summaryLabel)).toBeVisible();
@@ -206,11 +230,11 @@ describe('account detail visual contract', () => {
       }),
     );
 
-    expect(screen.getByRole('button', { name: 'Importer' })).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: 'Modifier le compte' }),
-    ).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Archiver' })).toBeVisible();
+    expect(getRenderedActionNames()).toEqual([
+      'Importer',
+      'Modifier le compte',
+      'Archiver',
+    ]);
     active.unmount();
 
     render(
@@ -225,31 +249,75 @@ describe('account detail visual contract', () => {
       }),
     );
 
-    expect(screen.getByRole('button', { name: 'Restaurer' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: 'Importer' }),
-    ).not.toBeInTheDocument();
+    expect(getRenderedActionNames()).toEqual(['Restaurer', 'Supprimer']);
   });
 
-  it('keeps onboarding guidance calm, preserves balance recovery, and still shows established information', () => {
-    const onboardingSummary = renderAccountSummary(PORTFOLIO_ACCOUNT_KINDS.pea);
-    expect(screen.queryByText('Liquidités négatives')).not.toBeInTheDocument();
-    onboardingSummary.unmount();
+  it('keeps the negative-cash warning visible at its summary owner during onboarding', () => {
+    const onboardingPosition = createPosition();
 
-    const onboarding = render(
-      <AccountOnboardingCard
-        accountId="account-1"
-        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
-        hasAnyValuationSnapshots={false}
-        positions={[]}
-        readOnly={false}
-      />,
+    expect(
+      isAccountOnboardingPending({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        hasAnyValuationSnapshots: false,
+        positions: [onboardingPosition],
+        readOnly: false,
+      }),
+    ).toBe(true);
+
+    render(
+      <>
+        <AccountOnboardingCard
+          accountId="account-1"
+          accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+          hasAnyValuationSnapshots={false}
+          positions={[onboardingPosition]}
+          readOnly={false}
+        />
+        <AccountSummaryCards
+          account={createAccount(PORTFOLIO_ACCOUNT_KINDS.pea)}
+          accountCashBalance="-100.00"
+          accountUnrealizedGainLoss={null}
+          accountUnrealizedGainTaxEstimate={null}
+          estimatedAt={new Date('2026-05-10T00:00:00.000Z')}
+          latestAccountValuation={createLatestValuation()}
+        />
+      </>,
     );
 
     expect(screen.getByText('Configurer ce PEA')).toBeVisible();
-    onboarding.unmount();
+    expect(screen.getByText('Liquidités négatives')).toBeVisible();
+  });
 
+  it('hides established onboarding guidance while keeping established information available', () => {
+    const establishedPosition = createPosition({ hasHoldingHistory: true });
+
+    expect(
+      isAccountOnboardingPending({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        hasAnyValuationSnapshots: true,
+        positions: [establishedPosition],
+        readOnly: false,
+      }),
+    ).toBe(false);
+
+    const establishedOnboarding = render(
+      <AccountOnboardingCard
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        hasAnyValuationSnapshots
+        positions={[establishedPosition]}
+        readOnly={false}
+      />,
+    );
+    expect(establishedOnboarding.container).toBeEmptyDOMElement();
+    establishedOnboarding.unmount();
+
+    renderAccountSummary(PORTFOLIO_ACCOUNT_KINDS.pea);
+    expect(screen.getByText('Dernière valorisation')).toBeVisible();
+    expect(screen.getByText(/1 000,00 € en supports/i)).toBeVisible();
+  });
+
+  it('keeps the exceptional balance recovery message available during onboarding', () => {
     const recovery = render(
       <AccountOnboardingCard
         accountId="account-1"
@@ -261,19 +329,6 @@ describe('account detail visual contract', () => {
     );
     expect(screen.getByText('Solde indisponible')).toBeVisible();
     recovery.unmount();
-
-    expect(
-      isAccountOnboardingPending({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        hasAnyValuationSnapshots: true,
-        positions: [createPosition({ hasHoldingHistory: true })],
-        readOnly: false,
-      }),
-    ).toBe(false);
-
-    renderAccountSummary(PORTFOLIO_ACCOUNT_KINDS.pea);
-    expect(screen.getByText('Dernière valorisation')).toBeVisible();
-    expect(screen.getByText(/1 000,00 € en supports/i)).toBeVisible();
   });
 
   it('keeps the position quota gate attached to the onboarding action', () => {
@@ -356,6 +411,12 @@ function renderAccountSummary(kind: PortfolioAccountKind) {
       latestAccountValuation={createLatestValuation()}
     />,
   );
+}
+
+function getRenderedActionNames() {
+  return screen
+    .getAllByRole('button')
+    .map((button) => button.textContent ?? '');
 }
 
 function createLatestValuation(): PortfolioAccountValuationTimelinePoint {
