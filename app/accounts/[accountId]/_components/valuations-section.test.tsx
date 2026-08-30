@@ -112,6 +112,33 @@ describe('ValuationHistorySection', () => {
     expect(importButton.parentElement).toHaveClass('flex-col');
   });
 
+  it('keeps valuation data and actions in independently bounded phone cards', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    expect(screen.getByRole('table')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Actions' }).length).toBe(2);
+
+    const mobileValue = screen
+      .getAllByText(valuationSnapshotFixture.positionLabel)
+      .find((item) => item.closest('div[class*="min-[75rem]:hidden"]'));
+
+    expect(mobileValue).toHaveClass('text-foreground');
+    expect(mobileValue?.closest('article')).toHaveClass(
+      'rounded-xl',
+      'border',
+      'border-border',
+      'bg-card',
+    );
+  });
+
   it('offers to complete a partial valuation date with only missing positions', () => {
     render(
       <ValuationHistorySection

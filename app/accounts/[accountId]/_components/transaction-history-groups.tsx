@@ -108,9 +108,12 @@ function TransactionHistoryMobileGroups({
   readOnly,
 }: TransactionHistoryGroupsProps) {
   return (
-    <div className="space-y-3 lg:hidden">
+    <div className="space-y-4 min-[75rem]:hidden">
       {groups.map(([monthKey, monthlyOperations]) => (
-        <AccountHistoryGroupCard key={monthKey}>
+        <AccountHistoryGroupCard
+          key={monthKey}
+          className="overflow-visible rounded-none border-0 bg-transparent"
+        >
           <TransactionMonthHeader
             accountKind={accountKind}
             compact
@@ -164,7 +167,7 @@ function TransactionHistoryDesktopGroups({
   const showsActionsColumn = !readOnly;
 
   return (
-    <div className="hidden lg:block">
+    <div className="hidden min-[75rem]:block">
       <div className="space-y-4">
         {groups.map(([monthKey, monthlyOperations]) => (
           <AccountHistoryGroupCard key={monthKey}>
@@ -313,7 +316,7 @@ function CorporateActionDesktopRow({
         {formatDate(action.effectiveAt)}
       </TableCell>
       <TableCell className="px-4 py-4 whitespace-normal">
-        <p className="font-medium text-white">
+        <p className="font-medium text-foreground">
           {PORTFOLIO_CORPORATE_ACTION_KIND_LABELS[action.kind]}
         </p>
       </TableCell>
@@ -356,7 +359,7 @@ function CorporateActionDetail({
   const fraction = getCorporateActionCashInLieuFraction(action);
   return (
     <div className="space-y-1">
-      <p className="font-medium text-white">{action.positionLabel}</p>
+      <p className="font-medium text-foreground">{action.positionLabel}</p>
       <p>
         Ratio {action.ratioNumerator}/{action.ratioDenominator}
         {' · '}Quantité finale {formatQuantity(action.resultingQuantity)}
@@ -417,7 +420,7 @@ function TransactionDesktopRow({
         {formatDate(transaction.executedAt)}
       </TableCell>
       <TableCell className="px-4 py-4 whitespace-normal">
-        <p className="font-medium text-white">
+        <p className="font-medium text-foreground">
           {getTransactionKindLabel(accountKind, transaction)}
         </p>
       </TableCell>
@@ -506,11 +509,13 @@ function TransactionMobileAccordionItem({
   return (
     <AccordionItem
       value={transaction.id}
-      className="bg-app-surface-raised px-4 py-4 not-last:border-b-0"
+      className="overflow-hidden rounded-xl border border-border bg-card px-4 py-4"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium text-white">{summaryHeading}</p>
+          <p className="text-sm font-medium text-foreground">
+            {summaryHeading}
+          </p>
           <p className="text-sm text-muted-foreground">
             {formatDate(transaction.executedAt)}
           </p>
@@ -583,11 +588,11 @@ function CorporateActionMobileAccordionItem({
   return (
     <AccordionItem
       value={action.id}
-      className="bg-app-surface-raised px-4 py-4 not-last:border-b-0"
+      className="overflow-hidden rounded-xl border border-border bg-card px-4 py-4"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium text-white">
+          <p className="text-sm font-medium text-foreground">
             {PORTFOLIO_CORPORATE_ACTION_KIND_LABELS[action.kind]} ·{' '}
             {action.positionLabel}
           </p>
@@ -713,7 +718,9 @@ function MobileMetricRow({
   return (
     <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
       <dt className="min-w-0 text-muted-foreground">{label}</dt>
-      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+      <dd className="shrink-0 text-right font-medium text-foreground">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -751,7 +758,7 @@ function TransactionDetailCell({
   return (
     <div className="space-y-1 whitespace-normal">
       {!hidePrimaryLabel ? (
-        <p className="font-medium text-white">
+        <p className="font-medium text-foreground">
           {transaction.assetLabel ?? transaction.description ?? '—'}
         </p>
       ) : null}
@@ -760,7 +767,7 @@ function TransactionDetailCell({
           {metadataItems.map((item) => (
             <div key={item.label} className="inline-flex gap-1">
               <dt>{item.label}</dt>
-              <dd className="text-zinc-300">{item.value}</dd>
+              <dd className="text-muted-foreground">{item.value}</dd>
             </div>
           ))}
         </dl>

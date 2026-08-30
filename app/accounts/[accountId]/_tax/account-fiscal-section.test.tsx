@@ -67,6 +67,9 @@ describe('AccountFiscalSection', () => {
       screen.getByRole('heading', { name: 'Fiscalité du compte' }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole('heading', { name: 'Fiscalité du compte' }),
+    ).toHaveClass('text-foreground');
+    expect(
       screen.getByText(
         /Paramètres et historiques utilisés pour affiner les estimations fiscales/i,
       ),

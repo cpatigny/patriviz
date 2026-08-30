@@ -180,6 +180,37 @@ describe('TransactionsSection', () => {
     expect(importButton.parentElement).toHaveClass('flex-col');
   });
 
+  it('keeps operation data and actions in tokenized desktop and phone registers', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '250.00',
+            assetLabel: 'ETF Monde',
+            id: 'transaction-responsive',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('table')).toBeVisible();
+    expect(screen.getByText('ETF Monde')).toBeVisible();
+    const mobileAction = screen
+      .getAllByRole('button', { name: 'Actions' })
+      .find((action) => action.closest('div[class*="min-[75rem]:hidden"]'));
+
+    expect(mobileAction?.closest('.rounded-xl')).toHaveClass(
+      'border',
+      'border-border',
+      'bg-card',
+    );
+    expect(screen.getByText('ETF Monde')).toHaveClass('text-foreground');
+  });
+
   it('shows asset-family labels for quantity and unit price metadata', () => {
     render(
       <TransactionsSection

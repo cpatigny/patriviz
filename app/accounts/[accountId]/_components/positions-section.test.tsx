@@ -110,6 +110,32 @@ describe('PositionsSection', () => {
     ).toBeVisible();
   });
 
+  it('keeps populated position registers tokenized across desktop and phone layouts', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+      />,
+    );
+
+    expect(screen.getByRole('table')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: positionFixture.label }),
+    ).toHaveClass('text-foreground');
+    const mobileAction = screen
+      .getAllByRole('button', { name: 'Actions' })
+      .find((action) => action.closest('div[class*="min-[75rem]:hidden"]'));
+
+    expect(mobileAction?.closest('.rounded-xl')).toHaveClass(
+      'border',
+      'border-border',
+      'bg-card',
+    );
+  });
+
   it('uses asset wording for an empty crypto account', () => {
     render(
       <PositionsSection

@@ -19,7 +19,7 @@ type MobileDataRowProps = {
 export function MobileDataRow({ label, value }: MobileDataRowProps) {
   return (
     <div className="grid gap-1">
-      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
+      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
         {label}
       </dt>
       <dd className="min-w-0">{value}</dd>

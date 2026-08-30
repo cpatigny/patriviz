@@ -205,7 +205,7 @@ export function PositionsSection({
               <div className="space-y-4">
                 {singleBalance || activePositions.length === 0 ? null : (
                   <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <h3 className="text-lg font-semibold text-white">
+                    <h3 className="text-lg font-semibold text-foreground">
                       {copy.activeSectionTitle}
                     </h3>
                     <PositionIndicatorsHelpDrawer />
@@ -402,7 +402,7 @@ function PositionList({
         <section key={group.key} aria-label={group.title} className="space-y-2">
           <div className="flex flex-col gap-1 px-1 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-zinc-200">
+              <h3 className="text-sm font-semibold text-foreground">
                 {group.title}
               </h3>
               <p className="text-xs leading-5 text-muted-foreground">
@@ -798,7 +798,7 @@ function PositionMobileEntries({
   transactionLimitReached: boolean;
 }) {
   return (
-    <div className="min-[70rem]:hidden">
+    <div className="min-[75rem]:hidden">
       <Accordion multiple className="gap-3">
         {positions.map((position) => (
           <PositionMobileAccordionItem
@@ -878,7 +878,7 @@ function PositionDesktopEntries({
   transactionLimitReached: boolean;
 }) {
   return (
-    <div className="hidden min-[70rem]:block">
+    <div className="hidden min-[75rem]:block">
       <Table className="table-fixed">
         <PositionDesktopTableHeader
           readOnly={readOnly}
@@ -1039,7 +1039,7 @@ function PositionDesktopRow({
       <TableRow className="border-border">
         <TableCell className="px-6 py-4 whitespace-normal">
           <div className="space-y-1">
-            <p className="font-medium text-white">{position.label}</p>
+            <p className="font-medium text-foreground">{position.label}</p>
             <PositionPrimaryMetadata
               accountKind={accountKind}
               position={position}
@@ -1071,9 +1071,9 @@ function PositionDesktopRow({
               aria-controls={detailsRowId}
               aria-expanded={expanded}
               className={cn(
-                'mt-2 border border-app-accent/30 bg-app-accent-muted/35 px-3 py-1 text-xs font-semibold text-app-accent-soft hover:border-app-accent/50 hover:bg-app-accent-muted/65 hover:text-white',
+                'mt-2 border border-app-accent/30 bg-app-accent-muted/35 px-3 py-1 text-xs font-semibold text-app-accent-soft hover:border-app-accent/50 hover:bg-app-accent-muted/65 hover:text-foreground',
                 expanded &&
-                  'border-app-accent/55 bg-app-accent-muted/75 text-white',
+                  'border-app-accent/55 bg-app-accent-muted/75 text-foreground',
               )}
               onClick={() => onPositionToggled(position.id)}
               size="sm"
@@ -1288,7 +1288,7 @@ function DesktopDetailPanel({
 }) {
   return (
     <section className="space-y-3 rounded-lg bg-app-surface-raised/45 px-4 py-4">
-      <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-300">
+      <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {title}
       </h4>
       {children}
@@ -1316,7 +1316,7 @@ function DesktopHoldingMetric({
               PRU
               <IndicatorHelpTrigger label="PRU" />
             </span>
-            <span className="font-mono tabular-nums text-zinc-300">
+            <span className="font-mono tabular-nums text-muted-foreground">
               {formatPositionAverageCost(metrics, currency)}
             </span>
           </div>
@@ -1339,7 +1339,7 @@ function DesktopValuationMetric({
 
   return (
     <div className="space-y-1">
-      <p className="font-mono text-sm font-medium tabular-nums text-white">
+      <p className="font-mono text-sm font-medium tabular-nums text-foreground">
         {formatCurrency(latestValuation.value, currency)}
       </p>
       <p className="text-xs text-muted-foreground">
@@ -1404,7 +1404,7 @@ function DesktopWeightMetric({
           Poids
           <IndicatorHelpTrigger label="Poids" />
         </dt>
-        <dd className="font-mono text-sm font-medium tabular-nums text-white">
+        <dd className="font-mono text-sm font-medium tabular-nums text-foreground">
           {formatPositionWeight(metrics)}
         </dd>
       </div>
@@ -1440,7 +1440,7 @@ function DesktopInternalRateOfReturnMetric({
 }) {
   return (
     <div className="space-y-0.5 mt-2">
-      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-zinc-300">
+      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         <IndicatorHelpLabel label="TRI" text="TRI annualisé" />
       </dt>
       <dd className="space-y-0.5 border-l border-border/70 pl-2 text-xs">
@@ -1467,7 +1467,7 @@ function PositionInternalRateOfReturnLine({
   return (
     <span className="flex items-baseline justify-between gap-2">
       <span className="min-w-0 text-muted-foreground">{label}</span>
-      <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-white">
+      <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
         {value}
       </span>
     </span>
@@ -1527,7 +1527,7 @@ function DesktopPerformanceMetric({
           {label}
           <IndicatorHelpTrigger label={helpIndicator} />
         </dt>
-        <dd className="font-mono text-sm font-medium tabular-nums text-white">
+        <dd className="font-mono text-sm font-medium tabular-nums text-foreground">
           {value}
         </dd>
       </div>
@@ -1896,7 +1896,9 @@ function PositionMobileHeader({
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 space-y-1">
-        <h3 className="text-base font-medium text-white">{position.label}</h3>
+        <h3 className="text-base font-medium text-foreground">
+          {position.label}
+        </h3>
         <PositionTypeMetadata position={position} currency={currency} />
         <PositionSetupHint
           archived={archived}
@@ -2088,7 +2090,7 @@ function MobilePositionMetrics({
         value={
           latestValuation ? (
             <span className="space-y-1">
-              <span className="block font-mono text-sm font-medium tabular-nums text-white">
+              <span className="block font-mono text-sm font-medium tabular-nums text-foreground">
                 {formatCurrency(latestValuation.value, currency)}
               </span>
               <span className="block text-xs text-muted-foreground">
@@ -2183,7 +2185,9 @@ function MobileMetricBlock({
           <ResponsiveHelp label={label} description={description} />
         )}
       </dt>
-      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+      <dd className="shrink-0 text-right font-medium text-foreground">
+        {value}
+      </dd>
     </div>
   );
 }
