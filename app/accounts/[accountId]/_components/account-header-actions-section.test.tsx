@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, jest } from '@jest/globals';
 
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
@@ -14,14 +14,18 @@ jest.mock('../../archive-portfolio-account-button', () => ({
   }: {
     presentation?: 'button' | 'menuItem';
   }) => (
-    <button>
+    <button role={presentation === 'menuItem' ? 'menuitem' : undefined}>
       {presentation === 'menuItem' ? 'Archiver menu' : 'Archiver'}
     </button>
   ),
 }));
 
 jest.mock('../../delete-portfolio-account-button', () => ({
-  DeletePortfolioAccountButton: () => <button>Supprimer</button>,
+  DeletePortfolioAccountButton: ({
+    hasLinkedData,
+  }: {
+    hasLinkedData: boolean;
+  }) => <button disabled={hasLinkedData}>Supprimer</button>,
   DeletePortfolioAccountLinkedDataWarning: () => <p>Suppression impossible</p>,
 }));
 
@@ -31,7 +35,7 @@ jest.mock('../../edit-portfolio-account-dialog', () => ({
   }: {
     presentation?: 'button' | 'menuItem';
   }) => (
-    <button>
+    <button role={presentation === 'menuItem' ? 'menuitem' : undefined}>
       {presentation === 'menuItem'
         ? 'Modifier le compte menu'
         : 'Modifier le compte'}
@@ -44,11 +48,25 @@ jest.mock('../../restore-portfolio-account-button', () => ({
 }));
 
 jest.mock('./portfolio-import-dialog', () => ({
-  PortfolioImportDialog: () => <button>Importer</button>,
+  PortfolioImportDialog: ({
+    triggerClassName,
+    triggerPresentation,
+  }: {
+    triggerClassName?: string;
+    triggerPresentation?: string;
+  }) => (
+    <button
+      className={triggerClassName}
+      data-testid="account-header-import"
+      data-trigger-presentation={triggerPresentation}
+    >
+      Importer
+    </button>
+  ),
 }));
 
 describe('AccountHeaderActionsSection', () => {
-  it('renders each active account command once in one responsive action group', async () => {
+  it('renders one full-width phone primary action with reachable secondary commands', async () => {
     const {
       AccountHeaderActionsSection,
       mockLoadAccountHeaderActionsServerData,
@@ -72,15 +90,33 @@ describe('AccountHeaderActionsSection', () => {
     );
 
     const actions = screen.getByTestId('account-header-actions');
+    const importTrigger = screen.getByTestId('account-header-import');
 
     expect(actions).toHaveClass('flex');
-    expect(actions).toHaveClass('flex-wrap');
+    expect(actions).toHaveClass(
+      'w-full',
+      'flex-col',
+      'sm:w-auto',
+      'sm:flex-row',
+    );
+    expect(importTrigger).toHaveAttribute(
+      'data-trigger-presentation',
+      'primary',
+    );
     expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
+    const menuTrigger = screen.getByRole('button', {
+      name: 'Ouvrir les actions du compte',
+    });
+    expect(menuTrigger).toBeVisible();
+
+    fireEvent.click(menuTrigger);
+
     expect(
-      screen.getByRole('button', { name: 'Ouvrir les actions du compte' }),
-    ).toBeVisible();
-    expect(screen.getAllByText('Modifier le compte menu')).toHaveLength(1);
-    expect(screen.getAllByText('Archiver menu')).toHaveLength(1);
+      screen.getAllByRole('menuitem', { name: 'Modifier le compte menu' }),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole('menuitem', { name: 'Archiver menu' }),
+    ).toHaveLength(1);
   });
 
   it('keeps archived account actions on a wrapping row from mobile', async () => {
@@ -115,7 +151,7 @@ describe('AccountHeaderActionsSection', () => {
     expect(actions).not.toHaveClass('flex-col');
   });
 
-  it('keeps the deletion-blocked explanation alongside archived actions', async () => {
+  it('keeps Restore available while disabling deletion and explaining the linked-data block', async () => {
     const {
       AccountHeaderActionsSection,
       mockLoadAccountHeaderActionsServerData,
@@ -138,6 +174,8 @@ describe('AccountHeaderActionsSection', () => {
       }),
     );
 
+    expect(screen.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeDisabled();
     expect(screen.getByText('Suppression impossible')).toBeVisible();
   });
 });

@@ -76,13 +76,13 @@ export async function AccountHeaderActionsSection({
   return (
     <div
       data-testid="account-header-actions"
-      className="flex flex-wrap items-center justify-start gap-3 sm:justify-end"
+      className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
     >
       <PortfolioImportDialog
         accountId={account.id}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
-        triggerPresentation="compactSurface"
+        triggerPresentation="primary"
       />
       <AccountHeaderSecondaryActionsMenu
         account={account}

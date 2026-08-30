@@ -358,7 +358,7 @@ function AccountChartSkeleton() {
   );
 }
 
-async function TermDepositOverviewCard({
+export async function TermDepositOverviewCard({
   account,
   accountSummaryDataPromise,
 }: {
