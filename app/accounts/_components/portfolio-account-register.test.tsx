@@ -56,6 +56,105 @@ function createMetrics(
 }
 
 describe('PortfolioAccountRegister', () => {
+  it('uses the accent interaction state and complete reduced-motion arrow contract', () => {
+    const { PortfolioAccountRegister } = jest.requireActual<{
+      PortfolioAccountRegister: typeof PortfolioAccountRegisterModule.PortfolioAccountRegister;
+    }>('./portfolio-account-register');
+
+    render(
+      <PortfolioAccountRegister
+        accountGroups={[
+          {
+            accounts: [createAccount({})],
+            category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+          },
+        ]}
+        accountMetrics={new Map([['account-pea', createMetrics()]])}
+        archivedAccountLinkedDataCounts={new Map()}
+        showsArchivedAccounts={false}
+      />,
+    );
+
+    const rowLink = screen.getByRole('link', {
+      name: 'Ouvrir PEA Principal',
+    });
+    expect(rowLink).toHaveClass(
+      'hover:bg-app-accent-muted',
+      'focus-visible:bg-app-accent-muted',
+    );
+    expect(rowLink).not.toHaveClass(
+      'hover:bg-app-fill-hover',
+      'focus-visible:bg-app-fill-hover',
+    );
+
+    const arrow = rowLink.querySelector('svg.lucide-arrow-right');
+    expect(arrow).toHaveClass(
+      'duration-200',
+      'group-hover:translate-x-1',
+      'group-focus-visible:translate-x-1',
+      'motion-reduce:transform-none',
+      'motion-reduce:transition-none',
+    );
+  });
+
+  it('delays comparison grids until the app shell can fit flexible tracks', () => {
+    const { PortfolioAccountRegister } = jest.requireActual<{
+      PortfolioAccountRegister: typeof PortfolioAccountRegisterModule.PortfolioAccountRegister;
+    }>('./portfolio-account-register');
+    const account = createAccount({});
+    const registerProps = {
+      accountGroups: [
+        {
+          accounts: [account],
+          category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+        },
+      ],
+      accountMetrics: new Map([['account-pea', createMetrics()]]),
+      archivedAccountLinkedDataCounts: new Map<string, number>(),
+    };
+    const { rerender } = render(
+      <PortfolioAccountRegister
+        {...registerProps}
+        showsArchivedAccounts={false}
+      />,
+    );
+
+    const activeLink = screen.getByRole('link', {
+      name: 'Ouvrir PEA Principal',
+    });
+    expect(activeLink).toHaveClass(
+      'min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem]',
+    );
+    expect(activeLink.className).not.toContain('lg:grid-cols-[');
+    expect(activeLink.className).not.toContain('minmax(12rem');
+
+    rerender(
+      <PortfolioAccountRegister {...registerProps} showsArchivedAccounts />,
+    );
+
+    const archivedLink = screen.getByRole('link', {
+      name: 'Ouvrir PEA Principal',
+    });
+    const actionGroup = screen.getByRole('group', {
+      name: 'Actions pour PEA Principal',
+    });
+    const archivedHeader = screen.getByText('Actions').parentElement;
+
+    expect(archivedLink).toHaveClass(
+      'min-[90rem]:col-span-5',
+      'min-[90rem]:grid-cols-subgrid',
+    );
+    expect(actionGroup).toHaveClass(
+      'min-[90rem]:col-start-6',
+      'min-[90rem]:border-t-0',
+    );
+    expect(archivedHeader).toHaveClass(
+      'min-[90rem]:grid',
+      'min-[90rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem_minmax(0,1.5fr)]',
+    );
+    expect(archivedHeader?.className).not.toContain('minmax(16rem');
+  });
+
   it('makes each active row one factual, accessible account link', () => {
     const { PortfolioAccountRegister } = jest.requireActual<{
       PortfolioAccountRegister: typeof PortfolioAccountRegisterModule.PortfolioAccountRegister;
@@ -127,7 +226,7 @@ describe('PortfolioAccountRegister', () => {
     expect(rowLink).toContainElement(screen.getByText('12 500,00 €'));
     expect(rowLink.querySelector('button')).toBeNull();
     expect(within(rowLink).getByText('Dernière valeur')).toHaveClass(
-      'lg:sr-only',
+      'min-[75rem]:sr-only',
     );
     expect(screen.getAllByRole('link')).toHaveLength(accounts.length);
     expect(screen.queryByText(/actualiser|à jour/i)).not.toBeInTheDocument();
@@ -187,10 +286,10 @@ describe('PortfolioAccountRegister', () => {
 
     expect(detailLink).toBeVisible();
     expect(within(detailLink).getByText('Dernière valeur')).toHaveClass(
-      'xl:sr-only',
+      'min-[90rem]:sr-only',
     );
     expect(within(detailLink).getByText('Dernière valeur')).not.toHaveClass(
-      'lg:sr-only',
+      'min-[75rem]:sr-only',
     );
     expect(restoreButton).toBeVisible();
     expect(deleteButton).toBeVisible();

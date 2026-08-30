@@ -38,9 +38,11 @@ const ACCOUNT_GAIN_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 });
 
 const ACTIVE_REGISTER_GRID_CLASS =
-  'grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] gap-x-3 gap-y-3 lg:grid-cols-[minmax(12rem,1.55fr)_minmax(7.5rem,0.75fr)_minmax(8.5rem,0.8fr)_minmax(8rem,0.65fr)_2rem] lg:items-center lg:gap-x-5';
+  'grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] gap-x-3 gap-y-3 min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem] min-[75rem]:items-center min-[75rem]:gap-x-5';
 const ARCHIVED_REGISTER_GRID_CLASS =
-  'xl:grid-cols-[minmax(12rem,1.55fr)_minmax(7.5rem,0.75fr)_minmax(8.5rem,0.8fr)_minmax(8rem,0.65fr)_2rem_minmax(16rem,auto)]';
+  'min-[90rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem_minmax(0,1.5fr)]';
+
+type RegisterLayoutBreakpoint = 'active' | 'archived';
 
 export type PortfolioAccountRegisterProps = {
   accountGroups: PortfolioAccountGroup[];
@@ -135,17 +137,17 @@ export function PortfolioAccountRegisterRow({
   if (showsArchivedAccounts) {
     return (
       <div
-        className={`grid min-w-0 ${ARCHIVED_REGISTER_GRID_CLASS} xl:items-stretch`}
+        className={`grid min-w-0 ${ARCHIVED_REGISTER_GRID_CLASS} min-[90rem]:items-stretch`}
       >
         <AccountDetailLink
           account={account}
-          className="xl:col-span-5 xl:grid-cols-subgrid"
-          hidesMetricLabelsAt="xl"
+          className="min-[90rem]:col-span-5 min-[90rem]:grid-cols-subgrid"
+          hidesMetricLabelsAt="archived"
           metrics={metrics}
         />
         <div
           aria-label={`Actions pour ${account.name}`}
-          className="flex min-w-0 flex-wrap items-start gap-2 border-t border-border px-4 py-3 xl:col-start-6 xl:border-t-0 xl:border-l"
+          className="flex min-w-0 flex-wrap items-start gap-2 border-t border-border px-4 py-3 min-[90rem]:col-start-6 min-[90rem]:border-t-0 min-[90rem]:border-l"
           role="group"
         >
           <RestorePortfolioAccountButton accountId={account.id} />
@@ -167,7 +169,9 @@ function RegisterHeader({ archived }: { archived: boolean }) {
     <div
       aria-hidden="true"
       className={`${ACTIVE_REGISTER_GRID_CLASS} hidden border-b border-border bg-muted/35 px-4 py-2.5 text-xs font-medium text-muted-foreground ${
-        archived ? `xl:grid ${ARCHIVED_REGISTER_GRID_CLASS}` : 'lg:grid'
+        archived
+          ? `min-[90rem]:grid ${ARCHIVED_REGISTER_GRID_CLASS}`
+          : 'min-[75rem]:grid'
       }`}
     >
       <span>Compte</span>
@@ -183,18 +187,18 @@ function RegisterHeader({ archived }: { archived: boolean }) {
 function AccountDetailLink({
   account,
   className = '',
-  hidesMetricLabelsAt = 'lg',
+  hidesMetricLabelsAt = 'active',
   metrics,
 }: {
   account: PortfolioAccountSummary;
   className?: string;
-  hidesMetricLabelsAt?: 'lg' | 'xl';
+  hidesMetricLabelsAt?: RegisterLayoutBreakpoint;
   metrics: PortfolioAccountCardMetrics | null;
 }) {
   return (
     <Link
       aria-label={`Ouvrir ${account.name}`}
-      className={`${ACTIVE_REGISTER_GRID_CLASS} group min-h-16 px-4 py-3.5 transition-colors duration-200 ease-out hover:bg-app-fill-hover focus-visible:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent-soft active:bg-app-surface-active motion-reduce:transition-none ${className}`}
+      className={`${ACTIVE_REGISTER_GRID_CLASS} group min-h-16 px-4 py-3.5 transition-colors duration-200 ease-out hover:bg-app-accent-muted focus-visible:bg-app-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent-soft active:bg-app-surface-active motion-reduce:transition-none ${className}`}
       href={getAccountRoute(account.id)}
     >
       <AccountIdentity account={account} />
@@ -212,7 +216,7 @@ function AccountDetailLink({
         hidesMetricLabelsAt={hidesMetricLabelsAt}
         metrics={metrics}
       />
-      <span className="col-start-3 row-span-2 row-start-1 flex size-6 items-center justify-center self-center text-muted-foreground transition-colors group-hover:text-app-accent-soft group-focus-visible:text-app-accent-soft lg:col-start-5 lg:row-span-1 lg:row-start-1">
+      <span className="col-start-3 row-span-2 row-start-1 flex size-6 items-center justify-center self-center text-muted-foreground transition-colors group-hover:text-app-accent-soft group-focus-visible:text-app-accent-soft min-[75rem]:col-start-5 min-[75rem]:row-span-1 min-[75rem]:row-start-1">
         <ArrowRight
           aria-hidden="true"
           className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
@@ -226,7 +230,7 @@ function AccountIdentity({ account }: { account: PortfolioAccountSummary }) {
   const institution = account.institution ?? 'Établissement non renseigné';
 
   return (
-    <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 lg:col-start-1 lg:row-start-1">
+    <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 min-[75rem]:col-start-1 min-[75rem]:row-start-1">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-app-fill-strong text-muted-foreground transition-colors group-hover:text-app-accent-soft group-focus-visible:text-app-accent-soft">
         <PortfolioAccountKindIcon
           aria-hidden="true"
@@ -261,7 +265,7 @@ function AccountLatestValue({
   metrics,
 }: {
   account: PortfolioAccountSummary;
-  hidesMetricLabelsAt: 'lg' | 'xl';
+  hidesMetricLabelsAt: RegisterLayoutBreakpoint;
   metrics: PortfolioAccountCardMetrics | null;
 }) {
   const value =
@@ -272,7 +276,7 @@ function AccountLatestValue({
 
   return (
     <RegisterMetric
-      className="col-start-2 row-start-1 lg:col-start-2 lg:row-start-1"
+      className="col-start-2 row-start-1 min-[75rem]:col-start-2 min-[75rem]:row-start-1"
       hidesLabelAt={hidesMetricLabelsAt}
       label="Dernière valeur"
       value={value}
@@ -286,7 +290,7 @@ function AccountUnrealizedGain({
   metrics,
 }: {
   account: PortfolioAccountSummary;
-  hidesMetricLabelsAt: 'lg' | 'xl';
+  hidesMetricLabelsAt: RegisterLayoutBreakpoint;
   metrics: PortfolioAccountCardMetrics | null;
 }) {
   const amount = metrics?.unrealizedGainLossAmount;
@@ -294,7 +298,7 @@ function AccountUnrealizedGain({
   if (amount === null || amount === undefined) {
     return (
       <RegisterMetric
-        className="col-start-2 row-start-2 lg:col-start-3 lg:row-start-1"
+        className="col-start-2 row-start-2 min-[75rem]:col-start-3 min-[75rem]:row-start-1"
         detail="Non calculable"
         hidesLabelAt={hidesMetricLabelsAt}
         label="Plus-value latente"
@@ -310,7 +314,7 @@ function AccountUnrealizedGain({
 
   return (
     <RegisterMetric
-      className="col-start-2 row-start-2 lg:col-start-3 lg:row-start-1"
+      className="col-start-2 row-start-2 min-[75rem]:col-start-3 min-[75rem]:row-start-1"
       detail={
         rate === null
           ? 'Taux indisponible'
@@ -328,7 +332,7 @@ function AccountValuationDate({
   hidesMetricLabelsAt,
   metrics,
 }: {
-  hidesMetricLabelsAt: 'lg' | 'xl';
+  hidesMetricLabelsAt: RegisterLayoutBreakpoint;
   metrics: PortfolioAccountCardMetrics | null;
 }) {
   const value = metrics?.latestValuedAt
@@ -338,7 +342,7 @@ function AccountValuationDate({
     : 'Aucune valorisation';
 
   return (
-    <div className="col-start-1 row-start-2 min-w-0 lg:col-start-4 lg:row-start-1">
+    <div className="col-start-1 row-start-2 min-w-0 min-[75rem]:col-start-4 min-[75rem]:row-start-1">
       <span
         className={`block text-[0.6875rem] font-medium text-muted-foreground ${getResponsiveLabelClassName(
           hidesMetricLabelsAt,
@@ -347,7 +351,7 @@ function AccountValuationDate({
         Valorisation
       </span>
       <span
-        className="mt-0.5 block truncate text-xs text-muted-foreground lg:mt-0"
+        className="mt-0.5 block truncate text-xs text-muted-foreground min-[75rem]:mt-0"
         title={value}
       >
         {value}
@@ -366,7 +370,7 @@ function RegisterMetric({
 }: {
   className: string;
   detail?: string;
-  hidesLabelAt: 'lg' | 'xl';
+  hidesLabelAt: RegisterLayoutBreakpoint;
   label: string;
   tone?: 'negative' | 'neutral' | 'positive';
   value: string;
@@ -381,7 +385,7 @@ function RegisterMetric({
         {label}
       </span>
       <span
-        className={`mt-0.5 block truncate font-mono text-sm font-semibold tabular-nums lg:mt-0 ${getMetricToneClassName(
+        className={`mt-0.5 block truncate font-mono text-sm font-semibold tabular-nums min-[75rem]:mt-0 ${getMetricToneClassName(
           tone,
         )}`}
         title={value}
@@ -409,6 +413,8 @@ function getMetricToneClassName(tone: 'negative' | 'neutral' | 'positive') {
   return 'text-foreground';
 }
 
-function getResponsiveLabelClassName(breakpoint: 'lg' | 'xl') {
-  return breakpoint === 'xl' ? 'xl:sr-only' : 'lg:sr-only';
+function getResponsiveLabelClassName(breakpoint: RegisterLayoutBreakpoint) {
+  return breakpoint === 'archived'
+    ? 'min-[90rem]:sr-only'
+    : 'min-[75rem]:sr-only';
 }
