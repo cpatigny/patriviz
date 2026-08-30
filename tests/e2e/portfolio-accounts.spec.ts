@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   APP_ROUTES,
@@ -17,15 +17,337 @@ import {
   singleBalanceAccountScenarios,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTaxLot,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
   seedActiveBillingSubscription,
   seedCheckoutLegalAcceptance,
   seedUser,
+  updateProfileTaxSettings,
 } from './portfolio-accounts-helpers';
+
+const ACCOUNT_KPI_LABELS = [
+  'Patrimoine brut',
+  'Après fiscalité estimée',
+  'Liquidités d’investissement',
+  'Plus-value latente',
+] as const;
+
+function getAccountKpiCell(
+  page: Page,
+  label: (typeof ACCOUNT_KPI_LABELS)[number],
+) {
+  return page
+    .getByText(label, { exact: true })
+    .first()
+    .locator('..')
+    .locator('..');
+}
+
+async function readAccountKpiSnapshot(page: Page) {
+  return Object.fromEntries(
+    await Promise.all(
+      ACCOUNT_KPI_LABELS.map(async (label) => {
+        const value = getAccountKpiCell(page, label).locator('p').first();
+        await expect(value).toBeVisible();
+        const visibleText = (await value.innerText())
+          .replace(/\s+/g, ' ')
+          .trim();
+        const accessibleValue = visibleText
+          ? visibleText
+          : ((await value.getByRole('img').getAttribute('aria-label')) ?? '');
+
+        return [label, accessibleValue] as const;
+      }),
+    ),
+  );
+}
 
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
+});
+
+test('active account rows navigate as full pointer and keyboard links without freshness copy', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-register-navigation@example.com',
+    name: 'Account Register Navigation',
+  });
+  const pointerAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA Principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const pointerPosition = await seedPortfolioPosition({
+    accountId: pointerAccount.id,
+    label: 'ETF Monde',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  });
+  const keyboardAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO Clavier',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Fortuneo',
+  });
+  const keyboardPosition = await seedPortfolioPosition({
+    accountId: keyboardAccount.id,
+    label: 'Action Clavier',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: pointerPosition.id,
+    valuedAt: new Date('2026-05-02T12:00:00.000Z'),
+    value: '12500.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: keyboardPosition.id,
+    valuedAt: new Date('2026-05-03T12:00:00.000Z'),
+    value: '8200.00',
+  });
+
+  await page.goto(APP_ROUTES.accounts);
+
+  const pointerRow = page.getByRole('link', {
+    name: 'Ouvrir PEA Principal',
+  });
+  await expect(pointerRow).toContainText('12 500,00 €');
+  await expect(page.getByText(/À actualiser|À jour/i)).toHaveCount(0);
+  await pointerRow.click({ position: { x: 300, y: 30 } });
+  await expect(page).toHaveURL(getAccountRoute(pointerAccount.id));
+
+  await page.goto(APP_ROUTES.accounts);
+  const keyboardRow = page.getByRole('link', {
+    name: 'Ouvrir CTO Clavier',
+  });
+  await keyboardRow.focus();
+  await expect(keyboardRow).toBeFocused();
+  await Promise.all([
+    page.waitForURL(
+      (url) => url.pathname === getAccountRoute(keyboardAccount.id),
+    ),
+    page.keyboard.press('Enter'),
+  ]);
+});
+
+test('server search matches account name, institution, kind, and category', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-register-search-sources@example.com',
+    name: 'Account Register Search Sources',
+  });
+  const scenarios = [
+    {
+      account: {
+        institution: 'Banque Alpha',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'Nom Alpha distinctif',
+      },
+      query: 'Nom Alpha distinctif',
+    },
+    {
+      account: {
+        institution: 'Linxea',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'Contrat Beta',
+      },
+      query: 'Linxea',
+    },
+    {
+      account: {
+        institution: 'Generali',
+        kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        name: 'Contrat Gamma',
+      },
+      query: 'Assurance-vie',
+    },
+    {
+      account: {
+        institution: 'Banque Delta',
+        kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+        name: 'Réserve Delta',
+      },
+      query: 'Épargne bancaire',
+    },
+  ] as const;
+
+  for (const scenario of scenarios) {
+    await seedPortfolioAccount({
+      profileId: user.profileId,
+      ...scenario.account,
+    });
+  }
+
+  await page.goto(APP_ROUTES.accounts);
+  await page.evaluate(() => {
+    document.documentElement.dataset.accountsSearchDocument = 'preserved';
+  });
+
+  for (const scenario of scenarios) {
+    await page
+      .getByRole('searchbox', { name: 'Rechercher un compte' })
+      .fill(scenario.query);
+    await page.getByRole('button', { name: 'Rechercher' }).click();
+    await page.waitForURL(
+      (url) =>
+        url.pathname === APP_ROUTES.accounts &&
+        url.searchParams.get('search') === scenario.query,
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.dataset.accountsSearchDocument,
+        ),
+      )
+      .toBe('preserved');
+
+    await expect(page.getByRole('link', { name: /^Ouvrir / })).toHaveCount(1);
+    await expect(
+      page.getByRole('link', { name: `Ouvrir ${scenario.account.name}` }),
+    ).toBeVisible();
+  }
+
+  await page.getByRole('button', { name: 'Effacer la recherche' }).click();
+  await page.waitForURL(
+    (url) =>
+      url.pathname === APP_ROUTES.accounts &&
+      url.searchParams.get('search') === null,
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.dataset.accountsSearchDocument,
+      ),
+    )
+    .toBe('preserved');
+  await expect(
+    page.getByRole('searchbox', { name: 'Rechercher un compte' }),
+  ).toHaveValue('');
+});
+
+test('status changes preserve server search and reset pagination', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-register-query-composition@example.com',
+    name: 'Account Register Query Composition',
+  });
+
+  for (let index = 1; index <= 10; index += 1) {
+    await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: `Contrat paginé ${String(index).padStart(2, '0')}`,
+      kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      institution: 'Linxea',
+    });
+  }
+  await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Compte hors recherche',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Contrat archivé',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    isArchived: true,
+  });
+
+  await page.goto(APP_ROUTES.accounts);
+  await page
+    .getByRole('searchbox', { name: 'Rechercher un compte' })
+    .fill('Linxea');
+  await page.getByRole('button', { name: 'Rechercher' }).click();
+
+  await expect(page.getByRole('link', { name: /^Ouvrir / })).toHaveCount(9);
+  await expect(
+    page.getByRole('link', { name: 'Ouvrir Compte hors recherche' }),
+  ).toHaveCount(0);
+  await page.getByRole('link', { name: 'Page 2' }).click();
+  await page.waitForURL(
+    (url) =>
+      url.searchParams.get('search') === 'linxea' &&
+      url.searchParams.get('page') === '2',
+  );
+  await expect(page.getByRole('link', { name: /^Ouvrir / })).toHaveCount(1);
+
+  await page.getByRole('link', { name: /^Archivés/ }).click();
+  await page.waitForURL(
+    (url) =>
+      url.searchParams.get('status') === 'archived' &&
+      url.searchParams.get('search') === 'linxea' &&
+      url.searchParams.get('page') === null,
+  );
+  await expect(
+    page.getByRole('searchbox', { name: 'Rechercher un compte' }),
+  ).toHaveValue('linxea');
+  await expect(
+    page.getByRole('link', { name: 'Ouvrir Contrat archivé' }),
+  ).toBeVisible();
+});
+
+test('accounts reuse the dashboard KPI values and retain partial fiscal status', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-register-kpi-parity@example.com',
+    name: 'Account Register KPI Parity',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO fiscalité incomplète',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Action sans prix de revient',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'SINGLE',
+    taxMarginalIncomeRate: 'RATE_30',
+  });
+  await seedPortfolioTaxLot({
+    accountId: account.id,
+    acquiredAt: new Date('2023-01-03T00:00:00.000Z'),
+    amount: '1500.00',
+    costBasisAmount: null,
+    kind: 'TRANSFER_IN',
+    positionId: position.id,
+    productType: 'SECURITY',
+    quantity: '10',
+    taxRegime: 'CAPITAL_GAINS',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+
+  await page.goto(APP_ROUTES.dashboard);
+  const dashboardKpis = await readAccountKpiSnapshot(page);
+  expect(dashboardKpis).toEqual({
+    'Patrimoine brut': '1 500,00 €',
+    'Après fiscalité estimée': '1 500,00 €',
+    'Liquidités d’investissement': '0,00 €',
+    'Plus-value latente': 'Valeur à renseigner',
+  });
+
+  await page.goto(APP_ROUTES.accounts);
+  await expect(
+    page.getByText('Estimation partielle', { exact: true }),
+  ).toBeVisible();
+  expect(await readAccountKpiSnapshot(page)).toEqual(dashboardKpis);
 });
 
 test('authenticated users can create a portfolio account from the accounts page', async ({
@@ -40,7 +362,7 @@ test('authenticated users can create a portfolio account from the accounts page'
   await page.goto(APP_ROUTES.accounts);
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Comptes patrimoniaux' }),
+    page.getByRole('heading', { level: 1, name: 'Vos comptes' }),
   ).toBeVisible();
   await expect(
     page.getByText('Aucun compte créé pour le moment'),
@@ -91,7 +413,7 @@ test('authenticated users can create every supported account type from the accou
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Comptes patrimoniaux',
+        name: 'Vos comptes',
       }),
     ).toBeVisible();
 
@@ -723,7 +1045,7 @@ test('authenticated users can browse and restore archived investment accounts', 
     kind: PORTFOLIO_ACCOUNT_KINDS.pea,
     institution: 'Boursobank',
   });
-  await seedPortfolioAccount({
+  const archivedAccount = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'CTO archivé',
     kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
@@ -734,33 +1056,44 @@ test('authenticated users can browse and restore archived investment accounts', 
   await page.goto(APP_ROUTES.accounts);
 
   await expect(
-    page.getByRole('heading', { level: 2, name: 'PEA actif' }),
+    page.getByRole('link', { name: 'Ouvrir PEA actif' }),
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+    page.getByRole('link', { name: 'Ouvrir CTO archivé' }),
   ).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /Archivés/ }).click();
+  await page.getByRole('link', { name: /^Archivés/ }).click();
 
   await expect(page).toHaveURL(/status=archived/);
+  const archivedDetailLink = page.getByRole('link', {
+    name: 'Ouvrir CTO archivé',
+  });
+  await expect(archivedDetailLink).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'PEA actif' }),
+    page.getByRole('link', { name: 'Ouvrir PEA actif' }),
   ).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Restaurer' }).click();
+  await archivedDetailLink.click();
+  await expect(page).toHaveURL(getAccountRoute(archivedAccount.id));
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'CTO archivé' }),
+  ).toBeVisible();
+
+  await page.goto(`${APP_ROUTES.accounts}?status=archived`);
+  const archivedActions = page.getByRole('group', {
+    name: 'Actions pour CTO archivé',
+  });
+  await archivedActions.getByRole('button', { name: 'Restaurer' }).click();
 
   await expect(page.getByText('Compte restauré.')).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+    page.getByRole('link', { name: 'Ouvrir CTO archivé' }),
   ).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /Actifs/ }).click();
+  await page.getByRole('link', { name: /^Actifs/ }).click();
 
   await expect(
-    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+    page.getByRole('link', { name: 'Ouvrir CTO archivé' }),
   ).toBeVisible();
 });
 
@@ -783,16 +1116,21 @@ test('authenticated users can permanently delete empty archived investment accou
   await page.goto(`${APP_ROUTES.accounts}?status=archived`);
 
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Compte créé par erreur' }),
+    page.getByRole('link', { name: 'Ouvrir Compte créé par erreur' }),
   ).toBeVisible();
 
-  await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  const archivedActions = page.getByRole('group', {
+    name: 'Actions pour Compte créé par erreur',
+  });
+  await archivedActions
+    .getByRole('button', { name: 'Supprimer définitivement' })
+    .click();
   await page.getByLabel('Nom du compte').fill('Compte créé par erreur');
   await page.getByRole('button', { name: 'Supprimer' }).click();
 
   await expect(page.getByText('Compte supprimé définitivement.')).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Compte créé par erreur' }),
+    page.getByRole('link', { name: 'Ouvrir Compte créé par erreur' }),
   ).toHaveCount(0);
 });
 
@@ -821,16 +1159,22 @@ test('archived investment accounts with data cannot be permanently deleted', asy
 
   await page.goto(`${APP_ROUTES.accounts}?status=archived`);
 
+  const archivedActions = page.getByRole('group', {
+    name: 'Actions pour PEA historique',
+  });
   await expect(
-    page.getByText(
-      'Ce compte contient des supports, opérations ou valorisations.',
-    ),
+    archivedActions.getByText('Suppression impossible'),
   ).toBeVisible();
+  await expect(archivedActions).toContainText(
+    'Ce compte contient des supports, opérations ou valorisations.',
+  );
   await expect(
-    page.getByRole('button', { name: 'Supprimer définitivement' }),
+    archivedActions.getByRole('button', {
+      name: 'Supprimer définitivement',
+    }),
   ).toBeDisabled();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'PEA historique' }),
+    page.getByRole('link', { name: 'Ouvrir PEA historique' }),
   ).toBeVisible();
 });
 

@@ -22,6 +22,12 @@ import {
 } from '../support/test-auth-db';
 
 const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
+const ACCOUNT_KPI_LABELS = [
+  'Patrimoine brut',
+  'Après fiscalité estimée',
+  'Liquidités d’investissement',
+  'Plus-value latente',
+] as const;
 
 function visiblePublicHero(page: Page) {
   return page
@@ -37,6 +43,17 @@ function visiblePublicHero(page: Page) {
 
 function desktopWorkspace(page: Page) {
   return page.getByRole('complementary', { name: 'Espace Patriviz' });
+}
+
+function accountKpiCell(
+  page: Page,
+  label: (typeof ACCOUNT_KPI_LABELS)[number],
+) {
+  return page
+    .getByText(label, { exact: true })
+    .first()
+    .locator('..')
+    .locator('..');
 }
 
 async function openSettingsFromSidebar(page: Page) {
@@ -353,6 +370,154 @@ test('protected pages expose shared desktop navigation and hide admin links from
     }),
   ).toHaveCount(0);
   await expect(desktopWorkspace(page)).toContainText('Brother');
+});
+
+test('accounts register stays usable without horizontal overflow on a 390px viewport', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { user } = await signInWithSeededSession(context, {
+    email: 'accounts-mobile-register@example.com',
+    name: 'Accounts Mobile Register',
+  });
+  const activeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA Mobile',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const activePosition = await seedPortfolioPosition({
+    accountId: activeAccount.id,
+    label: 'ETF Mobile',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: activePosition.id,
+    valuedAt: new Date('2026-05-02T12:00:00.000Z'),
+    value: '12500.00',
+  });
+  await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO Mobile archivé',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Fortuneo',
+    isArchived: true,
+  });
+
+  await page.goto(APP_ROUTES.accounts);
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
+
+  await Promise.all(
+    ACCOUNT_KPI_LABELS.map((label) =>
+      expect(accountKpiCell(page, label)).toBeVisible(),
+    ),
+  );
+  const [firstKpi, secondKpi, thirdKpi, fourthKpi] = await Promise.all(
+    ACCOUNT_KPI_LABELS.map((label) =>
+      accountKpiCell(page, label).boundingBox(),
+    ),
+  );
+  expect(firstKpi).not.toBeNull();
+  expect(secondKpi).not.toBeNull();
+  expect(thirdKpi).not.toBeNull();
+  expect(fourthKpi).not.toBeNull();
+  if (!firstKpi || !secondKpi || !thirdKpi || !fourthKpi) {
+    throw new Error('The accounts KPI strip did not render all four cells.');
+  }
+  expect(Math.abs(firstKpi.x - secondKpi.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(firstKpi.x - thirdKpi.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(firstKpi.x - fourthKpi.x)).toBeLessThanOrEqual(1);
+  expect(secondKpi.y).toBeGreaterThan(firstKpi.y);
+  expect(thirdKpi.y).toBeGreaterThan(secondKpi.y);
+  expect(fourthKpi.y).toBeGreaterThan(thirdKpi.y);
+
+  const activeRow = page.getByRole('link', { name: 'Ouvrir PEA Mobile' });
+  const activeListItem = activeRow.locator('xpath=ancestor::li[1]');
+  const [activeRowBox, activeListItemBox] = await Promise.all([
+    activeRow.boundingBox(),
+    activeListItem.boundingBox(),
+  ]);
+  expect(activeRowBox).not.toBeNull();
+  expect(activeListItemBox).not.toBeNull();
+  if (!activeRowBox || !activeListItemBox) {
+    throw new Error('The active mobile account row did not render.');
+  }
+  expect(Math.abs(activeRowBox.x - activeListItemBox.x)).toBeCloseTo(1, 0);
+  expect(Math.abs(activeRowBox.y - activeListItemBox.y)).toBeCloseTo(1, 0);
+  expect(Math.abs(activeRowBox.width - activeListItemBox.width)).toBeCloseTo(
+    2,
+    0,
+  );
+  expect(Math.abs(activeRowBox.height - activeListItemBox.height)).toBeCloseTo(
+    2,
+    0,
+  );
+  const [identityBox, latestValueBox, gainBox, valuationBox] =
+    await Promise.all([
+      activeRow.getByText('PEA Mobile').boundingBox(),
+      activeRow.getByText('Dernière valeur').boundingBox(),
+      activeRow.getByText('Plus-value latente').boundingBox(),
+      activeRow.getByText('Valorisation', { exact: true }).boundingBox(),
+    ]);
+  expect(identityBox).not.toBeNull();
+  expect(latestValueBox).not.toBeNull();
+  expect(gainBox).not.toBeNull();
+  expect(valuationBox).not.toBeNull();
+  if (!identityBox || !latestValueBox || !gainBox || !valuationBox) {
+    throw new Error('The active mobile account hierarchy did not render.');
+  }
+  expect(latestValueBox.y).toBeGreaterThan(identityBox.y);
+  expect(gainBox.y).toBeGreaterThan(latestValueBox.y);
+  expect(valuationBox.y).toBeGreaterThan(gainBox.y);
+  await expect(activeRow.getByText('Voir le compte')).toBeVisible();
+  const activeCardStyle = await activeListItem.evaluate((element) => {
+    const style = window.getComputedStyle(element);
+
+    return {
+      borderRadius: style.borderRadius,
+      borderTopWidth: style.borderTopWidth,
+    };
+  });
+  expect(activeCardStyle.borderRadius).not.toBe('0px');
+  expect(activeCardStyle.borderTopWidth).toBe('1px');
+  const accountArrows = activeRow.locator('svg.lucide-arrow-right');
+  await expect(accountArrows).toHaveCount(2);
+  await expect(accountArrows.first()).toBeVisible();
+  await expect(accountArrows.last()).toBeHidden();
+  await expect(activeRow.locator('button')).toHaveCount(0);
+
+  await page.getByRole('link', { name: /^Archivés/ }).click();
+  await expect(
+    page.getByRole('link', { name: 'Ouvrir CTO Mobile archivé' }),
+  ).toBeVisible();
+  const archivedActions = page.getByRole('group', {
+    name: 'Actions pour CTO Mobile archivé',
+  });
+  const restoreButton = archivedActions.getByRole('button', {
+    name: 'Restaurer',
+  });
+  await expect(restoreButton).toBeVisible();
+  await expect(
+    restoreButton.getByText('Restaurer', { exact: true }),
+  ).toBeVisible();
+  const deleteButton = archivedActions.getByRole('button', {
+    name: 'Supprimer définitivement',
+  });
+  await expect(deleteButton).toBeVisible();
+  await expect(
+    deleteButton.getByText('Supprimer définitivement', { exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
 });
 
 test('admins can open shared mobile navigation and reach the admin hub', async ({

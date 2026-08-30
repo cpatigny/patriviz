@@ -26,6 +26,9 @@
 # misc
 .DS_Store
 *.pem
+/.impeccable/
+/.superpowers/
+/.worktrees/
 
 # debug
 npm-debug.log*
