@@ -9,8 +9,8 @@ import { AccountTermDepositOverview } from './account-term-deposit-overview';
 describe('AccountTermDepositOverview', () => {
   it('renders complete contract facts for a term deposit', async () => {
     render(
-      await AccountTermDepositOverview({
-        account: createAccount({
+      <AccountTermDepositOverview
+        account={createAccount({
           name: 'Compte à terme 2028',
           termDepositContract: {
             annualGrossRateBps: 275,
@@ -21,11 +21,8 @@ describe('AccountTermDepositOverview', () => {
             maturityDate: new Date('2028-06-30T00:00:00.000Z'),
             principalAmount: '10000.00',
           },
-        }),
-        accountSummaryDataPromise: Promise.resolve({
-          latestAccountValuation: null,
-        }) as never,
-      }),
+        })}
+      />,
     );
 
     expect(screen.getByText('Compte à terme')).toBeVisible();
@@ -37,12 +34,9 @@ describe('AccountTermDepositOverview', () => {
 
   it('keeps incomplete contract guidance exclusive to term-deposit accounts', async () => {
     const incomplete = render(
-      await AccountTermDepositOverview({
-        account: createAccount({ termDepositContract: null }),
-        accountSummaryDataPromise: Promise.resolve({
-          latestAccountValuation: null,
-        }) as never,
-      }),
+      <AccountTermDepositOverview
+        account={createAccount({ termDepositContract: null })}
+      />,
     );
 
     expect(
@@ -50,11 +44,8 @@ describe('AccountTermDepositOverview', () => {
     ).toBeVisible();
     incomplete.unmount();
 
-    const nonTermDeposit = await AccountTermDepositOverview({
+    const nonTermDeposit = AccountTermDepositOverview({
       account: createAccount({ kind: PORTFOLIO_ACCOUNT_KINDS.pea }),
-      accountSummaryDataPromise: Promise.resolve({
-        latestAccountValuation: null,
-      }) as never,
     });
 
     expect(nonTermDeposit).toBeNull();

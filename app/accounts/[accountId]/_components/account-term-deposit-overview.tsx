@@ -6,20 +6,17 @@ import {
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import { formatCurrency, formatDate } from './account-detail-formatters';
-import type { AccountSummaryServerData } from '../_services/account-detail-server-data';
 
 type AccountTermDepositOverviewProps = {
   account: PortfolioAccountDetail;
-  accountSummaryDataPromise: Promise<AccountSummaryServerData>;
 };
 
 /**
- * Presents fixed-term deposit contract facts in the account header flow.
- * It consumes the existing summary promise without deriving new account data.
+ * Presents fixed-term deposit contract facts beside the financial summary.
+ * The tracked account value stays in the summary strip to avoid duplication.
  */
-export async function AccountTermDepositOverview({
+export function AccountTermDepositOverview({
   account,
-  accountSummaryDataPromise,
 }: AccountTermDepositOverviewProps) {
   if (account.kind !== PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
     return null;
@@ -43,15 +40,7 @@ export async function AccountTermDepositOverview({
     );
   }
 
-  const accountSummaryData = await accountSummaryDataPromise;
-  const latestAccountValuation = accountSummaryData.latestAccountValuation;
   const maturityStatus = getTermDepositMaturityStatus(contract.maturityDate);
-  const latestValuationValue = latestAccountValuation
-    ? formatCurrency(latestAccountValuation.totalValue, account.currency)
-    : 'À renseigner';
-  const latestValuationDescription = latestAccountValuation
-    ? `Valeur visible au ${formatDate(latestAccountValuation.valuedAt)}.`
-    : 'Ajoutez la valeur actuelle visible sur votre relevé pour intégrer ce compte au tableau de bord.';
   const interestPaymentLabel = contract.interestPaymentDetails
     ? `${
         PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS[
@@ -63,83 +52,71 @@ export async function AccountTermDepositOverview({
       ];
 
   return (
-    <Card className="max-w-3xl px-5 py-5 sm:px-6">
-      <section aria-labelledby="term-deposit-overview-title">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 space-y-1">
-            <h2
-              id="term-deposit-overview-title"
-              className="text-base font-semibold text-white"
-            >
-              Compte à terme
-            </h2>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Contrat bancaire bloqué jusqu’à l’échéance, suivi avec la valeur
-              visible sur votre relevé.
-            </p>
-          </div>
+    <section
+      aria-labelledby="term-deposit-overview-title"
+      className="border-b border-border py-5"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h2
+            id="term-deposit-overview-title"
+            className="text-base font-semibold text-foreground dark:text-white"
+          >
+            Compte à terme
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Contrat bancaire bloqué jusqu’à l’échéance.
+          </p>
+        </div>
 
-          {maturityStatus.badge ? (
-            <p className={maturityStatus.badge.className}>
-              {maturityStatus.badge.label}
-            </p>
+        {maturityStatus.badge ? (
+          <p className={maturityStatus.badge.className}>
+            {maturityStatus.badge.label}
+          </p>
+        ) : null}
+      </div>
+
+      <dl className="mt-5 border-t border-border/70 pt-5">
+        <div className="min-w-0">
+          <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Capital placé
+          </dt>
+          <dd className="mt-2 font-mono text-xl font-semibold tabular-nums text-foreground dark:text-white">
+            {formatCurrency(contract.principalAmount, account.currency)}
+          </dd>
+          <dd className="mt-2 text-sm leading-6 text-muted-foreground">
+            Montant bloqué au départ, hors intérêts futurs.
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-5 border-t border-border/70 pt-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Conditions du contrat
+        </h3>
+        <dl className="mt-2 divide-y divide-border/60">
+          <TermDepositContractRow
+            label="Taux annuel brut"
+            value={formatTermDepositRate(contract.annualGrossRateBps)}
+          />
+          <TermDepositContractRow
+            label="Date d’échéance"
+            value={formatDate(contract.maturityDate)}
+            description={maturityStatus.description}
+          />
+          <TermDepositContractRow
+            label="Versement des intérêts"
+            value={interestPaymentLabel}
+          />
+          {contract.earlyWithdrawalTerms ? (
+            <TermDepositContractRow
+              label="Retrait avant échéance"
+              value={contract.earlyWithdrawalTerms}
+            />
           ) : null}
-        </div>
-
-        <dl className="mt-5 grid gap-5 border-t border-border/70 pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.65fr)]">
-          <div className="min-w-0">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Valeur suivie
-            </dt>
-            <dd className="mt-2 break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {latestValuationValue}
-            </dd>
-            <dd className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              {latestValuationDescription}
-            </dd>
-          </div>
-
-          <div className="min-w-0 border-t border-border/70 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-            <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Capital placé
-            </dt>
-            <dd className="mt-2 text-xl font-semibold text-white">
-              {formatCurrency(contract.principalAmount, account.currency)}
-            </dd>
-            <dd className="mt-2 text-sm leading-6 text-muted-foreground">
-              Montant bloqué au départ, hors intérêts futurs.
-            </dd>
-          </div>
         </dl>
-
-        <div className="mt-5 border-t border-border/70 pt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Conditions du contrat
-          </h3>
-          <dl className="mt-2 divide-y divide-border/60">
-            <TermDepositContractRow
-              label="Taux annuel brut"
-              value={formatTermDepositRate(contract.annualGrossRateBps)}
-            />
-            <TermDepositContractRow
-              label="Date d’échéance"
-              value={formatDate(contract.maturityDate)}
-              description={maturityStatus.description}
-            />
-            <TermDepositContractRow
-              label="Versement des intérêts"
-              value={interestPaymentLabel}
-            />
-            {contract.earlyWithdrawalTerms ? (
-              <TermDepositContractRow
-                label="Retrait avant échéance"
-                value={contract.earlyWithdrawalTerms}
-              />
-            ) : null}
-          </dl>
-        </div>
-      </section>
-    </Card>
+      </div>
+    </section>
   );
 }
 

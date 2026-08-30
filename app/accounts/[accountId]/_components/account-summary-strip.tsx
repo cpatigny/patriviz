@@ -19,7 +19,8 @@ export function AccountSummaryStrip({ children }: AccountSummaryStripProps) {
   return (
     <section
       aria-label="Résumé financier du compte"
-      className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-2 xl:grid-flow-col xl:auto-cols-fr xl:grid-rows-1 xl:divide-x xl:divide-y-0"
+      className="grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-flow-col xl:auto-cols-fr xl:grid-rows-1"
+      data-testid="account-summary-strip"
     >
       {children}
     </section>
@@ -39,7 +40,7 @@ export function AccountSummaryMetric({
 }: AccountSummaryMetricProps) {
   return (
     <div
-      className="min-w-0 py-5 sm:px-5 sm:first:pl-0 xl:first:pl-0"
+      className="min-w-0 border-b border-border py-5 last:border-b-0 sm:border-b-0 sm:even:border-l sm:even:border-border sm:last:odd:col-span-2 sm:[&:nth-child(3)]:border-t xl:col-auto xl:border-b-0 xl:border-l xl:border-border xl:first:border-l-0"
       data-testid="account-summary-metric"
     >
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

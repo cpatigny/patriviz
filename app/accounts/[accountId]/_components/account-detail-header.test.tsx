@@ -15,7 +15,6 @@ describe('AccountDetailHeader', () => {
         helpTrigger={
           <button aria-label="Ouvrir les questions fréquentes">?</button>
         }
-        termDepositOverview={null}
       />,
     );
 
@@ -46,28 +45,11 @@ describe('AccountDetailHeader', () => {
         account={createAccount({ isArchived: true })}
         actions={<button>Restaurer</button>}
         helpTrigger={null}
-        termDepositOverview={null}
       />,
     );
 
     expect(screen.getByText('Compte archivé')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Restaurer' })).toBeVisible();
-  });
-
-  it('keeps term-deposit facts in the header flow without displacing the identity', () => {
-    render(
-      <AccountDetailHeader
-        account={createAccount({ kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit })}
-        actions={<button>Modifier le compte</button>}
-        helpTrigger={null}
-        termDepositOverview={<section>Conditions du compte à terme</section>}
-      />,
-    );
-
-    expect(
-      screen.getByRole('heading', { name: 'PEA principal' }),
-    ).toBeVisible();
-    expect(screen.getByText('Conditions du compte à terme')).toBeVisible();
   });
 });
 

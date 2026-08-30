@@ -30,7 +30,6 @@ import { AccountOnboardingSection } from './_components/account-onboarding-secti
 import { getAccountDetailDescription } from './_components/account-detail-formatters';
 import { parseAccountDetailTabSearchParam } from './_components/account-detail-tab-values';
 import { AccountSummarySection } from './_components/account-summary-section';
-import { AccountTermDepositOverview } from './_components/account-term-deposit-overview';
 import {
   loadAccountDetailServerDataPromises,
   loadAccountSummaryServerData,
@@ -159,14 +158,6 @@ export default async function AccountDetailPage({
             </p>
           }
           helpTrigger={null}
-          termDepositOverview={
-            <Suspense fallback={null}>
-              <AccountTermDepositOverview
-                account={account}
-                accountSummaryDataPromise={accountSummaryDataPromise}
-              />
-            </Suspense>
-          }
         />
 
         {account.isArchived ? (

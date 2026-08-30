@@ -38,4 +38,47 @@ describe('AccountSummaryStrip', () => {
     expect(metric).toHaveTextContent('Liquidités');
     expect(metric).toHaveTextContent('Liquidités négatives');
   });
+
+  it('uses two balanced tablet columns for two metrics and horizontal dividers on desktop', () => {
+    render(
+      <AccountSummaryStrip>
+        <AccountSummaryMetric label="Valeur" value="1 200,00 €" />
+        <AccountSummaryMetric label="Plus-value" value="+200,00 €" />
+      </AccountSummaryStrip>,
+    );
+
+    const [firstMetric, secondMetric] = screen.getAllByTestId(
+      'account-summary-metric',
+    );
+
+    expect(screen.getByTestId('account-summary-strip')).toHaveClass(
+      'grid-cols-1',
+      'sm:grid-cols-2',
+      'xl:grid-flow-col',
+    );
+    expect(screen.getByTestId('account-summary-strip')).not.toHaveClass(
+      'divide-y',
+    );
+    expect(firstMetric).toHaveClass('sm:border-b-0', 'xl:first:border-l-0');
+    expect(secondMetric).toHaveClass('sm:even:border-l', 'xl:border-l');
+  });
+
+  it('spans an odd final tablet metric without adding an empty implied cell', () => {
+    render(
+      <AccountSummaryStrip>
+        <AccountSummaryMetric label="Valeur" value="1 200,00 €" />
+        <AccountSummaryMetric label="Plus-value" value="+200,00 €" />
+        <AccountSummaryMetric label="Liquidités" value="200,00 €" />
+      </AccountSummaryStrip>,
+    );
+
+    const metrics = screen.getAllByTestId('account-summary-metric');
+
+    expect(metrics).toHaveLength(3);
+    expect(metrics[2]).toHaveClass(
+      'sm:last:odd:col-span-2',
+      'sm:[&:nth-child(3)]:border-t',
+      'xl:col-auto',
+    );
+  });
 });

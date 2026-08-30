@@ -7,6 +7,7 @@ import {
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
 import { AccountSummaryCards } from './account-summary-cards';
+import { AccountTermDepositOverview } from './account-term-deposit-overview';
 
 type AccountSummarySectionProps = {
   account: PortfolioAccountDetail;
@@ -34,18 +35,23 @@ export async function AccountSummarySection({
   const resolvedAccountDetailData = await accountDetailData;
 
   return (
-    <AccountSummaryCards
-      account={account}
-      accountCashBalance={resolvedAccountDetailData.accountCashBalance}
-      accountUnrealizedGainLoss={
-        resolvedAccountDetailData.accountUnrealizedGainLoss
-      }
-      accountUnrealizedGainTaxEstimate={
-        resolvedAccountDetailData.accountUnrealizedGainTaxEstimate
-      }
-      estimatedAt={resolvedAccountDetailData.estimatedAt}
-      latestAccountValuation={resolvedAccountDetailData.latestAccountValuation}
-      taxHistoryDeferred={resolvedAccountDetailData.hasTaxLots}
-    />
+    <>
+      <AccountSummaryCards
+        account={account}
+        accountCashBalance={resolvedAccountDetailData.accountCashBalance}
+        accountUnrealizedGainLoss={
+          resolvedAccountDetailData.accountUnrealizedGainLoss
+        }
+        accountUnrealizedGainTaxEstimate={
+          resolvedAccountDetailData.accountUnrealizedGainTaxEstimate
+        }
+        estimatedAt={resolvedAccountDetailData.estimatedAt}
+        latestAccountValuation={
+          resolvedAccountDetailData.latestAccountValuation
+        }
+        taxHistoryDeferred={resolvedAccountDetailData.hasTaxLots}
+      />
+      <AccountTermDepositOverview account={account} />
+    </>
   );
 }

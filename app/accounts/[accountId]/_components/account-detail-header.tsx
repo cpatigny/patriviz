@@ -14,7 +14,6 @@ type AccountDetailHeaderProps = {
   actions: ReactNode;
   description?: ReactNode;
   helpTrigger: ReactNode;
-  termDepositOverview: ReactNode;
 };
 
 /**
@@ -26,7 +25,6 @@ export function AccountDetailHeader({
   actions,
   description,
   helpTrigger,
-  termDepositOverview,
 }: AccountDetailHeaderProps) {
   return (
     <header className="space-y-5 border-b border-border pb-6">
@@ -62,8 +60,6 @@ export function AccountDetailHeader({
           {actions}
         </div>
       </div>
-
-      {termDepositOverview}
     </header>
   );
 }
