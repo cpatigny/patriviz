@@ -3,8 +3,6 @@
 import { X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import {
   Drawer,
   DrawerClose,
@@ -58,6 +56,10 @@ import type {
 
 import { formatCurrency, formatDate } from './account-detail-formatters';
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
+import {
+  AccountSummaryMetric,
+  AccountSummaryStrip,
+} from './account-summary-strip';
 
 const ACCOUNT_GAIN_LOSS_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
@@ -92,7 +94,7 @@ type AccountSummaryCardsProps = {
  * @param latestAccountValuation Latest valuation timeline point, when present.
  * @param taxHistoryDeferred Whether detailed fiscal history loads in the
  * fiscal section instead of this initial summary payload.
- * @returns Equal-height metric card grid.
+ * @returns Adaptive financial metric strip.
  */
 export function AccountSummaryCards({
   account,
@@ -118,24 +120,19 @@ export function AccountSummaryCards({
 
   if (singleBalance) {
     return (
-      <section className="space-y-4">
+      <AccountSummaryStrip>
         <AccountValuationSummaryCard
           account={account}
           balanceOperationsDifference={balanceOperationsDifference}
           currency={account.currency}
           latestAccountValuation={latestAccountValuation}
         />
-      </section>
+      </AccountSummaryStrip>
     );
   }
 
   return (
-    <section
-      className={cn(
-        'grid items-stretch gap-4',
-        showCashSummaryCard ? 'lg:grid-cols-3' : 'lg:grid-cols-2',
-      )}
-    >
+    <AccountSummaryStrip>
       <AccountValuationSummaryCard
         account={account}
         balanceOperationsDifference={null}
@@ -153,25 +150,23 @@ export function AccountSummaryCards({
       />
 
       {showCashSummaryCard ? (
-        <Card className="h-full px-6 py-6">
-          <CardLabel>Liquidités</CardLabel>
-          <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
-            {formatCurrency(accountCashBalance, account.currency)}
-          </CardTitle>
-          <CardDescription className="mt-3">
-            Solde déduit des opérations déjà enregistrées sur ce compte.
-          </CardDescription>
-          {hasNegativeCashBalance ? (
-            <StatusAlert
-              variant="warning"
-              title="Liquidités négatives"
-              description="Certaines opérations ont probablement été saisies avant les versements correspondants."
-              className="mt-4 rounded-xl"
-            />
-          ) : null}
-        </Card>
+        <AccountSummaryMetric
+          detail="Solde déduit des opérations déjà enregistrées sur ce compte."
+          label="Liquidités"
+          status={
+            hasNegativeCashBalance ? (
+              <StatusAlert
+                variant="warning"
+                title="Liquidités négatives"
+                description="Certaines opérations ont probablement été saisies avant les versements correspondants."
+                className="mt-4 rounded-xl"
+              />
+            ) : null
+          }
+          value={formatCurrency(accountCashBalance, account.currency)}
+        />
       ) : null}
-    </section>
+    </AccountSummaryStrip>
   );
 }
 
@@ -193,54 +188,53 @@ function AccountValuationSummaryCard({
     account.kind,
   ).presentationFamily;
 
-  return (
-    <Card className="h-full px-6 py-6">
-      <CardLabel>
-        {termDeposit
-          ? 'Valeur actuelle suivie'
-          : singleBalance
-            ? 'Dernier solde relevé'
-            : 'Dernière valorisation'}
-      </CardLabel>
-      {latestAccountValuation ? (
-        <>
-          <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
-            {formatCurrency(latestAccountValuation.totalValue, currency)}
-          </CardTitle>
-          <CardDescription className="mt-3">
-            {getLatestValuationDescription({
-              currency,
-              latestAccountValuation,
-              presentationFamily,
-              singleBalance,
-              subjectPlural: subjectCopy.plural,
-            })}
-          </CardDescription>
-          {singleBalance ? (
+  const label = termDeposit
+    ? 'Valeur actuelle suivie'
+    : singleBalance
+      ? 'Dernier solde relevé'
+      : 'Dernière valorisation';
+
+  if (latestAccountValuation) {
+    return (
+      <AccountSummaryMetric
+        detail={getLatestValuationDescription({
+          currency,
+          latestAccountValuation,
+          presentationFamily,
+          singleBalance,
+          subjectPlural: subjectCopy.plural,
+        })}
+        label={label}
+        status={
+          singleBalance ? (
             <BalanceReconciliationStatus
               balanceOperationsDifference={balanceOperationsDifference}
             />
-          ) : null}
-        </>
-      ) : (
-        <>
-          <CardTitle size="lg" className="mt-3">
-            {termDeposit
-              ? 'Valeur actuelle à renseigner'
-              : singleBalance
-                ? 'Aucun solde relevé'
-                : 'Aucune valorisation'}
-          </CardTitle>
-          <CardDescription className="mt-3">
-            {termDeposit
-              ? 'Le capital placé décrit le contrat. Ajoutez la valeur actuelle pour intégrer ce compte au patrimoine total.'
-              : singleBalance
-                ? 'Ajoutez un premier solde relevé pour afficher ce compte avec sa valeur actuelle.'
-                : 'Ajoutez une première valorisation pour suivre l’évolution de ce compte dans le temps.'}
-          </CardDescription>
-        </>
-      )}
-    </Card>
+          ) : null
+        }
+        value={formatCurrency(latestAccountValuation.totalValue, currency)}
+      />
+    );
+  }
+
+  return (
+    <AccountSummaryMetric
+      detail={
+        termDeposit
+          ? 'Le capital placé décrit le contrat. Ajoutez la valeur actuelle pour intégrer ce compte au patrimoine total.'
+          : singleBalance
+            ? 'Ajoutez un premier solde relevé pour afficher ce compte avec sa valeur actuelle.'
+            : 'Ajoutez une première valorisation pour suivre l’évolution de ce compte dans le temps.'
+      }
+      label={label}
+      value={
+        termDeposit
+          ? 'Valeur actuelle à renseigner'
+          : singleBalance
+            ? 'Aucun solde relevé'
+            : 'Aucune valorisation'
+      }
+    />
   );
 }
 
@@ -765,76 +759,74 @@ function AccountGainLossSummaryCard({
     accountUnrealizedGainTaxEstimate,
   );
 
+  if (!unrealizedGainLoss?.amount) {
+    return (
+      <AccountSummaryMetric
+        detail="Ajoutez un prix de revient exploitable et une valorisation pour calculer la plus-value latente."
+        label="Plus-value latente"
+        value="Non disponible"
+      />
+    );
+  }
+
   return (
-    <Card className="h-full px-6 py-6">
-      <CardLabel>Plus-value latente</CardLabel>
-      {unrealizedGainLoss?.amount ? (
-        <>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <CardTitle
-              size="xl"
-              className={cn(
-                'font-mono tabular-nums',
-                getUnrealizedGainLossToneClassName(unrealizedGainLoss.amount),
-              )}
-            >
-              {formatCurrency(unrealizedGainLoss.amount, currency)}
-            </CardTitle>
-            {unrealizedGainLoss.rate === null ? null : (
-              <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
-                {formatGainLossRate(unrealizedGainLoss.rate)}
-              </span>
-            )}
+    <AccountSummaryMetric
+      detail={
+        <div className="mt-1 space-y-2 border-t border-border/70 pt-3">
+          <div className="flex items-start justify-between gap-4 text-sm">
+            <span className="text-muted-foreground">
+              Plus-value nette estimée
+            </span>
+            <span className="text-right font-mono text-xs font-medium tabular-nums text-white">
+              {afterTaxGainLabel}
+            </span>
           </div>
-          <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
-            <div className="flex items-start justify-between gap-4 text-sm">
-              <span className="text-muted-foreground">
-                Plus-value nette estimée
-              </span>
-              <span className="text-right font-mono text-xs font-medium tabular-nums text-white">
-                {afterTaxGainLabel}
-              </span>
-            </div>
-            {notEstimableReason && accountUnrealizedGainTaxEstimate ? (
-              <NotEstimableReason
-                reason={notEstimableReason}
-                taxEstimate={accountUnrealizedGainTaxEstimate}
+          {notEstimableReason && accountUnrealizedGainTaxEstimate ? (
+            <NotEstimableReason
+              reason={notEstimableReason}
+              taxEstimate={accountUnrealizedGainTaxEstimate}
+            />
+          ) : null}
+          {accountUnrealizedGainTaxEstimate ? (
+            <div className="flex items-start justify-start text-xs">
+              <TaxDetailsDrawer
+                calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
+                  accountUnrealizedGainTaxEstimate,
+                  { estimatedAt },
+                )}
+                amountLabel="Plus-value nette estimée"
+                currency={currency}
+                description={
+                  accountUnrealizedGainTaxEstimate.taxExplanation.description
+                }
+                estimatedAt={estimatedAt}
+                taxHistoryDeferred={taxHistoryDeferred}
+                taxLots={taxLots}
+                title={`Fiscalité ${accountUnrealizedGainTaxEstimate.taxExplanation.title}`}
+                warnings={accountUnrealizedGainTaxEstimate.warnings}
               />
-            ) : null}
-            {accountUnrealizedGainTaxEstimate ? (
-              <div className="flex items-start justify-start text-xs">
-                <TaxDetailsDrawer
-                  calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
-                    accountUnrealizedGainTaxEstimate,
-                    { estimatedAt },
-                  )}
-                  amountLabel="Plus-value nette estimée"
-                  currency={currency}
-                  description={
-                    accountUnrealizedGainTaxEstimate.taxExplanation.description
-                  }
-                  estimatedAt={estimatedAt}
-                  taxHistoryDeferred={taxHistoryDeferred}
-                  taxLots={taxLots}
-                  title={`Fiscalité ${accountUnrealizedGainTaxEstimate.taxExplanation.title}`}
-                  warnings={accountUnrealizedGainTaxEstimate.warnings}
-                />
-              </div>
-            ) : null}
-          </div>
-        </>
-      ) : (
-        <>
-          <CardTitle size="lg" className="mt-3">
-            Non disponible
-          </CardTitle>
-          <CardDescription className="mt-3">
-            Ajoutez un prix de revient exploitable et une valorisation pour
-            calculer la plus-value latente.
-          </CardDescription>
-        </>
-      )}
-    </Card>
+            </div>
+          ) : null}
+        </div>
+      }
+      label="Plus-value latente"
+      value={
+        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span
+            className={cn(
+              getUnrealizedGainLossToneClassName(unrealizedGainLoss.amount),
+            )}
+          >
+            {formatCurrency(unrealizedGainLoss.amount, currency)}
+          </span>
+          {unrealizedGainLoss.rate === null ? null : (
+            <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+              {formatGainLossRate(unrealizedGainLoss.rate)}
+            </span>
+          )}
+        </span>
+      }
+    />
   );
 }
 
