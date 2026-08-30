@@ -27,7 +27,6 @@ type AccountHeaderActionsSectionProps = {
   accountDetailDataPromises: AccountDetailServerDataPromises;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
-  presentation?: 'default' | 'mobileMenu' | 'mobilePrimaryAction';
 };
 
 /**
@@ -40,7 +39,6 @@ export async function AccountHeaderActionsSection({
   accountDetailDataPromises,
   canUsePortfolioImports,
   currentPlan,
-  presentation = 'default',
 }: AccountHeaderActionsSectionProps) {
   const [accountDetailData, accountDeletionBlockingDataCount] =
     await Promise.all([
@@ -54,39 +52,6 @@ export async function AccountHeaderActionsSection({
     accountDetailData.hasAnyTransactions ||
     accountDetailData.hasAnyValuationSnapshots;
   const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
-
-  if (presentation === 'mobilePrimaryAction') {
-    if (account.isArchived) {
-      return null;
-    }
-
-    return (
-      <div className="sm:hidden">
-        <PortfolioImportDialog
-          accountId={account.id}
-          canUsePortfolioImports={canUsePortfolioImports}
-          currentPlan={currentPlan}
-          triggerPresentation="compactSurface"
-        />
-      </div>
-    );
-  }
-
-  if (presentation === 'mobileMenu') {
-    if (account.isArchived) {
-      return null;
-    }
-
-    return (
-      <AccountHeaderMobileActionsMenu
-        account={account}
-        earliestHistoricalDataDate={
-          accountDetailData.earliestHistoricalDataDate
-        }
-        hasLinkedData={accountHasLinkedData}
-      />
-    );
-  }
 
   if (account.isArchived) {
     return (
@@ -109,30 +74,28 @@ export async function AccountHeaderActionsSection({
   }
 
   return (
-    <div className="hidden flex-row flex-wrap items-center justify-start gap-3 sm:flex sm:justify-end">
+    <div
+      data-testid="account-header-actions"
+      className="flex flex-wrap items-center justify-start gap-3 sm:justify-end"
+    >
       <PortfolioImportDialog
         accountId={account.id}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         triggerPresentation="compactSurface"
       />
-      <div className="hidden sm:block">
-        <EditPortfolioAccountDialog
-          account={account}
-          earliestHistoricalDataDate={
-            accountDetailData.earliestHistoricalDataDate
-          }
-          hasLinkedData={accountHasLinkedData}
-        />
-      </div>
-      <div className="hidden sm:block">
-        <ArchivePortfolioAccountButton accountId={account.id} />
-      </div>
+      <AccountHeaderSecondaryActionsMenu
+        account={account}
+        earliestHistoricalDataDate={
+          accountDetailData.earliestHistoricalDataDate
+        }
+        hasLinkedData={accountHasLinkedData}
+      />
     </div>
   );
 }
 
-function AccountHeaderMobileActionsMenu({
+function AccountHeaderSecondaryActionsMenu({
   account,
   earliestHistoricalDataDate,
   hasLinkedData,
@@ -142,11 +105,11 @@ function AccountHeaderMobileActionsMenu({
   hasLinkedData: boolean;
 }) {
   return (
-    <div className="shrink-0 sm:hidden">
+    <div className="shrink-0">
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Ouvrir les actions du compte"
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-secondary text-zinc-200 shadow-none transition-colors hover:bg-app-fill-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-secondary text-foreground shadow-none transition-colors hover:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-action-primary-ring)]"
         >
           <MoreVertical aria-hidden="true" className="h-4 w-4" />
         </DropdownMenuTrigger>

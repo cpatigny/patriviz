@@ -22,7 +22,7 @@ jest.mock('../../archive-portfolio-account-button', () => ({
 
 jest.mock('../../delete-portfolio-account-button', () => ({
   DeletePortfolioAccountButton: () => <button>Supprimer</button>,
-  DeletePortfolioAccountLinkedDataWarning: () => null,
+  DeletePortfolioAccountLinkedDataWarning: () => <p>Suppression impossible</p>,
 }));
 
 jest.mock('../../edit-portfolio-account-dialog', () => ({
@@ -48,7 +48,7 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 
 describe('AccountHeaderActionsSection', () => {
-  it('keeps active account desktop actions together from the small breakpoint', async () => {
+  it('renders each active account command once in one responsive action group', async () => {
     const {
       AccountHeaderActionsSection,
       mockLoadAccountHeaderActionsServerData,
@@ -71,92 +71,16 @@ describe('AccountHeaderActionsSection', () => {
       }),
     );
 
-    const actions = screen.getByRole('button', {
-      name: 'Importer',
-    }).parentElement;
+    const actions = screen.getByTestId('account-header-actions');
 
-    expect(actions).toHaveClass('hidden');
-    expect(actions).toHaveClass('flex-row');
+    expect(actions).toHaveClass('flex');
     expect(actions).toHaveClass('flex-wrap');
-    expect(actions).toHaveClass('sm:flex');
-    expect(actions).not.toHaveClass('flex-col');
+    expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
     expect(
-      screen.getByRole('button', { name: 'Modifier le compte' }).parentElement,
-    ).toHaveClass('hidden', 'sm:block');
-    expect(
-      screen.getByRole('button', { name: 'Archiver' }).parentElement,
-    ).toHaveClass('hidden', 'sm:block');
-    expect(
-      screen.queryByRole('button', { name: 'Ouvrir les actions du compte' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('renders account management actions in the mobile menu presentation', async () => {
-    const {
-      AccountHeaderActionsSection,
-      mockLoadAccountHeaderActionsServerData,
-    } = await loadAccountHeaderActionsSectionTestModules();
-
-    mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
-      earliestHistoricalDataDate: null,
-      hasAnyTransactions: false,
-      hasAnyValuationSnapshots: false,
-      positionShells: [],
-    });
-
-    render(
-      await AccountHeaderActionsSection({
-        account: createAccount({ isArchived: false }),
-        accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
-        presentation: 'mobileMenu',
-      }),
-    );
-
-    expect(screen.getByText('Modifier le compte menu')).toBeInTheDocument();
-    expect(screen.getByText('Archiver menu')).toBeInTheDocument();
-    const mobileActionsWrapper = screen.getByRole('button', {
-      name: 'Ouvrir les actions du compte',
-    }).parentElement;
-
-    expect(mobileActionsWrapper).toHaveClass('sm:hidden');
-  });
-
-  it('renders only import in the mobile primary action presentation', async () => {
-    const {
-      AccountHeaderActionsSection,
-      mockLoadAccountHeaderActionsServerData,
-    } = await loadAccountHeaderActionsSectionTestModules();
-
-    mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
-      earliestHistoricalDataDate: null,
-      hasAnyTransactions: false,
-      hasAnyValuationSnapshots: false,
-      positionShells: [],
-    });
-
-    render(
-      await AccountHeaderActionsSection({
-        account: createAccount({ isArchived: false }),
-        accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
-        presentation: 'mobilePrimaryAction',
-      }),
-    );
-
-    expect(
-      screen.getByRole('button', { name: 'Importer' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Archiver' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Modifier le compte' }),
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: 'Ouvrir les actions du compte' }),
+    ).toBeVisible();
+    expect(screen.getAllByText('Modifier le compte menu')).toHaveLength(1);
+    expect(screen.getAllByText('Archiver menu')).toHaveLength(1);
   });
 
   it('keeps archived account actions on a wrapping row from mobile', async () => {
@@ -189,6 +113,32 @@ describe('AccountHeaderActionsSection', () => {
     expect(actions).toHaveClass('flex-row');
     expect(actions).toHaveClass('flex-wrap');
     expect(actions).not.toHaveClass('flex-col');
+  });
+
+  it('keeps the deletion-blocked explanation alongside archived actions', async () => {
+    const {
+      AccountHeaderActionsSection,
+      mockLoadAccountHeaderActionsServerData,
+    } = await loadAccountHeaderActionsSectionTestModules();
+
+    mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
+      earliestHistoricalDataDate: null,
+      hasAnyTransactions: false,
+      hasAnyValuationSnapshots: false,
+      positionShells: [],
+    });
+
+    render(
+      await AccountHeaderActionsSection({
+        account: createAccount({ isArchived: true }),
+        accountDeletionBlockingDataCountPromise: Promise.resolve(1),
+        accountDetailDataPromises: {} as never,
+        canUsePortfolioImports: true,
+        currentPlan: 'FREE',
+      }),
+    );
+
+    expect(screen.getByText('Suppression impossible')).toBeVisible();
   });
 });
 

@@ -1,12 +1,9 @@
-import { Building2, CalendarDays } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { BackLink } from '@/components/ui/action';
 import { Card } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
@@ -19,7 +16,6 @@ import {
 } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import {
-  PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_TERM_DEPOSIT_INTEREST_PAYMENT_FREQUENCY_LABELS,
 } from '@/lib/constants/portfolio';
@@ -30,6 +26,7 @@ import {
 } from '@/lib/portfolio/portfolio-account-repository';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import { AccountDetailContentSection } from './_components/account-detail-content-section';
+import { AccountDetailHeader } from './_components/account-detail-header';
 import { AccountDetailFaqSection } from './_components/account-detail-faq-section';
 import { AccountAnalysisSectionServer } from './_components/account-analysis-section-server';
 import { parseAccountHistoryQueryStates } from './_components/account-history-query';
@@ -150,49 +147,10 @@ export default async function AccountDetailPage({
   return (
     <AppShell user={user}>
       <AppPage>
-        <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-3xl space-y-4">
-            <div className="space-y-3">
-              <BackLink href={APP_ROUTES.accounts}>Retour aux comptes</BackLink>
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 space-y-2">
-                    <CardLabel size="md">
-                      {PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind]}
-                    </CardLabel>
-                    <h1 className="break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                      {account.name}
-                    </h1>
-                  </div>
-                  <Suspense fallback={null}>
-                    <AccountHeaderActionsSection
-                      account={account}
-                      accountDeletionBlockingDataCountPromise={
-                        accountDeletionBlockingDataCountPromise
-                      }
-                      accountDetailDataPromises={accountDetailDataPromises}
-                      canUsePortfolioImports={canUsePortfolioImports}
-                      currentPlan={currentPlan}
-                      presentation="mobileMenu"
-                    />
-                  </Suspense>
-                </div>
-                <AccountHeaderMetadata
-                  institution={account.institution}
-                  openedAt={account.openedAt}
-                />
-              </div>
-            </div>
-            <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              {getAccountDetailDescription(account.kind)}
-            </p>
-            <Suspense fallback={null}>
-              <TermDepositOverviewCard
-                account={account}
-                accountSummaryDataPromise={accountSummaryDataPromise}
-              />
-            </Suspense>
-            <Suspense fallback={null}>
+        <AccountDetailHeader
+          account={account}
+          actions={
+            <Suspense fallback={<AccountHeaderActionsSkeleton />}>
               <AccountHeaderActionsSection
                 account={account}
                 accountDeletionBlockingDataCountPromise={
@@ -201,23 +159,24 @@ export default async function AccountDetailPage({
                 accountDetailDataPromises={accountDetailDataPromises}
                 canUsePortfolioImports={canUsePortfolioImports}
                 currentPlan={currentPlan}
-                presentation="mobilePrimaryAction"
               />
             </Suspense>
-          </div>
-
-          <Suspense fallback={<AccountHeaderActionsSkeleton />}>
-            <AccountHeaderActionsSection
-              account={account}
-              accountDeletionBlockingDataCountPromise={
-                accountDeletionBlockingDataCountPromise
-              }
-              accountDetailDataPromises={accountDetailDataPromises}
-              canUsePortfolioImports={canUsePortfolioImports}
-              currentPlan={currentPlan}
-            />
-          </Suspense>
-        </header>
+          }
+          description={
+            <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
+              {getAccountDetailDescription(account.kind)}
+            </p>
+          }
+          helpTrigger={null}
+          termDepositOverview={
+            <Suspense fallback={null}>
+              <TermDepositOverviewCard
+                account={account}
+                accountSummaryDataPromise={accountSummaryDataPromise}
+              />
+            </Suspense>
+          }
+        />
 
         {account.isArchived ? (
           <StatusAlert
@@ -396,29 +355,6 @@ function AccountChartSkeleton() {
         <Skeleton className="h-4 w-24 rounded-full" />
       </div>
     </Card>
-  );
-}
-
-function AccountHeaderMetadata({
-  institution,
-  openedAt,
-}: {
-  institution: string | null;
-  openedAt: Date;
-}) {
-  return (
-    <dl className="flex flex-wrap gap-2 pt-1 text-xs">
-      <AccountHeaderMetadataItem
-        icon={<Building2 aria-hidden="true" className="h-3.5 w-3.5" />}
-        label="Établissement"
-        value={institution ?? 'Non renseigné'}
-      />
-      <AccountHeaderMetadataItem
-        icon={<CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />}
-        label="Date d’ouverture"
-        value={formatDate(openedAt)}
-      />
-    </dl>
   );
 }
 
@@ -626,22 +562,4 @@ function formatTermDepositRate(rateBps: number) {
     maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   }).format(rateBps / 100)} %`;
-}
-
-function AccountHeaderMetadataItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1.5">
-      <span className="text-muted-foreground">{icon}</span>
-      <dt className="font-medium text-app-text-subtle">{label}</dt>
-      <dd className="text-zinc-100">{value}</dd>
-    </div>
-  );
 }

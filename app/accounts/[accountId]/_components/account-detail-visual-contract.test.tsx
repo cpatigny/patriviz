@@ -415,8 +415,9 @@ function renderAccountSummary(kind: PortfolioAccountKind) {
 
 function getRenderedActionNames() {
   return screen
-    .getAllByRole('button')
-    .map((button) => button.textContent ?? '');
+    .getAllByRole('button', { hidden: true })
+    .map((button) => button.textContent?.trim() ?? '')
+    .filter(Boolean);
 }
 
 function createLatestValuation(): PortfolioAccountValuationTimelinePoint {
