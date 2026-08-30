@@ -11,7 +11,11 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
-import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
+import {
+  ACCESS_DENIED_REDIRECT,
+  APP_ROUTES,
+  getAccountRoute,
+} from '../../lib/constants/routes';
 import { signInWithSeededSession } from './auth-helpers';
 import {
   resetTestAuthState,
@@ -517,6 +521,53 @@ test('accounts register stays usable without horizontal overflow on a 390px view
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(
     await page.evaluate(() => document.documentElement.clientWidth),
+  );
+});
+
+test('phone account detail keeps the compact selector and FAQ focusable', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-phone-navigation@example.com',
+    name: 'Account Detail Phone Navigation',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA téléphone',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+
+  const faqTrigger = page.getByRole('button', {
+    name: 'Ouvrir les questions fréquentes',
+  });
+  await faqTrigger.click();
+  await expect(
+    page.getByRole('heading', { name: 'Questions fréquentes' }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Fermer les questions fréquentes' })
+    .click();
+  await expect(faqTrigger).toBeFocused();
+
+  const sectionTrigger = page.getByRole('button', {
+    name: 'Section : Supports',
+  });
+  await sectionTrigger.click();
+  await page.getByRole('link', { name: 'Opérations' }).click();
+
+  await expect(
+    page.getByRole('button', { name: 'Section : Opérations' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('tabpanel', { name: 'Opérations' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    new RegExp(`${getAccountRoute(account.id)}\\?tab=transactions`),
   );
 });
 

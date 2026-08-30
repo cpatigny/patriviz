@@ -63,6 +63,12 @@ async function readAccountKpiSnapshot(page: Page) {
   );
 }
 
+async function openAccountHeaderActions(page: Page) {
+  await page
+    .getByRole('button', { name: 'Ouvrir les actions du compte' })
+    .click();
+}
+
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
 });
@@ -573,6 +579,56 @@ test('single-balance bank savings accounts do not expose manual position creatio
   }
 });
 
+test('account detail keeps fiscal URLs direct for eligible accounts and falls back for balance accounts', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-fiscal-navigation@example.com',
+    name: 'Account Detail Fiscal Navigation',
+  });
+  const peaAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA navigation fiscale',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const balanceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Livret A navigation fiscale',
+    kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+    institution: 'Banque E2E',
+  });
+
+  await page.goto(`${getAccountRoute(peaAccount.id)}?tab=fiscal`);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA navigation fiscale' }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-account-detail-tab="fiscal"]'),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Fiscalité du compte' }),
+  ).toBeVisible();
+
+  await page.goto(`${getAccountRoute(balanceAccount.id)}?tab=fiscal`);
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Livret A navigation fiscale',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-account-detail-tab="positions"]'),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-account-detail-tab="fiscal"]')).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(/Aucun solde configur/i)).toBeVisible();
+});
+
 test('authenticated users can add a manual position from an account detail page', async ({
   context,
   page,
@@ -945,7 +1001,8 @@ test('authenticated users can edit an investment account from the detail page', 
 
   await page.goto(getAccountRoute(account.id));
 
-  await page.getByRole('button', { name: 'Modifier le compte' }).click();
+  await openAccountHeaderActions(page);
+  await page.getByRole('menuitem', { name: 'Modifier le compte' }).click();
   await page.getByLabel('Nom du compte').fill('PEA long terme');
   await page.getByLabel('Établissement').fill('Fortuneo');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -986,7 +1043,8 @@ test('account type cannot be changed once linked data exists', async ({
 
   await page.goto(getAccountRoute(account.id));
 
-  await page.getByRole('button', { name: 'Modifier le compte' }).click();
+  await openAccountHeaderActions(page);
+  await page.getByRole('menuitem', { name: 'Modifier le compte' }).click();
   const dialog = page.getByRole('dialog', { name: 'Modifier le compte' });
   await expect(
     dialog.getByRole('combobox', { name: 'Type de compte' }),
@@ -1019,7 +1077,8 @@ test('authenticated users can archive an investment account from the detail page
 
   await page.goto(getAccountRoute(account.id));
 
-  await page.getByRole('button', { name: 'Archiver' }).click();
+  await openAccountHeaderActions(page);
+  await page.getByRole('menuitem', { name: 'Archiver' }).click();
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.accounts}$`));
@@ -1224,7 +1283,9 @@ test('archived account detail pages are read-only until restored', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'PEA archivé' }),
   ).toBeVisible();
-  await expect(page.getByText('Compte archivé')).toBeVisible();
+  await expect(page.getByText('Compte archivé', { exact: true })).toHaveCount(
+    2,
+  );
   await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Archiver' })).toHaveCount(0);
   await expect(
@@ -1245,8 +1306,9 @@ test('archived account detail pages are read-only until restored', async ({
 
   await expect(page.getByText('Compte restauré.')).toBeVisible();
   await expect(page.getByText('Compte archivé')).toHaveCount(0);
+  await openAccountHeaderActions(page);
   await expect(
-    page.getByRole('button', { name: 'Modifier le compte' }),
+    page.getByRole('menuitem', { name: 'Modifier le compte' }),
   ).toBeVisible();
 });
 

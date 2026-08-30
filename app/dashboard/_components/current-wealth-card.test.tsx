@@ -178,7 +178,7 @@ describe('CurrentWealthCard', () => {
         .some(
           (link) =>
             link.getAttribute('href') ===
-            '/accounts/account-per#tax-assumptions',
+            '/accounts/account-per?tab=fiscal#tax-assumptions',
         ),
     ).toBe(true);
   });
@@ -403,7 +403,7 @@ describe('CurrentWealthCard', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
-      '/accounts/account-per#tax-assumptions',
+      '/accounts/account-per?tab=fiscal#tax-assumptions',
     );
   });
 
@@ -502,7 +502,7 @@ describe('CurrentWealthCard', () => {
 
     expect(screen.getByRole('link', { name: 'Compte' })).toHaveAttribute(
       'href',
-      '/accounts/account-per#tax-assumptions',
+      '/accounts/account-per?tab=fiscal#tax-assumptions',
     );
     expect(screen.getByRole('link', { name: 'Profil fiscal' })).toHaveAttribute(
       'href',
@@ -510,7 +510,7 @@ describe('CurrentWealthCard', () => {
     );
     expect(
       screen.getByRole('link', { name: 'Historique fiscal' }),
-    ).toHaveAttribute('href', '/accounts/account-per#tax-history');
+    ).toHaveAttribute('href', '/accounts/account-per?tab=fiscal#tax-history');
   });
 
   it('distinguishes missing, capital, and annuity PER tax states in dashboard wording', () => {
@@ -540,7 +540,7 @@ describe('CurrentWealthCard', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
-      '/accounts/account-per#tax-assumptions',
+      '/accounts/account-per?tab=fiscal#tax-assumptions',
     );
 
     rerender(

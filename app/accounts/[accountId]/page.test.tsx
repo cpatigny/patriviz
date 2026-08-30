@@ -319,6 +319,30 @@ describe('AccountDetailPage', () => {
     expect(mockAccountDetailContentSection).not.toHaveBeenCalled();
   });
 
+  it('keeps a supported fiscal URL as the only active account section', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+        searchParams: Promise.resolve({ tab: 'fiscal' }),
+      }),
+    );
+
+    expect(mockAccountDetailNavigation).toHaveBeenCalledWith(
+      expect.objectContaining({ initialTab: 'fiscal' }),
+    );
+    expect(mockAccountDetailActiveSection).toHaveBeenCalledWith(
+      expect.objectContaining({ activeTab: 'fiscal' }),
+    );
+    expect(mockAccountFiscalSection).not.toHaveBeenCalled();
+    expect(mockAccountDetailContentSection).not.toHaveBeenCalled();
+  });
+
   it('keeps a suspended active section inside the loaded navigation wrapper geometry', async () => {
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
       createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),

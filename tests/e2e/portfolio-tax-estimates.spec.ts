@@ -134,6 +134,15 @@ test('account detail pages show after-tax estimates when applicable', async ({
   await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
   await expect(page.getByText(/162,80/).first()).toBeVisible();
 
+  await page.goto(`${getAccountRoute(peaAccount.id)}?tab=fiscal`);
+  await expect(
+    page.locator('[data-account-detail-tab="fiscal"]'),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Fiscalité' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Fiscalité du compte' }),
+  ).toBeVisible();
+
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
   await expect(page.getByText(/814,00/).first()).toBeVisible();
@@ -454,7 +463,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   ).toBeVisible();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.waitForURL(
-    `${testBaseUrl}${getAccountRoute(perAccount.id)}#tax-assumptions`,
+    `${testBaseUrl}${getAccountRoute(perAccount.id)}?tab=fiscal#tax-assumptions`,
   );
 
   await expect(
@@ -1144,11 +1153,11 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.locator(
-      `a[href="${getAccountRoute(brokerageAccount.id)}#tax-history"]`,
+      `a[href="${getAccountRoute(brokerageAccount.id)}?tab=fiscal#tax-history"]`,
     ),
   ).toHaveAttribute(
     'href',
-    `${getAccountRoute(brokerageAccount.id)}#tax-history`,
+    `${getAccountRoute(brokerageAccount.id)}?tab=fiscal#tax-history`,
   );
   await page.keyboard.press('Escape');
 

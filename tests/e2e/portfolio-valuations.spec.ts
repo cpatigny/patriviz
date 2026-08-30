@@ -661,7 +661,13 @@ test('account detail query tabs hydrate directly on the requested tab', async ({
 
   await page.goto(`${getAccountRoute(account.id)}?tab=valuations`);
 
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA avec onglet URL' }),
+  ).toBeVisible();
   await expectActiveAccountDetailTab(page, 'Valorisations');
+  await expect(
+    page.getByRole('tabpanel', { name: 'Valorisations' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Ajouter des valorisations' }).first(),
   ).toBeVisible();
