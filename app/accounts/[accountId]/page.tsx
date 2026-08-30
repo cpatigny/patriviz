@@ -169,6 +169,15 @@ export default async function AccountDetailPage({
           />
         ) : null}
 
+        <Suspense fallback={<AccountSummarySectionSkeleton />}>
+          <AccountSummarySection
+            account={account}
+            accountDetailDataPromises={accountDetailDataPromises}
+            accountSummaryDataPromise={accountSummaryDataPromise}
+            profile={currentProfile.profile}
+          />
+        </Suspense>
+
         <Suspense fallback={null}>
           <AccountOnboardingSection
             account={account}
@@ -178,15 +187,6 @@ export default async function AccountDetailPage({
             positionLimitReached={positionLimitReached}
             transactionLimitReached={transactionLimitReached}
             valuationLimitReached={valuationLimitReached}
-          />
-        </Suspense>
-
-        <Suspense fallback={<AccountSummarySectionSkeleton />}>
-          <AccountSummarySection
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-            accountSummaryDataPromise={accountSummaryDataPromise}
-            profile={currentProfile.profile}
           />
         </Suspense>
 

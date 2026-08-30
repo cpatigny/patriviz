@@ -26,7 +26,14 @@ describe('AccountSummarySection', () => {
             principalAmount: '10000.00',
           },
         } as PortfolioAccountDetail,
-        accountDetailDataPromises: {} as never,
+        accountDetailDataPromises: {
+          positionShells: Promise.resolve([]),
+          transactions: Promise.resolve([]),
+          valuationHistoryPresence: Promise.resolve({
+            hasAnyValuationSnapshots: false,
+          }),
+          valuationSnapshots: Promise.resolve([]),
+        } as never,
         accountSummaryDataPromise: Promise.resolve({
           accountCashBalance: '0.00',
           accountUnrealizedGainLoss: null,

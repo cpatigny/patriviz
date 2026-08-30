@@ -78,6 +78,7 @@ type AccountSummaryCardsProps = {
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
   estimatedAt: Date;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
+  onboardingPending?: boolean;
   taxHistoryDeferred?: boolean;
   taxLots?: readonly PortfolioTaxLotSummary[];
 };
@@ -103,6 +104,7 @@ export function AccountSummaryCards({
   accountUnrealizedGainTaxEstimate,
   estimatedAt,
   latestAccountValuation,
+  onboardingPending = false,
   taxHistoryDeferred = false,
   taxLots = EMPTY_TAX_LOTS,
 }: AccountSummaryCardsProps) {
@@ -154,7 +156,7 @@ export function AccountSummaryCards({
           detail="Solde déduit des opérations déjà enregistrées sur ce compte."
           label="Liquidités"
           status={
-            hasNegativeCashBalance ? (
+            hasNegativeCashBalance && !onboardingPending ? (
               <StatusAlert
                 variant="warning"
                 title="Liquidités négatives"

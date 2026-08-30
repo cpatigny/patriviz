@@ -496,7 +496,7 @@ describe('AccountDetailPage', () => {
     expect(analysisPromise).toBe(summaryPromise);
   });
 
-  it('places account onboarding before summaries and keeps fiscal setup after content', async () => {
+  it('places the financial summary before onboarding and keeps fiscal setup after content', async () => {
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
       createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
     );
@@ -510,7 +510,7 @@ describe('AccountDetailPage', () => {
     );
 
     expect(container.textContent).toContain(
-      'Démarrage du compteRésumé du compteContenu du compteAnalyse du compteFiscalité du compte',
+      'Résumé du compteDémarrage du compteContenu du compteAnalyse du compteFiscalité du compte',
     );
   });
 });
