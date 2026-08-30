@@ -59,8 +59,16 @@ describe('AccountSummaryStrip', () => {
     expect(screen.getByTestId('account-summary-strip')).not.toHaveClass(
       'divide-y',
     );
-    expect(firstMetric).toHaveClass('sm:border-b-0', 'xl:first:border-l-0');
-    expect(secondMetric).toHaveClass('sm:even:border-l', 'xl:border-l');
+    expect(firstMetric).toHaveClass(
+      'sm:border-b-0',
+      'sm:odd:pr-5',
+      'xl:first:border-l-0',
+    );
+    expect(secondMetric).toHaveClass(
+      'sm:even:border-l',
+      'sm:even:pl-5',
+      'xl:border-l',
+    );
   });
 
   it('spans an odd final tablet metric without adding an empty implied cell', () => {
@@ -78,7 +86,10 @@ describe('AccountSummaryStrip', () => {
     expect(metrics[2]).toHaveClass(
       'sm:last:odd:col-span-2',
       'sm:[&:nth-child(3)]:border-t',
+      'sm:[&:nth-child(3)]:px-0',
       'xl:col-auto',
+      'xl:border-t-0',
+      'xl:[&:nth-child(3)]:px-5',
     );
   });
 });

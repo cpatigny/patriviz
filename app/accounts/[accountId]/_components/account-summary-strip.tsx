@@ -40,7 +40,7 @@ export function AccountSummaryMetric({
 }: AccountSummaryMetricProps) {
   return (
     <div
-      className="min-w-0 border-b border-border py-5 last:border-b-0 sm:border-b-0 sm:even:border-l sm:even:border-border sm:last:odd:col-span-2 sm:[&:nth-child(3)]:border-t xl:col-auto xl:border-b-0 xl:border-l xl:border-border xl:first:border-l-0"
+      className="min-w-0 border-b border-border py-5 last:border-b-0 sm:border-b-0 sm:odd:pr-5 sm:even:border-l sm:even:border-border sm:even:pl-5 sm:only:pr-0 sm:last:odd:col-span-2 sm:[&:nth-child(3)]:border-t sm:[&:nth-child(3)]:px-0 xl:col-auto xl:border-b-0 xl:border-t-0 xl:border-l xl:border-border xl:px-5 xl:first:border-l-0 xl:first:pl-0 xl:last:pr-0 xl:[&:nth-child(3)]:px-5 xl:[&:nth-child(3)]:pr-0"
       data-testid="account-summary-metric"
     >
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
