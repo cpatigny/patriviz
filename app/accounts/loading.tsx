@@ -36,7 +36,7 @@ function AccountsHeaderSkeleton() {
 function AccountsKpiSkeleton() {
   return (
     <section
-      className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l"
+      className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] md:grid-cols-2 xl:grid-cols-4 dark:shadow-none [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l"
       data-testid="accounts-kpi-skeleton"
     >
       {KPI_SKELETON_KEYS.map((key) => (
@@ -104,21 +104,43 @@ function AccountRegisterRowSkeleton() {
       className="grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] gap-x-3 gap-y-3 border-b border-border px-4 py-3.5 last:border-b-0 min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem] min-[75rem]:items-center min-[75rem]:gap-x-5"
       data-testid="account-register-row-skeleton"
     >
-      <div className="min-w-0 space-y-2">
-        <Skeleton className="h-4 w-32 max-w-full rounded-md" />
-        <Skeleton className="h-3.5 w-24 max-w-full rounded-md" />
+      <div
+        className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 min-[75rem]:col-start-1 min-[75rem]:row-start-1"
+        data-testid="account-identity-skeleton"
+      >
+        <Skeleton className="size-9 shrink-0 rounded-xl" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <Skeleton className="h-4 w-32 max-w-full rounded-md" />
+          <Skeleton className="h-3.5 w-24 max-w-full rounded-md" />
+        </div>
       </div>
-      <div className="space-y-2 text-right">
-        <Skeleton className="ml-auto h-4 w-20 rounded-md" />
-        <Skeleton className="ml-auto h-3.5 w-16 rounded-md" />
+      <div
+        className="col-start-2 row-start-1 min-w-0 text-right min-[75rem]:col-start-2 min-[75rem]:row-start-1"
+        data-testid="account-latest-value-skeleton"
+      >
+        <Skeleton className="ml-auto h-3 w-16 rounded-md min-[75rem]:sr-only" />
+        <Skeleton className="mt-0.5 ml-auto h-4 w-20 rounded-md min-[75rem]:mt-0" />
       </div>
-      <Skeleton className="size-5 justify-self-end rounded-md" />
-      <div className="hidden space-y-2 text-right min-[75rem]:block">
-        <Skeleton className="ml-auto h-4 w-24 rounded-md" />
-        <Skeleton className="ml-auto h-3.5 w-20 rounded-md" />
+      <div
+        className="col-start-2 row-start-2 min-w-0 text-right min-[75rem]:col-start-3 min-[75rem]:row-start-1"
+        data-testid="account-gain-skeleton"
+      >
+        <Skeleton className="ml-auto h-3 w-20 rounded-md min-[75rem]:sr-only" />
+        <Skeleton className="mt-0.5 ml-auto h-4 w-24 rounded-md min-[75rem]:mt-0" />
+        <Skeleton className="mt-0.5 ml-auto h-3 w-16 rounded-md" />
       </div>
-      <div className="hidden min-[75rem]:block">
-        <Skeleton className="size-5 justify-self-end rounded-md" />
+      <div
+        className="col-start-1 row-start-2 min-w-0 min-[75rem]:col-start-4 min-[75rem]:row-start-1"
+        data-testid="account-valuation-skeleton"
+      >
+        <Skeleton className="h-3 w-16 rounded-md min-[75rem]:sr-only" />
+        <Skeleton className="mt-0.5 h-3.5 w-28 max-w-full rounded-md min-[75rem]:mt-0" />
+      </div>
+      <div
+        className="col-start-3 row-span-2 row-start-1 flex size-6 items-center justify-center self-center min-[75rem]:col-start-5 min-[75rem]:row-span-1 min-[75rem]:row-start-1"
+        data-testid="account-row-action-skeleton"
+      >
+        <Skeleton className="size-4 rounded-md" />
       </div>
     </div>
   );

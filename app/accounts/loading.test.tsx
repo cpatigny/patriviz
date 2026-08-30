@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import AccountsLoading from './loading';
 
@@ -13,5 +13,59 @@ describe('AccountsLoading', () => {
     );
     expect(screen.getByTestId('accounts-search-skeleton')).toBeVisible();
     expect(document.querySelectorAll('[data-slot="card"]')).toHaveLength(0);
+  });
+
+  it('places every register metric in the same mobile and desktop grid cells as live rows', () => {
+    render(<AccountsLoading />);
+
+    const row = screen.getAllByTestId('account-register-row-skeleton').at(0);
+    if (!row) {
+      throw new Error('Expected the first account register skeleton row');
+    }
+    const rowContent = within(row);
+
+    expect(row).toHaveClass(
+      'grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem]',
+      'min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem]',
+    );
+    expect(rowContent.getByTestId('account-identity-skeleton')).toHaveClass(
+      'col-start-1',
+      'row-start-1',
+      'min-[75rem]:col-start-1',
+      'min-[75rem]:row-start-1',
+    );
+    expect(rowContent.getByTestId('account-latest-value-skeleton')).toHaveClass(
+      'col-start-2',
+      'row-start-1',
+      'min-[75rem]:col-start-2',
+      'min-[75rem]:row-start-1',
+    );
+    expect(rowContent.getByTestId('account-gain-skeleton')).toHaveClass(
+      'col-start-2',
+      'row-start-2',
+      'min-[75rem]:col-start-3',
+      'min-[75rem]:row-start-1',
+    );
+    expect(rowContent.getByTestId('account-valuation-skeleton')).toHaveClass(
+      'col-start-1',
+      'row-start-2',
+      'min-[75rem]:col-start-4',
+      'min-[75rem]:row-start-1',
+    );
+    expect(rowContent.getByTestId('account-row-action-skeleton')).toHaveClass(
+      'col-start-3',
+      'row-start-1',
+      'min-[75rem]:col-start-5',
+      'min-[75rem]:row-start-1',
+    );
+  });
+
+  it('uses the live KPI strip elevation in light and dark themes', () => {
+    render(<AccountsLoading />);
+
+    expect(screen.getByTestId('accounts-kpi-skeleton')).toHaveClass(
+      'shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)]',
+      'dark:shadow-none',
+    );
   });
 });
