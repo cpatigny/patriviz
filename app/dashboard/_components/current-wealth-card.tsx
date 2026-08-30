@@ -132,12 +132,14 @@ export function AfterTaxWealthCard({
   currentWealth,
   estimatedAt,
   presentation = 'card',
+  showSupportingStatus = false,
   taxEstimateSummary,
 }: {
   currency: string;
   currentWealth: PortfolioCurrentWealthValueSummary | null;
   estimatedAt?: Date | undefined;
   presentation?: DashboardKpiPresentation;
+  showSupportingStatus?: boolean;
   taxEstimateSummary?: PortfolioTaxEstimateSummary | null;
 }) {
   if (presentation === 'strip') {
@@ -149,6 +151,9 @@ export function AfterTaxWealthCard({
     return (
       <DashboardKpiStripCell
         label="Après fiscalité estimée"
+        supportingStatus={
+          showSupportingStatus && display ? display.status : undefined
+        }
         value={display ? display.amount : <DashboardEmptyValue />}
       />
     );
@@ -255,10 +260,12 @@ export function CashBalanceCard({
 function DashboardKpiStripCell({
   label,
   primary = false,
+  supportingStatus,
   value,
 }: {
   label: string;
   primary?: boolean;
+  supportingStatus?: ReactNode;
   value: ReactNode;
 }) {
   return (
@@ -274,6 +281,9 @@ function DashboardKpiStripCell({
       >
         {value}
       </p>
+      {supportingStatus ? (
+        <p className="text-xs text-muted-foreground">{supportingStatus}</p>
+      ) : null}
     </div>
   );
 }

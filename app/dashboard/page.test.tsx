@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import type React from 'react';
+import type * as DashboardKpiSectionModule from './_components/dashboard-kpi-section';
+
+import { demoDashboardKpiData } from '@/app/demo/demo-dashboard-data';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
 const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
@@ -97,6 +100,9 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('./_components/dashboard-kpi-section', () => ({
+  ...jest.requireActual<typeof DashboardKpiSectionModule>(
+    './_components/dashboard-kpi-section',
+  ),
   DashboardKpiSection: mockDashboardKpiSection,
 }));
 
@@ -165,6 +171,28 @@ describe('DashboardPage', () => {
       'Annual performance section',
     ]);
     expect(screen.queryByText(/cette année/u)).not.toBeInTheDocument();
+  });
+
+  it('keeps the shared four-value KPI strip on the dashboard without accounts-only status copy', async () => {
+    const { DashboardKpiSectionView } =
+      await import('./_components/dashboard-kpi-section');
+
+    render(
+      <DashboardKpiSectionView
+        data={demoDashboardKpiData}
+        showDetails={false}
+      />,
+    );
+
+    expect(screen.getByText('Patrimoine brut')).toBeVisible();
+    expect(screen.getByText('331 500,00 €')).toBeVisible();
+    expect(screen.getByText('Après fiscalité estimée')).toBeVisible();
+    expect(screen.getByText('317 420,00 €')).toBeVisible();
+    expect(screen.getByText('Liquidités d’investissement')).toBeVisible();
+    expect(screen.getByText('7 000,00 €')).toBeVisible();
+    expect(screen.getByText('Plus-value latente')).toBeVisible();
+    expect(screen.getByText('42 350,00 €')).toBeVisible();
+    expect(screen.queryByText('Estimation complète')).not.toBeInTheDocument();
   });
 
   it('passes profile scope to streamed dashboard sections', async () => {
