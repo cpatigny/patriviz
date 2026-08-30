@@ -212,13 +212,15 @@ describe('TransactionsSection', () => {
   });
 
   it('keeps read-only compact corporate-action detail available without actions', () => {
+    const longToken = 'REFERENCEEMETTEURSANSSEPARATEUR20260503ABCDEFGHIJKLMN';
+    const longNote = `L’émetteur confirme que cette opération sur titres a été rapprochée du relevé de conservation et doit rester consultable dans son intégralité, y compris la référence ${longToken}.`;
     const { container } = render(
       <TransactionsSection
         accountId="account-1"
         accountKind="PEA"
         corporateActions={[
           createCorporateAction({
-            description: 'Note en lecture seule',
+            description: longNote,
             id: 'corporate-action-read-only',
             kind: 'SPLIT',
             resultingQuantitySource: 'CALCULATED',
@@ -241,9 +243,15 @@ describe('TransactionsSection', () => {
         name: 'Détails de l’opération',
       }),
     );
+    expect(within(compactRegister!).getByText(longNote)).toBeVisible();
+    expect(within(compactRegister!).getByText(longNote)).toHaveClass(
+      'min-w-0',
+      'break-all',
+      'whitespace-normal',
+    );
     expect(
-      within(compactRegister!).getByText('Note en lecture seule'),
-    ).toBeVisible();
+      within(compactRegister!).getByText(longNote).closest('dd'),
+    ).toHaveClass('min-w-0');
     expect(
       within(compactRegister!).getByText(/Calculée à partir du ratio/),
     ).toBeVisible();

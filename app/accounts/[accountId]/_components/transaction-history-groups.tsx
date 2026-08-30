@@ -45,6 +45,7 @@ import {
   AccountHistoryGroupCard,
   AccountHistoryGroupHeader,
 } from './account-detail-section-primitives';
+import { MobileDataRow } from './mobile-data-row';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 import { PortfolioCorporateActionRowActions } from './portfolio-corporate-action-row-actions';
 import {
@@ -651,7 +652,14 @@ function CompactCorporateActionDetails({
     <div className="space-y-3 border-t border-border/60 pt-3 text-sm text-muted-foreground">
       <CorporateActionDetail action={action} />
       <dl className="grid gap-3">
-        <MobileMetricRow label="Note" value={action.description ?? '—'} />
+        <MobileDataRow
+          label="Note"
+          value={
+            <span className="block min-w-0 break-all whitespace-normal text-foreground">
+              {action.description ?? '—'}
+            </span>
+          }
+        />
       </dl>
     </div>
   );
