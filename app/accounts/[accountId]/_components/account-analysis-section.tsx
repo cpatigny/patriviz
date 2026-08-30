@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @fileoverview Below-the-fold account analysis charts and performance table.
+ * @fileoverview Persistent account analysis charts and performance table.
  */
 
 import {
@@ -172,12 +172,24 @@ function AccountDetailChartsSection({
       positions,
     });
 
-  if (
-    !shouldShowAccountValuationChart &&
-    !shouldShowPositionValuationChart &&
-    investmentValueTimeline.length === 0
-  ) {
+  const hasChartContent =
+    shouldShowAccountValuationChart ||
+    shouldShowPositionValuationChart ||
+    investmentValueTimeline.length > 0;
+  const realizedGainLossCard = realizedGainLoss ? (
+    <RealizedGainLossCard
+      currency={currency}
+      summary={realizedGainLoss}
+      title="Plus-values réalisées sur ventes"
+    />
+  ) : null;
+
+  if (!hasChartContent && !realizedGainLossCard) {
     return null;
+  }
+
+  if (!hasChartContent) {
+    return realizedGainLossCard;
   }
 
   return (
@@ -215,13 +227,7 @@ function AccountDetailChartsSection({
           timeline={investmentValueTimeline}
         />
       </div>
-      {realizedGainLoss ? (
-        <RealizedGainLossCard
-          currency={currency}
-          summary={realizedGainLoss}
-          title="Plus-values réalisées sur ventes"
-        />
-      ) : null}
+      {realizedGainLossCard}
     </div>
   );
 }

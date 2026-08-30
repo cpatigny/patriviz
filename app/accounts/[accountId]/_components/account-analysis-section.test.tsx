@@ -39,7 +39,7 @@ describe('AccountAnalysisSection', () => {
     jest.clearAllMocks();
   });
 
-  it('renders account charts and annual performance below the tabs section', async () => {
+  it('renders account charts and annual performance in the persistent overview', async () => {
     const { AccountAnalysisSection } =
       await import('./account-analysis-section');
     mockUseAccountDetailChartData.mockReturnValue({
@@ -134,6 +134,55 @@ describe('AccountAnalysisSection', () => {
         .compareDocumentPosition(screen.getByText('Performance annuelle')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('renders realized gains as substantive analysis when chart timelines are absent', async () => {
+    const { AccountAnalysisSection } =
+      await import('./account-analysis-section');
+    mockUseAccountDetailChartData.mockReturnValue({
+      accountValuationTimeline: [],
+      accountValuationTimelineError: null,
+      accountValuationTimelineLoading: false,
+      investmentValueTimeline: [],
+      investmentValueTimelineError: null,
+      investmentValueTimelineLoading: false,
+    });
+
+    render(
+      <AccountAnalysisSection
+        accountId="account-realized-gains-only"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        annualPerformanceRows={[]}
+        currency="EUR"
+        hasAnyValuationSnapshots={false}
+        positions={[]}
+        realizedGainLoss={{
+          amount: '120.00',
+          directFeesTotal: '2.00',
+          excludedCount: 0,
+          removedCostBasisTotal: '378.00',
+          salesProceedsTotal: '500.00',
+          status: 'complete',
+          transactionCount: 1,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('region', { name: 'Analyse du compte' }),
+    ).toBeVisible();
+    expect(screen.getByText('Plus-values réalisées sur ventes')).toBeVisible();
+    expect(screen.getByText('Produits de cession')).toBeVisible();
+    expect(
+      screen.queryByTestId('account-valuation-chart'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('account-position-valuation-chart'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('unrealized-gain-evolution-chart'),
+    ).not.toBeInTheDocument();
+    expect(mockAnnualPerformanceSection).not.toHaveBeenCalled();
   });
 
   it('hides analysis cards when the account has no valuation or performance data', async () => {
