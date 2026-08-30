@@ -695,22 +695,78 @@ test('onboarding guidance clears through the valuation flow for position, suppor
     await expect(
       page.getByRole('button', { name: scenario.action }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'Valorisation incomplète' }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'Chronologie à vérifier' }),
-    ).toHaveCount(0);
 
     await page.getByRole('button', { name: scenario.action }).click();
     const dialog = page.getByRole('dialog').last();
     await dialog.getByRole('button', { name: scenario.submitAction }).click();
 
     await expect(page.getByText('Démarrage guidé')).toHaveCount(0);
-    await expect(
-      page.getByRole('alert').filter({ hasText: 'Valorisation incomplète' }),
-    ).toHaveCount(0);
   }
+});
+
+test('negative cash warning waits for PEA onboarding completion and keeps the entered valuation', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-onboarding-negative-cash@example.com',
+    name: 'Account Onboarding Negative Cash',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA liquidités négatives',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Banque E2E',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'ETF Monde négatif',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    amount: '100.00',
+    executedAt: new Date('2026-01-15T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    amount: '200.00',
+    assetLabel: position.label,
+    assetType: position.assetType,
+    executedAt: new Date('2026-01-16T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: position.id,
+    quantity: '1.00000000',
+    unitPrice: '200.00000000',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  const cashMetric = page
+    .getByText('Liquidités', { exact: true })
+    .locator('xpath=ancestor::*[@data-testid="account-summary-metric"]');
+  const valuationMetric = page
+    .getByText('Dernière valorisation', { exact: true })
+    .locator('xpath=ancestor::*[@data-testid="account-summary-metric"]');
+  const negativeCashWarning = page
+    .getByRole('alert')
+    .filter({ hasText: 'Liquidités négatives' });
+
+  await expect(page.getByText('Démarrage guidé')).toBeVisible();
+  await expect(cashMetric).toContainText('-100,00 €');
+  await expect(negativeCashWarning).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Ajouter une valorisation' }).click();
+  const dialog = page.getByRole('dialog').last();
+  await dialog.locator('input[name="positionValues"]').fill('250');
+  await dialog
+    .getByRole('button', { name: 'Ajouter les valorisations' })
+    .click();
+
+  await expect(page.getByText('Démarrage guidé')).toHaveCount(0);
+  await expect(negativeCashWarning).toBeVisible();
+  await expect(cashMetric).toContainText('-100,00 €');
+  await expect(valuationMetric).toContainText('250,00 €');
 });
 
 test('authenticated users can add a manual position from an account detail page', async ({

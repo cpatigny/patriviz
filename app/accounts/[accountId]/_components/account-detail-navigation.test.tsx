@@ -251,11 +251,15 @@ describe('AccountDetailNavigation', () => {
 
     trigger.focus();
     fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('link', { name: 'Opérations' }));
 
     expect(
       screen.getByRole('button', { name: 'Section : Opérations' }),
     ).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Section : Opérations' }),
+    ).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('status')).toHaveAccessibleName(
       'Opérations en chargement',
     );
@@ -276,5 +280,16 @@ describe('AccountDetailNavigation', () => {
     expect(
       screen.getByRole('button', { name: 'Section : Opérations' }),
     ).toHaveFocus();
+
+    const operationsTrigger = screen.getByRole('button', {
+      name: 'Section : Opérations',
+    });
+    fireEvent.click(operationsTrigger);
+    expect(operationsTrigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('link', { name: 'Valorisations' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Section : Valorisations' }),
+    ).toHaveAttribute('aria-expanded', 'false');
   });
 });

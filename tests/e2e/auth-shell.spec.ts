@@ -69,6 +69,18 @@ function createDeferred() {
   return { promise, resolve: () => resolve?.() };
 }
 
+async function openPhoneAccountSectionMenu(page: Page, destination: string) {
+  await page.getByRole('button', { name: /Section :/ }).click();
+  const destinationLink = page.getByRole('link', { name: destination });
+  const menu = page
+    .locator('[data-slot="popover-content"]')
+    .filter({ has: destinationLink });
+
+  await expect(menu).toBeVisible();
+  await expect(destinationLink).toBeVisible();
+  return destinationLink;
+}
+
 async function openSettingsFromSidebar(page: Page) {
   await expect(async () => {
     if (new URL(page.url()).pathname !== APP_ROUTES.dashboard) {
@@ -597,6 +609,9 @@ test('phone account navigation exposes its pending panel accessibly', async ({
   });
 
   await page.goto(getAccountRoute(account.id));
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="positions"]'),
+  ).toBeVisible();
   const releaseNavigation = createDeferred();
   let navigationRequestStarted = false;
   const delayedNavigation = (url: URL) =>
@@ -613,11 +628,10 @@ test('phone account navigation exposes its pending panel accessibly', async ({
     name: 'Section : Supports',
   });
   const operationsLink = page.getByRole('link', { name: 'Opérations' });
-  await expect(async () => {
-    await sectionTrigger.click();
-    await expect(operationsLink).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 5_000 });
-  await operationsLink.evaluate((element) => (element as HTMLElement).click());
+  await sectionTrigger.click();
+  await expect(operationsLink).toBeVisible();
+  const navigationClick = (async () =>
+    operationsLink.click({ noWaitAfter: true }))();
   await expect.poll(() => navigationRequestStarted).toBe(true);
 
   const pendingPanel = page.getByRole('tabpanel', { name: 'Opérations' });
@@ -638,6 +652,7 @@ test('phone account navigation exposes its pending panel accessibly', async ({
   ).toHaveJSProperty('inert', true);
 
   releaseNavigation.resolve();
+  await navigationClick;
   await expect(pendingPanel).not.toHaveAttribute('aria-busy', 'true');
   await expect(
     page.getByRole('status', { name: 'Opérations en chargement' }),
@@ -669,11 +684,13 @@ test('desktop account FAQ shows global and contextual account questions', async 
   await expect(page.getByTestId('account-faq-active-topic')).toHaveText(
     'Général',
   );
-  await expect(
-    page.getByTestId('account-faq-question').filter({
-      hasText: 'À quoi sert une position initiale ?',
-    }),
-  ).toBeVisible();
+  await expect(page.getByTestId('account-faq-question')).toHaveText([
+    'Quel montant Patriviz affiche-t-il pour ce compte ?',
+    'À quoi sert une position initiale ?',
+    'Pourquoi un achat ne suffit pas à connaître la valeur actuelle ?',
+    'À quoi servent les opérations ?',
+    'Je commence avec un portefeuille déjà existant : que saisir ?',
+  ]);
   await page
     .getByRole('button', { name: 'Fermer les questions fréquentes' })
     .click();
@@ -719,6 +736,12 @@ test('phone archived account details keep actions unique and reachable', async (
     institution: 'Boursobank',
     isArchived: true,
   });
+  await seedPortfolioPosition({
+    accountId: restorableAccount.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'CW8 archivé téléphone',
+    symbol: 'CW8',
+  });
   const deletableAccount = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'PEA supprimable téléphone',
@@ -731,6 +754,9 @@ test('phone archived account details keep actions unique and reachable', async (
   const actionTrigger = page.getByRole('button', {
     name: 'Ouvrir les actions du compte',
   });
+  await expect(
+    page.getByRole('button', { name: 'Importer', exact: true }),
+  ).toHaveCount(1);
   await expect(actionTrigger).toHaveCount(1);
   await actionTrigger.click();
   await expect(
@@ -743,6 +769,38 @@ test('phone archived account details keep actions unique and reachable', async (
     page.getByText('Compte archivé', { exact: true }).last(),
   ).toBeVisible();
   await expect(actionTrigger).toHaveCount(0);
+  await openPhoneAccountSectionMenu(page, 'Opérations');
+  await page.getByRole('link', { name: 'Opérations' }).click();
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="transactions"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter une opération' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Supprimer' })).toHaveCount(
+    0,
+  );
+  await openPhoneAccountSectionMenu(page, 'Valorisations');
+  await page.getByRole('link', { name: 'Valorisations' }).click();
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="valuations"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter des valorisations' }),
+  ).toHaveCount(0);
+  await openPhoneAccountSectionMenu(page, 'Supports');
+  await page.getByRole('link', { name: 'Supports' }).click();
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="positions"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter un support' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {
+      name: 'Ouvrir les actions pour CW8 archivé téléphone',
+    }),
+  ).toHaveCount(0);
   const restoreButton = page.getByRole('button', { name: 'Restaurer' });
   await expect(restoreButton).toHaveCount(1);
   await restoreButton.click();

@@ -91,6 +91,7 @@ export function AccountDetailNavigation({
     confirmedTab: initialTab,
     pendingTab: null as AccountDetailTabValue | null,
   });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   if (navigationState.confirmedTab !== initialTab) {
     setNavigationState({ confirmedTab: initialTab, pendingTab: null });
@@ -124,6 +125,7 @@ export function AccountDetailNavigation({
     tab: AccountDetailTabValue,
   ) {
     if (handleTabClick(event, tab)) {
+      setMobileMenuOpen(false);
       document.getElementById(MOBILE_TRIGGER_ID)?.focus();
     }
   }
@@ -159,7 +161,7 @@ export function AccountDetailNavigation({
         </div>
 
         <div className="sm:hidden">
-          <Popover>
+          <Popover open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <PopoverTrigger
               id={MOBILE_TRIGGER_ID}
               className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
