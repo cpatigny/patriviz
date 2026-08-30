@@ -101,7 +101,7 @@ export function AccountFrequentQuestionsDrawer({
       >
         {trigger ?? <CircleHelp aria-hidden="true" className="size-4" />}
       </DrawerTrigger>
-      <DrawerContent className="h-[100dvh] overflow-hidden border-border bg-card data-[vaul-drawer-direction=right]:!w-full data-[vaul-drawer-direction=right]:!max-w-none data-[vaul-drawer-direction=right]:!rounded-none sm:h-full sm:data-[vaul-drawer-direction=right]:!w-[42rem] sm:data-[vaul-drawer-direction=right]:!max-w-[42rem] sm:data-[vaul-drawer-direction=right]:!rounded-l-[1.5rem]">
+      <DrawerContent className="h-[100dvh] overflow-hidden border-border bg-card data-[vaul-drawer-direction=right]:!w-full data-[vaul-drawer-direction=right]:!max-w-full data-[vaul-drawer-direction=right]:!rounded-none sm:h-full sm:data-[vaul-drawer-direction=right]:!w-full sm:data-[vaul-drawer-direction=right]:!max-w-[42rem] sm:data-[vaul-drawer-direction=right]:!rounded-l-[1.5rem]">
         <DrawerHeader className="shrink-0 border-b border-border/70 px-5 py-5 text-left !text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
           <div className="flex w-full items-start justify-between gap-4">
             <div className="min-w-0 space-y-3">

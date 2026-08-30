@@ -60,7 +60,7 @@ describe('AccountFrequentQuestionsDrawer', () => {
     ).toBeVisible();
   });
 
-  it('overrides the directional primitive width for a full phone panel and capped desktop panel', () => {
+  it('caps the directional panel to the viewport through the sm breakpoint', () => {
     render(<AccountFrequentQuestionsDrawer accountKind="PEA" />);
 
     fireEvent.click(
@@ -71,7 +71,8 @@ describe('AccountFrequentQuestionsDrawer', () => {
 
     expect(screen.getByRole('dialog')).toHaveClass(
       'data-[vaul-drawer-direction=right]:!w-full',
-      'sm:data-[vaul-drawer-direction=right]:!w-[42rem]',
+      'data-[vaul-drawer-direction=right]:!max-w-full',
+      'sm:data-[vaul-drawer-direction=right]:!w-full',
       'sm:data-[vaul-drawer-direction=right]:!max-w-[42rem]',
     );
   });
