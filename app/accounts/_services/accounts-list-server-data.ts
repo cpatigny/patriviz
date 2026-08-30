@@ -15,6 +15,7 @@ import {
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
+import { sumMoneyAmounts } from '@/lib/portfolio/money';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import {
   listPrismaPortfolioPositionsByProfileId,
@@ -62,6 +63,8 @@ export type PortfolioAccountCardMetrics = {
 export type PortfolioAccountGroup = {
   accounts: PortfolioAccountSummary[];
   category: PortfolioAccountCategory;
+  latestTotalValue: string | null;
+  totalAccountCount: number;
 };
 
 type AccountCardMetricRecords = {
@@ -118,8 +121,8 @@ export async function loadAccountsListServerData({
   const currentPage = clampAccountListPage(page, pageCount);
   const accounts = paginateAccounts(filteredAccounts, currentPage);
   const accountMetricsPromise =
-    accounts.length > 0
-      ? getAccountCardMetrics(profileId, accounts)
+    filteredAccounts.length > 0
+      ? getAccountCardMetrics(profileId, filteredAccounts)
       : Promise.resolve(new Map<string, PortfolioAccountCardMetrics>());
   const archivedAccountLinkedDataCountsPromise = showsArchivedAccounts
     ? countPrismaPortfolioAccountsDeletionBlockingData(archivedAccounts)
@@ -130,7 +133,11 @@ export async function loadAccountsListServerData({
   ]);
 
   return {
-    accountGroups: groupPortfolioAccountsByCategory(accounts),
+    accountGroups: buildPortfolioAccountGroups({
+      accountMetrics,
+      filteredAccounts,
+      pageAccounts: accounts,
+    }),
     accountMetrics,
     accounts,
     activeAccountsCount: activeAccounts.length,
@@ -204,15 +211,44 @@ function getAccountsEmptyState(
   };
 }
 
-function groupPortfolioAccountsByCategory(
-  accounts: PortfolioAccountSummary[],
-): PortfolioAccountGroup[] {
-  return ACCOUNT_CATEGORY_ORDER.map((category) => ({
-    accounts: accounts.filter(
+function buildPortfolioAccountGroups({
+  accountMetrics,
+  filteredAccounts,
+  pageAccounts,
+}: {
+  accountMetrics: ReadonlyMap<string, PortfolioAccountCardMetrics>;
+  filteredAccounts: readonly PortfolioAccountSummary[];
+  pageAccounts: PortfolioAccountSummary[];
+}): PortfolioAccountGroup[] {
+  return ACCOUNT_CATEGORY_ORDER.flatMap((category) => {
+    const accounts = pageAccounts.filter(
       (account) => getPortfolioAccountCategory(account.kind) === category,
-    ),
-    category,
-  })).filter((group) => group.accounts.length > 0);
+    );
+
+    if (accounts.length === 0) {
+      return [];
+    }
+
+    const allCategoryAccounts = filteredAccounts.filter(
+      (account) => getPortfolioAccountCategory(account.kind) === category,
+    );
+    const latestValues = allCategoryAccounts.flatMap((account) => {
+      const latestValue = accountMetrics.get(account.id)?.latestTotalValue;
+      return latestValue === null || latestValue === undefined
+        ? []
+        : [latestValue];
+    });
+
+    return [
+      {
+        accounts,
+        category,
+        latestTotalValue:
+          latestValues.length > 0 ? sumMoneyAmounts(latestValues) : null,
+        totalAccountCount: allCategoryAccounts.length,
+      },
+    ];
+  });
 }
 
 /**

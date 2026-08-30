@@ -67,6 +67,8 @@ describe('PortfolioAccountRegister', () => {
           {
             accounts: [createAccount({})],
             category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+            latestTotalValue: '12500.00',
+            totalAccountCount: 1,
           },
         ]}
         accountMetrics={new Map([['account-pea', createMetrics()]])}
@@ -107,6 +109,8 @@ describe('PortfolioAccountRegister', () => {
         {
           accounts: [account],
           category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+          latestTotalValue: '12500.00',
+          totalAccountCount: 1,
         },
       ],
       accountMetrics: new Map([['account-pea', createMetrics()]]),
@@ -211,6 +215,8 @@ describe('PortfolioAccountRegister', () => {
           {
             accounts,
             category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+            latestTotalValue: '23700.00',
+            totalAccountCount: 4,
           },
         ]}
         accountMetrics={accountMetrics}
@@ -243,6 +249,8 @@ describe('PortfolioAccountRegister', () => {
       'dark:text-red-300',
     );
     expect(screen.getByText('0,00 €')).toHaveClass('text-foreground');
+    expect(screen.getByText('4 comptes')).toBeVisible();
+    expect(screen.getByText('23 700,00 €', { selector: 'span' })).toBeVisible();
 
     const arrow = rowLink.querySelector('svg.lucide-arrow-right');
     expect(arrow).toBeInTheDocument();
@@ -266,6 +274,8 @@ describe('PortfolioAccountRegister', () => {
           {
             accounts: [account],
             category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+            latestTotalValue: '12500.00',
+            totalAccountCount: 1,
           },
         ]}
         accountMetrics={new Map([['account-archived', createMetrics()]])}

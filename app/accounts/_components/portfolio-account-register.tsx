@@ -75,6 +75,11 @@ export function PortfolioAccountRegister({
     <div className="min-w-0 space-y-8">
       {accountGroups.map((group) => {
         const headingId = `account-register-${group.category.toLowerCase()}`;
+        const groupCurrency = group.accounts[0]?.currency;
+        const formattedLatestTotalValue =
+          group.latestTotalValue !== null && groupCurrency
+            ? formatMoneyCurrency(group.latestTotalValue, groupCurrency)
+            : null;
 
         return (
           <section
@@ -82,16 +87,27 @@ export function PortfolioAccountRegister({
             aria-labelledby={headingId}
             className="min-w-0 space-y-3"
           >
-            <div className="flex min-w-0 items-baseline gap-3">
-              <h2
-                id={headingId}
-                className="truncate text-base font-semibold text-foreground"
-              >
-                {PORTFOLIO_ACCOUNT_CATEGORY_LABELS[group.category]}
-              </h2>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                {group.accounts.length}
-              </span>
+            <div className="flex min-w-0 items-baseline justify-between gap-3">
+              <div className="flex min-w-0 items-baseline gap-2.5">
+                <h2
+                  id={headingId}
+                  className="truncate text-base font-semibold text-foreground"
+                >
+                  {PORTFOLIO_ACCOUNT_CATEGORY_LABELS[group.category]}
+                </h2>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {formatAccountCount(group.totalAccountCount)}
+                </span>
+              </div>
+              {formattedLatestTotalValue ? (
+                <span
+                  aria-label="Valeur totale connue"
+                  className="min-w-0 truncate font-mono text-sm font-semibold tabular-nums text-foreground"
+                  title={formattedLatestTotalValue}
+                >
+                  {formattedLatestTotalValue}
+                </span>
+              ) : null}
             </div>
 
             <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
@@ -411,6 +427,10 @@ function getMetricToneClassName(tone: 'negative' | 'neutral' | 'positive') {
   }
 
   return 'text-foreground';
+}
+
+function formatAccountCount(count: number) {
+  return `${count} ${count === 1 ? 'compte' : 'comptes'}`;
 }
 
 function getResponsiveLabelClassName(breakpoint: RegisterLayoutBreakpoint) {
