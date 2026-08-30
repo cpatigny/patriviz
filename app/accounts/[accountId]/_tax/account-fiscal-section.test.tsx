@@ -48,6 +48,9 @@ describe('AccountFiscalSection', () => {
         /Paramètres et historiques utilisés pour affiner les estimations fiscales/i,
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Comprendre la fiscalité' }),
+    ).toBeVisible();
     expect(screen.getByText('Carte fiscale')).toBeInTheDocument();
   });
 

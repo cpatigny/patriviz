@@ -291,6 +291,9 @@ describe('ValuationHistorySection', () => {
     expect(
       screen.getByRole('heading', { name: 'Historique des valorisations' }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les valorisations' }),
+    ).toBeVisible();
   });
 
   it('hides actions and flags valuations linked to archived positions', () => {

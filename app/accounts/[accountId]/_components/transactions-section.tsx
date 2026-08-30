@@ -36,6 +36,10 @@ import {
   getAccountCalculationEducationCopy,
   getAccountDetailTabCopy,
 } from './account-detail-copy';
+import {
+  ACCOUNT_FAQ_TOPICS,
+  AccountFrequentQuestionsDrawer,
+} from './account-frequent-questions-drawer';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
@@ -300,6 +304,11 @@ function TransactionHistoryContent({
           <p className="text-sm leading-6 text-muted-foreground">
             {introDescription}
           </p>
+          <AccountFrequentQuestionsDrawer
+            accountKind={accountKind}
+            initialTopic={ACCOUNT_FAQ_TOPICS.operations}
+            trigger="Comprendre les opérations"
+          />
         </div>
         {creationActions}
       </div>

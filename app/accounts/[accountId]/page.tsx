@@ -21,8 +21,8 @@ import {
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
 import { AccountDetailActiveSection } from './_components/account-detail-active-section';
+import { AccountFrequentQuestionsDrawer } from './_components/account-frequent-questions-drawer';
 import { AccountDetailHeader } from './_components/account-detail-header';
-import { AccountDetailFaqSection } from './_components/account-detail-faq-section';
 import { AccountDetailOverview } from './_components/account-detail-overview';
 import { AccountAnalysisSectionServer } from './_components/account-analysis-section-server';
 import { parseAccountHistoryQueryStates } from './_components/account-history-query';
@@ -163,7 +163,9 @@ export default async function AccountDetailPage({
               {getAccountDetailDescription(account.kind)}
             </p>
           }
-          helpTrigger={null}
+          helpTrigger={
+            <AccountFrequentQuestionsDrawer accountKind={account.kind} />
+          }
         />
 
         <AccountDetailOverview
@@ -231,8 +233,6 @@ export default async function AccountDetailPage({
             initialTab={activeTab}
           />
         </Suspense>
-
-        <AccountDetailFaqSection accountKind={account.kind} />
       </AppPage>
     </AppShell>
   );

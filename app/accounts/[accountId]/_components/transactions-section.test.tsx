@@ -57,6 +57,9 @@ describe('TransactionsSection', () => {
     expect(screen.getByRole('heading', { name: 'Opérations' })).toBeVisible();
     expect(screen.getByText(/prix de revient/i)).toBeVisible();
     expect(
+      screen.getByRole('button', { name: 'Comprendre les opérations' }),
+    ).toBeVisible();
+    expect(
       screen.queryByRole('button', { name: 'Ajouter un fractionnement' }),
     ).not.toBeInTheDocument();
   });

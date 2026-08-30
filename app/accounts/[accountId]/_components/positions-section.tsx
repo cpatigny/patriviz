@@ -53,6 +53,10 @@ import { cn } from '@/lib/utils';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import {
+  ACCOUNT_FAQ_TOPICS,
+  AccountFrequentQuestionsDrawer,
+} from './account-frequent-questions-drawer';
+import {
   formatCurrency,
   formatDate,
   formatSignedCurrency,
@@ -192,6 +196,10 @@ export function PositionsSection({
               value={positionStatus}
               onValueChange={setPositionStatus}
             />
+            <PositionsSectionTopicHelp
+              accountKind={accountKind}
+              singleBalance={singleBalance}
+            />
           </div>
 
           {positionStatus === 'active' ? (
@@ -260,6 +268,26 @@ export function PositionsSection({
         </div>
       </section>
     </AccountOnboardingContext.Provider>
+  );
+}
+
+function PositionsSectionTopicHelp({
+  accountKind,
+  singleBalance,
+}: {
+  accountKind: PortfolioAccountKind;
+  singleBalance: boolean;
+}) {
+  if (singleBalance) {
+    return null;
+  }
+
+  return (
+    <AccountFrequentQuestionsDrawer
+      accountKind={accountKind}
+      initialTopic={ACCOUNT_FAQ_TOPICS.supports}
+      trigger="Comprendre les supports"
+    />
   );
 }
 

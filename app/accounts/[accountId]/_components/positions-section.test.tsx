@@ -94,6 +94,9 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByRole('button', { name: 'Comprendre les indicateurs' }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les supports' }),
+    ).toBeVisible();
   });
 
   it('uses asset wording for an empty crypto account', () => {

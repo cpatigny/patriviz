@@ -7,6 +7,10 @@ import {
 } from '../_services/account-detail-server-data';
 import { AccountFiscalCardServer } from './account-fiscal-card-server';
 import { supportsAccountFiscalCard } from './account-fiscal-support';
+import {
+  ACCOUNT_FAQ_TOPICS,
+  AccountFrequentQuestionsDrawer,
+} from '../_components/account-frequent-questions-drawer';
 
 type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;
@@ -42,6 +46,11 @@ export async function AccountFiscalSection({
           Paramètres et historiques utilisés pour affiner les estimations
           fiscales de ce compte.
         </p>
+        <AccountFrequentQuestionsDrawer
+          accountKind={account.kind}
+          initialTopic={ACCOUNT_FAQ_TOPICS.fiscality}
+          trigger="Comprendre la fiscalité"
+        />
       </div>
       <AccountFiscalCardServer
         account={account}

@@ -263,6 +263,26 @@ describe('AccountDetailPage', () => {
     );
   });
 
+  it('keeps frequent questions out of the persistent page flow', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+      }),
+    );
+
+    expect(
+      screen.queryByRole('heading', { name: 'Questions fréquentes' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ouvrir les questions fréquentes' }),
+    ).toBeVisible();
+  });
+
   it('resolves unsupported fiscal URLs after account loading and wraps one active server section', async () => {
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
       createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.livretA),
