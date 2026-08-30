@@ -134,9 +134,9 @@ Messages that concern only one section remain inside that section. Examples incl
 
 ### 7. Contextual help
 
-The always-rendered FAQ no longer forms the final long section of every account page. Its existing content moves into one account-type-aware drawer named “Aide sur ce compte”.
+The always-rendered FAQ no longer forms the final long section of every account page. Its existing content moves into one account-type-aware drawer named “Questions fréquentes”.
 
-The complete drawer is accessible from a discreet help action in the account header. Each relevant section may also open the same drawer directly on its matching topic, such as supports, operations, valuations or fiscality. On phones, the drawer uses the existing full-screen mobile treatment.
+The complete drawer is accessible from a discreet `?` action in the account header, whose accessible name is “Ouvrir les questions fréquentes”. Each relevant section may also open the same drawer directly on its matching topic, such as supports, operations, valuations or fiscality. On phones, the drawer uses the existing full-screen mobile treatment.
 
 This is a presentation change only. No factual help content is removed or materially rewritten as part of the redesign.
 
