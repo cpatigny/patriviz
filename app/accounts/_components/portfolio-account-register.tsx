@@ -28,6 +28,7 @@ import { RestorePortfolioAccountButton } from '../restore-portfolio-account-butt
 const ACCOUNT_VALUATION_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
   month: 'long',
+  timeZone: 'UTC',
   year: 'numeric',
 });
 const ACCOUNT_GAIN_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {

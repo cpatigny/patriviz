@@ -17,26 +17,30 @@ export default function AccountsError({ error, reset }: AccountsErrorProps) {
   }, [error]);
 
   return (
-    <section
-      className="max-w-2xl space-y-4"
-      aria-labelledby="accounts-error-title"
-    >
-      <h1
-        id="accounts-error-title"
-        className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+    <main className="flex min-h-screen bg-background px-4 py-6 text-foreground sm:px-6 lg:px-10 lg:py-10">
+      <section
+        className="mx-auto flex w-full max-w-7xl items-center"
+        aria-labelledby="accounts-error-title"
       >
-        Impossible de charger vos comptes
-      </h1>
-      <StatusAlert
-        action={
-          <Button type="button" onClick={reset}>
-            Réessayer
-          </Button>
-        }
-        description="Nous n’avons pas pu afficher vos comptes pour le moment. Vérifiez votre connexion puis réessayez."
-        variant="error"
-      />
-    </section>
+        <div className="w-full max-w-2xl space-y-4">
+          <h1
+            id="accounts-error-title"
+            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          >
+            Impossible de charger vos comptes
+          </h1>
+          <StatusAlert
+            action={
+              <Button type="button" onClick={reset}>
+                Réessayer
+              </Button>
+            }
+            description="Nous n’avons pas pu afficher vos comptes pour le moment. Vérifiez votre connexion puis réessayez."
+            variant="error"
+          />
+        </div>
+      </section>
+    </main>
   );
 }
 

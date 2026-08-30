@@ -11,6 +11,14 @@ describe('AccountsError', () => {
 
     render(<AccountsError error={error} reset={resetMock} />);
 
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass(
+      'min-h-screen',
+      'bg-background',
+      'px-4',
+      'sm:px-6',
+      'lg:px-10',
+    );
     expect(
       screen.getByRole('heading', {
         name: 'Impossible de charger vos comptes',

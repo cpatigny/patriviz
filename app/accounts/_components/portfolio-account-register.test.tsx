@@ -56,6 +56,50 @@ function createMetrics(
 }
 
 describe('PortfolioAccountRegister', () => {
+  it('keeps a date-only valuation on 2 May in a west-of-UTC process timezone', () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+
+    try {
+      const { PortfolioAccountRegister } = jest.requireActual<{
+        PortfolioAccountRegister: typeof PortfolioAccountRegisterModule.PortfolioAccountRegister;
+      }>('./portfolio-account-register');
+
+      render(
+        <PortfolioAccountRegister
+          accountGroups={[
+            {
+              accounts: [createAccount({})],
+              category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+              latestTotalValue: '12500.00',
+              totalAccountCount: 1,
+            },
+          ]}
+          accountMetrics={
+            new Map([
+              [
+                'account-pea',
+                createMetrics({
+                  latestValuedAt: new Date('2026-05-02T00:00:00.000Z'),
+                }),
+              ],
+            ])
+          }
+          archivedAccountLinkedDataCounts={new Map()}
+          showsArchivedAccounts={false}
+        />,
+      );
+
+      expect(screen.getByText('Valorisé au 2 mai 2026')).toBeVisible();
+    } finally {
+      if (originalTimeZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = originalTimeZone;
+      }
+    }
+  });
+
   it('uses the accent interaction state and complete reduced-motion arrow contract', () => {
     const { PortfolioAccountRegister } = jest.requireActual<{
       PortfolioAccountRegister: typeof PortfolioAccountRegisterModule.PortfolioAccountRegister;

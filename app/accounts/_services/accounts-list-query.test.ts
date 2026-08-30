@@ -41,6 +41,14 @@ describe('accounts list query', () => {
       getAccountsListHref({ page: 2, search: 'Linxea', status: 'archived' }),
     ).toBe('/accounts?status=archived&search=Linxea&page=2');
   });
+
+  it('omits a blank search query from the canonical URL', () => {
+    expect(getAccountsListHref({ search: '   ' })).toBe('/accounts');
+  });
+
+  it('omits the first page from the canonical URL', () => {
+    expect(getAccountsListHref({ page: 1 })).toBe('/accounts');
+  });
 });
 
 function createAccount(

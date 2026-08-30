@@ -143,7 +143,6 @@ export async function loadAccountsListServerData({
     activeAccountsCount: activeAccounts.length,
     archivedAccountLinkedDataCounts,
     archivedAccountsCount: archivedAccounts.length,
-    emptyState: getAccountsEmptyState(showsArchivedAccounts, hasSearchQuery),
     hasSearchQuery,
     pagination: {
       currentPage,
@@ -182,33 +181,6 @@ function paginateAccounts(
 ) {
   const startIndex = (currentPage - 1) * ACCOUNTS_LIST_PAGE_SIZE;
   return accounts.slice(startIndex, startIndex + ACCOUNTS_LIST_PAGE_SIZE);
-}
-
-function getAccountsEmptyState(
-  showsArchivedAccounts: boolean,
-  hasSearchQuery: boolean,
-) {
-  if (hasSearchQuery) {
-    return {
-      title: 'Aucun compte ne correspond à votre recherche',
-      description:
-        'Essayez un autre nom, établissement, type ou catégorie de compte.',
-    };
-  }
-
-  if (showsArchivedAccounts) {
-    return {
-      title: 'Aucun compte archivé',
-      description:
-        'Les comptes archivés apparaîtront ici pour consultation ou restauration.',
-    };
-  }
-
-  return {
-    title: 'Aucun compte créé pour le moment',
-    description:
-      'Créez votre premier compte pour commencer à organiser vos placements, votre épargne bancaire et votre poche crypto.',
-  };
 }
 
 function buildPortfolioAccountGroups({
