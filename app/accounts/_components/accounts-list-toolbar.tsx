@@ -49,7 +49,7 @@ export function AccountsListToolbar({
           active={!showsArchivedAccounts}
           aria-selected={undefined}
           href={getAccountsListHref({ search: searchQuery })}
-          role={undefined}
+          role="link"
         >
           <CircleCheck aria-hidden="true" />
           <span>Actifs</span>
@@ -62,7 +62,7 @@ export function AccountsListToolbar({
             search: searchQuery,
             status: ARCHIVED_ACCOUNT_LIST_STATUS,
           })}
-          role={undefined}
+          role="link"
         >
           <Archive aria-hidden="true" />
           <span>Archivés</span>

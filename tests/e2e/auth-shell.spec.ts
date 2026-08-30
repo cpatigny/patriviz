@@ -458,20 +458,26 @@ test('accounts register stays usable without horizontal overflow on a 390px view
   ).toBeLessThanOrEqual(1);
   await expect(activeRow.locator('button')).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /^Archivés/ }).click();
+  await page.getByRole('link', { name: /^Archivés/ }).click();
   await expect(
     page.getByRole('link', { name: 'Ouvrir CTO Mobile archivé' }),
   ).toBeVisible();
   const archivedActions = page.getByRole('group', {
     name: 'Actions pour CTO Mobile archivé',
   });
+  const restoreButton = archivedActions.getByRole('button', {
+    name: 'Restaurer',
+  });
+  await expect(restoreButton).toBeVisible();
   await expect(
-    archivedActions.getByRole('button', { name: 'Restaurer' }),
+    restoreButton.getByText('Restaurer', { exact: true }),
   ).toBeVisible();
+  const deleteButton = archivedActions.getByRole('button', {
+    name: 'Supprimer définitivement',
+  });
+  await expect(deleteButton).toBeVisible();
   await expect(
-    archivedActions.getByRole('button', {
-      name: 'Supprimer définitivement',
-    }),
+    deleteButton.getByText('Supprimer définitivement', { exact: true }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),

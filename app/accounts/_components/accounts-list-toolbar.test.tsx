@@ -17,7 +17,14 @@ describe('AccountsListToolbar', () => {
     expect(
       screen.getByRole('searchbox', { name: 'Rechercher un compte' }),
     ).toHaveValue('linxea');
-    expect(screen.getByRole('link', { name: /archivés 2/i })).toHaveAttribute(
+    const activeStatusLink = screen.getByRole('link', { name: /actifs 7/i });
+    const archivedStatusLink = screen.getByRole('link', {
+      name: /archivés 2/i,
+    });
+    expect(activeStatusLink).toHaveAttribute('role', 'link');
+    expect(archivedStatusLink).toHaveAttribute('role', 'link');
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(archivedStatusLink).toHaveAttribute(
       'href',
       '/accounts?status=archived&search=linxea',
     );

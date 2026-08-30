@@ -251,7 +251,7 @@ test('status changes preserve server search and reset pagination', async ({
   );
   await expect(page.getByRole('link', { name: /^Ouvrir / })).toHaveCount(1);
 
-  await page.getByRole('tab', { name: /^Archivés/ }).click();
+  await page.getByRole('link', { name: /^Archivés/ }).click();
   await page.waitForURL(
     (url) =>
       url.searchParams.get('status') === 'archived' &&
@@ -1035,7 +1035,7 @@ test('authenticated users can browse and restore archived investment accounts', 
     page.getByRole('link', { name: 'Ouvrir CTO archivé' }),
   ).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /^Archivés/ }).click();
+  await page.getByRole('link', { name: /^Archivés/ }).click();
 
   await expect(page).toHaveURL(/status=archived/);
   const archivedDetailLink = page.getByRole('link', {
@@ -1063,7 +1063,7 @@ test('authenticated users can browse and restore archived investment accounts', 
     page.getByRole('link', { name: 'Ouvrir CTO archivé' }),
   ).toHaveCount(0);
 
-  await page.getByRole('tab', { name: /^Actifs/ }).click();
+  await page.getByRole('link', { name: /^Actifs/ }).click();
 
   await expect(
     page.getByRole('link', { name: 'Ouvrir CTO archivé' }),
