@@ -23,6 +23,7 @@ import {
 import { AccountDetailContentSection } from './_components/account-detail-content-section';
 import { AccountDetailHeader } from './_components/account-detail-header';
 import { AccountDetailFaqSection } from './_components/account-detail-faq-section';
+import { AccountDetailOverview } from './_components/account-detail-overview';
 import { AccountAnalysisSectionServer } from './_components/account-analysis-section-server';
 import { parseAccountHistoryQueryStates } from './_components/account-history-query';
 import { AccountHeaderActionsSection } from './_components/account-header-actions-section';
@@ -160,35 +161,50 @@ export default async function AccountDetailPage({
           helpTrigger={null}
         />
 
-        {account.isArchived ? (
-          <StatusAlert
-            variant="warning"
-            title="Compte archivé"
-            description="Ce compte est conservé en lecture seule. Restaurez-le pour reprendre les ajouts, modifications et suppressions."
-            className="rounded-xl"
-          />
-        ) : null}
-
-        <Suspense fallback={<AccountSummarySectionSkeleton />}>
-          <AccountSummarySection
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-            accountSummaryDataPromise={accountSummaryDataPromise}
-            profile={currentProfile.profile}
-          />
-        </Suspense>
-
-        <Suspense fallback={null}>
-          <AccountOnboardingSection
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-            canUsePortfolioImports={canUsePortfolioImports}
-            currentPlan={currentPlan}
-            positionLimitReached={positionLimitReached}
-            transactionLimitReached={transactionLimitReached}
-            valuationLimitReached={valuationLimitReached}
-          />
-        </Suspense>
+        <AccountDetailOverview
+          analysis={
+            <Suspense fallback={<AccountAnalysisSectionSkeleton />}>
+              <AccountAnalysisSectionServer
+                account={account}
+                accountDetailDataPromises={accountDetailDataPromises}
+                profileId={currentProfile.profile.id}
+              />
+            </Suspense>
+          }
+          onboarding={
+            <Suspense fallback={null}>
+              <AccountOnboardingSection
+                account={account}
+                accountDetailDataPromises={accountDetailDataPromises}
+                canUsePortfolioImports={canUsePortfolioImports}
+                currentPlan={currentPlan}
+                positionLimitReached={positionLimitReached}
+                transactionLimitReached={transactionLimitReached}
+                valuationLimitReached={valuationLimitReached}
+              />
+            </Suspense>
+          }
+          state={
+            account.isArchived ? (
+              <StatusAlert
+                variant="warning"
+                title="Compte archivé"
+                description="Ce compte est conservé en lecture seule. Restaurez-le pour reprendre les ajouts, modifications et suppressions."
+                className="rounded-xl"
+              />
+            ) : undefined
+          }
+          summary={
+            <Suspense fallback={<AccountSummarySectionSkeleton />}>
+              <AccountSummarySection
+                account={account}
+                accountDetailDataPromises={accountDetailDataPromises}
+                accountSummaryDataPromise={accountSummaryDataPromise}
+                profile={currentProfile.profile}
+              />
+            </Suspense>
+          }
+        />
 
         <Suspense fallback={<AccountDetailContentSectionSkeleton />}>
           <AccountDetailContentSection
@@ -201,14 +217,6 @@ export default async function AccountDetailPage({
             profile={currentProfile.profile}
             transactionLimitReached={transactionLimitReached}
             valuationLimitReached={valuationLimitReached}
-          />
-        </Suspense>
-
-        <Suspense fallback={<AccountAnalysisSectionSkeleton />}>
-          <AccountAnalysisSectionServer
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-            profileId={currentProfile.profile.id}
           />
         </Suspense>
 

@@ -37,7 +37,7 @@ export type AccountAnalysisSectionProps = {
 };
 
 /**
- * Renders account analysis widgets after primary account tabs are available.
+ * Renders account analysis widgets in the persistent account overview.
  *
  * @param props Account timelines, positions, and display currency.
  * @returns Account analysis charts and annual performance table.
@@ -81,9 +81,15 @@ export function AccountAnalysisSection({
   }
 
   return (
-    <section className="space-y-4 pt-2">
+    <section
+      aria-labelledby="account-analysis-heading"
+      className="space-y-5 pt-1 sm:space-y-6"
+    >
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold tracking-tight text-white">
+        <h2
+          id="account-analysis-heading"
+          className="text-lg font-semibold tracking-tight text-foreground"
+        >
           Analyse du compte
         </h2>
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
@@ -175,37 +181,47 @@ function AccountDetailChartsSection({
   }
 
   return (
-    <div className="space-y-6">
-      <RealizedGainLossCard
-        currency={currency}
-        summary={realizedGainLoss}
-        title="Plus-values réalisées sur ventes"
-      />
-      {shouldShowAccountValuationChart ? (
-        <AccountValuationChart
-          accountKind={accountKind}
+    <div
+      className={
+        realizedGainLoss
+          ? 'grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]'
+          : 'space-y-4'
+      }
+    >
+      <div className="space-y-4">
+        {shouldShowAccountValuationChart ? (
+          <AccountValuationChart
+            accountKind={accountKind}
+            currency={currency}
+            timeline={accountValuationTimeline}
+            timelineError={accountValuationTimelineError}
+            timelineLoading={accountValuationTimelineLoading}
+          />
+        ) : null}
+        {shouldShowPositionValuationChart ? (
+          <AccountPositionValuationChart
+            accountKind={accountKind}
+            currency={currency}
+            positionIds={positions.map((position) => position.id)}
+            timeline={accountValuationTimeline}
+            timelineError={accountValuationTimelineError}
+            timelineLoading={accountValuationTimelineLoading}
+          />
+        ) : null}
+        <AccountInvestmentValueChartSlot
           currency={currency}
-          timeline={accountValuationTimeline}
-          timelineError={accountValuationTimelineError}
-          timelineLoading={accountValuationTimelineLoading}
+          timelineError={investmentValueTimelineError}
+          timelineLoading={investmentValueTimelineLoading}
+          timeline={investmentValueTimeline}
+        />
+      </div>
+      {realizedGainLoss ? (
+        <RealizedGainLossCard
+          currency={currency}
+          summary={realizedGainLoss}
+          title="Plus-values réalisées sur ventes"
         />
       ) : null}
-      {shouldShowPositionValuationChart ? (
-        <AccountPositionValuationChart
-          accountKind={accountKind}
-          currency={currency}
-          positionIds={positions.map((position) => position.id)}
-          timeline={accountValuationTimeline}
-          timelineError={accountValuationTimelineError}
-          timelineLoading={accountValuationTimelineLoading}
-        />
-      ) : null}
-      <AccountInvestmentValueChartSlot
-        currency={currency}
-        timelineError={investmentValueTimelineError}
-        timelineLoading={investmentValueTimelineLoading}
-        timeline={investmentValueTimeline}
-      />
     </div>
   );
 }
