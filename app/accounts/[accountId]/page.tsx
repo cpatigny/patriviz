@@ -3,8 +3,6 @@ import { Suspense } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -33,7 +31,16 @@ import {
   parseAccountDetailTabSearchParam,
   resolveAccountDetailTabForAccount,
 } from './_components/account-detail-tab-values';
-import { AccountDetailNavigation } from './_components/account-detail-navigation';
+import {
+  AccountAnalysisSkeleton,
+  AccountHeaderActionsSkeleton,
+  AccountRegisterSkeleton,
+  AccountSummaryStripSkeleton,
+} from './_components/account-detail-loading-shell';
+import {
+  AccountDetailNavigation,
+  AccountDetailNavigationSkeleton,
+} from './_components/account-detail-navigation';
 import { AccountSummarySection } from './_components/account-summary-section';
 import {
   loadAccountDetailServerDataPromises,
@@ -56,12 +63,6 @@ export const metadata = {
     follow: false,
   },
 };
-
-const ACCOUNT_SUMMARY_SKELETON_KEYS = [
-  'valuation',
-  'flows',
-  'performance',
-] as const;
 
 /**
  * Renders the account detail page with its summary, historical valuation data,
@@ -170,7 +171,7 @@ export default async function AccountDetailPage({
 
         <AccountDetailOverview
           analysis={
-            <Suspense fallback={<AccountAnalysisSectionSkeleton />}>
+            <Suspense fallback={<AccountAnalysisSkeleton />}>
               <AccountAnalysisSectionServer
                 account={account}
                 accountDetailDataPromises={accountDetailDataPromises}
@@ -202,7 +203,7 @@ export default async function AccountDetailPage({
             ) : undefined
           }
           summary={
-            <Suspense fallback={<AccountSummarySectionSkeleton />}>
+            <Suspense fallback={<AccountSummaryStripSkeleton />}>
               <AccountSummarySection
                 account={account}
                 accountDetailDataPromises={accountDetailDataPromises}
@@ -213,7 +214,14 @@ export default async function AccountDetailPage({
           }
         />
 
-        <Suspense fallback={<AccountDetailContentSectionSkeleton />}>
+        <Suspense
+          fallback={
+            <>
+              <AccountDetailNavigationSkeleton />
+              <AccountRegisterSkeleton />
+            </>
+          }
+        >
           <AccountDetailNavigation
             accountKind={account.kind}
             activePanel={
@@ -235,95 +243,5 @@ export default async function AccountDetailPage({
         </Suspense>
       </AppPage>
     </AppShell>
-  );
-}
-
-function AccountHeaderActionsSkeleton() {
-  return (
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      <Skeleton className="h-10 w-36 rounded-xl" />
-      <Skeleton className="h-10 w-28 rounded-xl" />
-    </div>
-  );
-}
-
-function AccountSummarySectionSkeleton() {
-  return (
-    <section className="grid items-stretch gap-4 lg:grid-cols-3">
-      {ACCOUNT_SUMMARY_SKELETON_KEYS.map((key) => (
-        <Card key={key} className="px-6 py-6">
-          <div className="space-y-4">
-            <Skeleton className="h-4 w-36 rounded-full" />
-            <Skeleton className="h-8 w-44 rounded-full" />
-            <Skeleton className="h-4 w-full rounded-full" />
-            <Skeleton className="h-4 w-4/5 rounded-full" />
-          </div>
-        </Card>
-      ))}
-    </section>
-  );
-}
-
-function AccountDetailContentSectionSkeleton() {
-  return (
-    <section className="flex flex-col gap-6">
-      <div
-        aria-hidden="true"
-        className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
-      >
-        <Skeleton className="h-5 w-[3.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
-        <Skeleton className="h-5 w-[4.9rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.1rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.4rem] sm:rounded-xl" />
-        <Skeleton className="h-5 w-[4.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.4rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
-      </div>
-      <Card className="px-6 py-6">
-        <div className="space-y-4">
-          <Skeleton className="h-4 w-24 rounded-full" />
-          <Skeleton className="h-7 w-64 rounded-full" />
-          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-        </div>
-      </Card>
-    </section>
-  );
-}
-
-function AccountAnalysisSectionSkeleton() {
-  return (
-    <section className="space-y-4 pt-2">
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-44 rounded-full" />
-        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-      </div>
-      <AccountChartSkeleton />
-    </section>
-  );
-}
-
-function AccountChartSkeleton() {
-  return (
-    <Card className="px-5 py-5 sm:px-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-40 rounded-full" />
-          <Skeleton className="h-8 w-36 rounded-full" />
-          <Skeleton className="h-4 w-32 rounded-full" />
-        </div>
-        <Skeleton className="h-7 w-36 rounded-full" />
-      </div>
-      <div className="mt-5 h-[16.25rem] w-full rounded-xl border border-border/70 p-4">
-        <div className="flex h-full items-end gap-3">
-          <Skeleton className="h-1/3 flex-1 rounded-t-md" />
-          <Skeleton className="h-2/5 flex-1 rounded-t-md" />
-          <Skeleton className="h-1/2 flex-1 rounded-t-md" />
-          <Skeleton className="h-3/5 flex-1 rounded-t-md" />
-          <Skeleton className="h-4/5 flex-1 rounded-t-md" />
-          <Skeleton className="h-3/4 flex-1 rounded-t-md" />
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-        <Skeleton className="h-4 w-28 rounded-full" />
-        <Skeleton className="h-4 w-20 rounded-full" />
-        <Skeleton className="h-4 w-24 rounded-full" />
-      </div>
-    </Card>
   );
 }

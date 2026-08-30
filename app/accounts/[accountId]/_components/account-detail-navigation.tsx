@@ -47,6 +47,35 @@ type AccountDetailNavigationItem = {
 const MOBILE_TRIGGER_ID = 'account-section-mobile-trigger';
 
 /**
+ * Reserves responsive account navigation while route-level account data loads.
+ *
+ * @returns Desktop-tab and compact-selector loading UI.
+ */
+export function AccountDetailNavigationSkeleton() {
+  return (
+    <nav
+      aria-hidden="true"
+      className="mt-6"
+      data-account-detail-loading-region="navigation"
+      data-testid="account-navigation-skeleton"
+    >
+      <div
+        className="hidden w-fit gap-1 rounded-xl border border-border bg-card p-1 sm:flex"
+        data-testid="account-navigation-tabs-skeleton"
+      >
+        <Skeleton className="h-10 w-24 rounded-lg" />
+        <Skeleton className="h-10 w-28 rounded-lg" />
+        <Skeleton className="h-10 w-32 rounded-lg" />
+      </div>
+      <Skeleton
+        className="h-11 w-full rounded-lg sm:hidden"
+        data-testid="account-navigation-compact-selector-skeleton"
+      />
+    </nav>
+  );
+}
+
+/**
  * Renders account navigation with direct URL links and a scoped pending state.
  *
  * @param props Account identity, selected server content and current URL tab.
