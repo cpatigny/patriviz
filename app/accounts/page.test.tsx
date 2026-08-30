@@ -323,6 +323,81 @@ describe('AccountsPage', () => {
     );
   });
 
+  it('filters account cards by the URL search query and preserves it in pagination links', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Principal', 'PEA', false),
+      createAccount('account-pee', 'Plan entreprise', 'PEE', false),
+      ...Array.from({ length: 9 }, (_, index) =>
+        createAccount(
+          `account-extra-${index + 1}`,
+          `PEA complémentaire ${index + 1}`,
+          'PEA',
+          false,
+        ),
+      ),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ search: 'pea' }),
+      }),
+    );
+
+    expect(screen.getByText('PEA Principal')).toBeVisible();
+    expect(screen.queryByText('Plan entreprise')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Page 2' })).toHaveAttribute(
+      'href',
+      '/accounts?search=pea&page=2',
+    );
+  });
+
+  it('filters archived accounts without returning matching active accounts', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-active', 'PEA actif', 'PEA', false),
+    ]);
+    listPrismaArchivedPortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-archived', 'PEA archivé', 'PEA', true),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ search: 'pea', status: 'archived' }),
+      }),
+    );
+
+    expect(screen.getByText('PEA archivé')).toBeVisible();
+    expect(screen.queryByText('PEA actif')).not.toBeInTheDocument();
+  });
+
+  it('clamps a requested page beyond the filtered result count', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Principal', 'PEA', false),
+      ...Array.from({ length: 9 }, (_, index) =>
+        createAccount(
+          `account-livret-${index + 1}`,
+          `Livret ${index + 1}`,
+          'LIVRET_A',
+          false,
+        ),
+      ),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ page: '3', search: 'pea' }),
+      }),
+    );
+
+    expect(screen.getByText('PEA Principal')).toBeVisible();
+    expect(screen.queryByText('Livret 1')).not.toBeInTheDocument();
+  });
+
   it('renders the requested account page', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue(
       Array.from({ length: 10 }, (_, index) =>

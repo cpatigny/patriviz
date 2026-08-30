@@ -33,15 +33,14 @@ import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
 import {
-  ACCOUNTS_LIST_PAGE_QUERY_PARAM,
   loadAccountsListServerData,
   type PortfolioAccountCardMetrics,
 } from './_services/accounts-list-server-data';
+import { getAccountsListHref } from './_services/accounts-list-query';
 import { DeletePortfolioAccountButton } from './delete-portfolio-account-button';
 import { PortfolioAccountKindIcon } from './portfolio-account-kind-icon';
 import { RestorePortfolioAccountButton } from './restore-portfolio-account-button';
 
-const ACCOUNT_LIST_STATUS_QUERY_PARAM = 'status';
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
 const ACCOUNT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'medium',
@@ -50,6 +49,7 @@ const ACCOUNT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
 type AccountsPageProps = {
   searchParams: Promise<{
     page?: string | string[];
+    search?: string | string[];
     status?: string | string[];
   }>;
 };
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
 export default async function AccountsPage({
   searchParams,
 }: AccountsPageProps) {
-  const [{ page, status }, user, currentProfile] = await Promise.all([
+  const [{ page, search, status }, user, currentProfile] = await Promise.all([
     searchParams,
     getAuthenticatedAppUser(),
     getCurrentProfile(),
@@ -82,6 +82,7 @@ export default async function AccountsPage({
     loadAccountsListServerData({
       page,
       profileId: currentProfile.profile.id,
+      search,
       status,
     }),
     getProfileBillingUsage(currentProfile.profile.id),
@@ -121,7 +122,9 @@ export default async function AccountsPage({
         <section className="space-y-4">
           <TabsNavigationList variant="accent" aria-label="Statut des comptes">
             <TabsLink
-              href={APP_ROUTES.accounts}
+              href={getAccountsListHref({
+                search: accountsListData.searchQuery,
+              })}
               active={!accountsListData.showsArchivedAccounts}
             >
               <CircleCheck aria-hidden="true" />
@@ -131,7 +134,10 @@ export default async function AccountsPage({
               </span>
             </TabsLink>
             <TabsLink
-              href={`${APP_ROUTES.accounts}?${ACCOUNT_LIST_STATUS_QUERY_PARAM}=${ARCHIVED_ACCOUNT_LIST_STATUS}`}
+              href={getAccountsListHref({
+                search: accountsListData.searchQuery,
+                status: ARCHIVED_ACCOUNT_LIST_STATUS,
+              })}
               active={accountsListData.showsArchivedAccounts}
             >
               <Archive aria-hidden="true" />
@@ -185,6 +191,7 @@ export default async function AccountsPage({
               <AccountsPagination
                 currentPage={accountsListData.pagination.currentPage}
                 pageCount={accountsListData.pagination.pageCount}
+                searchQuery={accountsListData.searchQuery}
                 showsArchivedAccounts={accountsListData.showsArchivedAccounts}
               />
             </div>
@@ -220,10 +227,12 @@ export default async function AccountsPage({
 function AccountsPagination({
   currentPage,
   pageCount,
+  searchQuery,
   showsArchivedAccounts,
 }: {
   currentPage: number;
   pageCount: number;
+  searchQuery: string;
   showsArchivedAccounts: boolean;
 }) {
   const pages = getAccountsPaginationPages(currentPage, pageCount);
@@ -240,7 +249,13 @@ function AccountsPagination({
           <AccountsPaginationLink
             ariaLabel="Page précédente"
             disabled={currentPage <= 1}
-            href={getAccountsPageHref(currentPage - 1, showsArchivedAccounts)}
+            href={getAccountsListHref({
+              page: currentPage - 1,
+              search: searchQuery,
+              status: showsArchivedAccounts
+                ? ARCHIVED_ACCOUNT_LIST_STATUS
+                : undefined,
+            })}
             text="Précédent"
           />
         </PaginationItem>
@@ -254,10 +269,13 @@ function AccountsPagination({
               <AccountsPaginationLink
                 ariaLabel={`Page ${paginationPage}`}
                 current={paginationPage === currentPage}
-                href={getAccountsPageHref(
-                  paginationPage,
-                  showsArchivedAccounts,
-                )}
+                href={getAccountsListHref({
+                  page: paginationPage,
+                  search: searchQuery,
+                  status: showsArchivedAccounts
+                    ? ARCHIVED_ACCOUNT_LIST_STATUS
+                    : undefined,
+                })}
                 text={String(paginationPage)}
               />
             </PaginationItem>
@@ -267,7 +285,13 @@ function AccountsPagination({
           <AccountsPaginationLink
             ariaLabel="Page suivante"
             disabled={currentPage >= pageCount}
-            href={getAccountsPageHref(currentPage + 1, showsArchivedAccounts)}
+            href={getAccountsListHref({
+              page: currentPage + 1,
+              search: searchQuery,
+              status: showsArchivedAccounts
+                ? ARCHIVED_ACCOUNT_LIST_STATUS
+                : undefined,
+            })}
             text="Suivant"
           />
         </PaginationItem>
@@ -489,21 +513,6 @@ function formatUnrealizedGainLossRate(
 
 function formatAccountDate(date: Date) {
   return ACCOUNT_DATE_FORMATTER.format(date);
-}
-
-function getAccountsPageHref(page: number, showsArchivedAccounts: boolean) {
-  const params = new URLSearchParams();
-
-  if (showsArchivedAccounts) {
-    params.set(ACCOUNT_LIST_STATUS_QUERY_PARAM, ARCHIVED_ACCOUNT_LIST_STATUS);
-  }
-
-  if (page > 1) {
-    params.set(ACCOUNTS_LIST_PAGE_QUERY_PARAM, String(page));
-  }
-
-  const query = params.toString();
-  return query ? `${APP_ROUTES.accounts}?${query}` : APP_ROUTES.accounts;
 }
 
 function getAccountsPaginationPages(

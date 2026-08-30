@@ -37,6 +37,11 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
+import {
+  filterPortfolioAccounts,
+  normalizeAccountsSearchQuery,
+} from './accounts-list-query';
+
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
 export const ACCOUNTS_LIST_PAGE_QUERY_PARAM = 'page';
 export const ACCOUNTS_LIST_PAGE_SIZE = 9;
@@ -78,6 +83,7 @@ type AccountCardMetricRecords = {
 type LoadAccountsListServerDataInput = {
   page?: string | string[] | undefined;
   profileId: string;
+  search?: string | string[] | undefined;
   status?: string | string[] | undefined;
 };
 
@@ -90,6 +96,7 @@ type LoadAccountsListServerDataInput = {
 export async function loadAccountsListServerData({
   page,
   profileId,
+  search,
   status,
 }: LoadAccountsListServerDataInput) {
   const showsArchivedAccounts =
@@ -99,12 +106,17 @@ export async function loadAccountsListServerData({
     listPrismaArchivedPortfolioAccountsByProfileId(profileId),
   ]);
   const allAccounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
+  const searchQuery = normalizeAccountsSearchQuery(
+    getSingleSearchParamValue(search) ?? '',
+  );
+  const hasSearchQuery = searchQuery.length > 0;
+  const filteredAccounts = filterPortfolioAccounts(allAccounts, searchQuery);
   const pageCount = Math.max(
     1,
-    Math.ceil(allAccounts.length / ACCOUNTS_LIST_PAGE_SIZE),
+    Math.ceil(filteredAccounts.length / ACCOUNTS_LIST_PAGE_SIZE),
   );
   const currentPage = clampAccountListPage(page, pageCount);
-  const accounts = paginateAccounts(allAccounts, currentPage);
+  const accounts = paginateAccounts(filteredAccounts, currentPage);
   const accountMetricsPromise =
     accounts.length > 0
       ? getAccountCardMetrics(profileId, accounts)
@@ -124,13 +136,15 @@ export async function loadAccountsListServerData({
     activeAccountsCount: activeAccounts.length,
     archivedAccountLinkedDataCounts,
     archivedAccountsCount: archivedAccounts.length,
-    emptyState: getAccountsEmptyState(showsArchivedAccounts),
+    emptyState: getAccountsEmptyState(showsArchivedAccounts, hasSearchQuery),
+    hasSearchQuery,
     pagination: {
       currentPage,
       pageCount,
       pageSize: ACCOUNTS_LIST_PAGE_SIZE,
-      totalCount: allAccounts.length,
+      totalCount: filteredAccounts.length,
     },
+    searchQuery,
     showsArchivedAccounts,
   };
 }
@@ -163,7 +177,18 @@ function paginateAccounts(
   return accounts.slice(startIndex, startIndex + ACCOUNTS_LIST_PAGE_SIZE);
 }
 
-function getAccountsEmptyState(showsArchivedAccounts: boolean) {
+function getAccountsEmptyState(
+  showsArchivedAccounts: boolean,
+  hasSearchQuery: boolean,
+) {
+  if (hasSearchQuery) {
+    return {
+      title: 'Aucun compte ne correspond à votre recherche',
+      description:
+        'Essayez un autre nom, établissement, type ou catégorie de compte.',
+    };
+  }
+
   if (showsArchivedAccounts) {
     return {
       title: 'Aucun compte archivé',
