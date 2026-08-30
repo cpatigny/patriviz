@@ -61,34 +61,6 @@ jest.mock('next/dynamic', () => ({
   },
 }));
 
-jest.mock('./account-detail-tabs', () => {
-  const React = jest.requireActual<typeof ReactModule>('react');
-
-  return {
-    AccountDetailTabs: ({
-      activePanel,
-      initialTab,
-    }: {
-      activePanel: ReactModule.ReactNode;
-      initialTab: string;
-    }) => {
-      const [pending, setPending] = React.useState(false);
-
-      return (
-        <section
-          data-initial-tab={initialTab}
-          data-pending={pending ? 'true' : 'false'}
-          data-testid="account-detail-tabs"
-        >
-          <button type="button" onClick={() => setPending(true)}>
-            Marquer en chargement
-          </button>
-          {activePanel}
-        </section>
-      );
-    },
-  };
-});
 jest.mock('./account-onboarding-card', () => ({
   AccountOnboardingCard: ({
     onPositionCreated,
@@ -490,7 +462,7 @@ describe('AccountDetailContent', () => {
     captureAnalyticsEventMock.mockClear();
   });
 
-  it('renders account management tabs without loading analysis charts', async () => {
+  it('renders the active account register without owning the outer navigation', async () => {
     const { AccountDetailContent } = await import('./account-detail-content');
 
     render(
@@ -528,13 +500,14 @@ describe('AccountDetailContent', () => {
       />,
     );
 
-    expect(screen.getByTestId('account-detail-tabs')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Supports' })).toBeVisible();
+    expect(screen.queryByRole('tablist')).toBeNull();
     expect(
       screen.queryByRole('heading', { name: 'Analyse du compte' }),
     ).not.toBeInTheDocument();
   });
 
-  it('can still show onboarding before tabs for empty accounts', async () => {
+  it('can still show onboarding before the active register for empty accounts', async () => {
     const { AccountDetailContent } = await import('./account-detail-content');
 
     render(
@@ -559,10 +532,10 @@ describe('AccountDetailContent', () => {
     );
 
     const onboarding = screen.getByTestId('account-onboarding');
-    const tabs = screen.getByTestId('account-detail-tabs');
+    const register = screen.getByRole('heading', { name: 'Supports' });
 
     expect(
-      onboarding.compareDocumentPosition(tabs) &
+      onboarding.compareDocumentPosition(register) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(captureAnalyticsEventMock).toHaveBeenCalledWith(
@@ -574,7 +547,7 @@ describe('AccountDetailContent', () => {
     );
   });
 
-  it('remounts account tabs when browser history changes the selected tab', async () => {
+  it('keeps selecting the server-provided register panel after route changes', async () => {
     const { AccountDetailContent } = await import('./account-detail-content');
     const { rerender } = render(
       <AccountDetailContent
@@ -595,15 +568,6 @@ describe('AccountDetailContent', () => {
         valuationCoverageByDate={undefined}
         valuationPositionOptions={[]}
       />,
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Marquer en chargement' }),
-    );
-
-    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
-      'data-pending',
-      'true',
     );
 
     rerender(
@@ -627,18 +591,9 @@ describe('AccountDetailContent', () => {
       />,
     );
 
-    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
-      'data-initial-tab',
-      ACCOUNT_DETAIL_TAB_VALUES.valuations,
-    );
-    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
-      'data-pending',
-      'false',
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Marquer en chargement' }),
-    );
+    expect(
+      screen.getByRole('heading', { name: 'Valorisations' }),
+    ).toBeVisible();
 
     rerender(
       <AccountDetailContent
@@ -661,14 +616,7 @@ describe('AccountDetailContent', () => {
       />,
     );
 
-    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
-      'data-initial-tab',
-      ACCOUNT_DETAIL_TAB_VALUES.positions,
-    );
-    expect(screen.getByTestId('account-detail-tabs')).toHaveAttribute(
-      'data-pending',
-      'false',
-    );
+    expect(screen.getByRole('heading', { name: 'Supports' })).toBeVisible();
   });
 
   it('updates a zero quantity holding immediately after adding a buy from the supports tab', async () => {

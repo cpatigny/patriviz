@@ -63,6 +63,12 @@ const mockAccountDetailContentSection = jest.fn<
 const mockAccountAnalysisSectionServer = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Analyse du compte</section>);
+const mockAccountDetailActiveSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Section active du compte</section>);
+const mockAccountDetailNavigation = jest.fn<
+  (props: { activePanel: React.ReactNode }) => React.ReactNode
+>(({ activePanel }) => <section>{activePanel}</section>);
 
 jest.mock('next/navigation', () => ({
   notFound: jest.fn(),
@@ -177,6 +183,16 @@ jest.mock('./_components/account-analysis-section-server', () => ({
     mockAccountAnalysisSectionServer(props),
 }));
 
+jest.mock('./_components/account-detail-active-section', () => ({
+  AccountDetailActiveSection: (props: unknown) =>
+    mockAccountDetailActiveSection(props),
+}));
+
+jest.mock('./_components/account-detail-navigation', () => ({
+  AccountDetailNavigation: (props: { activePanel: React.ReactNode }) =>
+    mockAccountDetailNavigation(props),
+}));
+
 jest.mock('./_tax/account-tax-import-card', () => ({
   AccountTaxImportCard: () => <section>Import fiscal du compte</section>,
 }));
@@ -245,6 +261,30 @@ describe('AccountDetailPage', () => {
     findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
       null,
     );
+  });
+
+  it('resolves unsupported fiscal URLs after account loading and wraps one active server section', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.livretA),
+    );
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+        searchParams: Promise.resolve({ tab: 'fiscal' }),
+      }),
+    );
+
+    expect(mockAccountDetailNavigation).toHaveBeenCalledWith(
+      expect.objectContaining({ initialTab: 'positions' }),
+    );
+    expect(mockAccountDetailActiveSection).toHaveBeenCalledWith(
+      expect.objectContaining({ activeTab: 'positions' }),
+    );
+    expect(mockAccountFiscalSection).not.toHaveBeenCalled();
+    expect(mockAccountDetailContentSection).not.toHaveBeenCalled();
   });
 
   it('allows deleting an archived single-balance account with only its required position', async () => {
@@ -422,17 +462,17 @@ describe('AccountDetailPage', () => {
     expect(
       listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
     ).not.toHaveBeenCalled();
-    const detailContentProps = mockAccountDetailContentSection.mock
+    const activeSectionProps = mockAccountDetailActiveSection.mock
       .calls[0]?.[0] as {
       accountDetailDataPromises: {
         transactionPage: Promise<unknown>;
         valuationSnapshotGroupPage: Promise<unknown>;
       };
-      initialTab: string;
+      activeTab: string;
     };
-    expect(detailContentProps.initialTab).toBe('transactions');
+    expect(activeSectionProps.activeTab).toBe('transactions');
     await expect(
-      detailContentProps.accountDetailDataPromises.transactionPage,
+      activeSectionProps.accountDetailDataPromises.transactionPage,
     ).resolves.toEqual(
       expect.objectContaining({
         currentPage: 2,
@@ -441,7 +481,7 @@ describe('AccountDetailPage', () => {
       }),
     );
     await expect(
-      detailContentProps.accountDetailDataPromises.valuationSnapshotGroupPage,
+      activeSectionProps.accountDetailDataPromises.valuationSnapshotGroupPage,
     ).resolves.toEqual(
       expect.objectContaining({
         currentPage: 3,
@@ -474,13 +514,8 @@ describe('AccountDetailPage', () => {
         accountDetailDataPromises: unknown;
       }
     ).accountDetailDataPromises;
-    const fiscalPromise = (
-      mockAccountFiscalSection.mock.calls[0]?.[0] as {
-        accountDetailDataPromises: unknown;
-      }
-    ).accountDetailDataPromises;
-    const contentPromise = (
-      mockAccountDetailContentSection.mock.calls[0]?.[0] as {
+    const activeSectionPromise = (
+      mockAccountDetailActiveSection.mock.calls[0]?.[0] as {
         accountDetailDataPromises: unknown;
       }
     ).accountDetailDataPromises;
@@ -491,8 +526,7 @@ describe('AccountDetailPage', () => {
     ).accountDetailDataPromises;
 
     expect(onboardingPromise).toBe(summaryPromise);
-    expect(fiscalPromise).toBe(summaryPromise);
-    expect(contentPromise).toBe(summaryPromise);
+    expect(activeSectionPromise).toBe(summaryPromise);
     expect(analysisPromise).toBe(summaryPromise);
   });
 
@@ -510,7 +544,7 @@ describe('AccountDetailPage', () => {
     );
 
     expect(container.textContent).toContain(
-      'Résumé du compteDémarrage du compteAnalyse du compteContenu du compteFiscalité du compte',
+      'Résumé du compteDémarrage du compteAnalyse du compteSection active du compte',
     );
   });
 });

@@ -20,7 +20,7 @@ import {
   countPrismaPortfolioAccountDeletionBlockingData,
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
-import { AccountDetailContentSection } from './_components/account-detail-content-section';
+import { AccountDetailActiveSection } from './_components/account-detail-active-section';
 import { AccountDetailHeader } from './_components/account-detail-header';
 import { AccountDetailFaqSection } from './_components/account-detail-faq-section';
 import { AccountDetailOverview } from './_components/account-detail-overview';
@@ -29,13 +29,16 @@ import { parseAccountHistoryQueryStates } from './_components/account-history-qu
 import { AccountHeaderActionsSection } from './_components/account-header-actions-section';
 import { AccountOnboardingSection } from './_components/account-onboarding-section';
 import { getAccountDetailDescription } from './_components/account-detail-formatters';
-import { parseAccountDetailTabSearchParam } from './_components/account-detail-tab-values';
+import {
+  parseAccountDetailTabSearchParam,
+  resolveAccountDetailTabForAccount,
+} from './_components/account-detail-tab-values';
+import { AccountDetailNavigation } from './_components/account-detail-navigation';
 import { AccountSummarySection } from './_components/account-summary-section';
 import {
   loadAccountDetailServerDataPromises,
   loadAccountSummaryServerData,
 } from './_services/account-detail-server-data';
-import { AccountFiscalSection } from './_tax/account-fiscal-section';
 
 type AccountDetailPageProps = {
   params: Promise<{
@@ -96,6 +99,8 @@ export default async function AccountDetailPage({
   if (!account) {
     notFound();
   }
+
+  const activeTab = resolveAccountDetailTabForAccount(initialTab, account.kind);
 
   const accountDetailDataPromises = loadAccountDetailServerDataPromises({
     account,
@@ -207,25 +212,23 @@ export default async function AccountDetailPage({
         />
 
         <Suspense fallback={<AccountDetailContentSectionSkeleton />}>
-          <AccountDetailContentSection
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-            canUsePortfolioImports={canUsePortfolioImports}
-            currentPlan={currentPlan}
-            initialTab={initialTab}
-            positionLimitReached={positionLimitReached}
-            profile={currentProfile.profile}
-            transactionLimitReached={transactionLimitReached}
-            valuationLimitReached={valuationLimitReached}
-          />
-        </Suspense>
-
-        <Suspense fallback={<AccountFiscalSectionSkeleton />}>
-          <AccountFiscalSection
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-            currentPlan={currentPlan}
-            taxHistoryLimitReached={taxHistoryLimitReached}
+          <AccountDetailNavigation
+            accountKind={account.kind}
+            activePanel={
+              <AccountDetailActiveSection
+                account={account}
+                accountDetailDataPromises={accountDetailDataPromises}
+                activeTab={activeTab}
+                canUsePortfolioImports={canUsePortfolioImports}
+                currentPlan={currentPlan}
+                positionLimitReached={positionLimitReached}
+                profile={currentProfile.profile}
+                taxHistoryLimitReached={taxHistoryLimitReached}
+                transactionLimitReached={transactionLimitReached}
+                valuationLimitReached={valuationLimitReached}
+              />
+            }
+            initialTab={activeTab}
           />
         </Suspense>
 
@@ -257,29 +260,6 @@ function AccountSummarySectionSkeleton() {
           </div>
         </Card>
       ))}
-    </section>
-  );
-}
-
-function AccountFiscalSectionSkeleton() {
-  return (
-    <section className="space-y-4 pt-2">
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-44 rounded-full" />
-        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-        <Skeleton className="h-4 w-4/5 max-w-lg rounded-full" />
-      </div>
-      <Card className="px-6 py-6">
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-20 rounded-full" />
-            <Skeleton className="h-7 w-64 max-w-full rounded-full" />
-            <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-            <Skeleton className="h-4 w-4/5 max-w-lg rounded-full" />
-          </div>
-          <div className="h-28 rounded-xl border border-border/70 bg-muted/20" />
-        </div>
-      </Card>
     </section>
   );
 }
