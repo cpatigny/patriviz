@@ -18,11 +18,18 @@
 
 ## Verification
 
-- `npm run test:run -- --runTestsByPath` on the seven Task 6 paths: pass (7 suites, 46 tests).
+- `npm run test:run -- --runTestsByPath` on the seven Task 6 paths: pass (7 suites, 50 tests).
 - `npm run typecheck`: pass.
 - `npm run lint`: pass.
 - `git diff --check`: pass.
 - Impeccable detector on the changed UI targets: no findings.
+
+## Round 1 review follow-up
+
+- Selecting the confirmed section now clears a stale optimistic destination; the Supports → Valorisations → Supports race is covered by a focused test.
+- The existing `TabsNavigationList` / `TabsLink` pattern now has a named tablist, roving keyboard focus (Arrow keys, Home and End), and emits `aria-controls` only for the currently mounted panel.
+- Restored the pre-existing detailed skeleton geometry for Supports, Opérations and Valorisations; Fiscalité keeps its dedicated skeleton.
+- Added an interaction test for the phone Popover selector, including pending state, confirmation and trigger-focus retention.
 
 ## Concerns
 

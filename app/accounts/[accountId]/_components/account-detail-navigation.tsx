@@ -5,7 +5,12 @@
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
-import { type MouseEvent, type ReactNode, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useState,
+} from 'react';
 
 import {
   Popover,
@@ -38,6 +43,8 @@ type AccountDetailNavigationItem = {
   label: string;
   value: AccountDetailTabValue;
 };
+
+const MOBILE_TRIGGER_ID = 'account-section-mobile-trigger';
 
 /**
  * Renders account navigation with direct URL links and a scoped pending state.
@@ -73,28 +80,48 @@ export function AccountDetailNavigation({
     event: MouseEvent<HTMLAnchorElement>,
     tab: AccountDetailTabValue,
   ) {
-    if (!isPrimaryUnmodifiedClick(event) || tab === initialTab) {
-      return;
+    if (!isPrimaryUnmodifiedClick(event)) {
+      return false;
     }
 
-    setNavigationState({ confirmedTab: initialTab, pendingTab: tab });
+    setNavigationState({
+      confirmedTab: initialTab,
+      pendingTab: tab === initialTab ? null : tab,
+    });
+    return true;
+  }
+
+  function handleMobileTabClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    tab: AccountDetailTabValue,
+  ) {
+    if (handleTabClick(event, tab)) {
+      document.getElementById(MOBILE_TRIGGER_ID)?.focus();
+    }
   }
 
   return (
     <div className="flex flex-col gap-6">
       <nav aria-label="Sections du compte">
         <div className="hidden sm:block">
-          <TabsNavigationList variant="accent">
+          <TabsNavigationList
+            aria-label="Sections du compte"
+            variant="accent"
+            onKeyDown={(event) => handleTabListKeyDown(event, navigationItems)}
+          >
             {navigationItems.map(({ label, value }) => (
               <TabsLink
                 key={value}
-                aria-controls={getPanelId(value)}
+                aria-controls={
+                  activeTab === value ? getPanelId(value) : undefined
+                }
                 href={getTabHref({ pathname, searchParams, tab: value })}
                 id={getTabId(value)}
                 active={activeTab === value}
                 data-account-detail-tab={value}
                 prefetch={false}
                 scroll={false}
+                tabIndex={activeTab === value ? 0 : -1}
                 onClick={(event) => handleTabClick(event, value)}
               >
                 {label}
@@ -105,7 +132,10 @@ export function AccountDetailNavigation({
 
         <div className="sm:hidden">
           <Popover>
-            <PopoverTrigger className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+            <PopoverTrigger
+              id={MOBILE_TRIGGER_ID}
+              className="flex min-h-11 w-full items-center justify-between rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
               <span>
                 Section : {getNavigationLabel(activeTab, accountKind)}
               </span>
@@ -127,7 +157,7 @@ export function AccountDetailNavigation({
                     href={getTabHref({ pathname, searchParams, tab: value })}
                     prefetch={false}
                     scroll={false}
-                    onClick={(event) => handleTabClick(event, value)}
+                    onClick={(event) => handleMobileTabClick(event, value)}
                   >
                     {label}
                   </Link>
@@ -233,6 +263,72 @@ function isPrimaryUnmodifiedClick(event: MouseEvent<HTMLAnchorElement>) {
   );
 }
 
+function handleTabListKeyDown(
+  event: KeyboardEvent<HTMLDivElement>,
+  navigationItems: AccountDetailNavigationItem[],
+) {
+  const target = event.target;
+
+  if (!(target instanceof HTMLElement)) {
+    return;
+  }
+
+  const currentIndex = navigationItems.findIndex(
+    (item) => item.value === target.getAttribute('data-account-detail-tab'),
+  );
+
+  if (currentIndex === -1) {
+    return;
+  }
+
+  const nextIndex = getRovingTabIndex({
+    currentIndex,
+    key: event.key,
+    tabCount: navigationItems.length,
+  });
+
+  if (nextIndex === null) {
+    return;
+  }
+
+  const nextItem = navigationItems[nextIndex];
+
+  if (!nextItem) {
+    return;
+  }
+
+  event.preventDefault();
+  document.getElementById(getTabId(nextItem.value))?.focus();
+}
+
+function getRovingTabIndex({
+  currentIndex,
+  key,
+  tabCount,
+}: {
+  currentIndex: number;
+  key: string;
+  tabCount: number;
+}) {
+  if (key === 'ArrowRight') {
+    return (currentIndex + 1) % tabCount;
+  }
+
+  if (key === 'ArrowLeft') {
+    return (currentIndex - 1 + tabCount) % tabCount;
+  }
+
+  if (key === 'Home') {
+    return 0;
+  }
+
+  if (key === 'End') {
+    return tabCount - 1;
+  }
+
+  return null;
+}
+
 function AccountDetailTabPanelSkeleton({
   accountKind,
   tab,
@@ -314,14 +410,18 @@ function AccountHistoryPanelSkeleton({
         <Skeleton className="h-10 w-full rounded-xl min-[52rem]:max-w-48" />
       </div>
       <div className="rounded-xl border border-border bg-card">
-        {Array.from({ length: rowCount }, (_, index) => (
-          <div
-            className="border-b border-border px-4 py-4 last:border-b-0"
-            key={index}
-          >
-            <Skeleton className="h-5 w-2/3 rounded-md" />
+        <div className="flex items-center justify-between border-b border-border px-4 py-4">
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-40 rounded-full" />
+            <Skeleton className="h-4 w-28 rounded-full" />
           </div>
-        ))}
+          <Skeleton className="h-6 w-28 rounded-full" />
+        </div>
+        <div className="divide-y divide-border">
+          {Array.from({ length: rowCount }, (_, index) => (
+            <HistoryPanelSkeletonRow key={`history-skeleton-${index + 1}`} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -348,16 +448,47 @@ function AccountPositionsPanelSkeleton({
         <Skeleton className="h-9 w-40 rounded-xl" />
       </div>
       {Array.from({ length: 3 }, (_, index) => (
-        <div
-          className="rounded-xl border border-border bg-card px-4 py-4"
-          key={index}
-        >
-          <Skeleton
-            className="h-5 w-56 max-w-full rounded-md"
-            aria-label={`${getAccountDetailSubjectCopy(accountKind).singular} en chargement`}
-          />
-        </div>
+        <PositionPanelSkeletonRow
+          accountKind={accountKind}
+          key={`${getAccountDetailSubjectCopy(accountKind).singular}-skeleton-${index + 1}`}
+        />
       ))}
+    </div>
+  );
+}
+
+function PositionPanelSkeletonRow({
+  accountKind,
+}: {
+  accountKind: PortfolioAccountKind;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card px-4 py-4">
+      <div className="grid gap-4 min-[70rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)_8rem] min-[70rem]:items-center">
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-56 max-w-full rounded-full" />
+          <Skeleton className="h-4 w-36 max-w-full rounded-full" />
+        </div>
+        <Skeleton className="h-6 w-32 rounded-full min-[70rem]:justify-self-end" />
+        <Skeleton className="h-5 w-44 max-w-full rounded-full" />
+        <Skeleton className="h-5 w-36 max-w-full rounded-full" />
+        <Skeleton
+          aria-label={`${getAccountDetailSubjectCopy(accountKind).singular} en chargement`}
+          className="h-9 w-24 rounded-xl min-[70rem]:justify-self-end"
+        />
+      </div>
+    </div>
+  );
+}
+
+function HistoryPanelSkeletonRow() {
+  return (
+    <div className="grid gap-3 px-4 py-4 min-[52rem]:grid-cols-[7rem_minmax(0,1.2fr)_minmax(0,2fr)_minmax(0,1fr)_7rem] min-[52rem]:items-center">
+      <Skeleton className="h-4 w-24 rounded-full" />
+      <Skeleton className="h-5 w-36 max-w-full rounded-full" />
+      <Skeleton className="h-4 w-56 max-w-full rounded-full" />
+      <Skeleton className="h-4 w-32 max-w-full rounded-full" />
+      <Skeleton className="h-5 w-24 rounded-full min-[52rem]:justify-self-end" />
     </div>
   );
 }
