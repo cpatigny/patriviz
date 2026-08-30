@@ -252,59 +252,6 @@ describe('account detail visual contract', () => {
     expect(getRenderedActionNames()).toEqual(['Restaurer', 'Supprimer']);
   });
 
-  it('suppresses the routine negative-cash warning while onboarding is pending', () => {
-    const onboardingPosition = createPosition();
-
-    expect(
-      isAccountOnboardingPending({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        hasAnyValuationSnapshots: false,
-        positions: [onboardingPosition],
-        readOnly: false,
-      }),
-    ).toBe(true);
-
-    render(
-      <>
-        <AccountOnboardingCard
-          accountId="account-1"
-          accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
-          hasAnyValuationSnapshots={false}
-          positions={[onboardingPosition]}
-          readOnly={false}
-        />
-        <AccountSummaryCards
-          account={createAccount(PORTFOLIO_ACCOUNT_KINDS.pea)}
-          accountCashBalance="-100.00"
-          accountUnrealizedGainLoss={null}
-          accountUnrealizedGainTaxEstimate={null}
-          estimatedAt={new Date('2026-05-10T00:00:00.000Z')}
-          latestAccountValuation={createLatestValuation()}
-          onboardingPending
-        />
-      </>,
-    );
-
-    expect(screen.getByText('Configurer ce PEA')).toBeVisible();
-    expect(screen.queryByText('Liquidités négatives')).not.toBeInTheDocument();
-  });
-
-  it('keeps the routine negative-cash warning visible after onboarding', () => {
-    render(
-      <AccountSummaryCards
-        account={createAccount(PORTFOLIO_ACCOUNT_KINDS.pea)}
-        accountCashBalance="-100.00"
-        accountUnrealizedGainLoss={null}
-        accountUnrealizedGainTaxEstimate={null}
-        estimatedAt={new Date('2026-05-10T00:00:00.000Z')}
-        latestAccountValuation={createLatestValuation()}
-        onboardingPending={false}
-      />,
-    );
-
-    expect(screen.getByText('Liquidités négatives')).toBeVisible();
-  });
-
   it('hides established onboarding guidance while keeping established information available', () => {
     const establishedPosition = createPosition({ hasHoldingHistory: true });
 

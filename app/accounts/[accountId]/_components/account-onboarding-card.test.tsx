@@ -9,7 +9,7 @@ import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
   AddPortfolioPositionDialog: ({ accountKind }: { accountKind: string }) => (
-    <button>
+    <button data-style="primary">
       {accountKind === 'CRYPTO' ? 'Ajouter un actif' : 'Ajouter un support'}
     </button>
   ),
@@ -51,14 +51,17 @@ jest.mock('./add-portfolio-valuation-dialog', () => ({
     initialValuedAt,
     initialValuesByPositionId,
     triggerLabel,
+    triggerVariant,
   }: {
     initialValuedAt?: string;
     initialValuesByPositionId?: Record<string, string>;
     triggerLabel: string;
+    triggerVariant?: string;
   }) => (
     <button
       data-initial-valued-at={initialValuedAt ?? ''}
       data-initial-values={JSON.stringify(initialValuesByPositionId ?? {})}
+      data-style={triggerVariant ?? 'primary'}
     >
       {triggerLabel}
     </button>
@@ -120,6 +123,9 @@ describe('AccountOnboardingCard', () => {
       );
 
       expect(screen.getByRole('button', { name: primaryAction })).toBeVisible();
+      expect(
+        screen.getByRole('button', { name: primaryAction }),
+      ).toHaveAttribute('data-style', 'primary');
       expect(screen.getByText('Recommandé')).toBeVisible();
       expect(
         screen.queryByRole('button', { name: alternativeAction }),
@@ -129,9 +135,17 @@ describe('AccountOnboardingCard', () => {
       fireEvent.click(alternatives);
 
       expect(screen.getByText('Complet')).toBeVisible();
+      const alternateActionButton = screen.getByRole('button', {
+        name: alternativeAction,
+      });
+      expect(alternateActionButton).toBeVisible();
+      expect(alternateActionButton).toHaveAttribute('data-style', 'secondary');
       expect(
-        screen.getByRole('button', { name: alternativeAction }),
-      ).toBeVisible();
+        screen
+          .getAllByRole('button')
+          .filter((button) => button.getAttribute('data-style') === 'primary')
+          .map((button) => button.textContent),
+      ).toEqual([primaryAction]);
     },
   );
 
@@ -257,6 +271,9 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Choisissez un point de départ simple/u),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Autres façons de démarrer'),
     ).not.toBeInTheDocument();
   });
 
@@ -453,7 +470,7 @@ describe('AccountOnboardingCard', () => {
       PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
     );
     expect(depositButton).toHaveAttribute('data-position-id', '');
-    expect(depositButton).toHaveAttribute('data-style', 'primary');
+    expect(depositButton).toHaveAttribute('data-style', 'secondary');
     expect(
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
     ).not.toBeInTheDocument();
@@ -653,6 +670,9 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Ajouter un intérêt' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Autres façons de démarrer'),
     ).not.toBeInTheDocument();
   });
 

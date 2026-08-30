@@ -1024,54 +1024,59 @@ function AccountOnboardingActions({
   }
 
   if (nextStep.layout === 'historical-continuation') {
-    return (
-      <OnboardingNextStep
-        alternateActions={
-          <>
-            {getVisibleHistoricalOperationActions(
-              nextStep.historicalOperationActions,
-              'continuation',
+    const continuationOperationActions = getVisibleHistoricalOperationActions(
+      nextStep.historicalOperationActions,
+      'continuation',
+      accountKind,
+    );
+    const continuationSecondaryActions =
+      renderAccountOnboardingSecondaryActions({
+        accountId,
+        accountKind,
+        canUsePortfolioImports,
+        currentPlan,
+        hasAnyValuationSnapshots,
+      });
+    const continuationAlternateActions =
+      continuationOperationActions.length > 0 ||
+      continuationSecondaryActions ? (
+        <>
+          {continuationOperationActions.map((action) => {
+            const prefill = getTermDepositInitialOperationPrefill({
               accountKind,
-            ).map((action) => {
-              const prefill = getTermDepositInitialOperationPrefill({
-                accountKind,
-                accountOpenedAt,
-                action,
-                termDepositPrincipalAmount,
-              });
+              accountOpenedAt,
+              action,
+              termDepositPrincipalAmount,
+            });
 
-              return (
-                <AddPortfolioTransactionDialog
-                  key={action.transactionKind}
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  accountOpenedAt={accountOpenedAt}
-                  currentPlan={currentPlan}
-                  initialAmount={prefill.amount}
-                  initialDescription={prefill.description}
-                  initialExecutedAt={prefill.executedAt}
-                  initialKind={action.transactionKind}
-                  initialPositionId={
-                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                  }
-                  onTransactionCreated={onTransactionCreated}
-                  positions={positions}
-                  triggerLabel={action.label}
-                  triggerStyle="secondary"
-                  transactionLimitReached={transactionLimitReached}
-                />
-              );
-            })}
-            {renderAccountOnboardingSecondaryActions({
-              accountId,
-              accountKind,
-              canUsePortfolioImports,
-              currentPlan,
-              hasAnyValuationSnapshots,
-            })}
-          </>
-        }
-      >
+            return (
+              <AddPortfolioTransactionDialog
+                key={action.transactionKind}
+                accountId={accountId}
+                accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
+                initialAmount={prefill.amount}
+                initialDescription={prefill.description}
+                initialExecutedAt={prefill.executedAt}
+                initialKind={action.transactionKind}
+                initialPositionId={
+                  action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                }
+                onTransactionCreated={onTransactionCreated}
+                positions={positions}
+                triggerLabel={action.label}
+                triggerStyle="secondary"
+                transactionLimitReached={transactionLimitReached}
+              />
+            );
+          })}
+          {continuationSecondaryActions}
+        </>
+      ) : undefined;
+
+    return (
+      <OnboardingNextStep alternateActions={continuationAlternateActions}>
         <section data-onboarding-path={ONBOARDING_PATH_HISTORICAL}>
           <div className="space-y-2.5">
             <h3 className="text-sm font-semibold text-foreground">
@@ -1151,7 +1156,7 @@ function AccountOnboardingActions({
                 nextStep.historicalOperationActions,
                 'initial',
                 accountKind,
-              ).map((action, index) => {
+              ).map((action) => {
                 const prefill = getTermDepositInitialOperationPrefill({
                   accountKind,
                   accountOpenedAt,
@@ -1178,7 +1183,7 @@ function AccountOnboardingActions({
                     onTransactionCreated={onTransactionCreated}
                     positions={positions}
                     triggerLabel={action.label}
-                    triggerStyle={index === 0 ? 'primary' : 'secondary'}
+                    triggerStyle="secondary"
                     transactionLimitReached={transactionLimitReached}
                   />
                 );
