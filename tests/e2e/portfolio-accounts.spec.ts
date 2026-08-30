@@ -183,6 +183,9 @@ test('server search matches account name, institution, kind, and category', asyn
   }
 
   await page.goto(APP_ROUTES.accounts);
+  await page.evaluate(() => {
+    document.documentElement.dataset.accountsSearchDocument = 'preserved';
+  });
 
   for (const scenario of scenarios) {
     await page
@@ -194,12 +197,36 @@ test('server search matches account name, institution, kind, and category', asyn
         url.pathname === APP_ROUTES.accounts &&
         url.searchParams.get('search') === scenario.query,
     );
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.dataset.accountsSearchDocument,
+        ),
+      )
+      .toBe('preserved');
 
     await expect(page.getByRole('link', { name: /^Ouvrir / })).toHaveCount(1);
     await expect(
       page.getByRole('link', { name: `Ouvrir ${scenario.account.name}` }),
     ).toBeVisible();
   }
+
+  await page.getByRole('button', { name: 'Effacer la recherche' }).click();
+  await page.waitForURL(
+    (url) =>
+      url.pathname === APP_ROUTES.accounts &&
+      url.searchParams.get('search') === null,
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.dataset.accountsSearchDocument,
+      ),
+    )
+    .toBe('preserved');
+  await expect(
+    page.getByRole('searchbox', { name: 'Rechercher un compte' }),
+  ).toHaveValue('');
 });
 
 test('status changes preserve server search and reset pagination', async ({

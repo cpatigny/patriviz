@@ -3,8 +3,8 @@
  * financial register.
  */
 
+import type { ChangeEventHandler, FormEventHandler } from 'react';
 import { Archive, CircleCheck, Search, X } from 'lucide-react';
-import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +17,11 @@ const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
 export type AccountsListToolbarProps = {
   activeCount: number;
   archivedCount: number;
+  draftSearchQuery: string;
+  isSearchPending: boolean;
+  onClearSearch: () => void;
+  onDraftSearchQueryChange: ChangeEventHandler<HTMLInputElement>;
+  onSearchSubmit: FormEventHandler<HTMLFormElement>;
   searchQuery: string;
   showsArchivedAccounts: boolean;
 };
@@ -30,6 +35,11 @@ export type AccountsListToolbarProps = {
 export function AccountsListToolbar({
   activeCount,
   archivedCount,
+  draftSearchQuery,
+  isSearchPending,
+  onClearSearch,
+  onDraftSearchQueryChange,
+  onSearchSubmit,
   searchQuery,
   showsArchivedAccounts,
 }: AccountsListToolbarProps) {
@@ -38,7 +48,7 @@ export function AccountsListToolbar({
     : undefined;
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 border-y border-border py-4 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex min-w-0 flex-col gap-3 border-t border-border pt-4 xl:flex-row xl:items-center xl:justify-between">
       <TabsNavigationList
         aria-label="Statut des comptes"
         className="shrink-0"
@@ -71,9 +81,8 @@ export function AccountsListToolbar({
       </TabsNavigationList>
 
       <form
-        action="/accounts"
         className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center xl:w-full xl:max-w-[36rem] xl:justify-end"
-        method="get"
+        onSubmit={onSearchSubmit}
         role="search"
       >
         {currentStatus ? (
@@ -88,24 +97,32 @@ export function AccountsListToolbar({
           <Input
             aria-label="Rechercher un compte"
             className="min-w-0 py-2.5 pr-3 pl-10 text-base sm:text-sm"
-            defaultValue={searchQuery}
             name="search"
+            onChange={onDraftSearchQueryChange}
             placeholder="Nom, établissement, type ou catégorie"
             type="search"
+            value={draftSearchQuery}
           />
         </label>
-        <Button className="px-4 py-2.5" type="submit" variant="outline">
-          Rechercher
+        <Button
+          className="px-4 py-2.5"
+          disabled={isSearchPending}
+          type="submit"
+          variant="outline"
+        >
+          {isSearchPending ? 'Recherche…' : 'Rechercher'}
         </Button>
         {searchQuery ? (
-          <Link
+          <button
             aria-label="Effacer la recherche"
             className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-            href={getAccountsListHref({ status: currentStatus })}
+            disabled={isSearchPending}
+            onClick={onClearSearch}
+            type="button"
           >
             <X aria-hidden="true" className="size-4" />
             <span>Effacer</span>
-          </Link>
+          </button>
         ) : null}
       </form>
     </div>

@@ -46,6 +46,27 @@ jest.mock('./_components/accounts-kpi-strip', () => ({
   AccountsKpiStrip: () => <section aria-label="Synthèse patrimoniale" />,
 }));
 
+jest.mock('./_components/accounts-list-interactive-region', () => ({
+  AccountsListInteractiveRegion: ({
+    children,
+    emptyStateProps,
+  }: {
+    children: React.ReactNode;
+    emptyStateProps?: { portfolioAccountLimitReached: boolean };
+  }) => (
+    <>
+      {children ??
+        (emptyStateProps ? (
+          <span>
+            {emptyStateProps.portfolioAccountLimitReached
+              ? 'Upgrade compte requis'
+              : 'Ajout compte'}
+          </span>
+        ) : null)}
+    </>
+  ),
+}));
+
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
   getAuthenticatedAppUser: getAuthenticatedAppUserMock,
 }));

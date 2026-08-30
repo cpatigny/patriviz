@@ -57,7 +57,7 @@ export function DashboardKpiSectionView({
 }: DashboardKpiSectionViewProps) {
   return (
     <>
-      <section className="grid grid-cols-2 overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] xl:grid-cols-4 dark:shadow-none [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t [&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
+      <section className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] sm:grid-cols-2 xl:grid-cols-4 dark:shadow-none [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t sm:[&>*:nth-child(2)]:border-t-0 sm:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
         <CurrentWealthCard
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           currentWealth={dashboardData.currentWealth}

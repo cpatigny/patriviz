@@ -430,12 +430,12 @@ test('accounts register stays usable without horizontal overflow on a 390px view
   if (!firstKpi || !secondKpi || !thirdKpi || !fourthKpi) {
     throw new Error('The accounts KPI strip did not render all four cells.');
   }
-  expect(Math.abs(firstKpi.y - secondKpi.y)).toBeLessThanOrEqual(1);
-  expect(secondKpi.x).toBeGreaterThan(firstKpi.x);
+  expect(Math.abs(firstKpi.x - secondKpi.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(firstKpi.x - thirdKpi.x)).toBeLessThanOrEqual(1);
-  expect(thirdKpi.y).toBeGreaterThan(firstKpi.y);
-  expect(Math.abs(secondKpi.x - fourthKpi.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(thirdKpi.y - fourthKpi.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(firstKpi.x - fourthKpi.x)).toBeLessThanOrEqual(1);
+  expect(secondKpi.y).toBeGreaterThan(firstKpi.y);
+  expect(thirdKpi.y).toBeGreaterThan(secondKpi.y);
+  expect(fourthKpi.y).toBeGreaterThan(thirdKpi.y);
 
   const activeRow = page.getByRole('link', { name: 'Ouvrir PEA Mobile' });
   const activeListItem = activeRow.locator('xpath=ancestor::li[1]');
@@ -448,14 +448,48 @@ test('accounts register stays usable without horizontal overflow on a 390px view
   if (!activeRowBox || !activeListItemBox) {
     throw new Error('The active mobile account row did not render.');
   }
-  expect(Math.abs(activeRowBox.x - activeListItemBox.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(activeRowBox.y - activeListItemBox.y)).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(activeRowBox.width - activeListItemBox.width),
-  ).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(activeRowBox.height - activeListItemBox.height),
-  ).toBeLessThanOrEqual(1);
+  expect(Math.abs(activeRowBox.x - activeListItemBox.x)).toBeCloseTo(1, 0);
+  expect(Math.abs(activeRowBox.y - activeListItemBox.y)).toBeCloseTo(1, 0);
+  expect(Math.abs(activeRowBox.width - activeListItemBox.width)).toBeCloseTo(
+    2,
+    0,
+  );
+  expect(Math.abs(activeRowBox.height - activeListItemBox.height)).toBeCloseTo(
+    2,
+    0,
+  );
+  const [identityBox, latestValueBox, gainBox, valuationBox] =
+    await Promise.all([
+      activeRow.getByText('PEA Mobile').boundingBox(),
+      activeRow.getByText('Dernière valeur').boundingBox(),
+      activeRow.getByText('Plus-value latente').boundingBox(),
+      activeRow.getByText('Valorisation', { exact: true }).boundingBox(),
+    ]);
+  expect(identityBox).not.toBeNull();
+  expect(latestValueBox).not.toBeNull();
+  expect(gainBox).not.toBeNull();
+  expect(valuationBox).not.toBeNull();
+  if (!identityBox || !latestValueBox || !gainBox || !valuationBox) {
+    throw new Error('The active mobile account hierarchy did not render.');
+  }
+  expect(latestValueBox.y).toBeGreaterThan(identityBox.y);
+  expect(gainBox.y).toBeGreaterThan(latestValueBox.y);
+  expect(valuationBox.y).toBeGreaterThan(gainBox.y);
+  await expect(activeRow.getByText('Voir le compte')).toBeVisible();
+  const activeCardStyle = await activeListItem.evaluate((element) => {
+    const style = window.getComputedStyle(element);
+
+    return {
+      borderRadius: style.borderRadius,
+      borderTopWidth: style.borderTopWidth,
+    };
+  });
+  expect(activeCardStyle.borderRadius).not.toBe('0px');
+  expect(activeCardStyle.borderTopWidth).toBe('1px');
+  const accountArrows = activeRow.locator('svg.lucide-arrow-right');
+  await expect(accountArrows).toHaveCount(2);
+  await expect(accountArrows.first()).toBeVisible();
+  await expect(accountArrows.last()).toBeHidden();
   await expect(activeRow.locator('button')).toHaveCount(0);
 
   await page.getByRole('link', { name: /^Archivés/ }).click();

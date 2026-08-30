@@ -124,6 +124,30 @@ describe('PortfolioAccountRegister', () => {
     const rowLink = screen.getByRole('link', {
       name: 'Ouvrir PEA Principal',
     });
+    const accountListItem = rowLink.closest('li');
+    const registerSurface = accountListItem?.parentElement?.parentElement;
+
+    expect(registerSurface).toHaveClass(
+      'border-0',
+      'bg-transparent',
+      'sm:overflow-hidden',
+      'sm:rounded-2xl',
+      'sm:border',
+      'sm:bg-card',
+    );
+    expect(accountListItem).toHaveClass(
+      'overflow-hidden',
+      'rounded-2xl',
+      'border',
+      'bg-card',
+      'sm:rounded-none',
+      'sm:border-0',
+      'sm:border-b',
+    );
+    expect(rowLink).toHaveClass(
+      'grid-cols-[minmax(0,1fr)_2.75rem]',
+      'sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_2.75rem]',
+    );
     expect(rowLink).toHaveClass(
       'hover:bg-app-accent-muted',
       'focus-visible:bg-app-accent-muted',
@@ -278,6 +302,15 @@ describe('PortfolioAccountRegister', () => {
     expect(within(rowLink).getByText('Dernière valeur')).toHaveClass(
       'min-[75rem]:sr-only',
     );
+    expect(
+      within(rowLink).getByText('Dernière valeur').parentElement,
+    ).toHaveClass('col-span-2', 'border-t', 'sm:col-span-1', 'sm:border-t-0');
+    expect(within(rowLink).getByText('Valorisation').parentElement).toHaveClass(
+      'col-span-2',
+      'border-t',
+      'sm:col-span-1',
+      'sm:border-t-0',
+    );
     expect(screen.getAllByRole('link')).toHaveLength(accounts.length);
     expect(screen.queryByText(/actualiser|à jour/i)).not.toBeInTheDocument();
 
@@ -296,9 +329,18 @@ describe('PortfolioAccountRegister', () => {
     expect(screen.getByText('4 comptes')).toBeVisible();
     expect(screen.getByText('23 700,00 €', { selector: 'span' })).toBeVisible();
 
-    const arrow = rowLink.querySelector('svg.lucide-arrow-right');
-    expect(arrow).toBeInTheDocument();
-    expect(arrow?.querySelectorAll('path').length).toBeGreaterThan(0);
+    const arrows = rowLink.querySelectorAll('svg.lucide-arrow-right');
+    const mobileArrow = arrows.item(0);
+    const desktopArrow = arrows.item(1);
+    expect(arrows).toHaveLength(2);
+    expect(mobileArrow.querySelectorAll('path').length).toBeGreaterThan(0);
+    expect(desktopArrow.parentElement).toHaveClass('hidden', 'sm:flex');
+    expect(mobileArrow).toHaveAttribute('aria-hidden', 'true');
+    expect(desktopArrow).toHaveAttribute('aria-hidden', 'true');
+    const mobileCta = within(rowLink).getByText('Voir le compte');
+    expect(mobileCta.parentElement).toHaveClass('flex', 'sm:hidden');
+    expect(mobileCta.closest('a')).toBe(rowLink);
+    expect(within(rowLink).queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('keeps archived detail, restore, and protected deletion as separate controls', () => {

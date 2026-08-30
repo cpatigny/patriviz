@@ -9,9 +9,8 @@ import { canCreatePortfolioAccount } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-import { AccountsEmptyState } from './_components/accounts-empty-state';
 import { AccountsKpiStrip } from './_components/accounts-kpi-strip';
-import { AccountsListToolbar } from './_components/accounts-list-toolbar';
+import { AccountsListInteractiveRegion } from './_components/accounts-list-interactive-region';
 import { AccountsPagination } from './_components/accounts-pagination';
 import { PortfolioAccountRegister } from './_components/portfolio-account-register';
 import { loadAccountsListServerData } from './_services/accounts-list-server-data';
@@ -90,39 +89,44 @@ export default async function AccountsPage({
         {accountsKpiStrip}
 
         <section aria-label="Registre des comptes" className="space-y-6">
-          <AccountsListToolbar
+          <AccountsListInteractiveRegion
+            key={`${accountsListData.showsArchivedAccounts ? 'archived' : 'active'}:${accountsListData.searchQuery}`}
             activeCount={accountsListData.activeAccountsCount}
             archivedCount={accountsListData.archivedAccountsCount}
+            {...(accountsListData.accounts.length === 0
+              ? {
+                  emptyStateProps: {
+                    currentPlan: billingUsage.entitlements.accessPlan,
+                    hasSearchQuery: accountsListData.hasSearchQuery,
+                    portfolioAccountLimitReached,
+                    searchQuery: accountsListData.searchQuery,
+                    showsArchivedAccounts:
+                      accountsListData.showsArchivedAccounts,
+                  },
+                }
+              : {})}
             searchQuery={accountsListData.searchQuery}
             showsArchivedAccounts={accountsListData.showsArchivedAccounts}
-          />
-
-          {accountsListData.accounts.length > 0 ? (
-            <div className="space-y-8">
-              <PortfolioAccountRegister
-                accountGroups={accountsListData.accountGroups}
-                accountMetrics={accountsListData.accountMetrics}
-                archivedAccountLinkedDataCounts={
-                  accountsListData.archivedAccountLinkedDataCounts
-                }
-                showsArchivedAccounts={accountsListData.showsArchivedAccounts}
-              />
-              <AccountsPagination
-                currentPage={accountsListData.pagination.currentPage}
-                pageCount={accountsListData.pagination.pageCount}
-                searchQuery={accountsListData.searchQuery}
-                showsArchivedAccounts={accountsListData.showsArchivedAccounts}
-              />
-            </div>
-          ) : (
-            <AccountsEmptyState
-              currentPlan={billingUsage.entitlements.accessPlan}
-              hasSearchQuery={accountsListData.hasSearchQuery}
-              portfolioAccountLimitReached={portfolioAccountLimitReached}
-              searchQuery={accountsListData.searchQuery}
-              showsArchivedAccounts={accountsListData.showsArchivedAccounts}
-            />
-          )}
+          >
+            {accountsListData.accounts.length > 0 ? (
+              <div className="space-y-8">
+                <PortfolioAccountRegister
+                  accountGroups={accountsListData.accountGroups}
+                  accountMetrics={accountsListData.accountMetrics}
+                  archivedAccountLinkedDataCounts={
+                    accountsListData.archivedAccountLinkedDataCounts
+                  }
+                  showsArchivedAccounts={accountsListData.showsArchivedAccounts}
+                />
+                <AccountsPagination
+                  currentPage={accountsListData.pagination.currentPage}
+                  pageCount={accountsListData.pagination.pageCount}
+                  searchQuery={accountsListData.searchQuery}
+                  showsArchivedAccounts={accountsListData.showsArchivedAccounts}
+                />
+              </div>
+            ) : null}
+          </AccountsListInteractiveRegion>
         </section>
       </AppPage>
     </AppShell>

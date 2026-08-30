@@ -6,7 +6,7 @@
 import { Archive, SearchX, WalletCards } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { ActionLink } from '@/components/ui/action';
+import { ActionButton, ActionLink } from '@/components/ui/action';
 import type { BillingPlan } from '@/lib/billing/billing-plans';
 
 import { AddPortfolioAccountDialog } from '../add-portfolio-account-dialog';
@@ -17,6 +17,7 @@ const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
 export type AccountsEmptyStateProps = {
   currentPlan?: BillingPlan;
   hasSearchQuery: boolean;
+  onClearSearch?: () => void;
   portfolioAccountLimitReached: boolean;
   searchQuery: string;
   showsArchivedAccounts: boolean;
@@ -31,6 +32,7 @@ export type AccountsEmptyStateProps = {
 export function AccountsEmptyState({
   currentPlan,
   hasSearchQuery,
+  onClearSearch,
   portfolioAccountLimitReached,
   searchQuery,
   showsArchivedAccounts,
@@ -42,16 +44,22 @@ export function AccountsEmptyState({
         icon={<SearchX aria-hidden="true" className="size-5" />}
         title={`Aucun compte ne correspond à « ${searchQuery} »`}
       >
-        <ActionLink
-          href={getAccountsListHref({
-            status: showsArchivedAccounts
-              ? ARCHIVED_ACCOUNT_LIST_STATUS
-              : undefined,
-          })}
-          variant="surface"
-        >
-          Effacer la recherche
-        </ActionLink>
+        {onClearSearch ? (
+          <ActionButton onClick={onClearSearch} variant="surface">
+            Effacer la recherche
+          </ActionButton>
+        ) : (
+          <ActionLink
+            href={getAccountsListHref({
+              status: showsArchivedAccounts
+                ? ARCHIVED_ACCOUNT_LIST_STATUS
+                : undefined,
+            })}
+            variant="surface"
+          >
+            Effacer la recherche
+          </ActionLink>
+        )}
       </EmptyStateLayout>
     );
   }

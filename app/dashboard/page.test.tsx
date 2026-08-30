@@ -195,7 +195,7 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Estimation complète')).not.toBeInTheDocument();
   });
 
-  it('keeps the shared KPI strip in two columns on phone widths and four on wide screens', async () => {
+  it('stacks KPIs on phones, uses two columns on tablets, and four on wide screens', async () => {
     const { DashboardKpiSectionView } =
       await import('./_components/dashboard-kpi-section');
 
@@ -208,8 +208,11 @@ describe('DashboardPage', () => {
 
     const kpiStrip = screen.getByText('Patrimoine brut').closest('section');
 
-    expect(kpiStrip).toHaveClass('grid-cols-2', 'xl:grid-cols-4');
-    expect(kpiStrip).not.toHaveClass('md:grid-cols-2');
+    expect(kpiStrip).toHaveClass(
+      'grid-cols-1',
+      'sm:grid-cols-2',
+      'xl:grid-cols-4',
+    );
   });
 
   it('passes profile scope to streamed dashboard sections', async () => {

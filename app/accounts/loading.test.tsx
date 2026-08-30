@@ -25,7 +25,15 @@ describe('AccountsLoading', () => {
     const rowContent = within(row);
 
     expect(row).toHaveClass(
-      'grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem]',
+      'overflow-hidden',
+      'rounded-2xl',
+      'border',
+      'bg-card',
+      'sm:rounded-none',
+      'sm:border-0',
+      'sm:border-b',
+      'grid-cols-[minmax(0,1fr)_2.75rem]',
+      'sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_2.75rem]',
       'min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem]',
     );
     expect(rowContent.getByTestId('account-identity-skeleton')).toHaveClass(
@@ -35,28 +43,49 @@ describe('AccountsLoading', () => {
       'min-[75rem]:row-start-1',
     );
     expect(rowContent.getByTestId('account-latest-value-skeleton')).toHaveClass(
-      'col-start-2',
-      'row-start-1',
+      'col-span-2',
+      'col-start-1',
+      'row-start-2',
+      'border-t',
+      'sm:col-span-1',
+      'sm:col-start-2',
+      'sm:row-start-1',
+      'sm:border-t-0',
       'min-[75rem]:col-start-2',
       'min-[75rem]:row-start-1',
     );
     expect(rowContent.getByTestId('account-gain-skeleton')).toHaveClass(
-      'col-start-2',
-      'row-start-2',
+      'col-span-2',
+      'col-start-1',
+      'row-start-3',
+      'border-t',
+      'sm:col-span-1',
+      'sm:col-start-2',
+      'sm:row-start-2',
+      'sm:border-t-0',
       'min-[75rem]:col-start-3',
       'min-[75rem]:row-start-1',
     );
     expect(rowContent.getByTestId('account-valuation-skeleton')).toHaveClass(
+      'col-span-2',
       'col-start-1',
-      'row-start-2',
+      'row-start-4',
+      'border-t',
+      'sm:col-span-1',
+      'sm:row-start-2',
+      'sm:border-t-0',
       'min-[75rem]:col-start-4',
       'min-[75rem]:row-start-1',
     );
     expect(rowContent.getByTestId('account-row-action-skeleton')).toHaveClass(
-      'col-start-3',
+      'col-start-2',
       'row-start-1',
+      'sm:col-start-3',
       'min-[75rem]:col-start-5',
-      'min-[75rem]:row-start-1',
+    );
+    expect(rowContent.getByTestId('account-mobile-cta-skeleton')).toHaveClass(
+      'flex',
+      'sm:hidden',
     );
   });
 
@@ -69,20 +98,21 @@ describe('AccountsLoading', () => {
     );
   });
 
-  it('matches the live KPI strip two-column mobile grid and internal borders', () => {
+  it('stacks KPIs on phones and matches tablet and desktop borders', () => {
     render(<AccountsLoading />);
 
     expect(screen.getByTestId('accounts-kpi-skeleton')).toHaveClass(
-      'grid-cols-2',
+      'grid-cols-1',
+      'sm:grid-cols-2',
       'xl:grid-cols-4',
       '[&>*:nth-child(n+2)]:border-t',
-      '[&>*:nth-child(2)]:border-t-0',
-      '[&>*:nth-child(2n)]:border-l',
+      'sm:[&>*:nth-child(2)]:border-t-0',
+      'sm:[&>*:nth-child(2n)]:border-l',
       'xl:[&>*:nth-child(n+2)]:border-t-0',
       'xl:[&>*:nth-child(n+2)]:border-l',
     );
     expect(screen.getByTestId('accounts-kpi-skeleton')).not.toHaveClass(
-      'md:grid-cols-2',
+      'grid-cols-2',
     );
   });
 });

@@ -21,7 +21,7 @@ export default function DashboardLoading() {
         <Skeleton className="h-4 w-48 rounded-md" />
       </header>
       <section
-        className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l"
+        className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border border-border bg-card sm:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t sm:[&>*:nth-child(2)]:border-t-0 sm:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l"
         data-slot="dashboard-loading-kpis"
       >
         {KPI_KEYS.map((key) => (

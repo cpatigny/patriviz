@@ -39,7 +39,7 @@ const ACCOUNT_GAIN_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 });
 
 const ACTIVE_REGISTER_GRID_CLASS =
-  'grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_1.5rem] gap-x-3 gap-y-3 min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem] min-[75rem]:items-center min-[75rem]:gap-x-5';
+  'grid min-w-0 grid-cols-[minmax(0,1fr)_2.75rem] gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_2.75rem] min-[75rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem] min-[75rem]:items-center min-[75rem]:gap-x-5';
 const ARCHIVED_REGISTER_GRID_CLASS =
   'min-[90rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,0.75fr)_minmax(0,0.8fr)_minmax(0,0.65fr)_2rem_minmax(0,1.5fr)]';
 
@@ -111,13 +111,13 @@ export function PortfolioAccountRegister({
               ) : null}
             </div>
 
-            <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="min-w-0 overflow-visible rounded-none border-0 bg-transparent sm:overflow-hidden sm:rounded-2xl sm:border sm:border-border sm:bg-card">
               <RegisterHeader archived={showsArchivedAccounts} />
-              <ul className="min-w-0" role="list">
+              <ul className="min-w-0 space-y-3 sm:space-y-0" role="list">
                 {group.accounts.map((account) => (
                   <li
                     key={account.id}
-                    className="min-w-0 border-b border-border last:border-b-0"
+                    className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card sm:rounded-none sm:border-0 sm:border-b sm:border-border sm:last:border-b-0"
                   >
                     <PortfolioAccountRegisterRow
                       account={account}
@@ -233,7 +233,14 @@ function AccountDetailLink({
         hidesMetricLabelsAt={hidesMetricLabelsAt}
         metrics={metrics}
       />
-      <span className="col-start-3 row-span-2 row-start-1 flex size-6 items-center justify-center self-center text-muted-foreground transition-colors group-hover:text-app-accent-soft group-focus-visible:text-app-accent-soft min-[75rem]:col-start-5 min-[75rem]:row-span-1 min-[75rem]:row-start-1">
+      <span className="col-span-2 col-start-1 row-start-5 flex items-center justify-between border-t border-border/70 pt-3 text-sm font-semibold text-app-accent-soft sm:hidden">
+        <span>Voir le compte</span>
+        <ArrowRight
+          aria-hidden="true"
+          className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
+        />
+      </span>
+      <span className="col-start-2 row-start-1 hidden size-11 items-center justify-center self-center justify-self-end text-muted-foreground transition-colors group-hover:text-app-accent-soft group-focus-visible:text-app-accent-soft sm:col-start-3 sm:flex min-[75rem]:col-start-5 min-[75rem]:size-6">
         <ArrowRight
           aria-hidden="true"
           className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
@@ -293,7 +300,7 @@ function AccountLatestValue({
 
   return (
     <RegisterMetric
-      className="col-start-2 row-start-1 min-[75rem]:col-start-2 min-[75rem]:row-start-1"
+      className="col-span-2 col-start-1 row-start-2 border-t border-border/70 pt-3 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:border-t-0 sm:pt-0 min-[75rem]:col-start-2 min-[75rem]:row-start-1"
       hidesLabelAt={hidesMetricLabelsAt}
       label="Dernière valeur"
       value={value}
@@ -315,7 +322,7 @@ function AccountUnrealizedGain({
   if (amount === null || amount === undefined) {
     return (
       <RegisterMetric
-        className="col-start-2 row-start-2 min-[75rem]:col-start-3 min-[75rem]:row-start-1"
+        className="col-span-2 col-start-1 row-start-3 border-t border-border/70 pt-3 sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:border-t-0 sm:pt-0 min-[75rem]:col-start-3 min-[75rem]:row-start-1"
         detail="Non calculable"
         hidesLabelAt={hidesMetricLabelsAt}
         label="Plus-value latente"
@@ -331,7 +338,7 @@ function AccountUnrealizedGain({
 
   return (
     <RegisterMetric
-      className="col-start-2 row-start-2 min-[75rem]:col-start-3 min-[75rem]:row-start-1"
+      className="col-span-2 col-start-1 row-start-3 border-t border-border/70 pt-3 sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:border-t-0 sm:pt-0 min-[75rem]:col-start-3 min-[75rem]:row-start-1"
       detail={
         rate === null
           ? 'Taux indisponible'
@@ -359,7 +366,7 @@ function AccountValuationDate({
     : 'Aucune valorisation';
 
   return (
-    <div className="col-start-1 row-start-2 min-w-0 min-[75rem]:col-start-4 min-[75rem]:row-start-1">
+    <div className="col-span-2 col-start-1 row-start-4 min-w-0 border-t border-border/70 pt-3 sm:col-span-1 sm:row-start-2 sm:border-t-0 sm:pt-0 min-[75rem]:col-start-4 min-[75rem]:row-start-1">
       <span
         className={`block text-[0.6875rem] font-medium text-muted-foreground ${getResponsiveLabelClassName(
           hidesMetricLabelsAt,
@@ -393,7 +400,7 @@ function RegisterMetric({
   value: string;
 }) {
   return (
-    <div className={`min-w-0 text-right ${className}`}>
+    <div className={`min-w-0 text-left sm:text-right ${className}`}>
       <span
         className={`block text-[0.6875rem] font-medium text-muted-foreground ${getResponsiveLabelClassName(
           hidesLabelAt,
