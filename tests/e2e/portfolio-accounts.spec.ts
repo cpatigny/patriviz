@@ -629,6 +629,90 @@ test('account detail keeps fiscal URLs direct for eligible accounts and falls ba
   await expect(page.getByText(/Aucun solde configur/i)).toBeVisible();
 });
 
+test('onboarding guidance clears through the valuation flow for position, support and balance accounts', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-onboarding-boundaries@example.com',
+    name: 'Account Onboarding Boundaries',
+  });
+  const scenarios = [
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      action: 'Réutiliser la valeur',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      name: 'PEA démarrage',
+      positionLabel: 'ETF Monde',
+      submitAction: 'Ajouter les valorisations',
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      action: 'Réutiliser ce montant',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+      name: 'Assurance-vie démarrage',
+      positionLabel: 'Fonds euros',
+      submitAction: 'Ajouter les valorisations',
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      action: 'Réutiliser ce montant',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      name: 'Livret A démarrage',
+      positionLabel: 'Solde du compte',
+      submitAction: 'Ajouter le solde relevé',
+    },
+  ] as const;
+
+  for (const scenario of scenarios) {
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: scenario.name,
+      kind: scenario.accountKind,
+      institution: 'Banque E2E',
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: scenario.assetType,
+      label: scenario.positionLabel,
+    });
+    await seedPortfolioTransaction({
+      accountId: account.id,
+      amount: '1000.00',
+      assetLabel: position.label,
+      assetType: position.assetType,
+      executedAt: new Date('2026-01-15T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      portfolioPositionId: position.id,
+      ...(position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash
+        ? {}
+        : { quantity: '1.00000000' }),
+    });
+
+    await page.goto(getAccountRoute(account.id));
+
+    await expect(page.getByText('Démarrage guidé')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: scenario.action }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Valorisation incomplète' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Chronologie à vérifier' }),
+    ).toHaveCount(0);
+
+    await page.getByRole('button', { name: scenario.action }).click();
+    const dialog = page.getByRole('dialog').last();
+    await dialog.getByRole('button', { name: scenario.submitAction }).click();
+
+    await expect(page.getByText('Démarrage guidé')).toHaveCount(0);
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Valorisation incomplète' }),
+    ).toHaveCount(0);
+  }
+});
+
 test('authenticated users can add a manual position from an account detail page', async ({
   context,
   page,
@@ -1286,11 +1370,22 @@ test('archived account detail pages are read-only until restored', async ({
   await expect(page.getByText('Compte archivé', { exact: true })).toHaveCount(
     2,
   );
-  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Archiver' })).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Modifier le compte' }),
+    page.getByRole('alert').filter({ hasText: 'Compte archivé' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Ce compte est conservé en lecture seule. Restaurez-le pour reprendre les ajouts, modifications et suppressions.',
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ouvrir les actions du compte' }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole('menuitem', { name: 'Modifier le compte' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Archiver' })).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Ajouter un support' }),
   ).toHaveCount(0);
