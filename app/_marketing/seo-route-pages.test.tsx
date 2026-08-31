@@ -149,6 +149,38 @@ const routePages = [
 ] as const;
 
 describe('SEO route pages', () => {
+  it('routes each search intent explicitly and reserves position examples for the account family', async () => {
+    const expectedFamilies = [
+      [WealthTrackingPage, 'overview'],
+      [WealthDashboardPage, 'overview'],
+      [ManualTrackingPage, 'workflow'],
+      [NoBankConnectionPage, 'workflow'],
+      [AlternativeExcelPage, 'comparison'],
+      [ImportCsvPage, 'documentation'],
+      [CapitalGainsPage, 'documentation'],
+      [PeaTrackingPage, 'account'],
+      [CtoTrackingPage, 'account'],
+      [AssuranceVieTrackingPage, 'account'],
+      [StockPortfolioTrackingPage, 'account'],
+    ] as const;
+
+    for (const [component, family] of expectedFamilies) {
+      const { unmount } = render(await component());
+      expect(screen.getByRole('main')).toHaveAttribute(
+        'data-seo-family',
+        family,
+      );
+      const example = screen.queryByRole('table', {
+        name: /Exemple fictif de positions/u,
+      });
+      if (family === 'account') {
+        expect(example).toBeVisible();
+      } else {
+        expect(example).toBeNull();
+      }
+      unmount();
+    }
+  });
   it('renders each public SEO route with its expected H1 and canonical metadata', async () => {
     for (const route of routePages) {
       const { container, unmount } = render(await route.component());

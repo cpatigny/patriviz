@@ -3,33 +3,28 @@
  * acquisition pages.
  */
 
-import Link from 'next/link';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { PublicHeroBadge } from '@/components/app/public-hero-badge';
-import {
-  AnalyticsActionLink,
-  AnalyticsTrackedActionLink,
-} from '@/components/analytics/analytics-action';
+import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import {
-  ANALYTICS_CALCULATOR_TYPES,
-  ANALYTICS_PUBLIC_ACTIONS,
-  ANALYTICS_SOURCES,
-} from '@/lib/analytics/client';
+import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+
+import { SeoAccountLayout } from './seo-account-layout';
+import { getSeoPageFamily } from './seo-page-families';
+import {
+  SeoBreadcrumbs,
+  SeoFaqSection,
+  SeoRelatedLinks,
+  getPrimaryAction,
+  getPublicActionForHref,
+  getCalculatorAnalyticsType,
+} from './seo-shared-sections';
 
 import {
   buildSeoPageJsonLd,
@@ -46,6 +41,7 @@ import {
  */
 export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
   const config = SEO_PAGES[pageKey];
+  const family = getSeoPageFamily(pageKey);
 
   return (
     <>
@@ -55,12 +51,21 @@ export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
         source="seo"
       />
       <PublicHeaderServer />
-      <main className="min-h-screen bg-background text-white">
+      <main
+        className="min-h-screen bg-background text-foreground"
+        data-seo-family={family}
+      >
         <JsonLdScript data={buildSeoPageJsonLd(config)} />
         <SeoBreadcrumbs config={config} />
-        <SeoHero config={config} />
-        <SeoPrimaryContent config={config} />
-        <SeoProductPreview config={config} />
+        {family === 'account' ? (
+          <SeoAccountLayout config={config} />
+        ) : (
+          <>
+            <SeoHero config={config} />
+            <SeoPrimaryContent config={config} />
+            <SeoProductPreview config={config} />
+          </>
+        )}
         <SeoFaqSection config={config} />
         <SeoRelatedLinks config={config} />
       </main>
@@ -128,38 +133,6 @@ function SeoHero({ config }: { config: SeoPageConfig }) {
         </Card>
       </div>
     </section>
-  );
-}
-
-function SeoBreadcrumbs({ config }: { config: SeoPageConfig }) {
-  const category = getBreadcrumbFooterCategory(config.canonicalPath);
-
-  return (
-    <Breadcrumb
-      aria-label="Fil d’Ariane"
-      className="border-b border-border bg-background/80"
-    >
-      <BreadcrumbList className="mx-auto w-full max-w-7xl gap-2 px-6 py-3 text-base leading-6 text-zinc-200 lg:px-10">
-        <BreadcrumbItem>
-          <BreadcrumbLink
-            render={<Link href={APP_ROUTES.home} />}
-            className="hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-          >
-            Accueil
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator className="text-zinc-400">/</BreadcrumbSeparator>
-        <BreadcrumbItem>
-          <span className="text-zinc-300">{category.label}</span>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator className="text-zinc-400">/</BreadcrumbSeparator>
-        <BreadcrumbItem>
-          <BreadcrumbPage className="text-white">
-            {config.title.split(':')[0]?.trim()}
-          </BreadcrumbPage>
-        </BreadcrumbItem>
-      </BreadcrumbList>
-    </Breadcrumb>
   );
 }
 
@@ -453,81 +426,6 @@ function PreviewSplit({
         </div>
       ))}
     </div>
-  );
-}
-
-function SeoFaqSection({ config }: { config: SeoPageConfig }) {
-  if (config.faq.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-14 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
-        <div>
-          <CardLabel>Questions fréquentes</CardLabel>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            {config.faqIntro.title}
-          </h2>
-        </div>
-        <div className="grid gap-4">
-          {config.faq.map(({ answer, question }) => (
-            <Card key={question} className="px-6 py-6">
-              <CardTitle size="lg">{question}</CardTitle>
-              <CardDescription className="mt-3" size="lg">
-                {answer}
-              </CardDescription>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function SeoRelatedLinks({ config }: { config: SeoPageConfig }) {
-  return (
-    <section>
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-14 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
-        <div>
-          <CardLabel>À lire ensuite</CardLabel>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            {config.relatedIntro.title}
-          </h2>
-          <p className="mt-4 text-base leading-7 text-zinc-400">
-            {config.relatedIntro.body}
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {config.relatedLinks.map((link) => (
-            <AnalyticsActionLink
-              action={getPublicActionForHref(link.href)}
-              calculatorType={getCalculatorAnalyticsType(link.href)}
-              destinationPathname={link.href}
-              key={link.href}
-              href={link.href}
-              pathname={config.canonicalPath}
-              source={ANALYTICS_SOURCES.seo}
-              className="group rounded-[1rem] border border-border bg-card px-5 py-5 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-            >
-              <span className="text-base font-semibold text-white">
-                {link.label}
-              </span>
-              <span className="mt-2 block text-sm leading-6 text-muted-foreground">
-                {link.description}
-              </span>
-              <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
-                Lire {link.label}
-                <ArrowRight
-                  aria-hidden="true"
-                  className="size-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                />
-              </span>
-            </AnalyticsActionLink>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -842,121 +740,6 @@ function getPreviewForPath(path: string): SeoPreview {
       { label: 'CTO', value: '50 300 €', widthClassName: 'w-[34%]' },
     ],
   };
-}
-
-function getBreadcrumbFooterCategory(path: string) {
-  if (
-    path === APP_ROUTES.wealthDashboard ||
-    path === APP_ROUTES.stockPortfolioTracking ||
-    path === APP_ROUTES.peaTracking ||
-    path === APP_ROUTES.assuranceVieTracking ||
-    path === APP_ROUTES.ctoTracking ||
-    path === APP_ROUTES.portfolioCsvImport ||
-    path === APP_ROUTES.capitalGainsTracking
-  ) {
-    return {
-      label: 'Comptes',
-    };
-  }
-
-  return {
-    label: 'Guides',
-  };
-}
-
-function getPrimaryAction(path: string) {
-  if (path === APP_ROUTES.wealthDashboard) {
-    return {
-      href: APP_ROUTES.demo,
-      label: 'Explorer le tableau de bord',
-    };
-  }
-
-  if (path === APP_ROUTES.portfolioCsvImport) {
-    return {
-      href: APP_ROUTES.demo,
-      label: 'Voir le fonctionnement des imports',
-    };
-  }
-
-  if (path === APP_ROUTES.peaTracking) {
-    return {
-      href: APP_ROUTES.login,
-      label: 'Commencer le suivi de mon PEA',
-    };
-  }
-
-  if (path === APP_ROUTES.stockPortfolioTracking) {
-    return {
-      href: APP_ROUTES.login,
-      label: 'Commencer mon suivi de portefeuille',
-    };
-  }
-
-  if (path === APP_ROUTES.ctoTracking) {
-    return {
-      href: APP_ROUTES.login,
-      label: 'Commencer le suivi de mon CTO',
-    };
-  }
-
-  if (path === APP_ROUTES.assuranceVieTracking) {
-    return {
-      href: APP_ROUTES.login,
-      label: 'Ajouter une assurance-vie',
-    };
-  }
-
-  if (path === APP_ROUTES.excelAlternativeWealthTracking) {
-    return {
-      href: APP_ROUTES.login,
-      label: 'Essayer une alternative à Excel',
-    };
-  }
-
-  if (path === APP_ROUTES.noBankConnectionWealthTracking) {
-    return {
-      href: APP_ROUTES.login,
-      label: 'Commencer sans connecter mes comptes',
-    };
-  }
-
-  return {
-    href: APP_ROUTES.login,
-    label: 'Créer mon suivi gratuitement',
-  };
-}
-
-function getPublicActionForHref(href: string) {
-  if (href === APP_ROUTES.login) {
-    return ANALYTICS_PUBLIC_ACTIONS.signupClicked;
-  }
-
-  if (getCalculatorAnalyticsType(href)) {
-    return ANALYTICS_PUBLIC_ACTIONS.calculatorSelected;
-  }
-
-  return ANALYTICS_PUBLIC_ACTIONS.ctaClicked;
-}
-
-function getCalculatorAnalyticsType(href: string) {
-  if (href === APP_ROUTES.modifiedDietzCalculator) {
-    return ANALYTICS_CALCULATOR_TYPES.modifiedDietz;
-  }
-
-  if (href === APP_ROUTES.xirrPortfolioCalculator) {
-    return ANALYTICS_CALCULATOR_TYPES.tri;
-  }
-
-  if (href === APP_ROUTES.twrCalculator) {
-    return ANALYTICS_CALCULATOR_TYPES.twr;
-  }
-
-  if (href === APP_ROUTES.performancePortfolioCalculator) {
-    return ANALYTICS_CALCULATOR_TYPES.portfolioPerformance;
-  }
-
-  return undefined;
 }
 
 export {

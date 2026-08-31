@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -27,6 +27,45 @@ const knownSeoRoutes = new Set<string>([
 ]);
 
 describe('SeoLandingPage', () => {
+  it('makes the PEA example readable as positions with coherent totals and existing-account onboarding', async () => {
+    render(await SeoLandingPage({ pageKey: 'peaTracking' }));
+    const table = screen.getByRole('table', {
+      name: 'Exemple fictif de positions PEA',
+    });
+    expect(
+      within(table).getByRole('columnheader', { name: 'Support' }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('row', { name: /ETF Monde 18 000 € \+3 000 €/u }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('row', { name: /ETF Europe 8 400 € \+900 €/u }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('row', {
+        name: /Actions françaises 6 000 € \+500 €/u,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('32 400 €')).toBeVisible();
+    expect(screen.getByText('28 000 €')).toBeVisible();
+    expect(screen.getByText('+4 400 €')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Votre PEA existe déjà ?' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Ajoutez votre compte existant dans Patriviz/u),
+    ).toBeVisible();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    for (const item of SEO_PAGES.peaTracking.faq) {
+      expect(
+        screen.getByRole('heading', { name: item.question }),
+      ).toBeVisible();
+      expect(screen.getByText(item.answer)).toBeVisible();
+    }
+    expect(
+      screen.getByRole('link', { name: 'Commencer le suivi de mon PEA' }),
+    ).toHaveAttribute('href', APP_ROUTES.login);
+  });
   it('renders every configured SEO page with one H1 and its selected layout', async () => {
     for (const pageKey of pageKeys) {
       const { container, unmount } = render(await SeoLandingPage({ pageKey }));
