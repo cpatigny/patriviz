@@ -131,7 +131,9 @@ describe('AccountFrequentQuestionsDrawer', () => {
         name: 'Pourquoi ajouter des supports ?',
       }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Général' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Toutes les questions' }),
+    );
 
     for (const item of getAccountDetailFaqItems(
       PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
@@ -153,7 +155,9 @@ describe('AccountFrequentQuestionsDrawer', () => {
       name: 'Comprendre les supports',
     });
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('button', { name: 'Général' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Toutes les questions' }),
+    );
     fireEvent.click(
       screen.getByRole('button', { name: 'Fermer les questions fréquentes' }),
     );
@@ -166,7 +170,7 @@ describe('AccountFrequentQuestionsDrawer', () => {
     );
   });
 
-  it('shows no unrelated question when a fiscal topic has no mapped FAQ item', () => {
+  it('opens fiscal explanations rather than an empty topic for a PEA', () => {
     render(
       <AccountFrequentQuestionsDrawer
         accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
@@ -180,9 +184,76 @@ describe('AccountFrequentQuestionsDrawer', () => {
     );
 
     expect(
-      screen.getByText(/aucune question fréquente existante/i),
+      screen.getByRole('button', {
+        name: 'Que représente la valeur après fiscalité estimée ?',
+      }),
     ).toBeVisible();
-    expect(getRenderedQuestions()).toEqual([]);
+    expect(
+      screen.queryByRole('button', { name: 'À quoi servent les opérations ?' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    PORTFOLIO_ACCOUNT_KINDS.livretA,
+    PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+  ])(
+    'hides empty support topics and falls back to all questions for %s',
+    (accountKind) => {
+      render(
+        <AccountFrequentQuestionsDrawer
+          accountKind={accountKind}
+          initialTopic="supports"
+        />,
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Ouvrir les questions fréquentes' }),
+      );
+      expect(
+        screen.queryByRole('button', { name: 'Supports' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Toutes les questions' }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(
+        screen.getByRole('button', {
+          name: 'Quel montant Patriviz affiche-t-il pour ce compte ?',
+        }),
+      ).toBeVisible();
+    },
+  );
+
+  it('shows practical security operations only in the relevant topic', () => {
+    render(
+      <AccountFrequentQuestionsDrawer
+        accountKind="PEA"
+        initialTopic="operations"
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ouvrir les questions fréquentes' }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Quelle différence entre un versement et un achat ?',
+      }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Comment saisir un fractionnement ou un regroupement ?',
+      }),
+    );
+    expect(screen.getByText(/ne créez pas une vente séparée/i)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Valorisations' }));
+    expect(
+      screen.queryByRole('button', {
+        name: 'Comment enregistrer un dividende ?',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Dois-je actualiser mes valorisations à une fréquence précise ?',
+      }),
+    ).toBeVisible();
   });
 
   it.each([

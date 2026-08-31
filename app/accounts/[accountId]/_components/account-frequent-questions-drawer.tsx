@@ -1,8 +1,7 @@
 'use client';
 
 /**
- * @fileoverview On-demand account FAQ drawer that reuses the account-kind FAQ
- * selection owned by the legacy FAQ section.
+ * @fileoverview On-demand, account-specific FAQ drawer with nonempty topics.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -42,21 +41,25 @@ type AccountFrequentQuestionsDrawerProps = {
 
 const ACCOUNT_FAQ_TOPIC_LABELS: Record<AccountFaqTopic, string> = {
   fiscality: 'Fiscalité',
-  general: 'Général',
+  general: 'Toutes les questions',
   operations: 'Opérations',
   supports: 'Supports',
   valuations: 'Valorisations',
 };
-const ACCOUNT_FAQ_TOPIC_VALUES = Object.values(
-  ACCOUNT_FAQ_TOPICS,
-) as AccountFaqTopic[];
+const ACCOUNT_FAQ_TOPIC_VALUES: AccountFaqTopic[] = [
+  'general',
+  'operations',
+  'supports',
+  'valuations',
+  'fiscality',
+];
 
 /**
  * Opens account-kind-specific explanations without keeping the full FAQ in
  * the page flow.
  *
  * @param props Account kind, optional contextual topic and trigger content.
- * @returns A responsive drawer containing existing FAQ strings unchanged.
+ * @returns A responsive drawer containing contextual account guidance.
  */
 export function AccountFrequentQuestionsDrawer({
   accountKind,
@@ -65,7 +68,13 @@ export function AccountFrequentQuestionsDrawer({
   headerAction = false,
 }: AccountFrequentQuestionsDrawerProps) {
   const [open, setOpen] = useState(false);
-  const [activeTopic, setActiveTopic] = useState(initialTopic);
+  const availableTopics = ACCOUNT_FAQ_TOPIC_VALUES.filter(
+    (topic) => getAccountFaqItemsForTopic(accountKind, topic).length > 0,
+  );
+  const entryTopic = availableTopics.includes(initialTopic)
+    ? initialTopic
+    : ACCOUNT_FAQ_TOPICS.general;
+  const [activeTopic, setActiveTopic] = useState(entryTopic);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
   const accountLabel = PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind];
@@ -86,7 +95,7 @@ export function AccountFrequentQuestionsDrawer({
       open={open}
       onOpenChange={(nextOpen) => {
         if (nextOpen) {
-          setActiveTopic(initialTopic);
+          setActiveTopic(entryTopic);
         }
 
         setOpen(nextOpen);
@@ -145,7 +154,7 @@ export function AccountFrequentQuestionsDrawer({
           aria-label="Thèmes des questions fréquentes"
           className="flex shrink-0 gap-2 overflow-x-auto border-b border-border/70 px-5 py-3"
         >
-          {ACCOUNT_FAQ_TOPIC_VALUES.map((topic) => (
+          {availableTopics.map((topic) => (
             <button
               key={topic}
               aria-pressed={activeTopic === topic}
@@ -190,9 +199,8 @@ export function AccountFrequentQuestionsDrawer({
 }
 
 /**
- * Groups the already selected FAQ items for contextual entry points while
- * preserving item text and source order. A topic without an explicit mapping
- * stays empty so the drawer never misrepresents general help as topic help.
+ * Selects questions for a contextual entry point in source order.
+ * Empty topics are omitted from navigation and fall back to all questions on open.
  */
 function getAccountFaqItemsForTopic(
   accountKind: PortfolioAccountKind,
