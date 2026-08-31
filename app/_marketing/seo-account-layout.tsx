@@ -21,6 +21,7 @@ import {
 type AccountExample = {
   name: string;
   title: string;
+  hero?: Pick<SeoPageConfig['hero'], 'title' | 'subtitle'>;
   onboarding: string;
   supports: readonly [string, string, string];
 };
@@ -29,6 +30,11 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
   [APP_ROUTES.peaTracking]: {
     name: 'PEA',
     title: 'PEA principal',
+    hero: {
+      title: 'Votre PEA, au-delà du solde.',
+      subtitle:
+        'Titres, versements et plus-values : suivez votre PEA sans connexion bancaire.',
+    },
     onboarding: 'Votre PEA existe déjà ?',
     supports: ['ETF Monde', 'ETF Europe', 'Actions françaises'],
   },
@@ -85,12 +91,12 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
 
   return (
     <div data-seo-layout={config.layout}>
-      <section className="mx-auto max-w-7xl px-6 pb-10 pt-10 text-center lg:px-10 lg:pt-12">
+      <section className="mx-auto max-w-7xl px-6 pb-8 pt-10 text-center lg:px-10 lg:pt-12">
         <h1 className="mx-auto max-w-6xl text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-7xl">
-          {config.hero.title}
+          {example.hero?.title ?? config.hero.title}
         </h1>
         <p className="mx-auto mt-5 max-w-4xl text-pretty text-lg leading-8 text-muted-foreground">
-          {config.hero.subtitle}
+          {example.hero?.subtitle ?? config.hero.subtitle}
         </p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <AnalyticsTrackedActionLink
@@ -124,7 +130,7 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
         aria-label={`Comprendre un exemple de ${example.name}`}
         className="mx-auto grid max-w-7xl gap-8 px-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:px-10"
       >
-        <Card className="min-w-0 overflow-hidden rounded-2xl">
+        <Card className="min-w-0 self-start overflow-hidden rounded-2xl">
           <div className="grid gap-6 p-5 sm:grid-cols-[1fr_2fr] sm:p-6">
             <div>
               <p className="text-sm text-muted-foreground">
@@ -206,22 +212,20 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
           <div className="pb-5 pt-2">
             <h3 className="text-xl font-semibold">Ce que vous détenez</h3>
             <p className="mt-3 leading-7 text-muted-foreground">
-              Vos supports et leurs dernières valorisations renseignées. Ici, la
-              somme des trois lignes donne la valeur des titres.
+              Vos supports et leurs dernières valorisations renseignées.
             </p>
           </div>
           <div className="py-5">
             <h3 className="text-xl font-semibold">Ce que vous avez investi</h3>
             <p className="mt-3 leading-7 text-muted-foreground">
-              Le coût des titres est distinct des versements sur le compte. Il
-              dépend des opérations renseignées.
+              Le coût des titres n’est pas un versement.
             </p>
           </div>
           <div className="pt-5">
             <h3 className="text-xl font-semibold">Ce que vous avez gagné</h3>
             <p className="mt-3 leading-7 text-muted-foreground">
-              Valeur moins coût : une plus-value latente, pas un gain encaissé
-              ni une performance annuelle.
+              Une plus-value latente n’est ni encaissée ni une performance
+              annuelle.
             </p>
           </div>
         </div>
@@ -281,6 +285,12 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             </h2>
             <p className="mt-4 leading-7 text-muted-foreground">
               {config.sectionIntro.body}
+            </p>
+            <p className="mt-4 leading-7 text-muted-foreground">
+              Dans cet exemple, la somme des trois lignes donne la valeur des
+              titres. Le coût dépend des opérations renseignées et reste
+              distinct des versements sur le compte. La différence entre valeur
+              et coût donne la plus-value latente.
             </p>
             <ul className="mt-6 grid gap-3 text-sm leading-6 text-muted-foreground">
               {config.highlights.map((highlight) => (

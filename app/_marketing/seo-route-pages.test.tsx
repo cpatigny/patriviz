@@ -88,7 +88,7 @@ const routePages = [
   },
   {
     component: PeaTrackingPage,
-    h1: 'Suivre son PEA dans son patrimoine global',
+    h1: 'Votre PEA, au-delà du solde.',
     metadata: peaMetadata,
     path: '/suivi-pea',
   },

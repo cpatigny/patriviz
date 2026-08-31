@@ -49,6 +49,30 @@ describe('SeoLandingPage', () => {
     expect(screen.getByText('32 400 €')).toBeVisible();
     expect(screen.getByText('28 000 €')).toBeVisible();
     expect(screen.getByText('+4 400 €')).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Votre PEA, au-delà du solde.',
+    );
+    expect(
+      screen.getByText(
+        'Titres, versements et plus-values : suivez votre PEA sans connexion bancaire.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Le coût des titres n’est pas un versement/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/ni encaissée ni une performance annuelle/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Le résultat réalisé porte sur les ventes dont les données sont suffisantes/u,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Les liquidités peuvent être suivies comme une position/u,
+      ),
+    ).toBeVisible();
     expect(
       screen.getByRole('heading', { name: 'Votre PEA existe déjà ?' }),
     ).toBeVisible();
@@ -73,7 +97,9 @@ describe('SeoLandingPage', () => {
 
       expect(container.querySelectorAll('h1')).toHaveLength(1);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-        config.hero.title,
+        pageKey === 'peaTracking'
+          ? 'Votre PEA, au-delà du solde.'
+          : config.hero.title,
       );
       expect(
         container.querySelector(`[data-seo-layout="${config.layout}"]`),
