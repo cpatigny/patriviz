@@ -140,7 +140,7 @@ export default async function AccountDetailPage({
 
   return (
     <AppShell user={user}>
-      <AppPage>
+      <AppPage className="gap-5 lg:gap-5 lg:py-6">
         <AccountDetailHeader
           account={account}
           actions={

@@ -3,12 +3,13 @@
 /** @fileoverview Responsive, URL-addressable account section navigation. */
 
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
 import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  useEffect,
   useState,
 } from 'react';
 
@@ -87,11 +88,31 @@ export function AccountDetailNavigation({
 }: AccountDetailNavigationProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [navigationState, setNavigationState] = useState({
     confirmedTab: initialTab,
     pendingTab: null as AccountDetailTabValue | null,
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!supportsAccountFiscalCard(accountKind)) return;
+    function resolveLegacyFiscalAnchor() {
+      const hash = window.location.hash;
+      if (
+        (hash === '#tax-assumptions' || hash === '#tax-history') &&
+        initialTab !== ACCOUNT_DETAIL_TAB_VALUES.fiscal
+      ) {
+        router.replace(
+          `${getTabHref({ pathname, searchParams, tab: ACCOUNT_DETAIL_TAB_VALUES.fiscal })}${hash}`,
+        );
+      }
+    }
+    resolveLegacyFiscalAnchor();
+    window.addEventListener('hashchange', resolveLegacyFiscalAnchor);
+    return () =>
+      window.removeEventListener('hashchange', resolveLegacyFiscalAnchor);
+  }, [accountKind, initialTab, pathname, router, searchParams]);
 
   if (navigationState.confirmedTab !== initialTab) {
     setNavigationState({ confirmedTab: initialTab, pendingTab: null });
@@ -308,6 +329,18 @@ function handleTabListKeyDown(
   );
 
   if (currentIndex === -1) {
+    return;
+  }
+
+  if (
+    event.key === ' ' &&
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  ) {
+    event.preventDefault();
+    target.click();
     return;
   }
 

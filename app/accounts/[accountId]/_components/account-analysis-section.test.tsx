@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
@@ -120,9 +120,20 @@ describe('AccountAnalysisSection', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Analyse du compte' }),
+      screen.getByRole('region', { name: 'Analyse du compte' }),
     ).toBeVisible();
     expect(screen.getByTestId('account-valuation-chart')).toBeVisible();
+    const details = screen.getByRole('button', { name: 'Analyses détaillées' });
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByTestId('account-position-valuation-chart'),
+    ).not.toBeVisible();
+    expect(
+      screen.queryByTestId('unrealized-gain-evolution-chart'),
+    ).not.toBeVisible();
+    expect(screen.queryByText('Performance annuelle')).not.toBeVisible();
+    fireEvent.click(details);
+    expect(details).toHaveAttribute('aria-expanded', 'true');
     expect(
       screen.getByTestId('account-position-valuation-chart'),
     ).toBeVisible();

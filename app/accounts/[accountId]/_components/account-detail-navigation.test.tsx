@@ -6,13 +6,61 @@ import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
 const searchParams = new URLSearchParams('opPage=2');
+const replaceMock = jest.fn();
+const mockRouter = { replace: replaceMock };
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/accounts/account-id',
   useSearchParams: () => searchParams,
+  useRouter: () => mockRouter,
 }));
 
 describe('AccountDetailNavigation', () => {
+  beforeEach(() => {
+    replaceMock.mockClear();
+    window.history.replaceState(null, '', '/accounts/account-id');
+  });
+
+  it.each(['#tax-assumptions', '#tax-history'])(
+    'resolves legacy %s through the eligible fiscal tab',
+    async (hash) => {
+      const { AccountDetailNavigation } =
+        await import('./account-detail-navigation');
+      window.history.replaceState(
+        null,
+        '',
+        `/accounts/account-id?opPage=2${hash}`,
+      );
+      render(
+        <AccountDetailNavigation
+          accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+          activePanel={<section>Supports actifs</section>}
+          initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+        />,
+      );
+      expect(replaceMock).toHaveBeenCalledWith(
+        `/accounts/account-id?opPage=2&tab=fiscal${hash}`,
+      );
+    },
+  );
+
+  it('does not reinterpret legacy fiscal hashes for unsupported accounts', async () => {
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
+    window.history.replaceState(
+      null,
+      '',
+      '/accounts/account-id#tax-assumptions',
+    );
+    render(
+      <AccountDetailNavigation
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        activePanel={<section>Soldes actifs</section>}
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+      />,
+    );
+    expect(replaceMock).not.toHaveBeenCalled();
+  });
   it('exposes direct eligible destinations with stable tab and panel relationships', async () => {
     const { AccountDetailNavigation } =
       await import('./account-detail-navigation');
@@ -99,6 +147,34 @@ describe('AccountDetailNavigation', () => {
     );
 
     expect(screen.queryByRole('tab', { name: 'Fiscalité' })).toBeNull();
+  });
+
+  it('activates the arrow-focused tab with Space and exposes pending content', async () => {
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
+    render(
+      <AccountDetailNavigation
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        activePanel={<button>Existing action</button>}
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+      />,
+    );
+    const supports = screen.getByRole('tab', { name: 'Supports' });
+    const operations = screen.getByRole('tab', { name: 'Opérations' });
+    supports.focus();
+    fireEvent.keyDown(supports, { key: 'ArrowRight' });
+    expect(operations).toHaveFocus();
+    expect(operations).toHaveAttribute('aria-selected', 'false');
+    fireEvent.keyDown(operations, { key: ' ', ctrlKey: true });
+    expect(operations).toHaveAttribute('aria-selected', 'false');
+    expect(fireEvent.keyDown(operations, { key: ' ' })).toBe(false);
+    expect(operations).toHaveAttribute('aria-selected', 'true');
+    expect(
+      screen.getByRole('status', { name: 'Opérations en chargement' }),
+    ).toBeVisible();
+    expect(
+      document.querySelector('[data-account-detail-active-panel]'),
+    ).toHaveAttribute('inert');
   });
 
   it('keeps modified clicks native and exposes an inert scoped skeleton for primary navigation', async () => {

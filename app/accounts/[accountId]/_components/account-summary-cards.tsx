@@ -1,6 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import {
@@ -904,9 +905,18 @@ function TaxCompletionLink({
   children: ReactNode;
   href: string;
 }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const destination = new URLSearchParams(searchParams?.toString());
+  destination.set('tab', 'fiscal');
+  const fiscalHref =
+    href === '#tax-assumptions' || href === '#tax-history'
+      ? `${pathname}?${destination.toString()}${href}`
+      : href;
+
   return (
     <a
-      href={href}
+      href={fiscalHref}
       className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
     >
       {children}

@@ -8,10 +8,18 @@ import type {
   PortfolioAccountValuationTimelinePoint,
 } from '@/lib/types/portfolio';
 
-import { AccountSummaryCards } from './account-summary-cards';
+import type { AccountSummaryCards as AccountSummaryCardsComponent } from './account-summary-cards';
+
+let AccountSummaryCards: typeof AccountSummaryCardsComponent;
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/accounts/account-1',
+  useSearchParams: () => new URLSearchParams('tab=transactions&opPage=2'),
+}));
 
 describe('AccountSummaryCards', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
+    ({ AccountSummaryCards } = await import('./account-summary-cards'));
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: jest.fn((query: string) => ({
@@ -305,7 +313,10 @@ describe('AccountSummaryCards', () => {
     expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(1);
     expect(
       screen.getAllByRole('link', { name: 'Modifier' })[0],
-    ).toHaveAttribute('href', '#tax-assumptions');
+    ).toHaveAttribute(
+      'href',
+      '/accounts/account-1?tab=fiscal&opPage=2#tax-assumptions',
+    );
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
     );
@@ -316,7 +327,9 @@ describe('AccountSummaryCards', () => {
       screen
         .getByText(/Données à compléter/i)
         .closest('div')
-        ?.querySelector('a[href="#tax-assumptions"]')?.textContent,
+        ?.querySelector(
+          'a[href="/accounts/account-1?tab=fiscal&opPage=2#tax-assumptions"]',
+        )?.textContent,
     ).toBe('Modifier');
   });
 

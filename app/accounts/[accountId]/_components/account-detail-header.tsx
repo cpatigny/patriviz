@@ -27,11 +27,11 @@ export function AccountDetailHeader({
   helpTrigger,
 }: AccountDetailHeaderProps) {
   return (
-    <header className="space-y-5 border-b border-border pb-6">
+    <header className="space-y-3 border-b border-border pb-4">
       <BackLink href={APP_ROUTES.accounts}>Retour aux comptes</BackLink>
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 space-y-3">
+        <div className="min-w-0 space-y-2">
           <p className="text-sm font-semibold text-app-accent-soft">
             {PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind]}
           </p>

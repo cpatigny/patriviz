@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 /**
  * @fileoverview Persistent account analysis charts and performance table.
  */
@@ -12,6 +14,12 @@ import { RealizedGainLossCard } from '@/components/portfolio/realized-gain-loss-
 import { UnrealizedGainEvolutionChart } from '@/components/portfolio/unrealized-gain-evolution-chart';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
 import type { PortfolioRealizedGainLossSummary } from '@/lib/portfolio/portfolio-realized-gain-loss';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
@@ -81,11 +89,8 @@ export function AccountAnalysisSection({
   }
 
   return (
-    <section
-      aria-labelledby="account-analysis-heading"
-      className="space-y-5 pt-1 sm:space-y-6"
-    >
-      <div className="space-y-1">
+    <section aria-labelledby="account-analysis-heading">
+      <div className="sr-only">
         <h2
           id="account-analysis-heading"
           className="text-lg font-semibold tracking-tight text-foreground"
@@ -109,10 +114,7 @@ export function AccountAnalysisSection({
         investmentValueTimeline={investmentValueTimeline}
         positions={positions}
         realizedGainLoss={realizedGainLoss}
-      />
-      <AccountAnnualPerformanceSlot
-        currency={currency}
-        rows={annualPerformanceRows}
+        annualPerformanceRows={annualPerformanceRows}
       />
     </section>
   );
@@ -151,6 +153,7 @@ function AccountDetailChartsSection({
   investmentValueTimeline,
   positions,
   realizedGainLoss,
+  annualPerformanceRows,
 }: {
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
@@ -163,6 +166,7 @@ function AccountDetailChartsSection({
   investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
   positions: PortfolioPositionHoldingSummary[];
   realizedGainLoss: PortfolioRealizedGainLossSummary | null;
+  annualPerformanceRows: AnnualPerformanceSectionRow[];
 }) {
   const { shouldShowAccountValuationChart, shouldShowPositionValuationChart } =
     getAccountDetailChartsVisibility({
@@ -172,10 +176,6 @@ function AccountDetailChartsSection({
       positions,
     });
 
-  const hasChartContent =
-    shouldShowAccountValuationChart ||
-    shouldShowPositionValuationChart ||
-    investmentValueTimeline.length > 0;
   const realizedGainLossCard = realizedGainLoss ? (
     <RealizedGainLossCard
       currency={currency}
@@ -184,50 +184,108 @@ function AccountDetailChartsSection({
     />
   ) : null;
 
-  if (!hasChartContent && !realizedGainLossCard) {
-    return null;
-  }
-
-  if (!hasChartContent) {
-    return realizedGainLossCard;
-  }
+  const accountChart = shouldShowAccountValuationChart ? (
+    <AccountValuationChart
+      accountKind={accountKind}
+      currency={currency}
+      timeline={accountValuationTimeline}
+      timelineError={accountValuationTimelineError}
+      timelineLoading={accountValuationTimelineLoading}
+    />
+  ) : null;
+  const positionChart = shouldShowPositionValuationChart ? (
+    <AccountPositionValuationChart
+      accountKind={accountKind}
+      currency={currency}
+      positionIds={positions.map((position) => position.id)}
+      timeline={accountValuationTimeline}
+      timelineError={accountValuationTimelineError}
+      timelineLoading={accountValuationTimelineLoading}
+    />
+  ) : null;
+  const investmentChart =
+    investmentValueTimeline.length > 0 ||
+    investmentValueTimelineLoading ||
+    investmentValueTimelineError ? (
+      <AccountInvestmentValueChartSlot
+        currency={currency}
+        timelineError={investmentValueTimelineError}
+        timelineLoading={investmentValueTimelineLoading}
+        timeline={investmentValueTimeline}
+      />
+    ) : null;
+  const annualPerformance =
+    annualPerformanceRows.length > 0 ? (
+      <AccountAnnualPerformanceSlot
+        currency={currency}
+        rows={annualPerformanceRows}
+      />
+    ) : null;
 
   return (
-    <div
-      className={
-        realizedGainLoss
-          ? 'grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]'
-          : 'space-y-4'
-      }
-    >
-      <div className="space-y-4">
-        {shouldShowAccountValuationChart ? (
-          <AccountValuationChart
-            accountKind={accountKind}
-            currency={currency}
-            timeline={accountValuationTimeline}
-            timelineError={accountValuationTimelineError}
-            timelineLoading={accountValuationTimelineLoading}
-          />
-        ) : null}
-        {shouldShowPositionValuationChart ? (
-          <AccountPositionValuationChart
-            accountKind={accountKind}
-            currency={currency}
-            positionIds={positions.map((position) => position.id)}
-            timeline={accountValuationTimeline}
-            timelineError={accountValuationTimelineError}
-            timelineLoading={accountValuationTimelineLoading}
-          />
-        ) : null}
-        <AccountInvestmentValueChartSlot
-          currency={currency}
-          timelineError={investmentValueTimelineError}
-          timelineLoading={investmentValueTimelineLoading}
-          timeline={investmentValueTimeline}
-        />
+    <AccountAnalysisComposition
+      accountChart={accountChart}
+      positionChart={positionChart}
+      investmentChart={investmentChart}
+      annualPerformance={annualPerformance}
+      realizedGainLossCard={realizedGainLossCard}
+    />
+  );
+}
+
+function AccountAnalysisComposition({
+  accountChart,
+  positionChart,
+  investmentChart,
+  annualPerformance,
+  realizedGainLossCard,
+}: {
+  accountChart: ReactNode;
+  positionChart: ReactNode;
+  investmentChart: ReactNode;
+  annualPerformance: ReactNode;
+  realizedGainLossCard: ReactNode;
+}) {
+  // Keep one eligible result visible even when the account timeline is absent.
+  const primary =
+    accountChart ??
+    realizedGainLossCard ??
+    investmentChart ??
+    annualPerformance;
+  const secondaryInvestment =
+    primary === investmentChart ? null : investmentChart;
+  const secondaryAnnual =
+    primary === annualPerformance ? null : annualPerformance;
+  const hasDetails = Boolean(
+    positionChart || secondaryInvestment || secondaryAnnual,
+  );
+
+  return (
+    <div className="space-y-3">
+      <div
+        className={
+          accountChart && realizedGainLossCard
+            ? 'grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]'
+            : undefined
+        }
+      >
+        {primary}
+        {accountChart ? realizedGainLossCard : null}
       </div>
-      {realizedGainLossCard}
+      {hasDetails ? (
+        <Accordion>
+          <AccordionItem value="details">
+            <AccordionTrigger className="min-h-11">
+              Analyses détaillées
+            </AccordionTrigger>
+            <AccordionContent keepMounted className="space-y-4 pt-3">
+              {positionChart}
+              {secondaryInvestment}
+              {secondaryAnnual}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
     </div>
   );
 }
