@@ -6,7 +6,13 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
-import { CartesianGrid, LineChart, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  LineChart,
+  XAxis,
+  YAxis,
+  type LineProps,
+} from 'recharts';
 
 import { Button } from '@/components/ui/button';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
@@ -84,6 +90,20 @@ export const MONEY_LINE_CHART_GRID_PROPS = {
   vertical: false,
 } as const;
 export const MONEY_LINE_CHART_LINE_TYPE: CurveType = 'monotone';
+
+/** Shared curve entrance/update timing; auto respects SSR and reduced motion. */
+export const MONEY_LINE_CHART_ANIMATION = {
+  isAnimationActive: 'auto',
+  animationBegin: 0,
+  animationDuration: 900,
+  animationEasing: 'ease-out',
+} as const satisfies Pick<
+  LineProps,
+  | 'isAnimationActive'
+  | 'animationBegin'
+  | 'animationDuration'
+  | 'animationEasing'
+>;
 const MONEY_LINE_CHART_SINGLE_POINT_DOMAIN_PADDING_MS = 24 * 60 * 60 * 1000;
 const MONEY_LINE_CHART_Y_AXIS_DOMAIN_PADDING_RATIO = 0.08;
 const MONEY_LINE_CHART_Y_AXIS_MIN_DOMAIN_PADDING = 1;

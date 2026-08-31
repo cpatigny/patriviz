@@ -25,6 +25,7 @@ import {
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   useMoneyChartRange,
 } from '@/components/ui/money-chart';
@@ -317,7 +318,7 @@ function AccountValuationChartBody({
             dataKey="positionValueTotal"
             dot={false}
             {...getLineHoverProps('positionValueTotal')}
-            isAnimationActive={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name={chartCopy.breakdownLabel}
             stroke="var(--color-positionValueTotal)"
             strokeDasharray="4 6"
@@ -328,7 +329,7 @@ function AccountValuationChartBody({
             dataKey="cashBalance"
             dot={false}
             {...getLineHoverProps('cashBalance')}
-            isAnimationActive={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name="Liquidités"
             stroke="var(--color-cashBalance)"
             strokeDasharray="2 6"
@@ -344,7 +345,7 @@ function AccountValuationChartBody({
         dot={{
           fill: 'var(--color-totalValue)',
         }}
-        isAnimationActive={false}
+        {...MONEY_LINE_CHART_ANIMATION}
         name={chartCopy.totalLabel}
         stroke="var(--color-totalValue)"
         strokeWidth={2}

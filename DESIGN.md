@@ -60,6 +60,7 @@ Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler 
 - Animation courte et fonctionnelle lors d’un changement de période, d’une actualisation ou d’un rapprochement.
 - Aucun mouvement décoratif continu.
 - Les transitions respectent `prefers-reduced-motion` et le contenu reste visible sans animation.
+- Les courbes Recharts partagent un tracé d’entrée et une transition de données de 900 ms, sans délai, en `ease-out` ; le mode `auto` respecte la réduction des animations. Axes et indicateurs restent immédiatement disponibles.
 
 ## Responsive
 

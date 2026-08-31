@@ -31,6 +31,7 @@ import {
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MAX_SELECTABLE_MONEY_CHART_SERIES,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
   useMoneyChartRange,
@@ -358,7 +359,7 @@ function PositionValuationChartBody({
           activeDot={{ r: 5 }}
           dataKey={series.dataKey}
           dot={{ fill: `var(--color-${series.dataKey})`, r: 2.5 }}
-          isAnimationActive={false}
+          {...MONEY_LINE_CHART_ANIMATION}
           name={series.label}
           stroke={`var(--color-${series.dataKey})`}
           strokeWidth={1.5}
