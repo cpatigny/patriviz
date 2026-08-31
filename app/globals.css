@@ -194,11 +194,11 @@ body {
 }
 
 .dark {
-  --background: #070707;
+  --background: #0a151b;
   --foreground: #ffffff;
-  --card: #101318;
+  --card: #101e24;
   --card-foreground: #ffffff;
-  --popover: #101318;
+  --popover: #101e24;
   --popover-foreground: #ffffff;
   --primary: #ffffff;
   --primary-foreground: #0a0a0a;
@@ -217,7 +217,7 @@ body {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: #101318;
+  --sidebar: #101e24;
   --sidebar-foreground: #ffffff;
   --sidebar-primary: #35d7a4;
   --sidebar-primary-foreground: #07130f;
@@ -231,8 +231,8 @@ body {
   --app-divider-accent-soft: rgb(53 215 164 / 0.24);
   --app-border: initial;
   --app-border-hover: rgb(205 223 255 / 0.18);
-  --app-surface-raised: #15181d;
-  --app-surface-active: #1b1f26;
+  --app-surface-raised: #122027;
+  --app-surface-active: #142128;
   --app-fill: initial;
   --app-fill-strong: rgb(217 232 255 / 0.06);
   --app-fill-hover: rgb(217 232 255 / 0.08);
@@ -283,7 +283,7 @@ body {
   --app-negative-text-muted: initial;
   --app-negative-surface: initial;
   --app-negative-border: initial;
-  --surface-hover-subtle: #13161b;
+  --surface-hover-subtle: #122027;
   --app-accent: initial;
   --app-accent-label: initial;
 }
