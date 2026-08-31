@@ -20,8 +20,8 @@ Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler 
 
 ### Dark
 
-- Fond presque noir, jamais noir pur uniforme sur toutes les surfaces.
-- Surfaces graphite discrètes, séparées par des règles et contrastes plutôt que par des ombres abondantes.
+- Fond bleu-pétrole presque noir (`#0a151b`), sans halo ni dégradé décoratif.
+- Surfaces graphite bleu-pétrole (`#101e24`) partagées par les cartes, dialogues, drawers et popovers ; surfaces élevées et survols légèrement éclaircis, sans ombres abondantes.
 - Vert Patriviz réservé aux actions, variations, états et relations significatives.
 - Texte principal blanc cassé ; texte secondaire gris lisible.
 
