@@ -54,9 +54,12 @@ export function SeoComparisonLayout({ config }: { config: SeoPageConfig }) {
                 <tr key={task}>
                   <th
                     scope="row"
-                    className="px-3 py-4 text-left font-medium [overflow-wrap:anywhere] sm:px-6"
+                    aria-label={task}
+                    className="px-3 py-4 text-left font-medium hyphens-manual sm:px-6"
                   >
-                    {task}
+                    {task === 'Personnalisation'
+                      ? 'Personnali\u00adsation'
+                      : task}
                   </th>
                   <td className="px-3 py-4 leading-6 text-muted-foreground sm:px-6">
                     {excel}

@@ -536,7 +536,9 @@ describe('SeoLandingPage', () => {
 
     expect(screen.getByText('Excel / Sheets')).toBeVisible();
     expect(screen.getAllByText('Patriviz').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Personnalisation')).toBeVisible();
+    expect(
+      screen.getByRole('rowheader', { name: 'Personnalisation' }),
+    ).toBeVisible();
     expect(screen.getByText('Très élevée')).toBeVisible();
     expect(screen.getByText('Gratuit puis plans payants')).toBeVisible();
     expect(

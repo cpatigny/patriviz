@@ -13,9 +13,15 @@ const euros = new Intl.NumberFormat('fr-FR', {
   currency: 'EUR',
   maximumFractionDigits: 0,
 });
-const pea = LANDING_PREVIEW.allocation[0];
+const pea = LANDING_PREVIEW.allocation.find(
+  (account) => account.label === 'PEA',
+);
+if (!pea) {
+  throw new Error('The landing example must include its PEA account.');
+}
+const peaValue = pea.value;
 const supportValue = 74600;
-const cashValue = pea.value - supportValue;
+const cashValue = peaValue - supportValue;
 const variation = LANDING_PREVIEW.ending - LANDING_PREVIEW.opening;
 const linkStyle =
   'inline-flex items-center gap-2 py-2 font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -186,7 +192,7 @@ export function LandingProofSections(): React.JSX.Element {
                       Valeur du compte
                     </th>
                     <td className="pt-5 text-right font-mono text-lg font-semibold tabular-nums">
-                      {euros.format(pea.value)}
+                      {euros.format(peaValue)}
                     </td>
                   </tr>
                 </tfoot>

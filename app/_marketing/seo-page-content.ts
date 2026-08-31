@@ -32,6 +32,7 @@ export type RelatedSeoLink = {
 export type SeoPageSection = {
   body: string;
   items?: readonly string[];
+  ordered?: boolean;
   label: string;
   title: string;
 };
@@ -1165,6 +1166,7 @@ export const SEO_PAGES = {
         ],
         label: 'Procédure',
         title: 'Vue d’ensemble du flux CSV',
+        ordered: true,
       },
       {
         body: 'Les modèles disponibles couvrent les supports, les opérations et les valorisations. Les en-têtes sont stricts et le séparateur attendu est le point-virgule.',

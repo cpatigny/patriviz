@@ -14,7 +14,6 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import {
   ANALYTICS_CALCULATOR_TYPES,
   ANALYTICS_PUBLIC_ACTIONS,
@@ -52,17 +51,20 @@ export function SeoSectionBody({
 }: {
   section: SeoPageConfig['primarySections'][number];
 }) {
+  const List = section.ordered ? 'ol' : 'ul';
   return (
     <>
       <p className="mt-3 max-w-prose leading-7 text-muted-foreground">
         {section.body}
       </p>
       {section.items ? (
-        <ul className="mt-4 list-disc space-y-2 pl-5 leading-7 text-muted-foreground">
+        <List
+          className={`mt-4 space-y-2 pl-5 leading-7 text-muted-foreground ${section.ordered ? 'list-decimal' : 'list-disc'}`}
+        >
           {section.items.map((item) => (
             <li key={item}>{item}</li>
           ))}
-        </ul>
+        </List>
       ) : null}
     </>
   );
@@ -115,8 +117,7 @@ export function SeoFaqSection({ config }: { config: SeoPageConfig }) {
     <section className="border-b border-border">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-14 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
         <div>
-          <CardLabel>Questions fréquentes</CardLabel>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {config.faqIntro.title}
           </h2>
         </div>
@@ -141,8 +142,7 @@ export function SeoRelatedLinks({ config }: { config: SeoPageConfig }) {
     <section>
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-14 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
         <div>
-          <CardLabel>À lire ensuite</CardLabel>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {config.relatedIntro.title}
           </h2>
           <p className="mt-4 text-base leading-7 text-muted-foreground">

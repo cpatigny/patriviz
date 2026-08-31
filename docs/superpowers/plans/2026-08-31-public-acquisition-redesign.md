@@ -1,5 +1,11 @@
 # Public Acquisition Redesign Implementation Plan
 
+## État d’exécution — 31 août 2026
+
+Les tâches 1–6 sont implémentées ; le ledger et les rapports de `.superpowers/sdd/2026-08-31-public-acquisition-redesign/` conservent leurs preuves et limites. La tâche 7 apporte les corrections de finition ciblées et les tests de parcours publics. Les contrôles CI passent : formatage, encodage, documents légaux, lint, TypeScript, fiscalité, 2 475 tests unitaires, 49 tests d’intégration, build de production, 156 E2E dans une exécution complète finale et audit de production sans vulnérabilité. Les deux échecs du premier passage E2E, liés à l’attente du contrôle de thème dans les nouveaux tests, et leur correction restent documentés dans le rapport de tâche 7.
+
+La validation visuelle interactive finale, notamment celle des calculateurs, reste en attente du rétablissement de l’accès navigateur. Les gates de fidélité existants ne sont pas déclarés fermés. Les cases détaillées ci-dessous ne remplacent pas ce suivi d’exécution et ne constituent pas une validation des contrôles manuels restants.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Implement the three approved complementary compositions across the landing, intent-specific SEO families and public calculators.
