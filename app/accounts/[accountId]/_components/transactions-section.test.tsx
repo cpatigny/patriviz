@@ -1,5 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from '@jest/globals';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
@@ -38,6 +38,22 @@ jest.mock('./portfolio-corporate-action-row-actions', () => ({
 }));
 
 describe('TransactionsSection', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        addEventListener: () => undefined,
+        addListener: () => undefined,
+        dispatchEvent: () => false,
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: () => undefined,
+        removeListener: () => undefined,
+      }),
+    });
+  });
+
   it('explains how operations feed account calculations', () => {
     render(
       <TransactionsSection
@@ -56,6 +72,18 @@ describe('TransactionsSection', () => {
 
     expect(screen.getByRole('heading', { name: 'Opérations' })).toBeVisible();
     expect(screen.getByText(/prix de revient/i)).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les opérations' }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre les opérations' }),
+    );
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Opérations',
+    );
+    expect(
+      screen.getByRole('button', { name: 'À quoi servent les opérations ?' }),
+    ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Ajouter un fractionnement' }),
     ).not.toBeInTheDocument();
@@ -97,6 +125,141 @@ describe('TransactionsSection', () => {
     expect(desktopRows[0]).toHaveTextContent('+50,00 €');
     expect(screen.queryByText('Fractionnements et regroupements')).toBeNull();
     expect(screen.getAllByText('2 opérations').length).toBeGreaterThan(0);
+  });
+
+  it('keeps reported and calculated corporate-action details available in compact cards', () => {
+    const reportedAction = createCorporateAction({
+      description: 'Note fournie par l’émetteur',
+      id: 'corporate-action-reported',
+      kind: 'REVERSE_SPLIT',
+      resultingQuantity: '3.00000000',
+      resultingQuantitySource: 'REPORTED',
+      theoreticalQuantity: '3.70000000',
+    });
+    const calculatedAction = createCorporateAction({
+      cashInLieuAmount: null,
+      description: 'Calcul automatique du ratio',
+      id: 'corporate-action-calculated',
+      kind: 'SPLIT',
+      resultingQuantity: '30.00000000',
+      resultingQuantitySource: 'CALCULATED',
+      theoreticalQuantity: '30.00000000',
+    });
+    const { container } = render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        corporateActions={[reportedAction, calculatedAction]}
+        positions={positionsFixture}
+        transactions={[]}
+      />,
+    );
+
+    const desktopRegister = findResponsiveRegister(
+      container,
+      'min-[75rem]:block',
+    );
+    const compactRegister = findResponsiveRegister(
+      container,
+      'min-[75rem]:hidden',
+    );
+
+    expect(desktopRegister).not.toBeNull();
+    expect(compactRegister).not.toBeNull();
+    expect(
+      within(desktopRegister!).getByText('Note fournie par l’émetteur'),
+    ).toBeVisible();
+    expect(
+      within(desktopRegister!).getByText('Calcul automatique du ratio'),
+    ).toBeVisible();
+    expect(
+      within(desktopRegister!).getByText(/Indiquée sur le relevé/),
+    ).toBeVisible();
+    expect(
+      within(desktopRegister!).getByText('Calculée à partir du ratio'),
+    ).toBeVisible();
+    expect(
+      within(desktopRegister!).getByText(/Soulte pour 0,7 part/),
+    ).toBeVisible();
+
+    const detailButtons = within(compactRegister!).getAllByRole('button', {
+      name: 'Détails de l’opération',
+    });
+
+    expect(detailButtons).toHaveLength(2);
+    detailButtons.forEach((button) => fireEvent.click(button));
+
+    expect(
+      within(compactRegister!).getByText('Note fournie par l’émetteur'),
+    ).toBeVisible();
+    expect(
+      within(compactRegister!).getByText('Calcul automatique du ratio'),
+    ).toBeVisible();
+    expect(
+      within(compactRegister!).getByText(/Indiquée sur le relevé/),
+    ).toBeVisible();
+    expect(
+      within(compactRegister!).getByText('Calculée à partir du ratio'),
+    ).toBeVisible();
+    expect(
+      within(compactRegister!).getByText(/Soulte pour 0,7 part/),
+    ).toBeVisible();
+    expect(
+      within(compactRegister!).getAllByRole('button', {
+        name: 'Actions opération sur titres',
+      }),
+    ).toHaveLength(2);
+  });
+
+  it('keeps read-only compact corporate-action detail available without actions', () => {
+    const longToken = 'REFERENCEEMETTEURSANSSEPARATEUR20260503ABCDEFGHIJKLMN';
+    const longNote = `L’émetteur confirme que cette opération sur titres a été rapprochée du relevé de conservation et doit rester consultable dans son intégralité, y compris la référence ${longToken}.`;
+    const { container } = render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        corporateActions={[
+          createCorporateAction({
+            description: longNote,
+            id: 'corporate-action-read-only',
+            kind: 'SPLIT',
+            resultingQuantitySource: 'CALCULATED',
+          }),
+        ]}
+        positions={positionsFixture}
+        readOnly
+        transactions={[]}
+      />,
+    );
+
+    const compactRegister = findResponsiveRegister(
+      container,
+      'min-[75rem]:hidden',
+    );
+
+    expect(compactRegister).not.toBeNull();
+    fireEvent.click(
+      within(compactRegister!).getByRole('button', {
+        name: 'Détails de l’opération',
+      }),
+    );
+    expect(within(compactRegister!).getByText(longNote)).toBeVisible();
+    expect(within(compactRegister!).getByText(longNote)).toHaveClass(
+      'min-w-0',
+      'break-all',
+      'whitespace-normal',
+    );
+    expect(
+      within(compactRegister!).getByText(longNote).closest('dd'),
+    ).toHaveClass('min-w-0');
+    expect(
+      within(compactRegister!).getByText(/Calculée à partir du ratio/),
+    ).toBeVisible();
+    expect(
+      within(compactRegister!).queryByRole('button', {
+        name: 'Actions opération sur titres',
+      }),
+    ).toBeNull();
   });
 
   it('uses a neutral amount tone when a corporate action has no cash flow', () => {
@@ -150,6 +313,37 @@ describe('TransactionsSection', () => {
 
     expect(importButton.parentElement).toHaveClass('w-full');
     expect(importButton.parentElement).toHaveClass('flex-col');
+  });
+
+  it('keeps operation data and actions in tokenized desktop and phone registers', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '250.00',
+            assetLabel: 'ETF Monde',
+            id: 'transaction-responsive',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('table')).toBeVisible();
+    expect(screen.getByText('ETF Monde')).toBeVisible();
+    const mobileAction = screen
+      .getAllByRole('button', { name: 'Actions' })
+      .find((action) => action.closest('div[class*="min-[75rem]:hidden"]'));
+
+    expect(mobileAction?.closest('.rounded-xl')).toHaveClass(
+      'border',
+      'border-border',
+      'bg-card',
+    );
+    expect(screen.getByText('ETF Monde')).toHaveClass('text-foreground');
   });
 
   it('shows asset-family labels for quantity and unit price metadata', () => {
@@ -556,6 +750,15 @@ const positionsFixture: PortfolioPositionHoldingSummary[] = [
     label: 'Fonds daté',
   }),
 ];
+
+function findResponsiveRegister(
+  container: HTMLElement,
+  visibilityClass: string,
+) {
+  return Array.from(container.querySelectorAll('div')).find((element) =>
+    element.classList.contains(visibilityClass),
+  );
+}
 
 function createPosition(
   overrides: Partial<PortfolioPositionHoldingSummary> &

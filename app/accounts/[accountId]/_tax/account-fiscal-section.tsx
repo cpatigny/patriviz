@@ -7,6 +7,8 @@ import {
 } from '../_services/account-detail-server-data';
 import { AccountFiscalCardServer } from './account-fiscal-card-server';
 import { supportsAccountFiscalCard } from './account-fiscal-support';
+import { AccountFrequentQuestionsDrawer } from '../_components/account-frequent-questions-drawer';
+import { ACCOUNT_FAQ_TOPICS } from '../_components/account-frequent-questions-topics';
 
 type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;
@@ -35,13 +37,18 @@ export async function AccountFiscalSection({
   return (
     <section className="space-y-4 pt-2">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold tracking-tight text-white">
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">
           Fiscalité du compte
         </h2>
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
           Paramètres et historiques utilisés pour affiner les estimations
           fiscales de ce compte.
         </p>
+        <AccountFrequentQuestionsDrawer
+          accountKind={account.kind}
+          initialTopic={ACCOUNT_FAQ_TOPICS.fiscality}
+          trigger="Comprendre la fiscalité"
+        />
       </div>
       <AccountFiscalCardServer
         account={account}

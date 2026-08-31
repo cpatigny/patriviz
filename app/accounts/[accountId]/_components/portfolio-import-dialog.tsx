@@ -100,7 +100,7 @@ export type PortfolioImportDialogProps = {
   positionImportSubjectPlural?: string;
   triggerClassName?: string;
   triggerLabel?: string;
-  triggerPresentation?: 'default' | 'compactSurface';
+  triggerPresentation?: 'default' | 'compactSurface' | 'primary';
   triggerVariant?: ComponentProps<typeof Button>['variant'];
 };
 
@@ -688,6 +688,19 @@ function renderPortfolioImportTrigger({
         variant="surface"
         size="compact"
         className={className}
+        iconStart={<Upload aria-hidden="true" className="size-4" />}
+      >
+        {label}
+      </ActionButton>
+    );
+  }
+
+  if (presentation === 'primary') {
+    return (
+      <ActionButton
+        type="button"
+        variant="primary"
+        className={cn('w-full sm:w-auto', className)}
         iconStart={<Upload aria-hidden="true" className="size-4" />}
       >
         {label}

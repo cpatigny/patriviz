@@ -288,6 +288,7 @@ function AccountValuationChartBody({
 
   return (
     <MoneyLineChartFrame
+      className="mt-4 h-[17.5rem] w-full"
       config={chartConfig}
       currency={currency}
       data={chartData}

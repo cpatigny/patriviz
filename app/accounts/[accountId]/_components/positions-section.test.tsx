@@ -52,6 +52,34 @@ jest.mock('./portfolio-position-row-actions', () => ({
 }));
 
 describe('PositionsSection', () => {
+  it('groups help behind one disclosure while keeping both explanations accessible', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: 'Comprendre les supports',
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Comprendre les indicateurs',
+      }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Aide sur les supports'));
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les supports' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les indicateurs' }),
+    ).toBeVisible();
+  });
   beforeAll(() => {
     mockResizeObserver();
     Element.prototype.getAnimations = jest.fn(() => []);
@@ -94,6 +122,47 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByRole('button', { name: 'Comprendre les indicateurs' }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Aide sur les supports'));
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les supports' }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre les supports' }),
+    );
+    expect(screen.getByTestId('account-faq-active-topic')).toHaveTextContent(
+      'Supports',
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'À quoi sert une position initiale ?',
+      }),
+    ).toBeVisible();
+  });
+
+  it('keeps populated position registers tokenized across desktop and phone layouts', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+      />,
+    );
+
+    expect(screen.getByRole('table')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: positionFixture.label }),
+    ).toHaveClass('text-foreground');
+    const mobileAction = screen
+      .getAllByRole('button', { name: 'Actions' })
+      .find((action) => action.closest('div[class*="min-[75rem]:hidden"]'));
+
+    expect(mobileAction?.closest('.rounded-xl')).toHaveClass(
+      'border',
+      'border-border',
+      'bg-card',
+    );
   });
 
   it('uses asset wording for an empty crypto account', () => {
@@ -1254,6 +1323,7 @@ describe('PositionsSection', () => {
       />,
     );
 
+    fireEvent.click(screen.getByText('Aide sur les supports'));
     fireEvent.click(
       screen.getByRole('button', { name: 'Comprendre les indicateurs' }),
     );
@@ -1547,16 +1617,12 @@ describe('PositionsSection', () => {
     const sectionHeading = screen.getByRole('heading', {
       name: 'Supports suivis',
     });
-    const positionCount = screen.getAllByText('1 support')[0]!;
+    expect(screen.getAllByText('1 support')).toHaveLength(1);
     const categoryLabel = screen.getByText(/Titres cot/);
     const table = screen.getByRole('table');
 
     expect(
       sectionHeading.compareDocumentPosition(addButton) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      positionCount.compareDocumentPosition(addButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(

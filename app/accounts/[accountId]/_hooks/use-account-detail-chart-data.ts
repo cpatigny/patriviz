@@ -29,7 +29,9 @@ type VersionedChartDataResult<TResult> = {
  * @param chartDataVersion Server-derived freshness key for chart inputs.
  * @param hasAnyValuationSnapshots Whether the account has valuation history.
  * @param initialAccountValuationTimeline Timeline already included in the
- * initial server payload.
+ * initial server payload. An empty array is a loaded result; undefined enables
+ * the fallback request for consumers that do not supply server data.
+ * @param loadInvestmentValue Whether the detailed analysis has been requested.
  * @returns Chart data, loading flags, and error messages for analysis widgets.
  */
 export function useAccountDetailChartData({
@@ -37,16 +39,21 @@ export function useAccountDetailChartData({
   chartDataVersion,
   hasAnyValuationSnapshots,
   initialAccountValuationTimeline,
+  loadInvestmentValue = true,
 }: {
   accountId: string;
   chartDataVersion?: string | undefined;
   hasAnyValuationSnapshots: boolean;
-  initialAccountValuationTimeline: readonly PortfolioAccountValuationTimelinePoint[];
+  initialAccountValuationTimeline?:
+    | readonly PortfolioAccountValuationTimelinePoint[]
+    | undefined;
+  loadInvestmentValue?: boolean;
 }) {
   const chartDataVersionKey = createChartDataVersionKey({
     accountId,
     chartDataVersion,
   });
+  const hasInitialTimeline = initialAccountValuationTimeline !== undefined;
   const [loadedChartDataResult, setLoadedChartDataResult] =
     useState<VersionedChartDataResult<AccountValuationChartDataActionResult> | null>(
       null,
@@ -57,10 +64,7 @@ export function useAccountDetailChartData({
     );
 
   useEffect(() => {
-    if (
-      !hasAnyValuationSnapshots ||
-      initialAccountValuationTimeline.length > 0
-    ) {
+    if (!hasAnyValuationSnapshots || hasInitialTimeline) {
       return;
     }
 
@@ -82,11 +86,11 @@ export function useAccountDetailChartData({
     accountId,
     chartDataVersionKey,
     hasAnyValuationSnapshots,
-    initialAccountValuationTimeline.length,
+    hasInitialTimeline,
   ]);
 
   useEffect(() => {
-    if (!hasAnyValuationSnapshots) {
+    if (!hasAnyValuationSnapshots || !loadInvestmentValue) {
       return;
     }
 
@@ -104,7 +108,12 @@ export function useAccountDetailChartData({
     return () => {
       isMounted = false;
     };
-  }, [accountId, chartDataVersionKey, hasAnyValuationSnapshots]);
+  }, [
+    accountId,
+    chartDataVersionKey,
+    hasAnyValuationSnapshots,
+    loadInvestmentValue,
+  ]);
 
   const currentLoadedChartDataResult =
     hasAnyValuationSnapshots &&
@@ -192,10 +201,12 @@ function getInvestmentValueTimelineError(
 }
 
 function getAccountValuationChartDataResult(
-  initialAccountValuationTimeline: readonly PortfolioAccountValuationTimelinePoint[],
+  initialAccountValuationTimeline:
+    | readonly PortfolioAccountValuationTimelinePoint[]
+    | undefined,
   loadedChartDataResult: AccountValuationChartDataActionResult | null,
 ): AccountValuationChartDataActionResult | null {
-  if (initialAccountValuationTimeline.length === 0) {
+  if (initialAccountValuationTimeline === undefined) {
     return loadedChartDataResult;
   }
 

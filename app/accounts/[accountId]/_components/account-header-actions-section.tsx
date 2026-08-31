@@ -1,4 +1,4 @@
-import { MoreVertical } from 'lucide-react';
+import { ChevronDown, MoreVertical } from 'lucide-react';
 
 import {
   DropdownMenu,
@@ -27,7 +27,6 @@ type AccountHeaderActionsSectionProps = {
   accountDetailDataPromises: AccountDetailServerDataPromises;
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
-  presentation?: 'default' | 'mobileMenu' | 'mobilePrimaryAction';
 };
 
 /**
@@ -40,7 +39,6 @@ export async function AccountHeaderActionsSection({
   accountDetailDataPromises,
   canUsePortfolioImports,
   currentPlan,
-  presentation = 'default',
 }: AccountHeaderActionsSectionProps) {
   const [accountDetailData, accountDeletionBlockingDataCount] =
     await Promise.all([
@@ -54,39 +52,6 @@ export async function AccountHeaderActionsSection({
     accountDetailData.hasAnyTransactions ||
     accountDetailData.hasAnyValuationSnapshots;
   const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
-
-  if (presentation === 'mobilePrimaryAction') {
-    if (account.isArchived) {
-      return null;
-    }
-
-    return (
-      <div className="sm:hidden">
-        <PortfolioImportDialog
-          accountId={account.id}
-          canUsePortfolioImports={canUsePortfolioImports}
-          currentPlan={currentPlan}
-          triggerPresentation="compactSurface"
-        />
-      </div>
-    );
-  }
-
-  if (presentation === 'mobileMenu') {
-    if (account.isArchived) {
-      return null;
-    }
-
-    return (
-      <AccountHeaderMobileActionsMenu
-        account={account}
-        earliestHistoricalDataDate={
-          accountDetailData.earliestHistoricalDataDate
-        }
-        hasLinkedData={accountHasLinkedData}
-      />
-    );
-  }
 
   if (account.isArchived) {
     return (
@@ -109,30 +74,29 @@ export async function AccountHeaderActionsSection({
   }
 
   return (
-    <div className="hidden flex-row flex-wrap items-center justify-start gap-3 sm:flex sm:justify-end">
+    <div
+      data-testid="account-header-actions"
+      className="flex flex-row flex-wrap items-center gap-2 sm:justify-end sm:gap-3"
+    >
       <PortfolioImportDialog
         accountId={account.id}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
-        triggerPresentation="compactSurface"
+        triggerPresentation="primary"
+        triggerClassName="max-sm:min-h-11 max-sm:w-auto max-sm:border-border max-sm:bg-secondary max-sm:px-3 max-sm:text-foreground max-sm:hover:bg-app-fill-hover"
       />
-      <div className="hidden sm:block">
-        <EditPortfolioAccountDialog
-          account={account}
-          earliestHistoricalDataDate={
-            accountDetailData.earliestHistoricalDataDate
-          }
-          hasLinkedData={accountHasLinkedData}
-        />
-      </div>
-      <div className="hidden sm:block">
-        <ArchivePortfolioAccountButton accountId={account.id} />
-      </div>
+      <AccountHeaderSecondaryActionsMenu
+        account={account}
+        earliestHistoricalDataDate={
+          accountDetailData.earliestHistoricalDataDate
+        }
+        hasLinkedData={accountHasLinkedData}
+      />
     </div>
   );
 }
 
-function AccountHeaderMobileActionsMenu({
+function AccountHeaderSecondaryActionsMenu({
   account,
   earliestHistoricalDataDate,
   hasLinkedData,
@@ -142,13 +106,18 @@ function AccountHeaderMobileActionsMenu({
   hasLinkedData: boolean;
 }) {
   return (
-    <div className="shrink-0 sm:hidden">
+    <div className="shrink-0">
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Ouvrir les actions du compte"
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-secondary text-zinc-200 shadow-none transition-colors hover:bg-app-fill-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+          aria-label="Ouvrir les actions du compte — Gérer"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 text-sm font-medium text-foreground shadow-none transition-colors hover:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-action-primary-ring)] sm:h-10 sm:w-10 sm:border-transparent sm:px-0"
         >
-          <MoreVertical aria-hidden="true" className="h-4 w-4" />
+          <span className="sm:hidden">Gérer</span>
+          <ChevronDown aria-hidden="true" className="size-4 sm:hidden" />
+          <MoreVertical
+            aria-hidden="true"
+            className="hidden h-4 w-4 sm:block"
+          />
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="min-w-52" keepMounted>

@@ -3,34 +3,20 @@ import { render, screen } from '@testing-library/react';
 import AccountDetailLoading from './loading';
 
 describe('AccountDetailLoading', () => {
-  it('reserves space for all account header actions', () => {
+  it('renders the shared account workspace loading shell', () => {
     render(<AccountDetailLoading />);
 
-    const headerActionSkeletons = screen
-      .getByTestId('account-header-action-skeletons')
-      .querySelectorAll('[data-slot="skeleton"]');
-
-    expect(headerActionSkeletons).toHaveLength(3);
-  });
-
-  it('renders a four-card account summary skeleton matching the account detail layout', () => {
-    const { container } = render(<AccountDetailLoading />);
-
-    const summarySkeletonGrid = container.querySelector(
-      'section.grid.items-stretch.gap-4.lg\\:grid-cols-4',
+    expect(screen.getByRole('status')).toHaveAccessibleName(
+      'Chargement du compte',
     );
-
-    expect(summarySkeletonGrid).not.toBeNull();
+    expect(screen.getByTestId('account-overview-skeleton')).toBeVisible();
     expect(
-      summarySkeletonGrid?.querySelectorAll('[data-slot="card"]'),
-    ).toHaveLength(4);
-  });
-
-  it('renders global chart skeletons without the first-position onboarding skeleton', () => {
-    const { container } = render(<AccountDetailLoading />);
-
-    const cards = container.querySelectorAll('[data-slot="card"]');
-
-    expect(cards).toHaveLength(8);
+      screen.getByTestId('account-overview-skeleton').children,
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole('region', { name: 'Chargement du graphique' }),
+    ).toBeVisible();
+    expect(screen.getByTestId('account-navigation-skeleton')).toBeVisible();
+    expect(screen.getByTestId('account-register-skeleton')).toBeVisible();
   });
 });

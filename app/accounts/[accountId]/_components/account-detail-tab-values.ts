@@ -1,4 +1,8 @@
+import { supportsAccountFiscalCard } from '../_tax/account-fiscal-support';
+import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+
 const ACCOUNT_DETAIL_TAB_VALUES = {
+  fiscal: 'fiscal',
   positions: 'positions',
   transactions: 'transactions',
   valuations: 'valuations',
@@ -45,10 +49,28 @@ function parseAccountDetailTabSearchParam(searchParams: {
   );
 }
 
+/**
+ * Resolves a parsed detail destination against the account's fiscal support.
+ *
+ * @param requestedTab Parsed URL tab value.
+ * @param accountKind Loaded account kind used for fiscal eligibility.
+ * @returns The requested tab, or positions for unsupported fiscal URLs.
+ */
+function resolveAccountDetailTabForAccount(
+  requestedTab: AccountDetailTabValue,
+  accountKind: PortfolioAccountKind,
+) {
+  return requestedTab === ACCOUNT_DETAIL_TAB_VALUES.fiscal &&
+    !supportsAccountFiscalCard(accountKind)
+    ? ACCOUNT_DETAIL_TAB_VALUES.positions
+    : requestedTab;
+}
+
 export {
   ACCOUNT_DETAIL_TAB_QUERY_KEY,
   ACCOUNT_DETAIL_TAB_VALUES,
   parseAccountDetailTabSearchParam,
   parseAccountDetailTabValue,
+  resolveAccountDetailTabForAccount,
   type AccountDetailTabValue,
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -9,7 +9,7 @@ import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
   AddPortfolioPositionDialog: ({ accountKind }: { accountKind: string }) => (
-    <button>
+    <button data-style="primary">
       {accountKind === 'CRYPTO' ? 'Ajouter un actif' : 'Ajouter un support'}
     </button>
   ),
@@ -51,14 +51,17 @@ jest.mock('./add-portfolio-valuation-dialog', () => ({
     initialValuedAt,
     initialValuesByPositionId,
     triggerLabel,
+    triggerVariant,
   }: {
     initialValuedAt?: string;
     initialValuesByPositionId?: Record<string, string>;
     triggerLabel: string;
+    triggerVariant?: string;
   }) => (
     <button
       data-initial-valued-at={initialValuedAt ?? ''}
       data-initial-values={JSON.stringify(initialValuesByPositionId ?? {})}
+      data-style={triggerVariant ?? 'primary'}
     >
       {triggerLabel}
     </button>
@@ -72,6 +75,92 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 
 describe('AccountOnboardingCard', () => {
+  it.each([
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      alternativeAction: 'Ajouter un versement',
+      primaryAction: 'Ajouter une position initiale',
+      positions: [createPosition()],
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      alternativeAction: 'Retracer depuis un versement',
+      primaryAction: 'Ajouter la valeur du support',
+      positions: [createPosition({ holdingMetric: 'AMOUNT' })],
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      alternativeAction: 'Ajouter le solde de départ',
+      primaryAction: 'Ajouter le solde relevé',
+      positions: [
+        createPosition({
+          assetType: 'CASH',
+          holdingMetric: 'AMOUNT',
+        }),
+      ],
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+      alternativeAction: 'Utiliser le capital placé',
+      primaryAction: 'Ajouter la valeur du compte',
+      positions: [createPosition({ assetType: 'CASH' })],
+    },
+  ])(
+    'keeps the $accountKind alternatives reachable without competing with the primary next step',
+    async ({ accountKind, alternativeAction, primaryAction, positions }) => {
+      const { AccountOnboardingCard } =
+        await import('./account-onboarding-card');
+
+      render(
+        <AccountOnboardingCard
+          accountId="account-1"
+          accountKind={accountKind}
+          hasAnyValuationSnapshots={false}
+          hasTermDepositContract
+          positions={positions}
+          readOnly={false}
+        />,
+      );
+
+      expect(screen.getByRole('button', { name: primaryAction })).toBeVisible();
+      expect(
+        screen
+          .getByRole('button', { name: primaryAction })
+          .closest('[data-onboarding-path]'),
+      ).toHaveClass('space-y-4');
+      expect(
+        screen.getByRole('button', { name: primaryAction }),
+      ).toHaveAttribute('data-style', 'primary');
+      const trigger = screen.getByRole('button', {
+        name: 'Comprendre les termes',
+      });
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(document.querySelector('dd')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('Comprendre les termes'));
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(document.querySelector('dd')).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: alternativeAction }),
+      ).not.toBeInTheDocument();
+
+      const alternatives = screen.getByText('Autres façons de démarrer');
+      fireEvent.click(alternatives);
+
+      expect(screen.getByText('Complet')).toBeVisible();
+      const alternateActionButton = screen.getByRole('button', {
+        name: alternativeAction,
+      });
+      expect(alternateActionButton).toBeVisible();
+      expect(alternateActionButton).toHaveAttribute('data-style', 'secondary');
+      expect(
+        screen
+          .getAllByRole('button')
+          .filter((button) => button.getAttribute('data-style') === 'primary')
+          .map((button) => button.textContent),
+      ).toEqual([primaryAction]);
+    },
+  );
+
   it('prioritizes missing term deposit contract guidance', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
 
@@ -122,6 +211,7 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter la valeur du compte' }),
     ).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', { name: 'Utiliser le capital placé' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
@@ -195,6 +285,9 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.queryByText(/Choisissez un point de départ simple/u),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Autres façons de démarrer'),
+    ).not.toBeInTheDocument();
   });
 
   it('hides term deposit onboarding once account value exists', async () => {
@@ -235,6 +328,7 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter un support' }),
     ).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', { name: 'Importer des supports' }),
     ).toBeVisible();
@@ -273,6 +367,7 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter un actif' }),
     ).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', { name: 'Importer des actifs' }),
     ).toBeVisible();
@@ -319,7 +414,6 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Configurer cette assurance-vie')).toBeVisible();
     expect(
       screen.getByRole('heading', { name: 'Ajouter la valeur du support' }),
     ).toBeVisible();
@@ -327,6 +421,7 @@ describe('AccountOnboardingCard', () => {
       screen.getAllByRole('button', { name: 'Ajouter la valeur du support' })
         .length,
     ).toBeGreaterThan(0);
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
     ).toBeVisible();
@@ -370,9 +465,6 @@ describe('AccountOnboardingCard', () => {
     const openingButton = screen.getByRole('button', {
       name: 'Ajouter une position initiale',
     });
-    const depositButton = screen.getByRole('button', {
-      name: 'Ajouter un versement',
-    });
 
     expect(openingButton).toBeVisible();
     expect(openingButton).toHaveAttribute(
@@ -380,13 +472,17 @@ describe('AccountOnboardingCard', () => {
       PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     );
     expect(openingButton).toHaveAttribute('data-position-id', 'position-1');
+    openOnboardingAlternatives();
+    const depositButton = screen.getByRole('button', {
+      name: 'Ajouter un versement',
+    });
     expect(depositButton).toBeVisible();
     expect(depositButton).toHaveAttribute(
       'data-kind',
       PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
     );
     expect(depositButton).toHaveAttribute('data-position-id', '');
-    expect(depositButton).toHaveAttribute('data-style', 'primary');
+    expect(depositButton).toHaveAttribute('data-style', 'secondary');
     expect(
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
     ).not.toBeInTheDocument();
@@ -407,7 +503,6 @@ describe('AccountOnboardingCard', () => {
         name: 'Démarrer avec une position initiale',
       }),
     ).toBeVisible();
-    expect(screen.getByText('Suivi rapide')).toBeVisible();
     expect(screen.getByText('Historique détaillé')).toBeVisible();
     expect(
       screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
@@ -421,6 +516,7 @@ describe('AccountOnboardingCard', () => {
       screen.getByRole('heading', { name: 'Autres options' }),
     ).toBeVisible();
     expect(screen.getByText('Comprendre les termes')).toBeVisible();
+    fireEvent.click(screen.getByText('Comprendre les termes'));
     expect(screen.getByText('Prix de revient')).toBeVisible();
     expect(screen.getByText(/les lignes détenues sont suivies/u)).toBeVisible();
   });
@@ -448,6 +544,7 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter le solde relevé' }),
     ).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', { name: 'Ajouter le solde de départ' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
@@ -477,6 +574,7 @@ describe('AccountOnboardingCard', () => {
         name: 'Saisir uniquement la valeur actuelle',
       }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Comprendre les termes'));
     expect(screen.getByText('Solde relevé')).toBeVisible();
     expect(
       screen.getByText(/le compte apparaît dans votre patrimoine/u),
@@ -536,9 +634,11 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByText(/afficher la valeur du compte dans le patrimoine/u),
     ).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', { name: 'Saisir un autre solde relevé' }),
     ).toHaveAttribute('data-initial-values', '{}');
+    fireEvent.click(screen.getByText('Comprendre les termes'));
     expect(screen.getByText('Solde de départ')).toBeVisible();
     expect(screen.getByText('Solde relevé')).toBeVisible();
     expect(
@@ -585,6 +685,9 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Ajouter un intérêt' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Autres façons de démarrer'),
     ).not.toBeInTheDocument();
   });
 
@@ -647,7 +750,12 @@ describe('AccountOnboardingCard', () => {
       />,
     );
 
-    expect(screen.getByText('Configurer ce PEA')).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Démarrer avec une position initiale',
+      }),
+    ).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
     ).toBeVisible();
@@ -682,9 +790,15 @@ describe('AccountOnboardingCard', () => {
     );
 
     expect(screen.getByText('Configurer cette assurance-vie')).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByText(/Ajoutez un autre versement seulement/u),
     ).toBeVisible();
+    expect(
+      screen
+        .getByText(/Ajoutez un autre versement seulement/u)
+        .closest('[data-slot="accordion-content"]'),
+    ).not.toBeNull();
     expect(
       screen.getByRole('button', { name: 'Ajouter un investissement' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.buy);
@@ -734,6 +848,7 @@ describe('AccountOnboardingCard', () => {
       'data-initial-values',
       JSON.stringify({ 'position-1': '4200.00' }),
     );
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', {
         name: 'Saisir une autre valeur du support',
@@ -781,6 +896,7 @@ describe('AccountOnboardingCard', () => {
       JSON.stringify({ 'position-1': '1024.60' }),
     );
     expect(reuseButton).toHaveAttribute('data-initial-valued-at', '2026-02-10');
+    openOnboardingAlternatives();
     expect(
       screen.getByRole('button', { name: 'Saisir une autre valorisation' }),
     ).toHaveAttribute('data-initial-valued-at', '');
@@ -874,6 +990,7 @@ describe('AccountOnboardingCard', () => {
     );
 
     expect(screen.getByText('Configurer ce PEA')).toBeVisible();
+    openOnboardingAlternatives();
     expect(
       screen.getByText(
         'Le versement est enregistré. Ajoutez maintenant l’achat correspondant pour compléter l’historique.',
@@ -882,6 +999,11 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByText(/Ajoutez un autre versement seulement/u),
     ).toBeVisible();
+    expect(
+      screen
+        .getByText(/Ajoutez un autre versement seulement/u)
+        .closest('[data-slot="accordion-content"]'),
+    ).not.toBeNull();
     expect(
       screen.queryByText(/Choisissez comment démarrer le suivi/u),
     ).not.toBeInTheDocument();
@@ -894,6 +1016,11 @@ describe('AccountOnboardingCard', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter un achat historique' }),
     ).toHaveAttribute('data-style', 'primary');
+    expect(
+      screen
+        .getByRole('button', { name: 'Ajouter un achat historique' })
+        .closest('[data-onboarding-path]'),
+    ).toHaveClass('space-y-4');
     expect(
       screen.getByRole('button', { name: 'Ajouter un autre versement' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
@@ -1009,4 +1136,8 @@ function createPosition(
     updatedAt: new Date('2026-05-01T00:00:00.000Z'),
     ...overrides,
   };
+}
+
+function openOnboardingAlternatives() {
+  fireEvent.click(screen.getByText('Autres façons de démarrer'));
 }

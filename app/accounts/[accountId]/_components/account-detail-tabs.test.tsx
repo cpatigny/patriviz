@@ -73,6 +73,23 @@ describe('AccountDetailTabs', () => {
     ).toHaveTextContent('Mouvements panel');
   });
 
+  it('keeps the fiscal destination available through the shared navigation for eligible accounts', async () => {
+    const { AccountDetailTabs } = await import('./account-detail-tabs');
+
+    render(
+      <AccountDetailTabs
+        activePanel={<section>Fiscalité du compte</section>}
+        accountKind="PEA"
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.fiscal}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Fiscalité' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
   it('marks the clicked tab active while the server navigation is pending', async () => {
     const { AccountDetailTabs } = await import('./account-detail-tabs');
 
@@ -97,7 +114,12 @@ describe('AccountDetailTabs', () => {
     expect(
       screen.getByRole('tabpanel', { name: 'Valorisations' }),
     ).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByText('Supports panel')).not.toBeInTheDocument();
+    expect(
+      document.querySelector('[data-account-detail-active-panel]'),
+    ).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      document.querySelector('[data-account-detail-active-panel]'),
+    ).toHaveAttribute('inert', '');
     expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   });
 });

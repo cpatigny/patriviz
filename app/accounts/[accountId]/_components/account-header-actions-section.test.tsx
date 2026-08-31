@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, jest } from '@jest/globals';
 
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
@@ -14,15 +14,19 @@ jest.mock('../../archive-portfolio-account-button', () => ({
   }: {
     presentation?: 'button' | 'menuItem';
   }) => (
-    <button>
+    <button role={presentation === 'menuItem' ? 'menuitem' : undefined}>
       {presentation === 'menuItem' ? 'Archiver menu' : 'Archiver'}
     </button>
   ),
 }));
 
 jest.mock('../../delete-portfolio-account-button', () => ({
-  DeletePortfolioAccountButton: () => <button>Supprimer</button>,
-  DeletePortfolioAccountLinkedDataWarning: () => null,
+  DeletePortfolioAccountButton: ({
+    hasLinkedData,
+  }: {
+    hasLinkedData: boolean;
+  }) => <button disabled={hasLinkedData}>Supprimer</button>,
+  DeletePortfolioAccountLinkedDataWarning: () => <p>Suppression impossible</p>,
 }));
 
 jest.mock('../../edit-portfolio-account-dialog', () => ({
@@ -31,7 +35,7 @@ jest.mock('../../edit-portfolio-account-dialog', () => ({
   }: {
     presentation?: 'button' | 'menuItem';
   }) => (
-    <button>
+    <button role={presentation === 'menuItem' ? 'menuitem' : undefined}>
       {presentation === 'menuItem'
         ? 'Modifier le compte menu'
         : 'Modifier le compte'}
@@ -44,11 +48,25 @@ jest.mock('../../restore-portfolio-account-button', () => ({
 }));
 
 jest.mock('./portfolio-import-dialog', () => ({
-  PortfolioImportDialog: () => <button>Importer</button>,
+  PortfolioImportDialog: ({
+    triggerClassName,
+    triggerPresentation,
+  }: {
+    triggerClassName?: string;
+    triggerPresentation?: string;
+  }) => (
+    <button
+      className={triggerClassName}
+      data-testid="account-header-import"
+      data-trigger-presentation={triggerPresentation}
+    >
+      Importer
+    </button>
+  ),
 }));
 
 describe('AccountHeaderActionsSection', () => {
-  it('keeps active account desktop actions together from the small breakpoint', async () => {
+  it('renders inline phone actions with reachable secondary commands', async () => {
     const {
       AccountHeaderActionsSection,
       mockLoadAccountHeaderActionsServerData,
@@ -71,92 +89,31 @@ describe('AccountHeaderActionsSection', () => {
       }),
     );
 
-    const actions = screen.getByRole('button', {
-      name: 'Importer',
-    }).parentElement;
+    const actions = screen.getByTestId('account-header-actions');
+    const importTrigger = screen.getByTestId('account-header-import');
 
-    expect(actions).toHaveClass('hidden');
-    expect(actions).toHaveClass('flex-row');
-    expect(actions).toHaveClass('flex-wrap');
-    expect(actions).toHaveClass('sm:flex');
-    expect(actions).not.toHaveClass('flex-col');
-    expect(
-      screen.getByRole('button', { name: 'Modifier le compte' }).parentElement,
-    ).toHaveClass('hidden', 'sm:block');
-    expect(
-      screen.getByRole('button', { name: 'Archiver' }).parentElement,
-    ).toHaveClass('hidden', 'sm:block');
-    expect(
-      screen.queryByRole('button', { name: 'Ouvrir les actions du compte' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('renders account management actions in the mobile menu presentation', async () => {
-    const {
-      AccountHeaderActionsSection,
-      mockLoadAccountHeaderActionsServerData,
-    } = await loadAccountHeaderActionsSectionTestModules();
-
-    mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
-      earliestHistoricalDataDate: null,
-      hasAnyTransactions: false,
-      hasAnyValuationSnapshots: false,
-      positionShells: [],
-    });
-
-    render(
-      await AccountHeaderActionsSection({
-        account: createAccount({ isArchived: false }),
-        accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
-        presentation: 'mobileMenu',
-      }),
+    expect(actions).toHaveClass('flex');
+    expect(actions).toHaveClass('flex-row', 'flex-wrap', 'items-center');
+    expect(importTrigger).toHaveAttribute(
+      'data-trigger-presentation',
+      'primary',
     );
-
-    expect(screen.getByText('Modifier le compte menu')).toBeInTheDocument();
-    expect(screen.getByText('Archiver menu')).toBeInTheDocument();
-    const mobileActionsWrapper = screen.getByRole('button', {
-      name: 'Ouvrir les actions du compte',
-    }).parentElement;
-
-    expect(mobileActionsWrapper).toHaveClass('sm:hidden');
-  });
-
-  it('renders only import in the mobile primary action presentation', async () => {
-    const {
-      AccountHeaderActionsSection,
-      mockLoadAccountHeaderActionsServerData,
-    } = await loadAccountHeaderActionsSectionTestModules();
-
-    mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
-      earliestHistoricalDataDate: null,
-      hasAnyTransactions: false,
-      hasAnyValuationSnapshots: false,
-      positionShells: [],
+    expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
+    const menuTrigger = screen.getByRole('button', {
+      name: 'Ouvrir les actions du compte — Gérer',
     });
+    expect(menuTrigger).toBeVisible();
+    expect(menuTrigger).toHaveTextContent('Gérer');
+    expect(menuTrigger).toHaveClass('h-11');
 
-    render(
-      await AccountHeaderActionsSection({
-        account: createAccount({ isArchived: false }),
-        accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
-        presentation: 'mobilePrimaryAction',
-      }),
-    );
+    fireEvent.click(menuTrigger);
 
     expect(
-      screen.getByRole('button', { name: 'Importer' }),
-    ).toBeInTheDocument();
+      screen.getAllByRole('menuitem', { name: 'Modifier le compte menu' }),
+    ).toHaveLength(1);
     expect(
-      screen.queryByRole('button', { name: 'Archiver' }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Modifier le compte' }),
-    ).not.toBeInTheDocument();
+      screen.getAllByRole('menuitem', { name: 'Archiver menu' }),
+    ).toHaveLength(1);
   });
 
   it('keeps archived account actions on a wrapping row from mobile', async () => {
@@ -189,6 +146,34 @@ describe('AccountHeaderActionsSection', () => {
     expect(actions).toHaveClass('flex-row');
     expect(actions).toHaveClass('flex-wrap');
     expect(actions).not.toHaveClass('flex-col');
+  });
+
+  it('keeps Restore available while disabling deletion and explaining the linked-data block', async () => {
+    const {
+      AccountHeaderActionsSection,
+      mockLoadAccountHeaderActionsServerData,
+    } = await loadAccountHeaderActionsSectionTestModules();
+
+    mockLoadAccountHeaderActionsServerData.mockResolvedValueOnce({
+      earliestHistoricalDataDate: null,
+      hasAnyTransactions: false,
+      hasAnyValuationSnapshots: false,
+      positionShells: [],
+    });
+
+    render(
+      await AccountHeaderActionsSection({
+        account: createAccount({ isArchived: true }),
+        accountDeletionBlockingDataCountPromise: Promise.resolve(1),
+        accountDetailDataPromises: {} as never,
+        canUsePortfolioImports: true,
+        currentPlan: 'FREE',
+      }),
+    );
+
+    expect(screen.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Supprimer' })).toBeDisabled();
+    expect(screen.getByText('Suppression impossible')).toBeVisible();
   });
 });
 

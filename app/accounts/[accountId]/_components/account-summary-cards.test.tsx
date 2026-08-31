@@ -8,10 +8,18 @@ import type {
   PortfolioAccountValuationTimelinePoint,
 } from '@/lib/types/portfolio';
 
-import { AccountSummaryCards } from './account-summary-cards';
+import type { AccountSummaryCards as AccountSummaryCardsComponent } from './account-summary-cards';
+
+let AccountSummaryCards: typeof AccountSummaryCardsComponent;
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/accounts/account-1',
+  useSearchParams: () => new URLSearchParams('tab=transactions&opPage=2'),
+}));
 
 describe('AccountSummaryCards', () => {
-  beforeAll(() => {
+  beforeAll(async () => {
+    ({ AccountSummaryCards } = await import('./account-summary-cards'));
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: jest.fn((query: string) => ({
@@ -66,6 +74,10 @@ describe('AccountSummaryCards', () => {
     expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
     expect(screen.queryByText(/en supports et/i)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('account-summary-metric')).toHaveLength(1);
+    expect(
+      screen.queryByTestId('account-summary-placeholder'),
+    ).not.toBeInTheDocument();
   });
 
   it('does not warn on bank-savings accounts without operation tracking', () => {
@@ -185,6 +197,10 @@ describe('AccountSummaryCards', () => {
     expect(screen.getAllByText('11/05/2026').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Valeur retenue').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Prix de revient').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('account-summary-metric')).toHaveLength(3);
+    expect(
+      screen.queryByTestId('account-summary-placeholder'),
+    ).not.toBeInTheDocument();
   });
 
   it('hides the cash KPI for amount-based wrapper accounts', () => {
@@ -211,6 +227,26 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.queryByText(/Solde déduit des opérations/i),
     ).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('account-summary-metric')).toHaveLength(2);
+  });
+
+  it('keeps the negative cash warning attached to the cash metric', () => {
+    render(
+      <AccountSummaryCards
+        account={accountFixture}
+        accountCashBalance="-20.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    const cashMetric = screen
+      .getByText('Liquidités')
+      .closest('[data-testid="account-summary-metric"]');
+
+    expect(cashMetric).toHaveTextContent('Liquidités négatives');
   });
 
   it('uses the dashboard positive and negative colors for latent gains', () => {
@@ -277,7 +313,10 @@ describe('AccountSummaryCards', () => {
     expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(1);
     expect(
       screen.getAllByRole('link', { name: 'Modifier' })[0],
-    ).toHaveAttribute('href', '#tax-assumptions');
+    ).toHaveAttribute(
+      'href',
+      '/accounts/account-1?tab=fiscal&opPage=2#tax-assumptions',
+    );
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
     );
@@ -288,7 +327,9 @@ describe('AccountSummaryCards', () => {
       screen
         .getByText(/Données à compléter/i)
         .closest('div')
-        ?.querySelector('a[href="#tax-assumptions"]')?.textContent,
+        ?.querySelector(
+          'a[href="/accounts/account-1?tab=fiscal&opPage=2#tax-assumptions"]',
+        )?.textContent,
     ).toBe('Modifier');
   });
 

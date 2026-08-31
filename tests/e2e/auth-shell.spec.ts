@@ -11,7 +11,11 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
-import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
+import {
+  ACCESS_DENIED_REDIRECT,
+  APP_ROUTES,
+  getAccountRoute,
+} from '../../lib/constants/routes';
 import { signInWithSeededSession } from './auth-helpers';
 import {
   resetTestAuthState,
@@ -54,6 +58,30 @@ function accountKpiCell(
     .first()
     .locator('..')
     .locator('..');
+}
+
+function createDeferred() {
+  let resolve: (() => void) | undefined;
+  const promise = new Promise<void>((nextResolve) => {
+    resolve = nextResolve;
+  });
+
+  return { promise, resolve: () => resolve?.() };
+}
+
+async function openPhoneAccountSectionMenu(page: Page, destination: string) {
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab]'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: /Section :/ }).click();
+  const destinationLink = page.getByRole('link', { name: destination });
+  const menu = page
+    .locator('[data-slot="popover-content"]')
+    .filter({ has: destinationLink });
+
+  await expect(menu).toBeVisible();
+  await expect(destinationLink).toBeVisible();
+  return destinationLink;
 }
 
 async function openSettingsFromSidebar(page: Page) {
@@ -518,6 +546,281 @@ test('accounts register stays usable without horizontal overflow on a 390px view
   ).toBeLessThanOrEqual(
     await page.evaluate(() => document.documentElement.clientWidth),
   );
+});
+
+test('phone account detail keeps the compact selector and FAQ focusable', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-phone-navigation@example.com',
+    name: 'Account Detail Phone Navigation',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA téléphone',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+
+  const faqTrigger = page.getByRole('button', {
+    name: 'Ouvrir les questions fréquentes',
+  });
+  await faqTrigger.click();
+  await expect(
+    page.getByRole('heading', { name: 'Questions fréquentes' }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Fermer les questions fréquentes' })
+    .click();
+  await expect(faqTrigger).toBeFocused();
+
+  const sectionTrigger = page.getByRole('button', {
+    name: 'Section : Supports',
+  });
+  await sectionTrigger.click();
+  await page.getByRole('link', { name: 'Opérations' }).click();
+
+  await expect(
+    page.getByRole('button', { name: 'Section : Opérations' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('tabpanel', { name: 'Opérations' }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    new RegExp(`${getAccountRoute(account.id)}\\?tab=transactions`),
+  );
+});
+
+test('phone account navigation exposes its pending panel accessibly', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-phone-pending@example.com',
+    name: 'Account Detail Phone Pending',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA navigation différée',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="positions"]'),
+  ).toBeVisible();
+  const releaseNavigation = createDeferred();
+  let navigationRequestStarted = false;
+  const delayedNavigation = (url: URL) =>
+    url.pathname === getAccountRoute(account.id) &&
+    url.searchParams.get('tab') === 'transactions' &&
+    url.searchParams.has('_rsc');
+  await page.route(delayedNavigation, async (route) => {
+    navigationRequestStarted = true;
+    await releaseNavigation.promise;
+    await route.continue();
+  });
+
+  const sectionTrigger = page.getByRole('button', {
+    name: 'Section : Supports',
+  });
+  const operationsLink = page.getByRole('link', { name: 'Opérations' });
+  await sectionTrigger.click();
+  await expect(operationsLink).toBeVisible();
+  const navigationClick = (async () =>
+    operationsLink.click({ noWaitAfter: true }))();
+  await expect.poll(() => navigationRequestStarted).toBe(true);
+
+  const pendingPanel = page.getByRole('tabpanel', { name: 'Opérations' });
+  const pendingSectionTrigger = page.getByRole('button', {
+    name: 'Section : Opérations',
+  });
+  await expect(pendingSectionTrigger).toBeVisible();
+  await expect(pendingSectionTrigger).toBeFocused();
+  await expect(pendingPanel).toHaveAttribute('aria-busy', 'true');
+  await expect(
+    page.getByRole('status', { name: 'Opérations en chargement' }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-account-detail-active-panel]'),
+  ).toHaveAttribute('aria-hidden', 'true');
+  await expect(
+    page.locator('[data-account-detail-active-panel]'),
+  ).toHaveJSProperty('inert', true);
+
+  releaseNavigation.resolve();
+  await navigationClick;
+  await expect(pendingPanel).not.toHaveAttribute('aria-busy', 'true');
+  await expect(
+    page.getByRole('status', { name: 'Opérations en chargement' }),
+  ).toHaveCount(0);
+  await expect(pendingPanel).toContainText('Opérations');
+});
+
+test('desktop account FAQ shows global and contextual account questions', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-desktop-faq@example.com',
+    name: 'Account Detail Desktop FAQ',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA FAQ bureau',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  const globalTrigger = page.getByRole('button', {
+    name: 'Ouvrir les questions fréquentes',
+  });
+  await globalTrigger.click();
+  await expect(page.getByTestId('account-faq-active-topic')).toHaveText(
+    'Général',
+  );
+  await expect(page.getByTestId('account-faq-question')).toHaveText([
+    'Quel montant Patriviz affiche-t-il pour ce compte ?',
+    'À quoi sert une position initiale ?',
+    'Pourquoi un achat ne suffit pas à connaître la valeur actuelle ?',
+    'À quoi servent les opérations ?',
+    'Je commence avec un portefeuille déjà existant : que saisir ?',
+  ]);
+  await page
+    .getByRole('button', { name: 'Fermer les questions fréquentes' })
+    .click();
+  await expect(globalTrigger).toBeFocused();
+
+  const contextualTrigger = page.getByRole('button', {
+    name: 'Comprendre les supports',
+  });
+  await page
+    .getByRole('button', { name: 'Aide sur les supports', exact: true })
+    .click();
+  await contextualTrigger.click();
+  await expect(page.getByTestId('account-faq-active-topic')).toHaveText(
+    'Supports',
+  );
+  await expect(
+    page.getByTestId('account-faq-question').filter({
+      hasText: 'Je commence avec un portefeuille déjà existant : que saisir ?',
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Fermer les questions fréquentes' })
+    .click();
+  await expect(contextualTrigger).toBeFocused();
+});
+
+test('phone archived account details keep actions unique and reachable', async ({
+  context,
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-phone-actions@example.com',
+    name: 'Account Detail Phone Actions',
+  });
+  const activeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA actions téléphone',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const restorableAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA restaurable téléphone',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+    isArchived: true,
+  });
+  await seedPortfolioPosition({
+    accountId: restorableAccount.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'CW8 archivé téléphone',
+    symbol: 'CW8',
+  });
+  const deletableAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA supprimable téléphone',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+    isArchived: true,
+  });
+
+  await page.goto(getAccountRoute(activeAccount.id));
+  const actionTrigger = page.getByRole('button', {
+    name: 'Ouvrir les actions du compte',
+  });
+  await expect(
+    page.getByRole('button', { name: 'Importer', exact: true }),
+  ).toHaveCount(1);
+  await expect(actionTrigger).toHaveCount(1);
+  await actionTrigger.click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Modifier le compte' }),
+  ).toHaveCount(1);
+  await expect(page.getByRole('menuitem', { name: 'Archiver' })).toHaveCount(1);
+
+  await page.goto(getAccountRoute(restorableAccount.id));
+  await expect(
+    page.getByText('Compte archivé', { exact: true }).last(),
+  ).toBeVisible();
+  await expect(actionTrigger).toHaveCount(0);
+  await openPhoneAccountSectionMenu(page, 'Opérations');
+  await page.getByRole('link', { name: 'Opérations' }).click();
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="transactions"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter une opération' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Supprimer' })).toHaveCount(
+    0,
+  );
+  await openPhoneAccountSectionMenu(page, 'Valorisations');
+  await page.getByRole('link', { name: 'Valorisations' }).click();
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="valuations"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter des valorisations' }),
+  ).toHaveCount(0);
+  await openPhoneAccountSectionMenu(page, 'Supports');
+  await page.getByRole('link', { name: 'Supports' }).click();
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab="positions"]'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter un support' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {
+      name: 'Ouvrir les actions pour CW8 archivé téléphone',
+    }),
+  ).toHaveCount(0);
+  const restoreButton = page.getByRole('button', { name: 'Restaurer' });
+  await expect(restoreButton).toHaveCount(1);
+  await restoreButton.click();
+  await expect(page.getByText('Compte restauré.')).toBeVisible();
+
+  await page.goto(getAccountRoute(deletableAccount.id));
+  const deleteButton = page.getByRole('button', {
+    name: 'Supprimer définitivement',
+  });
+  await expect(deleteButton).toHaveCount(1);
+  await deleteButton.click();
+  await page.getByLabel('Nom du compte').fill('PEA supprimable téléphone');
+  await page.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(page.getByText('Compte supprimé définitivement.')).toBeVisible();
 });
 
 test('admins can open shared mobile navigation and reach the admin hub', async ({

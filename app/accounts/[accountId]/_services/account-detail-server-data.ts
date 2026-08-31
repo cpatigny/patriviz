@@ -204,6 +204,10 @@ export type AccountFiscalServerData = Pick<
 >;
 
 export type AccountAnalysisServerData = {
+  /** Undefined retains the aggregate-first chart action when bounded inputs are incomplete. */
+  accountValuationTimeline:
+    | PortfolioAccountValuationTimelinePoint[]
+    | undefined;
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   chartDataVersion: string;
   hasAnyValuationSnapshots: boolean;
@@ -642,6 +646,11 @@ export async function loadAccountAnalysisServerData({
   });
 
   return {
+    accountValuationTimeline:
+      transactionFreshness.count > transactions.length ||
+      valuationFreshness.count > valuationSnapshots.length
+        ? undefined
+        : performanceData.accountValuationTimeline,
     annualPerformanceRows: isCompletePortfolioMaterializedAnnualPerformance(
       aggregate?.annualPerformance,
     )

@@ -256,7 +256,7 @@ describe('UnrealizedGainLossCard', () => {
         .some(
           (link) =>
             link.getAttribute('href') ===
-            '/accounts/account-crypto#tax-history',
+            '/accounts/account-crypto?tab=fiscal#tax-history',
         ),
     ).toBe(true);
   });

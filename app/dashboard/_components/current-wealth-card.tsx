@@ -37,6 +37,10 @@ import {
   DashboardTaxDetailsDrawer,
   getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
+import {
+  getAccountFiscalSectionActions,
+  getAccountFiscalSectionHref,
+} from './account-fiscal-section-link';
 import { DashboardEmptyValue } from './dashboard-empty-value';
 import { TaxEstimateDisclaimer } from './tax-estimate-disclaimer';
 
@@ -618,14 +622,18 @@ function getNonEstimableAccountDetails(
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxValueCents === null)
     .map((estimate) => ({
-      href: getPortfolioTaxMissingInputHref({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
-      actions: getPortfolioTaxMissingInputActions({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
+      href: getAccountFiscalSectionHref(
+        getPortfolioTaxMissingInputHref({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
+      actions: getAccountFiscalSectionActions(
+        getPortfolioTaxMissingInputActions({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
       amount: formatMoneyCurrency(
         centsToMoneyAmount(estimate.grossValueCents),
         currency,
@@ -663,14 +671,18 @@ function getPartialAccountDetails(
         estimate.status === 'partial' && estimate.afterTaxValueCents !== null,
     )
     .map((estimate) => ({
-      href: getPortfolioTaxMissingInputHref({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
-      actions: getPortfolioTaxMissingInputActions({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
+      href: getAccountFiscalSectionHref(
+        getPortfolioTaxMissingInputHref({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
+      actions: getAccountFiscalSectionActions(
+        getPortfolioTaxMissingInputActions({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
       amount: formatMoneyCurrency(
         centsToMoneyAmount(estimate.afterTaxValueCents ?? 0),
         currency,

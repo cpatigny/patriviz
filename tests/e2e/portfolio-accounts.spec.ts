@@ -63,6 +63,12 @@ async function readAccountKpiSnapshot(page: Page) {
   );
 }
 
+async function openAccountHeaderActions(page: Page) {
+  await page
+    .getByRole('button', { name: 'Ouvrir les actions du compte' })
+    .click();
+}
+
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
 });
@@ -573,6 +579,196 @@ test('single-balance bank savings accounts do not expose manual position creatio
   }
 });
 
+test('account detail keeps fiscal URLs direct for eligible accounts and falls back for balance accounts', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-detail-fiscal-navigation@example.com',
+    name: 'Account Detail Fiscal Navigation',
+  });
+  const peaAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA navigation fiscale',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const balanceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Livret A navigation fiscale',
+    kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+    institution: 'Banque E2E',
+  });
+
+  await page.goto(`${getAccountRoute(peaAccount.id)}?tab=fiscal`);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA navigation fiscale' }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-account-detail-tab="fiscal"]'),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Fiscalité du compte' }),
+  ).toBeVisible();
+
+  await page.goto(`${getAccountRoute(balanceAccount.id)}?tab=fiscal`);
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Livret A navigation fiscale',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-account-detail-tab="positions"]'),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('[data-account-detail-tab="fiscal"]')).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(/Aucun solde configur/i)).toBeVisible();
+});
+
+test('onboarding guidance clears through the valuation flow for position, support and balance accounts', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-onboarding-boundaries@example.com',
+    name: 'Account Onboarding Boundaries',
+  });
+  const scenarios = [
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      action: 'Réutiliser la valeur',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      name: 'PEA démarrage',
+      positionLabel: 'ETF Monde',
+      submitAction: 'Ajouter les valorisations',
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      action: 'Réutiliser ce montant',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+      name: 'Assurance-vie démarrage',
+      positionLabel: 'Fonds euros',
+      submitAction: 'Ajouter les valorisations',
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      action: 'Réutiliser ce montant',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      name: 'Livret A démarrage',
+      positionLabel: 'Solde du compte',
+      submitAction: 'Ajouter le solde relevé',
+    },
+  ] as const;
+
+  for (const scenario of scenarios) {
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: scenario.name,
+      kind: scenario.accountKind,
+      institution: 'Banque E2E',
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: scenario.assetType,
+      label: scenario.positionLabel,
+    });
+    await seedPortfolioTransaction({
+      accountId: account.id,
+      amount: '1000.00',
+      assetLabel: position.label,
+      assetType: position.assetType,
+      executedAt: new Date('2026-01-15T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      portfolioPositionId: position.id,
+      ...(position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash
+        ? {}
+        : { quantity: '1.00000000' }),
+    });
+
+    await page.goto(getAccountRoute(account.id));
+
+    await expect(page.getByTestId('account-onboarding')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: scenario.action }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: scenario.action }).click();
+    const dialog = page.getByRole('dialog').last();
+    await dialog.getByRole('button', { name: scenario.submitAction }).click();
+
+    await expect(page.getByTestId('account-onboarding')).toHaveCount(0);
+  }
+});
+
+test('negative cash warning waits for PEA onboarding completion and keeps the entered valuation', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-onboarding-negative-cash@example.com',
+    name: 'Account Onboarding Negative Cash',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA liquidités négatives',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Banque E2E',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'ETF Monde négatif',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    amount: '100.00',
+    executedAt: new Date('2026-01-15T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    amount: '200.00',
+    assetLabel: position.label,
+    assetType: position.assetType,
+    executedAt: new Date('2026-01-16T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: position.id,
+    quantity: '1.00000000',
+    unitPrice: '200.00000000',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  const cashMetric = page
+    .getByText('Liquidités', { exact: true })
+    .locator('xpath=ancestor::*[@data-testid="account-summary-metric"]');
+  const valuationMetric = page
+    .getByText('Dernière valorisation', { exact: true })
+    .locator('xpath=ancestor::*[@data-testid="account-summary-metric"]');
+  const negativeCashWarning = page
+    .getByRole('alert')
+    .filter({ hasText: 'Liquidités négatives' });
+
+  await expect(page.getByTestId('account-onboarding')).toBeVisible();
+  await expect(cashMetric).toContainText('-100,00 €');
+  await expect(negativeCashWarning).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Ajouter une valorisation' }).click();
+  const dialog = page.getByRole('dialog').last();
+  await dialog.locator('input[name="positionValues"]').fill('250');
+  await dialog
+    .getByRole('button', { name: 'Ajouter les valorisations' })
+    .click();
+
+  await expect(page.getByTestId('account-onboarding')).toHaveCount(0);
+  await expect(negativeCashWarning).toBeVisible();
+  await expect(cashMetric).toContainText('-100,00 €');
+  await expect(valuationMetric).toContainText('250,00 €');
+});
+
 test('authenticated users can add a manual position from an account detail page', async ({
   context,
   page,
@@ -945,7 +1141,8 @@ test('authenticated users can edit an investment account from the detail page', 
 
   await page.goto(getAccountRoute(account.id));
 
-  await page.getByRole('button', { name: 'Modifier le compte' }).click();
+  await openAccountHeaderActions(page);
+  await page.getByRole('menuitem', { name: 'Modifier le compte' }).click();
   await page.getByLabel('Nom du compte').fill('PEA long terme');
   await page.getByLabel('Établissement').fill('Fortuneo');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
@@ -986,7 +1183,8 @@ test('account type cannot be changed once linked data exists', async ({
 
   await page.goto(getAccountRoute(account.id));
 
-  await page.getByRole('button', { name: 'Modifier le compte' }).click();
+  await openAccountHeaderActions(page);
+  await page.getByRole('menuitem', { name: 'Modifier le compte' }).click();
   const dialog = page.getByRole('dialog', { name: 'Modifier le compte' });
   await expect(
     dialog.getByRole('combobox', { name: 'Type de compte' }),
@@ -1019,7 +1217,8 @@ test('authenticated users can archive an investment account from the detail page
 
   await page.goto(getAccountRoute(account.id));
 
-  await page.getByRole('button', { name: 'Archiver' }).click();
+  await openAccountHeaderActions(page);
+  await page.getByRole('menuitem', { name: 'Archiver' }).click();
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.accounts}$`));
@@ -1224,12 +1423,25 @@ test('archived account detail pages are read-only until restored', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'PEA archivé' }),
   ).toBeVisible();
-  await expect(page.getByText('Compte archivé')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Archiver' })).toHaveCount(0);
+  await expect(page.getByText('Compte archivé', { exact: true })).toHaveCount(
+    2,
+  );
   await expect(
-    page.getByRole('button', { name: 'Modifier le compte' }),
+    page.getByRole('alert').filter({ hasText: 'Compte archivé' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Ce compte est conservé en lecture seule. Restaurez-le pour reprendre les ajouts, modifications et suppressions.',
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ouvrir les actions du compte' }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole('menuitem', { name: 'Modifier le compte' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Archiver' })).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Ajouter un support' }),
   ).toHaveCount(0);
@@ -1245,8 +1457,9 @@ test('archived account detail pages are read-only until restored', async ({
 
   await expect(page.getByText('Compte restauré.')).toBeVisible();
   await expect(page.getByText('Compte archivé')).toHaveCount(0);
+  await openAccountHeaderActions(page);
   await expect(
-    page.getByRole('button', { name: 'Modifier le compte' }),
+    page.getByRole('menuitem', { name: 'Modifier le compte' }),
   ).toBeVisible();
 });
 
