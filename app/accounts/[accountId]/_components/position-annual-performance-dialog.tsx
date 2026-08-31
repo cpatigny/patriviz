@@ -42,6 +42,7 @@ import {
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import {
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   type MoneyChartTimeRange,
   useMoneyChartRange,
@@ -320,7 +321,7 @@ function PositionValuationChart({
             activeDot={{ r: 6 }}
             dataKey="totalValue"
             dot={{ fill: 'var(--color-totalValue)' }}
-            isAnimationActive={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name="Valorisation"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
@@ -375,7 +376,7 @@ function PositionValueAndInvestmentChart({
               activeDot={{ r: 6 }}
               dataKey="totalValue"
               dot={{ fill: 'var(--color-totalValue)' }}
-              isAnimationActive={false}
+              {...MONEY_LINE_CHART_ANIMATION}
               name="Valorisation"
               stroke="var(--color-totalValue)"
               strokeWidth={2}
@@ -385,7 +386,7 @@ function PositionValueAndInvestmentChart({
               activeDot={{ r: 5 }}
               dataKey="investedValue"
               dot={false}
-              isAnimationActive={false}
+              {...MONEY_LINE_CHART_ANIMATION}
               name="Capital net investi"
               stroke="var(--color-investedValue)"
               strokeDasharray="4 6"

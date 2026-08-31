@@ -28,6 +28,7 @@ import {
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   useMoneyChartRange,
 } from '@/components/ui/money-chart';
@@ -135,7 +136,7 @@ export function InvestmentValueChart({
             activeDot={{ r: 6 }}
             dataKey="totalValue"
             dot={false}
-            isAnimationActive={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name="Patrimoine total"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
@@ -145,7 +146,7 @@ export function InvestmentValueChart({
             activeDot={{ r: 5 }}
             dataKey="investedValue"
             dot={false}
-            isAnimationActive={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name="Apports nets"
             stroke="var(--color-investedValue)"
             strokeDasharray="4 6"

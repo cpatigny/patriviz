@@ -25,6 +25,7 @@ import {
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   MoneyChartLegend,
   MoneyChartLegendItem,
@@ -317,7 +318,7 @@ function WealthEvolutionChartBody({
         activeDot={{ r: 6 }}
         dataKey="totalValue"
         dot={false}
-        isAnimationActive={false}
+        {...MONEY_LINE_CHART_ANIMATION}
         name="Patrimoine total"
         stroke="var(--color-totalValue)"
         strokeWidth={2}
@@ -330,7 +331,7 @@ function WealthEvolutionChartBody({
           dataKey={series.dataKey}
           dot={false}
           {...getLineHoverProps(series.dataKey)}
-          isAnimationActive={false}
+          {...MONEY_LINE_CHART_ANIMATION}
           name={series.label}
           stroke={`var(--color-${series.dataKey})`}
           strokeDasharray="4 6"

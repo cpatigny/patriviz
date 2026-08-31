@@ -38,6 +38,7 @@ import {
   MONEY_LINE_CHART_Y_AXIS_WIDTH,
   getMoneyLineChartYAxisDomain,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   MoneyLineChartXAxis,
   useCompactMoneyChartLayout,
@@ -280,7 +281,7 @@ function UnrealizedGainEvolutionLineChart({
           activeDot={{ r: 6 }}
           dataKey={dataKey}
           dot={{ fill: `var(--color-${dataKey})` }}
-          isAnimationActive={false}
+          {...MONEY_LINE_CHART_ANIMATION}
           name={mode === 'amount' ? 'Plus-value' : 'Taux'}
           stroke={`var(--color-${dataKey})`}
           strokeWidth={2}
