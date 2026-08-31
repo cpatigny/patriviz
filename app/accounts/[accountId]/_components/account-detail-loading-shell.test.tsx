@@ -52,7 +52,7 @@ describe('AccountDetailLoadingShell', () => {
   });
 
   it('keeps analysis above navigation and the active register', () => {
-    const { container } = render(<AccountDetailLoadingShell />);
+    render(<AccountDetailLoadingShell />);
 
     const overview = screen.getByTestId('account-overview-skeleton');
     const navigation = screen.getByTestId('account-navigation-skeleton');

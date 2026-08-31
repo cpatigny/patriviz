@@ -311,9 +311,10 @@ test('records reverse-split cash in lieu without deducting the fraction twice', 
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(
-    page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Liquidités', { exact: true }),
-    }),
+    page
+      .getByRole('region', { name: 'Résumé financier du compte' })
+      .getByText('Liquidités', { exact: true })
+      .locator('..'),
   ).toContainText('7,00 €');
 
   await openAccountDetailTab(page, 'Supports');
@@ -337,9 +338,10 @@ test('records reverse-split cash in lieu without deducting the fraction twice', 
   await editDialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(editDialog).toBeHidden();
   await expect(
-    page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Liquidités', { exact: true }),
-    }),
+    page
+      .getByRole('region', { name: 'Résumé financier du compte' })
+      .getByText('Liquidités', { exact: true })
+      .locator('..'),
   ).toContainText('8,00 €');
   await expect(operationTable.getByText(/Soulte pour 0,7 part/)).toBeVisible();
   await expect(operationTable.getByText(/\+8,00\s*€/)).toBeVisible();
@@ -359,9 +361,10 @@ test('records reverse-split cash in lieu without deducting the fraction twice', 
     .uncheck();
   await editDialog.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(
-    page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Liquidités', { exact: true }),
-    }),
+    page
+      .getByRole('region', { name: 'Résumé financier du compte' })
+      .getByText('Liquidités', { exact: true })
+      .locator('..'),
   ).toContainText('0,00 €');
   await expect(page.getByText(/Soulte pour/)).toHaveCount(0);
 

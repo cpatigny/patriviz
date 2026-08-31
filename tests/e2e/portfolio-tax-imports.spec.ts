@@ -53,7 +53,7 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     value: '1500.00',
   });
 
-  await page.goto(getAccountRoute(cryptoAccount.id));
+  await page.goto(`${getAccountRoute(cryptoAccount.id)}?tab=fiscal`);
 
   await expect(
     page.getByRole('heading', {
@@ -360,7 +360,7 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
     value: '1200.00',
   });
 
-  await page.goto(getAccountRoute(brokerageAccount.id));
+  await page.goto(`${getAccountRoute(brokerageAccount.id)}?tab=fiscal`);
 
   await expect(
     page.getByRole('heading', {
@@ -657,7 +657,7 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
     openedAt: new Date('2017-01-01T00:00:00.000Z'),
   });
 
-  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await page.goto(`${getAccountRoute(lifeInsuranceAccount.id)}?tab=fiscal`);
 
   await expect(
     page.getByRole('heading', {
@@ -852,7 +852,7 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
     value: '1500.00',
   });
 
-  await page.goto(getAccountRoute(peeAccount.id));
+  await page.goto(`${getAccountRoute(peeAccount.id)}?tab=fiscal`);
 
   await expect(
     page.getByRole('heading', {

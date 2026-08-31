@@ -250,7 +250,7 @@ test('free users see an upgrade dialog when their manual fiscal history limit is
   });
   await seedTaxLotsAtLimit(account.id, 100);
 
-  await page.goto(getAccountRoute(account.id));
+  await page.goto(`${getAccountRoute(account.id)}?tab=fiscal`);
   await page
     .getByRole('button', { name: /Compléter l’historique fiscal/ })
     .click();
@@ -277,7 +277,7 @@ test('free users attempting a fiscal CSV import see the upgrade dialog', async (
     kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
   });
 
-  await page.goto(getAccountRoute(account.id));
+  await page.goto(`${getAccountRoute(account.id)}?tab=fiscal`);
   await page.getByRole('button', { name: /Importer un fichier/ }).click();
   await page
     .getByLabel(/CSV crypto/)
@@ -319,7 +319,7 @@ test('essential users can exceed free-only limits and use fiscal CSV imports', a
   await seedTransactionsAtLimit(account.id, 50);
   await seedTaxLotsAtLimit(account.id, 100);
 
-  await page.goto(getAccountRoute(account.id));
+  await page.goto(`${getAccountRoute(account.id)}?tab=fiscal`);
   await page.getByRole('button', { name: /Importer un fichier/ }).click();
   await page
     .getByLabel(/CSV crypto/)
