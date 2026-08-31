@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 import HomePage, { metadata } from './page';
 
@@ -42,6 +44,33 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('HomePage', () => {
+  it('offers signup and a demo beside an explicitly fictitious, reconciled preview', async () => {
+    render(await HomePage());
+
+    const hero = screen.getByRole('region', {
+      name: 'Votre patrimoine, enfin lisible.',
+    });
+    expect(
+      within(hero).getByRole('link', { name: 'Commencer gratuitement' }),
+    ).toHaveAttribute('href', APP_ROUTES.login);
+    expect(
+      within(hero).getByRole('link', { name: 'Essayer la démo' }),
+    ).toHaveAttribute('href', APP_ROUTES.demo);
+    expect(within(hero).getByText(/^exemple fictif$/i)).toBeVisible();
+    expect(within(hero).getByText(/116\s?000 € au 15 mai 2024/u)).toBeVisible();
+    expect(
+      within(hero).getByText(/10\s?000 € d’apports nets externes/u),
+    ).toBeVisible();
+    expect(within(hero).getByText(/2\s?400 € de gains/u)).toBeVisible();
+    expect(within(hero).getByText(/128\s?400 € au 15 mai 2025/u)).toBeVisible();
+    expect(
+      within(hero).getByRole('table', { name: 'Valeurs de l’exemple fictif' }),
+    ).toHaveTextContent('15 mai 2024');
+    expect(
+      within(hero).getByRole('list', { name: 'Répartition par compte' }),
+    ).toHaveTextContent(/79\s?600 €.*35\s?800 €.*13\s?000 €/u);
+  });
+
   it('declares a clear search title for the landing page', () => {
     expect(metadata.title).toBe(
       'Suivi de patrimoine manuel sans connexion bancaire',
@@ -62,16 +91,15 @@ describe('HomePage', () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        'Suivez PEA, assurance-vie, CTO, crypto et autres enveloppes sans connexion bancaire.',
+        /PEA, assurance-vie, CTO, crypto : réunissez vos placements/u,
       ),
     ).toBeVisible();
     expect(
-      screen.getAllByRole('link', { name: 'Créer mon tableau de bord' }).length,
+      screen.getAllByRole('link', { name: 'Commencer gratuitement' }).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Essayer la démo' }),
     ).toHaveAttribute('href', '/demo');
-    expect(screen.getByText('Suivi patrimonial manuel')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Voir la démo' })).toHaveAttribute(
       'href',
       '/demo',
@@ -137,9 +165,7 @@ describe('HomePage', () => {
       'href',
       '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=PRO',
     );
-    expect(
-      screen.getByText(/aucun identifiant bancaire ou courtier à fournir/u),
-    ).toBeVisible();
+    expect(screen.getByText(/Saisie manuelle ou import CSV/u)).toBeVisible();
     expect(screen.getByText('Avant de commencer')).toBeVisible();
     expect(
       screen.getByText('Je ne veux pas connecter mes comptes financiers.'),
@@ -154,9 +180,7 @@ describe('HomePage', () => {
     expect(
       document.querySelector('script[type="application/ld+json"]'),
     ).toHaveTextContent('WebSite');
-    expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
-    expect(screen.getByText('+44 k€ cette année')).toBeVisible();
+    expect(screen.getByText('Patrimoine total')).toBeVisible();
     expect(screen.queryByText(/YTD/u)).toBeNull();
     expect(screen.queryByText('Dernières saisies')).toBeNull();
     expect(screen.queryByText('Données fiscales')).toBeNull();
