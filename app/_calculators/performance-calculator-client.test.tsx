@@ -11,6 +11,38 @@ import { PerformanceCalculatorClient } from './performance-calculator-client';
 import { encodeScenarioHash } from './scenarios/scenario-serialization';
 
 describe('PerformanceCalculatorClient', () => {
+  it.each(['global', 'modified-dietz', 'tri', 'twr'] as const)(
+    'exposes separately labelled input and result regions for %s',
+    (mode) => {
+      render(<PerformanceCalculatorClient mode={mode} />);
+      expect(screen.getByRole('region', { name: 'Vos données' })).toBeVisible();
+      expect(
+        screen.getByRole('region', { name: 'Vos résultats' }),
+      ).toBeVisible();
+    },
+  );
+
+  it('updates the workspace result reactively and clears it on reset', () => {
+    render(<PerformanceCalculatorClient mode="global" />);
+    const result = screen.getByRole('region', { name: 'Vos résultats' });
+    expect(within(result).queryByText(/23,50/u)).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Utiliser un exemple' }),
+    );
+    for (const remove of screen.getAllByRole('button', {
+      name: 'Supprimer la ligne',
+    })) {
+      fireEvent.click(remove);
+    }
+    expect(within(result).getByText(/23,50/u)).toBeVisible();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Valeur finale' }), {
+      target: { value: '11000' },
+    });
+    expect(within(result).getByText(/10,00/u)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }));
+    expect(within(result).queryByText(/10,00/u)).not.toBeInTheDocument();
+  });
+
   afterEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');

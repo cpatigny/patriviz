@@ -8,7 +8,6 @@ import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
-import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
 import {
@@ -306,44 +305,41 @@ export async function PerformanceCalculatorPage({
       <main className="min-h-screen bg-background text-foreground dark:text-white">
         <JsonLdScript data={buildCalculatorJsonLd(config)} />
         <CalculatorBreadcrumbs config={config} />
-        <section className="border-b border-border">
-          <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(18rem,0.42fr)] lg:px-10 lg:py-16">
-            <div>
-              <PublicHeroBadge>Outil gratuit</PublicHeroBadge>
-              <h1 className="mt-6 max-w-4xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-                {config.h1}
-              </h1>
-              <p className="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">
-                {config.intro}
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ActionLink href="#calculateur" variant="primary">
-                  {config.primaryCta}
-                </ActionLink>
-                <ActionLink href={APP_ROUTES.demo} variant="surface">
-                  {config.secondaryCta}
-                </ActionLink>
-              </div>
-            </div>
-            <Card className="h-fit px-6 py-6">
-              <CardLabel>Exemple</CardLabel>
-              <CardTitle className="mt-3" size="lg">
-                {config.example.title}
-              </CardTitle>
-              <CardDescription className="mt-3">
-                {config.example.body}
-              </CardDescription>
-            </Card>
+        <section>
+          <div className="mx-auto w-full max-w-7xl px-6 pt-8 pb-6 lg:px-10">
+            <h1 className="max-w-5xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+              {config.h1}
+            </h1>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+              Un calcul ponctuel, sans compte. Vos montants restent dans votre
+              navigateur.
+            </p>
           </div>
         </section>
 
         <section id="calculateur" className="border-b border-border">
-          <div className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10 lg:py-16">
+          <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
             <PerformanceCalculatorClient mode={config.calculatorMode} />
           </div>
         </section>
 
         <CalculatorEducationSection pageKey={pageKey} />
+
+        <section className="border-b border-border">
+          <div className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {config.example.title}
+            </h2>
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
+              Exemple fictif. {config.example.body}
+            </p>
+            <div className="mt-6">
+              <ActionLink href={APP_ROUTES.demo} variant="surface">
+                {config.secondaryCta}
+              </ActionLink>
+            </div>
+          </div>
+        </section>
 
         <section className="border-b border-border">
           <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
