@@ -63,17 +63,15 @@ describe('PositionsSection', () => {
       />,
     );
     expect(
-      screen.getByRole('button', {
+      screen.queryByRole('button', {
         name: 'Comprendre les supports',
-        hidden: true,
       }),
-    ).not.toBeVisible();
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', {
+      screen.queryByRole('button', {
         name: 'Comprendre les indicateurs',
-        hidden: true,
       }),
-    ).not.toBeVisible();
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Aide sur les supports'));
     expect(
       screen.getByRole('button', { name: 'Comprendre les supports' }),

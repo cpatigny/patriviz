@@ -778,7 +778,12 @@ test('account detail pages expose stacked positions and operations on mobile', a
   await page.getByRole('button', { name: 'Détails du support' }).click();
   const mobilePositionItem = activeTabPanel
     .locator('[data-slot="accordion-item"]')
-    .first();
+    .filter({
+      has: page.getByRole('button', {
+        name: 'Détails du support',
+        exact: true,
+      }),
+    });
   await expect(mobilePositionItem.getByText('ISIN')).toBeVisible();
   await expect(mobilePositionItem.getByText('LU1681043599')).toBeVisible();
   await openAccountDetailTab(page, 'Valorisations');

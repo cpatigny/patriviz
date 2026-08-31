@@ -135,14 +135,13 @@ describe('AccountOnboardingCard', () => {
         name: 'Comprendre les termes',
       });
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      const definition = document.querySelector('dd');
-      expect(definition).not.toBeVisible();
+      expect(document.querySelector('dd')).not.toBeInTheDocument();
       fireEvent.click(screen.getByText('Comprendre les termes'));
       expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      expect(definition).toBeVisible();
+      expect(document.querySelector('dd')).toBeVisible();
       expect(
-        screen.getByRole('button', { name: alternativeAction, hidden: true }),
-      ).not.toBeVisible();
+        screen.queryByRole('button', { name: alternativeAction }),
+      ).not.toBeInTheDocument();
 
       const alternatives = screen.getByText('Autres façons de démarrer');
       fireEvent.click(alternatives);
@@ -466,10 +465,6 @@ describe('AccountOnboardingCard', () => {
     const openingButton = screen.getByRole('button', {
       name: 'Ajouter une position initiale',
     });
-    const depositButton = screen.getByRole('button', {
-      name: 'Ajouter un versement',
-      hidden: true,
-    });
 
     expect(openingButton).toBeVisible();
     expect(openingButton).toHaveAttribute(
@@ -478,6 +473,9 @@ describe('AccountOnboardingCard', () => {
     );
     expect(openingButton).toHaveAttribute('data-position-id', 'position-1');
     openOnboardingAlternatives();
+    const depositButton = screen.getByRole('button', {
+      name: 'Ajouter un versement',
+    });
     expect(depositButton).toBeVisible();
     expect(depositButton).toHaveAttribute(
       'data-kind',

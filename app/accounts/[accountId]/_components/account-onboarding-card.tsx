@@ -508,7 +508,7 @@ function AccountOnboardingGlossary({
           />
           Comprendre les termes
         </AccordionTrigger>
-        <AccordionContent keepMounted>
+        <AccordionContent>
           <dl className="space-y-3 pb-2 pt-2">
             {items.map((item) => (
               <div key={item.term} className="grid gap-1">
@@ -848,7 +848,7 @@ function OnboardingNextStep({
             <AccordionTrigger className="min-h-11 gap-2 border-border bg-secondary/25 px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground hover:no-underline">
               Autres façons de démarrer
             </AccordionTrigger>
-            <AccordionContent keepMounted className="pt-4 space-y-5">
+            <AccordionContent className="pt-4 space-y-5">
               {alternateActions}
             </AccordionContent>
           </AccordionItem>

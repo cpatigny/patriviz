@@ -70,6 +70,9 @@ function createDeferred() {
 }
 
 async function openPhoneAccountSectionMenu(page: Page, destination: string) {
+  await expect(
+    page.locator('[data-hydrated-account-detail-tab]'),
+  ).toBeVisible();
   await page.getByRole('button', { name: /Section :/ }).click();
   const destinationLink = page.getByRole('link', { name: destination });
   const menu = page
@@ -699,6 +702,9 @@ test('desktop account FAQ shows global and contextual account questions', async 
   const contextualTrigger = page.getByRole('button', {
     name: 'Comprendre les supports',
   });
+  await page
+    .getByRole('button', { name: 'Aide sur les supports', exact: true })
+    .click();
   await contextualTrigger.click();
   await expect(page.getByTestId('account-faq-active-topic')).toHaveText(
     'Supports',

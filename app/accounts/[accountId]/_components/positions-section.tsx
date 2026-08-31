@@ -324,7 +324,7 @@ function PositionsSectionTopicHelp({
         <AccordionTrigger className="min-h-11 gap-2 px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground hover:no-underline">
           Aide sur les supports
         </AccordionTrigger>
-        <AccordionContent keepMounted>
+        <AccordionContent>
           <div className="flex flex-col items-start gap-3 px-3 py-3">
             <AccountFrequentQuestionsDrawer
               accountKind={accountKind}

@@ -166,6 +166,9 @@ test('support help and onboarding glossary remain reachable in compact layouts',
   for (const width of [1440, 390]) {
     for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: 900 });
+      // Mount the page without transitions, then enable them before opening.
+      // This also covers Base UI caching disabled motion during theme setup.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript(
         (value) => localStorage.setItem('theme', value),
         theme,
@@ -192,6 +195,7 @@ test('support help and onboarding glossary remain reachable in compact layouts',
       await onboarding.screenshot({
         path: testInfo.outputPath(`onboarding-${width}-${theme}.png`),
       });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       const glossaryTrigger = glossary.getByRole('button', {
         name: 'Comprendre les termes',
       });
@@ -204,25 +208,80 @@ test('support help and onboarding glossary remain reachable in compact layouts',
       await expect
         .poll(() => panel.evaluate((element) => element.getAnimations().length))
         .toBe(0);
-      const closingHeights = await panel.evaluate(async (element) => {
-        const heights = [element.getBoundingClientRect().height];
-        const trigger = document.getElementById(
-          element.getAttribute('aria-labelledby')!,
-        );
-        trigger!.click();
-        const startedAt = performance.now();
-        while (performance.now() - startedAt < 350) {
-          await new Promise(requestAnimationFrame);
-          heights.push(element.getBoundingClientRect().height);
-        }
-        return heights;
-      });
-      expect(
-        closingHeights.some(
-          (height) => height > 1 && height < closingHeights[0]! - 1,
-        ),
-        JSON.stringify(closingHeights),
-      ).toBe(true);
+      // Observe the browser's transition lifecycle, not sampled frames: a busy
+      // CI worker can miss every intermediate frame of a valid 200 ms transition.
+      const closingTransition = await panel.evaluate(
+        (element) =>
+          new Promise<{ started: boolean; elapsed: number }>(
+            (resolve, reject) => {
+              let started = false;
+              const timer = setTimeout(() => {
+                cleanup();
+                reject(
+                  new Error(
+                    `No completed height closing transition; started=${started}; style=${element.getAttribute('style')}; hidden=${element.hasAttribute('hidden')}`,
+                  ),
+                );
+              }, 2000);
+              function cleanup() {
+                clearTimeout(timer);
+                element.removeEventListener('transitionrun', onRun);
+                element.removeEventListener('transitionend', onEnd);
+              }
+              function onRun(event: Event) {
+                if (
+                  event.target === element &&
+                  (event as TransitionEvent).propertyName === 'height'
+                )
+                  started = true;
+                const animation = element
+                  .getAnimations()
+                  .find(
+                    (entry) =>
+                      entry instanceof CSSTransition &&
+                      entry.transitionProperty === 'height',
+                  );
+                if (animation) {
+                  const duration = Number(
+                    animation.effect?.getTiming().duration,
+                  );
+                  void animation.finished.then(
+                    () => {
+                      cleanup();
+                      resolve({ started, elapsed: duration / 1000 });
+                    },
+                    () => {
+                      cleanup();
+                      reject(
+                        new Error('Height closing transition was cancelled'),
+                      );
+                    },
+                  );
+                }
+              }
+              function onEnd(event: Event) {
+                if (
+                  event.target !== element ||
+                  (event as TransitionEvent).propertyName !== 'height'
+                )
+                  return;
+                cleanup();
+                resolve({
+                  started,
+                  elapsed: (event as TransitionEvent).elapsedTime,
+                });
+              }
+              element.addEventListener('transitionrun', onRun);
+              element.addEventListener('transitionend', onEnd);
+              const trigger = document.getElementById(
+                element.getAttribute('aria-labelledby')!,
+              );
+              trigger!.click();
+            },
+          ),
+      );
+      expect(closingTransition.started).toBe(true);
+      expect(closingTransition.elapsed).toBeCloseTo(0.2);
       await expect(glossary.locator('dd').first()).not.toBeVisible();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await glossaryTrigger.press('Enter');
