@@ -14,6 +14,10 @@ import {
   signInWithSeededSession,
 } from './portfolio-accounts-helpers';
 import type { PortfolioAccountKind } from '../../lib/types/portfolio';
+import {
+  seedActiveBillingSubscription,
+  seedCheckoutLegalAcceptance,
+} from '../support/test-auth-db';
 
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
@@ -57,17 +61,210 @@ async function seedEstablishedAccount(
 }
 
 async function settleAnalysis(page: Page) {
-  // The phone analysis bundle is deferred until its boundary approaches the viewport.
-  await page
-    .getByRole('navigation', { name: 'Sections du compte' })
-    .scrollIntoViewIfNeeded();
+  // Primary analysis must load without scrolling; hidden details may remain pending.
   const analysis = page.getByRole('region', { name: 'Analyse du compte' });
-  await analysis.scrollIntoViewIfNeeded();
   await expect(analysis.locator('.recharts-surface').first()).toBeVisible();
-  await expect(analysis.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  await expect(analysis.locator('[data-slot="skeleton"]:visible')).toHaveCount(
+    0,
+  );
+  await analysis.scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   return analysis;
 }
+
+test('mobile account header groups import management and help on one row', async ({
+  context,
+  page,
+}, testInfo) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'mobile-header@example.com',
+  });
+  const account = await seedEstablishedAccount(
+    user.profileId,
+    PORTFOLIO_ACCOUNT_KINDS.pea,
+  );
+  await seedActiveBillingSubscription({
+    plan: 'ESSENTIAL',
+    profileId: user.profileId,
+  });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
+  });
+  for (const width of [320, 390, 529]) {
+    for (const theme of ['light', 'dark']) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.addInitScript(
+        (value) => localStorage.setItem('theme', value),
+        theme,
+      );
+      await page.goto(getAccountRoute(account.id));
+      const refuse = page.getByRole('button', {
+        name: /Tout refuser|Refuser/i,
+      });
+      if (await refuse.isVisible()) await refuse.click();
+      const header = page.getByTestId('account-detail-header-actions');
+      const importer = header.getByRole('button', {
+        name: 'Importer',
+        exact: true,
+      });
+      const manage = header.getByRole('button', { name: /Gérer/ });
+      const help = header.getByRole('button', { name: /Aide/ });
+      await expect(importer).toBeVisible();
+      await expect(manage).toContainText('Gérer');
+      await expect(help).toContainText('Aide');
+      const boxes = await Promise.all(
+        [importer, manage, help].map((button) => button.boundingBox()),
+      );
+      for (const box of boxes) {
+        expect(box).not.toBeNull();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(2);
+      }
+      await manage.click();
+      await expect(page.getByRole('menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await help.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(
+        page.getByRole('heading', {
+          name: 'Questions fréquentes',
+          exact: true,
+        }),
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(help).toBeFocused();
+      await header.screenshot({
+        path: testInfo.outputPath(`header-${width}-${theme}.png`),
+      });
+      await importer.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+  }
+});
+
+test('support help and onboarding glossary remain reachable in compact layouts', async ({
+  context,
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const { user } = await signInWithSeededSession(context, {
+    email: 'compact-supports@example.com',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    name: 'PEA démarrage',
+    institution: 'Banque E2E',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'ETF Monde',
+  });
+  for (const width of [1440, 390]) {
+    for (const theme of ['light', 'dark']) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.addInitScript(
+        (value) => localStorage.setItem('theme', value),
+        theme,
+      );
+      await page.goto(getAccountRoute(account.id));
+      const refuse = page.getByRole('button', {
+        name: /Tout refuser|Refuser/i,
+      });
+      if (await refuse.isVisible()) await refuse.click();
+      const onboarding = page
+        .getByRole('region', { name: 'Vue d’ensemble du compte', exact: true })
+        .getByTestId('account-onboarding');
+      await expect(
+        onboarding.getByRole('button', {
+          name: 'Ajouter une position initiale',
+        }),
+      ).toBeVisible();
+      const glossary = onboarding
+        .locator('[data-slot="accordion-item"]')
+        .filter({
+          has: page.getByRole('button', { name: 'Comprendre les termes' }),
+        });
+      await expect(glossary.locator('dd').first()).not.toBeVisible();
+      await onboarding.screenshot({
+        path: testInfo.outputPath(`onboarding-${width}-${theme}.png`),
+      });
+      const glossaryTrigger = glossary.getByRole('button', {
+        name: 'Comprendre les termes',
+      });
+      await glossaryTrigger.focus();
+      await page.keyboard.press('Enter');
+      await expect(glossary.locator('dd').first()).toBeVisible();
+      const panel = glossary.locator('[data-slot="accordion-content"]');
+      await expect(panel).toHaveCSS('transition-property', 'height');
+      await expect(panel).toHaveCSS('transition-duration', '0.2s');
+      await expect
+        .poll(() => panel.evaluate((element) => element.getAnimations().length))
+        .toBe(0);
+      const closingHeights = await panel.evaluate(async (element) => {
+        const heights = [element.getBoundingClientRect().height];
+        const trigger = document.getElementById(
+          element.getAttribute('aria-labelledby')!,
+        );
+        trigger!.click();
+        const startedAt = performance.now();
+        while (performance.now() - startedAt < 350) {
+          await new Promise(requestAnimationFrame);
+          heights.push(element.getBoundingClientRect().height);
+        }
+        return heights;
+      });
+      expect(
+        closingHeights.some(
+          (height) => height > 1 && height < closingHeights[0]! - 1,
+        ),
+        JSON.stringify(closingHeights),
+      ).toBe(true);
+      await expect(glossary.locator('dd').first()).not.toBeVisible();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await glossaryTrigger.press('Enter');
+      await expect(glossary.locator('dd').first()).toBeVisible();
+      await expect(panel).toHaveCSS('transition-property', 'none');
+      await glossaryTrigger.press('Enter');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const help = page.locator('[data-slot="accordion-item"]').filter({
+        has: page.getByRole('button', { name: 'Aide sur les supports' }),
+      });
+      await expect(
+        page.getByRole('button', { name: 'Comprendre les indicateurs' }),
+      ).not.toBeVisible();
+      const supports = page
+        .getByRole('heading', { name: 'Supports suivis' })
+        .locator('..')
+        .locator('..');
+      await supports.screenshot({
+        path: testInfo.outputPath(`supports-${width}-${theme}.png`),
+      });
+      await help.getByRole('button', { name: 'Aide sur les supports' }).focus();
+      await page.keyboard.press('Enter');
+      await page
+        .getByRole('button', { name: 'Comprendre les indicateurs' })
+        .click();
+      await expect(page.getByRole('dialog').last()).toBeVisible();
+      await page.keyboard.press('Escape');
+      await page
+        .getByRole('button', { name: 'Comprendre les supports' })
+        .click();
+      await expect(page.getByTestId('account-faq-active-topic')).toHaveText(
+        'Supports',
+      );
+      await page.keyboard.press('Escape');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    }
+  }
+});
 
 test('summary correction opens fiscal assumptions from operations and preserves query state', async ({
   context,
@@ -195,7 +392,7 @@ for (const [kind, count] of [
         count,
       );
       const geometry = await strip.evaluate((element) => ({
-        width: element.getBoundingClientRect().width,
+        width: element.clientWidth,
         metrics: Array.from(element.children).map((child) => {
           const rect = child.getBoundingClientRect();
           const style = getComputedStyle(child);
@@ -221,7 +418,7 @@ for (const [kind, count] of [
         expect(metric.borderTop).toBe(layout.borderTop);
         expect(metric.borderLeft).toBe(layout.borderLeft);
         if (width >= 1280) expect(metric.y).toBe(geometry.metrics[0]!.y);
-        if (layout.fullTabletRow) expect(metric.paddingLeft).toBe('0px');
+        expect(metric.paddingLeft).toBe('20px');
       }
       if (count > 1)
         expect
@@ -246,6 +443,12 @@ test('keeps loaded essential analysis compact with all secondary analyses reacha
   page,
 }) => {
   test.setTimeout(90_000);
+  const chartRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.headers()['next-action']) {
+      chartRequests.push(request.url());
+    }
+  });
   const { user } = await signInWithSeededSession(context, {
     email: 'compact-analysis@example.com',
   });
@@ -263,17 +466,19 @@ test('keeps loaded essential analysis compact with all secondary analyses reacha
         (value) => localStorage.setItem('theme', value),
         theme,
       );
+      chartRequests.length = 0;
       await page.goto(getAccountRoute(account.id));
       const refuse = page.getByRole('button', {
         name: /Tout refuser|Refuser/i,
       });
       if (await refuse.isVisible()) await refuse.click();
       const analysis = await settleAnalysis(page);
+      expect(chartRequests).toEqual([]);
       await expect(
         analysis.getByText('Évolution du compte', { exact: true }),
       ).toBeVisible();
       const details = analysis.getByRole('button', {
-        name: 'Analyses détaillées',
+        name: 'Voir les analyses détaillées',
       });
       await expect(details).toHaveAttribute('aria-expanded', 'false');
       await expect(
@@ -316,7 +521,14 @@ test('keeps loaded essential analysis compact with all secondary analyses reacha
           fullPage: true,
         });
       await details.click();
-      await expect(details).toHaveAttribute('aria-expanded', 'true');
+      await expect(
+        analysis.getByRole('button', {
+          name: 'Masquer les analyses détaillées',
+        }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      await expect(
+        analysis.locator('[data-slot="skeleton"]:visible'),
+      ).toHaveCount(0);
       await expect(
         analysis.getByText('Valorisation par support', { exact: true }),
       ).toBeVisible();

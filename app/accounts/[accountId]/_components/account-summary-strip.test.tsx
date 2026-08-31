@@ -76,12 +76,12 @@ describe('AccountSummaryStrip', () => {
     );
     expect(firstMetric).toHaveClass(
       'sm:border-b-0',
-      'sm:max-xl:odd:pr-5',
+      'px-5',
       'xl:first:border-l-0',
     );
     expect(secondMetric).toHaveClass(
       'sm:max-xl:even:border-l',
-      'sm:max-xl:even:pl-5',
+      'px-5',
       'xl:border-l',
     );
   });
@@ -101,7 +101,6 @@ describe('AccountSummaryStrip', () => {
     expect(metrics[2]).toHaveClass(
       'sm:max-xl:last:odd:col-span-2',
       'sm:max-xl:[&:nth-child(3)]:border-t',
-      'sm:max-xl:[&:nth-child(3)]:px-0',
     );
   });
 });

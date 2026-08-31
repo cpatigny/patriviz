@@ -232,6 +232,7 @@ describe('account detail visual contract', () => {
 
     expect(getRenderedActionNames()).toEqual([
       'Importer',
+      'Gérer',
       'Modifier le compte',
       'Archiver',
     ]);

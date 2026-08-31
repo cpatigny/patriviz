@@ -54,10 +54,10 @@ export function AccountDetailHeader({
 
         <div
           data-testid="account-detail-header-actions"
-          className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
+          className="flex flex-row flex-wrap items-center gap-2 sm:justify-end sm:gap-3"
         >
-          {helpTrigger}
           {actions}
+          <div className="sm:order-first">{helpTrigger}</div>
         </div>
       </div>
     </header>

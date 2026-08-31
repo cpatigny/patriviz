@@ -186,7 +186,24 @@ export function PositionsSection({
     <AccountOnboardingContext.Provider value={isAccountOnboarding}>
       <section className="space-y-4">
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
+          <PositionsSectionHeader
+            status={positionStatus}
+            singleBalance={singleBalance}
+            count={activePositions.length}
+            readOnly={readOnly}
+            title={copy.activeSectionTitle}
+          >
+            <PositionImportAndCreateActions
+              accountId={accountId}
+              accountKind={accountKind}
+              canUsePortfolioImports={canUsePortfolioImports}
+              currentPlan={currentPlan}
+              onPositionCreated={onPositionCreated}
+              positionLimitReached={positionLimitReached}
+              mobileLayout="fullWidth"
+            />
+          </PositionsSectionHeader>
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-start sm:justify-between">
             <PositionStatusTabs
               activeCount={activePositions.length}
               activeLabel={copy.activeTabLabel}
@@ -197,20 +214,15 @@ export function PositionsSection({
             <PositionsSectionTopicHelp
               accountKind={accountKind}
               singleBalance={singleBalance}
+              showIndicators={
+                positionStatus === 'active' && activePositions.length > 0
+              }
             />
           </div>
 
           {positionStatus === 'active' ? (
             <div className="space-y-8">
               <div className="space-y-4">
-                {singleBalance || activePositions.length === 0 ? null : (
-                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <h3 className="text-lg font-semibold text-foreground">
-                      {copy.activeSectionTitle}
-                    </h3>
-                    <PositionIndicatorsHelpDrawer />
-                  </div>
-                )}
                 <PositionList
                   accountId={accountId}
                   accountKind={accountKind}
@@ -269,23 +281,61 @@ export function PositionsSection({
   );
 }
 
+function PositionsSectionHeader({
+  status,
+  singleBalance,
+  count,
+  readOnly,
+  title,
+  children,
+}: {
+  status: PositionStatus;
+  singleBalance: boolean;
+  count: number;
+  readOnly: boolean;
+  title: string;
+  children: ReactNode;
+}) {
+  if (status !== 'active' || singleBalance || count === 0) return null;
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+      {readOnly ? null : children}
+    </div>
+  );
+}
+
 function PositionsSectionTopicHelp({
   accountKind,
   singleBalance,
+  showIndicators,
 }: {
   accountKind: PortfolioAccountKind;
   singleBalance: boolean;
+  showIndicators: boolean;
 }) {
   if (singleBalance) {
     return null;
   }
 
   return (
-    <AccountFrequentQuestionsDrawer
-      accountKind={accountKind}
-      initialTopic={ACCOUNT_FAQ_TOPICS.supports}
-      trigger="Comprendre les supports"
-    />
+    <Accordion className="w-full sm:w-auto">
+      <AccordionItem value="help">
+        <AccordionTrigger className="min-h-11 gap-2 px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground hover:no-underline">
+          Aide sur les supports
+        </AccordionTrigger>
+        <AccordionContent keepMounted>
+          <div className="flex flex-col items-start gap-3 px-3 py-3">
+            <AccountFrequentQuestionsDrawer
+              accountKind={accountKind}
+              initialTopic={ACCOUNT_FAQ_TOPICS.supports}
+              trigger="Comprendre les supports"
+            />
+            {showIndicators ? <PositionIndicatorsHelpDrawer /> : null}
+          </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
 
@@ -377,27 +427,9 @@ function PositionList({
     positions,
     singleBalance,
   });
-  const canCreatePosition = !readOnly && !archived && !singleBalance;
 
   return (
     <div className="space-y-4">
-      {singleBalance ? null : (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <p className="text-sm whitespace-nowrap text-muted-foreground">
-            {formatPositionCount(positions.length, subjectCopy)}
-          </p>
-          {canCreatePosition ? (
-            <PositionImportAndCreateActions
-              accountId={accountId}
-              accountKind={accountKind}
-              canUsePortfolioImports={canUsePortfolioImports}
-              currentPlan={currentPlan}
-              onPositionCreated={onPositionCreated}
-              positionLimitReached={positionLimitReached}
-            />
-          ) : null}
-        </div>
-      )}
       {positionGroups.map((group) => (
         <section key={group.key} aria-label={group.title} className="space-y-2">
           <div className="flex flex-col gap-1 px-1 sm:flex-row sm:items-end sm:justify-between">

@@ -34,8 +34,8 @@ describe('AccountDetailHeader', () => {
     expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
 
     expect(screen.getByTestId('account-detail-header-actions')).toHaveClass(
-      'flex-col',
-      'sm:flex-row',
+      'flex-row',
+      'flex-wrap',
     );
   });
 

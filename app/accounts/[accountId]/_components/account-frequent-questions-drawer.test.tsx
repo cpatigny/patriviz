@@ -60,6 +60,19 @@ describe('AccountFrequentQuestionsDrawer', () => {
     ).toBeVisible();
   });
 
+  it('labels the mobile header help action and opens the existing FAQ', () => {
+    render(<AccountFrequentQuestionsDrawer accountKind="PEA" headerAction />);
+    const trigger = screen.getByRole('button', {
+      name: 'Ouvrir les questions fréquentes — Aide',
+    });
+    expect(trigger).toHaveTextContent('Aide');
+    expect(trigger).toHaveClass('h-11');
+    fireEvent.click(trigger);
+    expect(
+      screen.getByRole('heading', { name: 'Questions fréquentes' }),
+    ).toBeVisible();
+  });
+
   it('caps the directional panel to the viewport through the sm breakpoint', () => {
     render(<AccountFrequentQuestionsDrawer accountKind="PEA" />);
 

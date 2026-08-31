@@ -1,4 +1,4 @@
-import { MoreVertical } from 'lucide-react';
+import { ChevronDown, MoreVertical } from 'lucide-react';
 
 import {
   DropdownMenu,
@@ -76,13 +76,14 @@ export async function AccountHeaderActionsSection({
   return (
     <div
       data-testid="account-header-actions"
-      className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
+      className="flex flex-row flex-wrap items-center gap-2 sm:justify-end sm:gap-3"
     >
       <PortfolioImportDialog
         accountId={account.id}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         triggerPresentation="primary"
+        triggerClassName="max-sm:min-h-11 max-sm:w-auto max-sm:border-border max-sm:bg-secondary max-sm:px-3 max-sm:text-foreground max-sm:hover:bg-app-fill-hover"
       />
       <AccountHeaderSecondaryActionsMenu
         account={account}
@@ -108,10 +109,15 @@ function AccountHeaderSecondaryActionsMenu({
     <div className="shrink-0">
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Ouvrir les actions du compte"
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-secondary text-foreground shadow-none transition-colors hover:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-action-primary-ring)]"
+          aria-label="Ouvrir les actions du compte — Gérer"
+          className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 text-sm font-medium text-foreground shadow-none transition-colors hover:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-action-primary-ring)] sm:h-10 sm:w-10 sm:border-transparent sm:px-0"
         >
-          <MoreVertical aria-hidden="true" className="h-4 w-4" />
+          <span className="sm:hidden">Gérer</span>
+          <ChevronDown aria-hidden="true" className="size-4 sm:hidden" />
+          <MoreVertical
+            aria-hidden="true"
+            className="hidden h-4 w-4 sm:block"
+          />
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="min-w-52" keepMounted>

@@ -691,7 +691,7 @@ test('onboarding guidance clears through the valuation flow for position, suppor
 
     await page.goto(getAccountRoute(account.id));
 
-    await expect(page.getByText('Démarrage guidé')).toBeVisible();
+    await expect(page.getByTestId('account-onboarding')).toBeVisible();
     await expect(
       page.getByRole('button', { name: scenario.action }),
     ).toBeVisible();
@@ -700,7 +700,7 @@ test('onboarding guidance clears through the valuation flow for position, suppor
     const dialog = page.getByRole('dialog').last();
     await dialog.getByRole('button', { name: scenario.submitAction }).click();
 
-    await expect(page.getByText('Démarrage guidé')).toHaveCount(0);
+    await expect(page.getByTestId('account-onboarding')).toHaveCount(0);
   }
 });
 
@@ -752,7 +752,7 @@ test('negative cash warning waits for PEA onboarding completion and keeps the en
     .getByRole('alert')
     .filter({ hasText: 'Liquidités négatives' });
 
-  await expect(page.getByText('Démarrage guidé')).toBeVisible();
+  await expect(page.getByTestId('account-onboarding')).toBeVisible();
   await expect(cashMetric).toContainText('-100,00 €');
   await expect(negativeCashWarning).toHaveCount(0);
 
@@ -763,7 +763,7 @@ test('negative cash warning waits for PEA onboarding completion and keeps the en
     .getByRole('button', { name: 'Ajouter les valorisations' })
     .click();
 
-  await expect(page.getByText('Démarrage guidé')).toHaveCount(0);
+  await expect(page.getByTestId('account-onboarding')).toHaveCount(0);
   await expect(negativeCashWarning).toBeVisible();
   await expect(cashMetric).toContainText('-100,00 €');
   await expect(valuationMetric).toContainText('250,00 €');

@@ -1,10 +1,11 @@
 /** @fileoverview Shared loading geometry for the account detail workspace. */
 
 import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
-import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { AccountDetailNavigationSkeleton } from './account-detail-navigation';
+import { AccountAnalysisSkeleton } from './account-analysis-skeleton';
+export { AccountAnalysisSkeleton } from './account-analysis-skeleton';
 
 const ACCOUNT_REGISTER_ROW_KEYS = [
   'first-register-row',
@@ -70,9 +71,9 @@ export function AccountHeaderSkeleton() {
  */
 export function AccountHeaderActionsSkeleton() {
   return (
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      <Skeleton className="h-10 w-36 rounded-xl" />
-      <Skeleton className="h-10 w-28 rounded-xl" />
+    <div className="flex flex-row items-center gap-2 sm:justify-end sm:gap-3">
+      <Skeleton className="h-11 w-24 rounded-xl sm:h-10 sm:w-36" />
+      <Skeleton className="h-11 w-20 rounded-xl sm:h-10 sm:w-10" />
     </div>
   );
 }
@@ -86,7 +87,7 @@ export function AccountHeaderActionsSkeleton() {
 export function AccountSummaryStripSkeleton() {
   return (
     <section
-      className="border-y border-border"
+      className="overflow-hidden rounded-[1.5rem] border border-border bg-card px-5 shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] dark:shadow-none"
       data-account-detail-loading-region="summary"
       data-testid="account-summary-strip-skeleton"
     >
@@ -102,7 +103,7 @@ export function AccountSummaryStripSkeleton() {
 }
 
 /**
- * Reserves the contextual account state and essential analysis region.
+ * Reserves the summary and primary chart without inventing a contextual notice.
  *
  * @returns Overview loading UI for route-level loading states.
  */
@@ -115,39 +116,8 @@ export function AccountOverviewSkeleton() {
         data-account-detail-loading-region="overview"
         data-testid="account-overview-skeleton"
       >
-        <div className="rounded-xl border border-border bg-card px-5 py-5 sm:px-6">
-          <Skeleton className="h-5 w-48 max-w-full rounded-full" />
-          <Skeleton className="mt-3 h-4 w-full max-w-xl rounded-full" />
-        </div>
         <AccountAnalysisSkeleton />
       </div>
-    </section>
-  );
-}
-
-/**
- * Reserves the essential account analysis for its nested Suspense boundary.
- *
- * @returns Analysis-shaped loading UI.
- */
-export function AccountAnalysisSkeleton() {
-  return (
-    <section className="space-y-4 pt-2">
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-44 rounded-full" />
-        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-      </div>
-      <Card className="px-5 py-5 sm:px-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-40 rounded-full" />
-            <Skeleton className="h-8 w-36 rounded-full" />
-            <Skeleton className="h-4 w-32 rounded-full" />
-          </div>
-          <Skeleton className="h-7 w-36 rounded-full" />
-        </div>
-        <Skeleton className="mt-5 h-[16.25rem] w-full rounded-xl" />
-      </Card>
     </section>
   );
 }

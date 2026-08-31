@@ -291,7 +291,9 @@ describe('AccountDetailPage', () => {
       screen.queryByRole('heading', { name: 'Questions fréquentes' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Ouvrir les questions fréquentes' }),
+      screen.getByRole('button', {
+        name: 'Ouvrir les questions fréquentes — Aide',
+      }),
     ).toBeVisible();
   });
 

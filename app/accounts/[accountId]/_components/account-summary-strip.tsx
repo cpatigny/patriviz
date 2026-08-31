@@ -19,7 +19,7 @@ export function AccountSummaryStrip({ children }: AccountSummaryStripProps) {
   return (
     <section
       aria-label="Résumé financier du compte"
-      className="grid grid-cols-1 border-y border-border sm:grid-cols-2 xl:grid-cols-none xl:grid-flow-col xl:auto-cols-fr xl:grid-rows-1"
+      className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border border-border bg-card shadow-[0_0.75rem_2.5rem_rgb(15_23_42/0.07)] sm:grid-cols-2 xl:grid-cols-none xl:grid-flow-col xl:auto-cols-fr xl:grid-rows-1 dark:shadow-none"
       data-testid="account-summary-strip"
     >
       {children}
@@ -40,12 +40,10 @@ export function AccountSummaryMetric({
 }: AccountSummaryMetricProps) {
   return (
     <div
-      className="group/metric min-w-0 border-b border-border py-4 last:border-b-0 sm:border-b-0 sm:max-xl:odd:pr-5 sm:max-xl:even:border-l sm:max-xl:even:pl-5 sm:max-xl:only:pr-0 sm:max-xl:last:odd:col-span-2 sm:max-xl:[&:nth-child(3)]:border-t sm:max-xl:[&:nth-child(3)]:px-0 xl:border-l xl:px-5 xl:first:border-l-0 xl:first:pl-0 xl:last:pr-0"
+      className="group/metric min-w-0 border-b border-border/70 px-5 py-4 last:border-b-0 sm:border-b-0 sm:max-xl:even:border-l sm:max-xl:last:odd:col-span-2 sm:max-xl:[&:nth-child(3)]:border-t xl:border-l xl:first:border-l-0"
       data-testid="account-summary-metric"
     >
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
+      <div className="text-sm text-muted-foreground">{label}</div>
       <div className="mt-2 font-mono text-xl font-semibold tabular-nums text-foreground group-first/metric:text-3xl sm:text-2xl">
         {value}
       </div>

@@ -35,6 +35,15 @@ jest.mock('../_hooks/use-account-detail-chart-data', () => ({
 }));
 
 describe('AccountAnalysisSection', () => {
+  it('reserves the chart while analysis loads instead of displaying a text card', async () => {
+    const { AccountAnalysisSectionSkeleton } =
+      await import('./account-analysis-section');
+    const { container } = render(<AccountAnalysisSectionSkeleton />);
+    expect(screen.queryByText('Analyse en cours')).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-slot="skeleton"]'),
+    ).toBeInTheDocument();
+  });
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -123,7 +132,9 @@ describe('AccountAnalysisSection', () => {
       screen.getByRole('region', { name: 'Analyse du compte' }),
     ).toBeVisible();
     expect(screen.getByTestId('account-valuation-chart')).toBeVisible();
-    const details = screen.getByRole('button', { name: 'Analyses détaillées' });
+    const details = screen.getByRole('button', {
+      name: 'Voir les analyses détaillées',
+    });
     expect(details).toHaveAttribute('aria-expanded', 'false');
     expect(
       screen.queryByTestId('account-position-valuation-chart'),
@@ -134,6 +145,7 @@ describe('AccountAnalysisSection', () => {
     expect(screen.queryByText('Performance annuelle')).not.toBeVisible();
     fireEvent.click(details);
     expect(details).toHaveAttribute('aria-expanded', 'true');
+    expect(details).toHaveAccessibleName('Masquer les analyses détaillées');
     expect(
       screen.getByTestId('account-position-valuation-chart'),
     ).toBeVisible();
@@ -145,6 +157,9 @@ describe('AccountAnalysisSection', () => {
         .compareDocumentPosition(screen.getByText('Performance annuelle')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    fireEvent.click(details);
+    expect(details).toHaveAccessibleName('Voir les analyses détaillées');
+    expect(details).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('renders realized gains as substantive analysis when chart timelines are absent', async () => {

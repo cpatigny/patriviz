@@ -66,7 +66,7 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 
 describe('AccountHeaderActionsSection', () => {
-  it('renders one full-width phone primary action with reachable secondary commands', async () => {
+  it('renders inline phone actions with reachable secondary commands', async () => {
     const {
       AccountHeaderActionsSection,
       mockLoadAccountHeaderActionsServerData,
@@ -93,21 +93,18 @@ describe('AccountHeaderActionsSection', () => {
     const importTrigger = screen.getByTestId('account-header-import');
 
     expect(actions).toHaveClass('flex');
-    expect(actions).toHaveClass(
-      'w-full',
-      'flex-col',
-      'sm:w-auto',
-      'sm:flex-row',
-    );
+    expect(actions).toHaveClass('flex-row', 'flex-wrap', 'items-center');
     expect(importTrigger).toHaveAttribute(
       'data-trigger-presentation',
       'primary',
     );
     expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
     const menuTrigger = screen.getByRole('button', {
-      name: 'Ouvrir les actions du compte',
+      name: 'Ouvrir les actions du compte — Gérer',
     });
     expect(menuTrigger).toBeVisible();
+    expect(menuTrigger).toHaveTextContent('Gérer');
+    expect(menuTrigger).toHaveClass('h-11');
 
     fireEvent.click(menuTrigger);
 

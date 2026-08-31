@@ -162,7 +162,10 @@ export default async function AccountDetailPage({
             </p>
           }
           helpTrigger={
-            <AccountFrequentQuestionsDrawer accountKind={account.kind} />
+            <AccountFrequentQuestionsDrawer
+              accountKind={account.kind}
+              headerAction
+            />
           }
         />
 

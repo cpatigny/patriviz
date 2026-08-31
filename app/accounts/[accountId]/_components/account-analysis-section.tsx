@@ -1,6 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /**
  * @fileoverview Persistent account analysis charts and performance table.
@@ -12,8 +14,7 @@ import {
 } from '@/components/portfolio/annual-performance-section';
 import { RealizedGainLossCard } from '@/components/portfolio/realized-gain-loss-card';
 import { UnrealizedGainEvolutionChart } from '@/components/portfolio/unrealized-gain-evolution-chart';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
+import { AccountAnalysisSkeleton } from './account-analysis-skeleton';
 import {
   Accordion,
   AccordionContent,
@@ -34,6 +35,9 @@ import { AccountValuationChart } from './account-valuation-chart';
 import { useAccountDetailChartData } from '../_hooks/use-account-detail-chart-data';
 
 export type AccountAnalysisSectionProps = {
+  initialAccountValuationTimeline?:
+    | readonly PortfolioAccountValuationTimelinePoint[]
+    | undefined;
   accountId: string;
   accountKind: PortfolioAccountKind;
   annualPerformanceRows: AnnualPerformanceSectionRow[];
@@ -50,16 +54,34 @@ export type AccountAnalysisSectionProps = {
  * @param props Account timelines, positions, and display currency.
  * @returns Account analysis charts and annual performance table.
  */
-export function AccountAnalysisSection({
-  accountId,
+export function AccountAnalysisSection(props: AccountAnalysisSectionProps) {
+  const chartData = useAccountDetailChartData({
+    accountId: props.accountId,
+    chartDataVersion: props.chartDataVersion,
+    hasAnyValuationSnapshots: props.hasAnyValuationSnapshots,
+    initialAccountValuationTimeline: props.initialAccountValuationTimeline,
+  });
+  return <AccountAnalysisSectionView {...props} chartData={chartData} />;
+}
+
+/**
+ * Renders loaded analysis without another request after bundle loading.
+ * @param props Account context, versioned chart data and the details-open callback.
+ * @returns One stable loading surface or the ready account analysis.
+ */
+export function AccountAnalysisSectionView({
   accountKind,
   annualPerformanceRows,
-  chartDataVersion,
+  chartData,
   currency,
   hasAnyValuationSnapshots,
+  onDetailsOpen,
   positions,
   realizedGainLoss = null,
-}: AccountAnalysisSectionProps) {
+}: AccountAnalysisSectionProps & {
+  chartData: ReturnType<typeof useAccountDetailChartData>;
+  onDetailsOpen?: (() => void) | undefined;
+}) {
   const {
     accountValuationTimeline,
     accountValuationTimelineError,
@@ -67,12 +89,10 @@ export function AccountAnalysisSection({
     investmentValueTimeline,
     investmentValueTimelineError,
     investmentValueTimelineLoading,
-  } = useAccountDetailChartData({
-    accountId,
-    chartDataVersion,
-    hasAnyValuationSnapshots,
-    initialAccountValuationTimeline: [],
-  });
+  } = chartData;
+  if (accountValuationTimelineLoading) {
+    return <AccountAnalysisSkeleton />;
+  }
   const shouldShowAnalysis =
     annualPerformanceRows.length > 0 ||
     Boolean(realizedGainLoss) ||
@@ -103,6 +123,7 @@ export function AccountAnalysisSection({
         </p>
       </div>
       <AccountDetailChartsSection
+        onDetailsOpen={onDetailsOpen}
         accountKind={accountKind}
         accountValuationTimeline={accountValuationTimeline}
         accountValuationTimelineError={accountValuationTimelineError}
@@ -142,6 +163,7 @@ function AccountAnnualPerformanceSlot({
 }
 
 function AccountDetailChartsSection({
+  onDetailsOpen,
   accountKind,
   accountValuationTimeline,
   accountValuationTimelineError,
@@ -155,6 +177,7 @@ function AccountDetailChartsSection({
   realizedGainLoss,
   annualPerformanceRows,
 }: {
+  onDetailsOpen?: (() => void) | undefined;
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   accountValuationTimelineError: string | null;
@@ -224,6 +247,7 @@ function AccountDetailChartsSection({
 
   return (
     <AccountAnalysisComposition
+      onDetailsOpen={onDetailsOpen}
       accountChart={accountChart}
       positionChart={positionChart}
       investmentChart={investmentChart}
@@ -234,18 +258,21 @@ function AccountDetailChartsSection({
 }
 
 function AccountAnalysisComposition({
+  onDetailsOpen,
   accountChart,
   positionChart,
   investmentChart,
   annualPerformance,
   realizedGainLossCard,
 }: {
+  onDetailsOpen?: (() => void) | undefined;
   accountChart: ReactNode;
   positionChart: ReactNode;
   investmentChart: ReactNode;
   annualPerformance: ReactNode;
   realizedGainLossCard: ReactNode;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // Keep one eligible result visible even when the account timeline is absent.
   const primary =
     accountChart ??
@@ -261,32 +288,53 @@ function AccountAnalysisComposition({
   );
 
   return (
-    <div className="space-y-3">
-      <div
-        className={
-          accountChart && realizedGainLossCard
-            ? 'grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]'
-            : undefined
-        }
-      >
-        {primary}
-        {accountChart ? realizedGainLossCard : null}
-      </div>
-      {hasDetails ? (
-        <Accordion>
-          <AccordionItem value="details">
-            <AccordionTrigger className="min-h-11">
-              Analyses détaillées
-            </AccordionTrigger>
+    <Accordion
+      onValueChange={(value) => {
+        const open = value.includes('details');
+        setDetailsOpen(open);
+        if (open) onDetailsOpen?.();
+      }}
+    >
+      <AccordionItem value="details">
+        <div
+          className={
+            accountChart && realizedGainLossCard
+              ? 'grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]'
+              : undefined
+          }
+        >
+          {primary}
+          {accountChart ? realizedGainLossCard : null}
+        </div>
+        {hasDetails ? (
+          <>
+            <div className="mt-3">
+              <AccountAnalysisDetailsTrigger open={detailsOpen} />
+            </div>
             <AccordionContent keepMounted className="space-y-4 pt-3">
               {positionChart}
               {secondaryInvestment}
               {secondaryAnnual}
             </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      ) : null}
-    </div>
+          </>
+        ) : null}
+      </AccordionItem>
+    </Accordion>
+  );
+}
+
+function AccountAnalysisDetailsTrigger({ open }: { open: boolean }) {
+  return (
+    <AccordionTrigger
+      className={cn(
+        buttonVariants({ variant: 'outline' }),
+        'min-h-11 w-full justify-between gap-3 bg-card px-4 py-3 whitespace-normal text-left hover:no-underline',
+      )}
+    >
+      {open
+        ? 'Masquer les analyses détaillées'
+        : 'Voir les analyses détaillées'}
+    </AccordionTrigger>
   );
 }
 
@@ -353,21 +401,5 @@ function AccountInvestmentValueChartSlot({
 }
 
 export function AccountAnalysisSectionSkeleton() {
-  return (
-    <section className="space-y-4 pt-2">
-      <div className="space-y-2">
-        <div className="h-6 w-44 rounded-full bg-muted" />
-        <div className="h-4 w-full max-w-xl rounded-full bg-muted" />
-      </div>
-      <Card className="px-6 py-6">
-        <div className="space-y-2">
-          <CardLabel>Performance</CardLabel>
-          <CardTitle size="lg">Analyse en cours</CardTitle>
-          <CardDescription>
-            Les graphiques et indicateurs de performance se chargent.
-          </CardDescription>
-        </div>
-      </Card>
-    </section>
-  );
+  return <AccountAnalysisSkeleton />;
 }

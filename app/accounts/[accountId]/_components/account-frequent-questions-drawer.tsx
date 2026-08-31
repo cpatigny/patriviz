@@ -37,6 +37,7 @@ type AccountFrequentQuestionsDrawerProps = {
   accountKind: PortfolioAccountKind;
   initialTopic?: AccountFaqTopic;
   trigger?: ReactNode;
+  headerAction?: boolean;
 };
 
 const ACCOUNT_FAQ_TOPIC_LABELS: Record<AccountFaqTopic, string> = {
@@ -61,6 +62,7 @@ export function AccountFrequentQuestionsDrawer({
   accountKind,
   initialTopic = ACCOUNT_FAQ_TOPICS.general,
   trigger,
+  headerAction = false,
 }: AccountFrequentQuestionsDrawerProps) {
   const [open, setOpen] = useState(false);
   const [activeTopic, setActiveTopic] = useState(initialTopic);
@@ -91,15 +93,27 @@ export function AccountFrequentQuestionsDrawer({
       }}
     >
       <DrawerTrigger
-        aria-label={trigger ? undefined : 'Ouvrir les questions fréquentes'}
-        className={
+        aria-label={
           trigger
-            ? 'rounded-lg text-sm font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
-            : 'inline-flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+            ? undefined
+            : `Ouvrir les questions fréquentes${headerAction ? ' — Aide' : ''}`
+        }
+        className={
+          headerAction
+            ? 'inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-3 text-sm font-medium text-foreground transition hover:bg-app-fill-hover focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-8 sm:rounded-full sm:bg-background sm:px-0 sm:text-muted-foreground'
+            : trigger
+              ? 'rounded-lg text-sm font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+              : 'inline-flex size-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
         }
         ref={triggerRef}
       >
-        {trigger ?? <CircleHelp aria-hidden="true" className="size-4" />}
+        {trigger ?? (
+          <CircleHelp
+            aria-hidden="true"
+            className={headerAction ? 'hidden size-4 sm:block' : 'size-4'}
+          />
+        )}
+        {headerAction ? <span className="sm:hidden">Aide</span> : null}
       </DrawerTrigger>
       <DrawerContent className="h-[100dvh] overflow-hidden border-border bg-card data-[vaul-drawer-direction=right]:!w-full data-[vaul-drawer-direction=right]:!max-w-full data-[vaul-drawer-direction=right]:!rounded-none sm:h-full sm:data-[vaul-drawer-direction=right]:!w-full sm:data-[vaul-drawer-direction=right]:!max-w-[42rem] sm:data-[vaul-drawer-direction=right]:!rounded-l-[1.5rem]">
         <DrawerHeader className="shrink-0 border-b border-border/70 px-5 py-5 text-left !text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">

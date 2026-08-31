@@ -1,5 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-performance-section';
@@ -75,6 +81,198 @@ jest.mock('./account-valuation-chart', () => ({
 }));
 
 describe('AccountAnalysisSection chart refresh', () => {
+  it('uses the server timeline immediately and replaces it on refresh without another primary request', async () => {
+    const { AccountAnalysisSectionDeferred } =
+      await import('./account-analysis-section-deferred');
+    const { rerender } = render(
+      <AccountAnalysisSectionDeferred
+        {...createAnalysisProps({})}
+        initialAccountValuationTimeline={[
+          createAccountValuationPoint('1250.00'),
+        ]}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('account-valuation-chart')).toHaveTextContent(
+        '1250.00',
+      ),
+    );
+    expect(loadAccountValuationChartDataActionMock).not.toHaveBeenCalled();
+    expect(
+      loadAccountInvestmentValueChartDataActionMock,
+    ).not.toHaveBeenCalled();
+    rerender(
+      <AccountAnalysisSectionDeferred
+        {...createAnalysisProps({ chartDataVersion: 'updated' })}
+        initialAccountValuationTimeline={[
+          createAccountValuationPoint('1500.00'),
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('account-valuation-chart')).toHaveTextContent(
+      '1500.00',
+    );
+    expect(loadAccountValuationChartDataActionMock).not.toHaveBeenCalled();
+  });
+
+  it('treats an empty server timeline as loaded rather than fetching it again', async () => {
+    const { AccountAnalysisSectionDeferred } =
+      await import('./account-analysis-section-deferred');
+    render(
+      <AccountAnalysisSectionDeferred
+        {...createAnalysisProps({})}
+        initialAccountValuationTimeline={[]}
+      />,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('region', { name: 'Analyse du compte' }),
+      ).toBeVisible(),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Chargement du graphique' }),
+    ).not.toBeInTheDocument();
+    expect(loadAccountValuationChartDataActionMock).not.toHaveBeenCalled();
+  });
+
+  it('starts the primary request without waiting for a viewport notification', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      window,
+      'IntersectionObserver',
+    );
+    Object.defineProperty(window, 'IntersectionObserver', {
+      configurable: true,
+      value: class {
+        observe() {}
+        disconnect() {}
+      },
+    });
+    try {
+      const { AccountAnalysisSectionDeferred } =
+        await import('./account-analysis-section-deferred');
+      render(<AccountAnalysisSectionDeferred {...createAnalysisProps({})} />);
+      await waitFor(() =>
+        expect(loadAccountValuationChartDataActionMock).toHaveBeenCalledTimes(
+          1,
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('account-valuation-chart')).toHaveTextContent(
+          '500.00',
+        ),
+      );
+    } finally {
+      if (descriptor)
+        Object.defineProperty(window, 'IntersectionObserver', descriptor);
+      else Reflect.deleteProperty(window, 'IntersectionObserver');
+    }
+  });
+
+  it('keeps one skeleton while primary data loads and defers secondary data until details open', async () => {
+    let resolveTimeline!: (
+      value: AccountValuationChartDataActionResult,
+    ) => void;
+    loadAccountValuationChartDataActionMock.mockReset().mockReturnValue(
+      new Promise((resolve) => {
+        resolveTimeline = resolve;
+      }),
+    );
+    const { AccountAnalysisSectionDeferred } =
+      await import('./account-analysis-section-deferred');
+    render(<AccountAnalysisSectionDeferred {...createAnalysisProps({})} />);
+    await waitFor(() =>
+      expect(loadAccountValuationChartDataActionMock).toHaveBeenCalledTimes(1),
+    );
+    expect(
+      screen.getAllByRole('region', { name: 'Chargement du graphique' }),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByTestId('account-valuation-chart'),
+    ).not.toBeInTheDocument();
+    expect(
+      loadAccountInvestmentValueChartDataActionMock,
+    ).not.toHaveBeenCalled();
+
+    await act(async () =>
+      resolveTimeline({
+        status: 'success',
+        data: {
+          accountValuationTimeline: [createAccountValuationPoint('500.00')],
+        },
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('account-valuation-chart')).toHaveTextContent(
+        '500.00',
+      ),
+    );
+    expect(
+      screen.queryByRole('region', { name: 'Chargement du graphique' }),
+    ).not.toBeInTheDocument();
+    expect(
+      loadAccountInvestmentValueChartDataActionMock,
+    ).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Voir les analyses détaillées' }),
+    );
+    await waitFor(() =>
+      expect(
+        loadAccountInvestmentValueChartDataActionMock,
+      ).toHaveBeenCalledTimes(1),
+    );
+  });
+  it('ignores an older primary response after the account version changes', async () => {
+    let resolveOld!: (value: AccountValuationChartDataActionResult) => void;
+    loadAccountValuationChartDataActionMock
+      .mockReset()
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+      )
+      .mockResolvedValueOnce({
+        status: 'success',
+        data: {
+          accountValuationTimeline: [createAccountValuationPoint('750.00')],
+        },
+      });
+    const { AccountAnalysisSectionDeferred } =
+      await import('./account-analysis-section-deferred');
+    const { rerender } = render(
+      <AccountAnalysisSectionDeferred {...createAnalysisProps({})} />,
+    );
+    await waitFor(() =>
+      expect(loadAccountValuationChartDataActionMock).toHaveBeenCalledTimes(1),
+    );
+    rerender(
+      <AccountAnalysisSectionDeferred
+        {...createAnalysisProps({ chartDataVersion: 'after-edit' })}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('account-valuation-chart')).toHaveTextContent(
+        '750.00',
+      ),
+    );
+    await act(async () =>
+      resolveOld({
+        status: 'success',
+        data: {
+          accountValuationTimeline: [createAccountValuationPoint('500.00')],
+        },
+      }),
+    );
+    expect(screen.getByTestId('account-valuation-chart')).toHaveTextContent(
+      '750.00',
+    );
+    expect(screen.getByTestId('account-valuation-chart')).not.toHaveTextContent(
+      '500.00',
+    );
+    expect(
+      loadAccountInvestmentValueChartDataActionMock,
+    ).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     loadAccountValuationChartDataActionMock.mockReset();
     loadAccountInvestmentValueChartDataActionMock.mockReset();

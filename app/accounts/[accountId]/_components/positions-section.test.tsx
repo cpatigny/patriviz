@@ -52,6 +52,36 @@ jest.mock('./portfolio-position-row-actions', () => ({
 }));
 
 describe('PositionsSection', () => {
+  it('groups help behind one disclosure while keeping both explanations accessible', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Comprendre les supports',
+        hidden: true,
+      }),
+    ).not.toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Comprendre les indicateurs',
+        hidden: true,
+      }),
+    ).not.toBeVisible();
+    fireEvent.click(screen.getByText('Aide sur les supports'));
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les supports' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Comprendre les indicateurs' }),
+    ).toBeVisible();
+  });
   beforeAll(() => {
     mockResizeObserver();
     Element.prototype.getAnimations = jest.fn(() => []);
@@ -94,6 +124,7 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByRole('button', { name: 'Comprendre les indicateurs' }),
     ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Aide sur les supports'));
     expect(
       screen.getByRole('button', { name: 'Comprendre les supports' }),
     ).toBeVisible();
@@ -1294,6 +1325,7 @@ describe('PositionsSection', () => {
       />,
     );
 
+    fireEvent.click(screen.getByText('Aide sur les supports'));
     fireEvent.click(
       screen.getByRole('button', { name: 'Comprendre les indicateurs' }),
     );
@@ -1587,16 +1619,12 @@ describe('PositionsSection', () => {
     const sectionHeading = screen.getByRole('heading', {
       name: 'Supports suivis',
     });
-    const positionCount = screen.getAllByText('1 support')[0]!;
+    expect(screen.getAllByText('1 support')).toHaveLength(1);
     const categoryLabel = screen.getByText(/Titres cot/);
     const table = screen.getByRole('table');
 
     expect(
       sectionHeading.compareDocumentPosition(addButton) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      positionCount.compareDocumentPosition(addButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
