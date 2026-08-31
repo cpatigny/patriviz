@@ -4,6 +4,8 @@
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+import { getAccountDetailFaqItems } from './account-detail-faq-content';
+import { getAccountPracticalFaqItems } from './account-faq-practical-guidance';
 
 export const ACCOUNT_FAQ_TOPICS = {
   fiscality: 'fiscality',
@@ -97,8 +99,8 @@ const ACCOUNT_FAQ_TOPIC_INDEXES_BY_ACCOUNT_KIND = {
 >;
 
 /**
- * Returns source-array indexes for one contextual FAQ topic. General is
- * intentionally represented by an empty list because it renders every item.
+ * Combines legacy introductory indexes with explicitly tagged practical help.
+ * General renders every item and therefore needs no subset indexes.
  *
  * @param accountKind Account kind whose FAQ sequence is being presented.
  * @param topic Requested presentation topic.
@@ -112,5 +114,13 @@ export function getAccountFaqTopicItemIndexes(
     return [];
   }
 
-  return ACCOUNT_FAQ_TOPIC_INDEXES_BY_ACCOUNT_KIND[accountKind][topic];
+  const additional = getAccountPracticalFaqItems(accountKind);
+  const offset =
+    getAccountDetailFaqItems(accountKind).length - additional.length;
+  return [
+    ...ACCOUNT_FAQ_TOPIC_INDEXES_BY_ACCOUNT_KIND[accountKind][topic],
+    ...additional.flatMap((item, index) =>
+      item.topic === topic ? [offset + index] : [],
+    ),
+  ];
 }

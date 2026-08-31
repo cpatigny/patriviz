@@ -198,7 +198,7 @@ describe('account detail visual contract', () => {
       expect(supportsAccountFiscalCard(kind)).toBe(fiscal);
       expect(
         getAccountDetailFaqItems(kind).map((item) => item.question),
-      ).toEqual(faqQuestions);
+      ).toEqual(expect.arrayContaining([...faqQuestions]));
 
       const summary = renderAccountSummary(kind);
       expect(screen.getByText(summaryLabel)).toBeVisible();

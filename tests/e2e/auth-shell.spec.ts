@@ -685,7 +685,7 @@ test('desktop account FAQ shows global and contextual account questions', async 
   });
   await globalTrigger.click();
   await expect(page.getByTestId('account-faq-active-topic')).toHaveText(
-    'Général',
+    'Toutes les questions',
   );
   await expect(page.getByTestId('account-faq-question')).toHaveText([
     'Quel montant Patriviz affiche-t-il pour ce compte ?',
@@ -693,6 +693,14 @@ test('desktop account FAQ shows global and contextual account questions', async 
     'Pourquoi un achat ne suffit pas à connaître la valeur actuelle ?',
     'À quoi servent les opérations ?',
     'Je commence avec un portefeuille déjà existant : que saisir ?',
+    'Quelle différence entre un versement et un achat ?',
+    'Comment enregistrer un dividende ?',
+    'Comment saisir un fractionnement ou un regroupement ?',
+    'Quelle différence entre archiver un support et le vendre ?',
+    'Dois-je actualiser mes valorisations à une fréquence précise ?',
+    'Pourquoi la valeur affichée diffère-t-elle de celle de mon courtier ?',
+    'Que représente la valeur après fiscalité estimée ?',
+    'Pourquoi l’estimation est-elle partielle ou indisponible ?',
   ]);
   await page
     .getByRole('button', { name: 'Fermer les questions fréquentes' })

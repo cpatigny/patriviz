@@ -84,7 +84,9 @@ describe('AccountFiscalSection', () => {
       'Fiscalité',
     );
     expect(
-      screen.getByText(/aucune question fréquente existante/i),
+      screen.getByRole('button', {
+        name: 'Pourquoi l’estimation est-elle partielle ou indisponible ?',
+      }),
     ).toBeVisible();
     expect(screen.getByText('Carte fiscale')).toBeInTheDocument();
   });
