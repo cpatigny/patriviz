@@ -1,7 +1,10 @@
 /** @fileoverview Shared server-rendered SEO chrome and tracked action contracts. */
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import {
+  AnalyticsActionLink,
+  AnalyticsTrackedActionLink,
+} from '@/components/analytics/analytics-action';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -19,6 +22,51 @@ import {
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { SeoPageConfig } from './seo-page-content';
+
+/** Preserves contextual CTA destinations and analytics for every composition. */
+export function SeoActions({ config }: { config: SeoPageConfig }) {
+  const primary = getPrimaryAction(config.canonicalPath);
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      {[primary, config.secondaryAction].map((action, index) => (
+        <AnalyticsTrackedActionLink
+          key={`${action.href}-${index}`}
+          action={getPublicActionForHref(action.href)}
+          calculatorType={getCalculatorAnalyticsType(action.href)}
+          destinationPathname={action.href}
+          href={action.href}
+          pathname={config.canonicalPath}
+          source={ANALYTICS_SOURCES.seo}
+          variant={index === 0 ? 'primary' : 'surface'}
+        >
+          {action.label}
+        </AnalyticsTrackedActionLink>
+      ))}
+    </div>
+  );
+}
+
+/** Renders editorial detail without imposing a card or page layout. */
+export function SeoSectionBody({
+  section,
+}: {
+  section: SeoPageConfig['primarySections'][number];
+}) {
+  return (
+    <>
+      <p className="mt-3 max-w-prose leading-7 text-muted-foreground">
+        {section.body}
+      </p>
+      {section.items ? (
+        <ul className="mt-4 list-disc space-y-2 pl-5 leading-7 text-muted-foreground">
+          {section.items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
 
 /** Renders the visible breadcrumb trail without turning category labels into dead links. */
 export function SeoBreadcrumbs({ config }: { config: SeoPageConfig }) {

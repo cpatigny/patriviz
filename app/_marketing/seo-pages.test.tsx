@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
+import type { SeoPageConfig } from './seo-page-content';
 
 import {
   buildSeoPageMetadata,
@@ -27,6 +28,102 @@ const knownSeoRoutes = new Set<string>([
 ]);
 
 describe('SeoLandingPage', () => {
+  it('explains assurance-vie contracts and CTO operations next to their own examples', async () => {
+    const av = render(
+      await SeoLandingPage({ pageKey: 'assuranceVieTracking' }),
+    );
+    expect(screen.getByText('Valeur des supports')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Fonds euros et unités de compte' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Versements et arbitrages' }),
+    ).toBeVisible();
+    av.unmount();
+    render(await SeoLandingPage({ pageKey: 'ctoTracking' }));
+    expect(
+      screen.getByRole('heading', { name: 'Achats, ventes et dividendes' }),
+    ).toBeVisible();
+  });
+  it('compares tasks side by side with named table headers', async () => {
+    render(await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' }));
+    const table = screen.getByRole('table', {
+      name: 'Comparer les usages : Excel et Patriviz',
+    });
+    expect(
+      within(table).getByRole('columnheader', { name: 'Excel / Sheets' }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('columnheader', { name: 'Patriviz' }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('rowheader', { name: 'Personnalisation' }),
+    ).toBeVisible();
+  });
+
+  it.each(['manualWealthTracking', 'noBankConnectionWealthTracking'] as const)(
+    'leads %s with an ordered data-entry process',
+    async (pageKey) => {
+      render(await SeoLandingPage({ pageKey }));
+      const steps = screen.getByRole('list', { name: 'Parcours de suivi' });
+      expect(steps.tagName).toBe('OL');
+      expect(
+        within(steps).getAllByRole('listitem').length,
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(['portfolioCsvImport', 'capitalGainsTracking'] as const)(
+    'links %s article navigation to every real section',
+    async (pageKey) => {
+      const { container } = render(await SeoLandingPage({ pageKey }));
+      const navigation = screen.getByRole('navigation', {
+        name: 'Dans ce guide',
+      });
+      const links = within(navigation).getAllByRole('link');
+      expect(links).toHaveLength(SEO_PAGES[pageKey].primarySections.length);
+      for (const link of links) {
+        const target = container.querySelector(link.getAttribute('href')!);
+        expect(target).not.toBeNull();
+        expect(target).toHaveTextContent(link.textContent!);
+      }
+    },
+  );
+
+  it('preserves every topic, related destination and visible FAQ in JSON-LD across all SEO pages', async () => {
+    for (const pageKey of pageKeys) {
+      const config: SeoPageConfig = SEO_PAGES[pageKey];
+      const { container, unmount } = render(await SeoLandingPage({ pageKey }));
+      for (const section of config.primarySections) {
+        expect(
+          screen.getByRole('heading', { name: section.title }),
+        ).toBeVisible();
+        expect(screen.getByText(section.body)).toBeVisible();
+        for (const item of section.items ?? [])
+          expect(screen.getByText(item)).toBeVisible();
+      }
+      for (const link of config.relatedLinks)
+        expect(
+          container.querySelector(`a[href="${link.href}"]`),
+        ).not.toBeNull();
+      const jsonLd = JSON.parse(
+        container.querySelector('script[type="application/ld+json"]')!
+          .textContent!,
+      );
+      const faq = jsonLd['@graph'].find(
+        (node: { '@type': string }) => node['@type'] === 'FAQPage',
+      );
+      expect(faq.mainEntity).toHaveLength(config.faq.length);
+      for (const question of faq.mainEntity) {
+        expect(
+          screen.getByRole('heading', { name: question.name }),
+        ).toBeVisible();
+        expect(screen.getByText(question.acceptedAnswer.text)).toBeVisible();
+      }
+      unmount();
+    }
+  });
+
   it('makes the PEA example readable as positions with coherent totals and existing-account onboarding', async () => {
     render(await SeoLandingPage({ pageKey: 'peaTracking' }));
     const table = screen.getByRole('table', {
@@ -348,7 +445,9 @@ describe('SeoLandingPage', () => {
   it('describes the real CSV flow and technical limits', async () => {
     render(await SeoLandingPage({ pageKey: 'portfolioCsvImport' }));
 
-    expect(screen.getByText(/Vue d’ensemble du flux CSV/u)).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Vue d’ensemble du flux CSV' }),
+    ).toBeVisible();
     expect(
       screen.getByText(/choisir le modèle Patriviz adapté/u),
     ).toBeVisible();

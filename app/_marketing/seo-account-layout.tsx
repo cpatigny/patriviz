@@ -24,6 +24,11 @@ type AccountExample = {
   hero?: Pick<SeoPageConfig['hero'], 'title' | 'subtitle'>;
   onboarding: string;
   supports: readonly [string, string, string];
+  explanation?: readonly [
+    readonly [string, string],
+    readonly [string, string],
+    readonly [string, string],
+  ];
 };
 
 const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
@@ -43,6 +48,20 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
     title: 'Compte-titres',
     onboarding: 'Votre CTO existe déjà ?',
     supports: ['Actions internationales', 'ETF Europe', 'Actions françaises'],
+    explanation: [
+      [
+        'Des positions dans votre CTO',
+        'Actions et ETF restent rattachés au compte-titres. Les liquidités suivies sont ajoutées séparément si vous le souhaitez.',
+      ],
+      [
+        'Achats, ventes et dividendes',
+        'Les opérations documentent le coût des titres et les mouvements du compte. Une vente ne se confond pas avec un retrait.',
+      ],
+      [
+        'Des résultats distincts',
+        'La plus-value latente concerne les positions détenues. Le résultat des ventes dépend des données disponibles et ne remplace pas une déclaration fiscale.',
+      ],
+    ],
   },
   [APP_ROUTES.assuranceVieTracking]: {
     name: 'assurance-vie',
@@ -52,6 +71,20 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
       'Fonds euros',
       'Unités de compte actions',
       'Unités de compte obligataires',
+    ],
+    explanation: [
+      [
+        'Fonds euros et unités de compte',
+        'Les supports restent rattachés à leur contrat. Leurs dernières valorisations renseignées permettent de relire la répartition.',
+      ],
+      [
+        'Versements et arbitrages',
+        'Un versement alimente le contrat ; un arbitrage modifie les supports. Le coût reconstitué des supports ne représente pas le total des versements.',
+      ],
+      [
+        'Valeur et fiscalité distinctes',
+        'La plus-value latente n’est pas un rachat. La fiscalité estimée du contrat dépend d’autres données et reste une estimation.',
+      ],
     ],
   },
   [APP_ROUTES.stockPortfolioTracking]: {
@@ -82,6 +115,18 @@ const POSITION_VALUES = [
 export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
   const example = ACCOUNT_EXAMPLES[config.canonicalPath];
   const primaryAction = getPrimaryAction(config.canonicalPath);
+  const assuranceVie = config.canonicalPath === APP_ROUTES.assuranceVieTracking;
+  const explanation = example?.explanation ?? [
+    [
+      'Ce que vous détenez',
+      'Vos supports et leurs dernières valorisations renseignées.',
+    ],
+    ['Ce que vous avez investi', 'Le coût des titres n’est pas un versement.'],
+    [
+      'Ce que vous avez gagné',
+      'Une plus-value latente n’est ni encaissée ni une performance annuelle.',
+    ],
+  ];
 
   if (!example) {
     throw new Error(
@@ -141,7 +186,7 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
               <div>
                 <dt className="text-sm text-muted-foreground">
-                  Valeur des titres
+                  {assuranceVie ? 'Valeur des supports' : 'Valeur des titres'}
                 </dt>
                 <dd className="mt-2 whitespace-nowrap font-mono text-xl font-semibold tabular-nums">
                   32 400 €
@@ -149,7 +194,7 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
               </div>
               <div>
                 <dt className="text-sm text-muted-foreground">
-                  Coût des titres
+                  {assuranceVie ? 'Coût des supports' : 'Coût des titres'}
                 </dt>
                 <dd className="mt-2 whitespace-nowrap font-mono text-xl font-semibold tabular-nums">
                   28 000 €
@@ -209,25 +254,17 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
           </table>
         </Card>
         <div className="divide-y divide-border">
-          <div className="pb-5 pt-2">
-            <h3 className="text-xl font-semibold">Ce que vous détenez</h3>
-            <p className="mt-3 leading-7 text-muted-foreground">
-              Vos supports et leurs dernières valorisations renseignées.
-            </p>
-          </div>
-          <div className="py-5">
-            <h3 className="text-xl font-semibold">Ce que vous avez investi</h3>
-            <p className="mt-3 leading-7 text-muted-foreground">
-              Le coût des titres n’est pas un versement.
-            </p>
-          </div>
-          <div className="pt-5">
-            <h3 className="text-xl font-semibold">Ce que vous avez gagné</h3>
-            <p className="mt-3 leading-7 text-muted-foreground">
-              Une plus-value latente n’est ni encaissée ni une performance
-              annuelle.
-            </p>
-          </div>
+          {explanation.map(([title, body], index) => (
+            <div
+              key={title}
+              className={
+                index === 0 ? 'pb-5 pt-2' : index === 1 ? 'py-5' : 'pt-5'
+              }
+            >
+              <h3 className="text-xl font-semibold">{title}</h3>
+              <p className="mt-3 leading-7 text-muted-foreground">{body}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -288,9 +325,10 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             </p>
             <p className="mt-4 leading-7 text-muted-foreground">
               Dans cet exemple, la somme des trois lignes donne la valeur des
-              titres. Le coût dépend des opérations renseignées et reste
-              distinct des versements sur le compte. La différence entre valeur
-              et coût donne la plus-value latente.
+              {assuranceVie ? ' supports' : ' titres'}. Le coût dépend des
+              opérations renseignées et reste distinct des versements sur le
+              compte. La différence entre valeur et coût donne la plus-value
+              latente.
             </p>
             <ul className="mt-6 grid gap-3 text-sm leading-6 text-muted-foreground">
               {config.highlights.map((highlight) => (
