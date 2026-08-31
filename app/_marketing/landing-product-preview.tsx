@@ -28,7 +28,7 @@ export function LandingProductPreview(): React.JSX.Element {
         </p>
         <p className="text-muted-foreground">{LANDING_PREVIEW.period}</p>
       </div>
-      <dl className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-4 border-y border-border py-4">
+      <dl className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-4 border-y border-border py-4 xl:rounded-xl xl:border xl:px-5">
         <div>
           <dt className="text-sm text-muted-foreground">Patrimoine total</dt>
           <dd className="mt-1 font-mono text-3xl font-semibold tabular-nums sm:text-4xl">
@@ -45,7 +45,10 @@ export function LandingProductPreview(): React.JSX.Element {
         </div>
       </dl>
       <div className="mt-5 grid min-w-0 gap-6 sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <figure className="min-w-0" aria-labelledby="landing-evolution-title">
+        <figure
+          className="min-w-0 xl:rounded-xl xl:border xl:border-border xl:p-4"
+          aria-labelledby="landing-evolution-title"
+        >
           <figcaption
             id="landing-evolution-title"
             className="text-sm font-semibold"
@@ -131,7 +134,7 @@ export function LandingProductPreview(): React.JSX.Element {
         </figure>
         <section
           aria-labelledby="landing-allocation-title"
-          className="min-w-0 border-t border-border pt-5 sm:border-t-0 sm:pt-0 lg:border-t lg:pt-5 xl:border-t-0 xl:pt-0"
+          className="min-w-0 border-t border-border pt-5 sm:border-t-0 sm:pt-0 lg:border-t lg:pt-5 xl:rounded-xl xl:border xl:border-border xl:p-4"
         >
           <h2 id="landing-allocation-title" className="text-sm font-semibold">
             Répartition

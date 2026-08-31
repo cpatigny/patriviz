@@ -1,47 +1,20 @@
 import type { Metadata } from 'next';
-import {
-  ArrowRight,
-  ChartNoAxesCombined,
-  CircleCheck,
-  FileText,
-  LockKeyhole,
-  ShieldCheck,
-  Sparkles,
-  WalletCards,
-} from 'lucide-react';
-
 import { PublicHeaderServer } from '@/components/app/public-header-server';
-import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
-import {
-  BILLING_INTERVALS,
-  BILLING_PLAN_ANNUAL_PRICES,
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLANS,
-  formatBillingPrice,
-  type BillingInterval,
-  type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
-import {
-  BILLING_PLAN_DESCRIPTIONS,
-  getBillingPlanFeatureList,
-} from '@/lib/billing/billing-plan-copy';
-import {
-  ANALYTICS_PUBLIC_ACTIONS,
-  ANALYTICS_SOURCES,
-} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
-
 import { LandingHero } from './_marketing/landing-hero';
+import { LandingProofSections } from './_marketing/landing-proof-sections';
+import { LandingGettingStarted } from './_marketing/landing-getting-started';
+import {
+  LandingPricingSection,
+  pricingPlans,
+} from './_marketing/landing-pricing-section';
 
 const HOME_DESCRIPTION =
   'Suivez PEA, assurance-vie, CTO, crypto et autres comptes dans un tableau de bord clair, sans connecter vos comptes financiers.';
@@ -66,54 +39,6 @@ export const metadata: Metadata = {
     description: HOME_DESCRIPTION,
   },
 };
-
-const productPillars = [
-  {
-    description:
-      'Ajoutez vos comptes, placements et valorisations renseignées, puis retrouvez une vue consolidée sans connecter vos comptes financiers.',
-    icon: WalletCards,
-    title: 'Vos données réunies proprement',
-  },
-  {
-    description:
-      'Patriviz transforme vos saisies en répartition, performance, historique et chiffres clés pour suivre vos décisions.',
-    icon: ChartNoAxesCombined,
-    title: 'Les calculs faits pour vous',
-  },
-  {
-    description:
-      'Gardez la main sur ce que vous renseignez, sans connexion bancaire, récupération automatique ni accès externe à vos comptes.',
-    icon: ShieldCheck,
-    title: 'Un suivi que vous contrôlez',
-  },
-] as const;
-
-const workflowSteps = [
-  'Créez vos enveloppes: PEA, CTO, assurance-vie, épargne salariale ou crypto.',
-  'Ajoutez vos supports, mouvements, valorisations et données fiscales utiles.',
-  'Relisez valeur totale, répartition, performance, plus-values et fiscalité estimée.',
-] as const;
-
-const realFeatureItems = [
-  {
-    description:
-      'Créez vos enveloppes et classez PEA, CTO, assurance-vie, crypto ou autres comptes suivis manuellement.',
-    icon: WalletCards,
-    title: 'Comptes patrimoniaux',
-  },
-  {
-    description:
-      'Ajoutez les supports détenus, les mouvements et les valorisations que vous voulez historiser.',
-    icon: FileText,
-    title: 'Supports, opérations et valorisations',
-  },
-  {
-    description:
-      'Relisez valeur totale, répartition, évolution, performance, plus-values et fiscalité estimée selon les données renseignées.',
-    icon: ChartNoAxesCombined,
-    title: 'Tableau de bord et fiscalité estimée',
-  },
-] as const;
 
 const trustHighlights = [
   'Pas d’identifiants bancaires demandés',
@@ -140,107 +65,6 @@ const conversionObjections = [
   },
 ] as const;
 
-const formatMonthlyPrice = (plan: keyof typeof BILLING_PLAN_MONTHLY_PRICES) =>
-  `${formatBillingPrice(BILLING_PLAN_MONTHLY_PRICES[plan])} €`;
-
-const formatAnnualEquivalentMonthlyPrice = (plan: PaidBillingPlan) =>
-  `${formatBillingPrice(BILLING_PLAN_ANNUAL_PRICES[plan] / 12)} € / mois`;
-
-const getPricingCtaHref = (
-  plan?: PaidBillingPlan,
-  interval: BillingInterval = BILLING_INTERVALS.annual,
-) => {
-  if (!plan) {
-    return APP_ROUTES.login;
-  }
-
-  const loginUrl = new URL(APP_ROUTES.login, 'https://patriviz.local');
-  loginUrl.searchParams.set('next', APP_ROUTES.checkoutPlan);
-  loginUrl.searchParams.set('interval', interval);
-  loginUrl.searchParams.set('plan', plan);
-
-  return `${loginUrl.pathname}${loginUrl.search}`;
-};
-
-const pricingPlans = [
-  {
-    annualPrice: null,
-    annualEquivalentMonthlyPrice: null,
-    ctaLabel: 'Commencer gratuitement',
-    description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.free],
-    priceDetail: 'Sans carte bancaire',
-    features: getBillingPlanFeatureList(BILLING_PLANS.free),
-    highlighted: false,
-    name: 'Gratuit',
-    price: formatMonthlyPrice(BILLING_PLANS.free),
-    selectedPlan: null,
-  },
-  {
-    annualPrice: `${BILLING_PLAN_ANNUAL_PRICES[BILLING_PLANS.essential]} €`,
-    annualEquivalentMonthlyPrice: formatAnnualEquivalentMonthlyPrice(
-      BILLING_PLANS.essential,
-    ),
-    ctaLabel: 'Choisir Essentiel',
-    description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.essential],
-    priceDetail: null,
-    features: getBillingPlanFeatureList(BILLING_PLANS.essential),
-    highlighted: true,
-    name: 'Essentiel',
-    price: formatMonthlyPrice(BILLING_PLANS.essential),
-    selectedPlan: BILLING_PLANS.essential,
-  },
-  {
-    annualPrice: `${BILLING_PLAN_ANNUAL_PRICES[BILLING_PLANS.pro]} €`,
-    annualEquivalentMonthlyPrice: formatAnnualEquivalentMonthlyPrice(
-      BILLING_PLANS.pro,
-    ),
-    ctaLabel: 'Choisir Pro',
-    description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.pro],
-    priceDetail: null,
-    features: getBillingPlanFeatureList(BILLING_PLANS.pro),
-    highlighted: false,
-    name: 'Pro',
-    price: formatMonthlyPrice(BILLING_PLANS.pro),
-    selectedPlan: BILLING_PLANS.pro,
-  },
-] as const;
-
-const useCaseLinks = [
-  {
-    description:
-      'Centraliser comptes, placements et valorisations dans une vue consolidée.',
-    href: APP_ROUTES.wealthTracking,
-    label: 'Vue d’ensemble',
-    title: 'Suivi de patrimoine',
-  },
-  {
-    description:
-      'Saisir et importer vos données sans récupération automatique.',
-    href: APP_ROUTES.manualWealthTracking,
-    label: 'Méthode',
-    title: 'Suivi de patrimoine manuel',
-  },
-  {
-    description: 'Comprendre le choix d’un suivi sans connexion bancaire.',
-    href: APP_ROUTES.noBankConnectionWealthTracking,
-    label: 'Confidentialité',
-    title: 'Sans connexion bancaire',
-  },
-  {
-    description: 'Comparer Patriviz à un tableur pour un suivi plus structuré.',
-    href: APP_ROUTES.excelAlternativeWealthTracking,
-    label: 'Organisation',
-    title: 'Alternative à Excel',
-  },
-  {
-    description:
-      'Lire actions, ETF, PEA, CTO, opérations et performance ensemble.',
-    href: APP_ROUTES.stockPortfolioTracking,
-    label: 'Portefeuille',
-    title: 'Suivi portefeuille bourse',
-  },
-] as const;
-
 /**
  * Public landing page for Patriviz acquisition and Google sign-in.
  */
@@ -253,14 +77,12 @@ export default async function HomePage() {
         source="landing"
       />
       <PublicHeaderServer showLandingLinks />
-      <main className="min-h-screen overflow-x-hidden bg-background text-white">
+      <main className="min-h-screen overflow-x-hidden bg-background text-foreground">
         <JsonLdScript data={buildHomeJsonLd()} />
         <LandingHero />
-        <ProductPillarsSection />
-        <RealFeaturesSection />
-        <UseCasesSection />
-        <WorkflowSection />
-        <PricingSection />
+        <LandingProofSections />
+        <LandingGettingStarted />
+        <LandingPricingSection />
         <ObjectionSection />
         <OfferSection />
       </main>
@@ -309,319 +131,35 @@ function buildHomeJsonLd() {
   };
 }
 
-function ProductPillarsSection() {
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
-        <div id="fonctionnalites" className="scroll-mt-16 max-w-2xl">
-          <CardLabel>Pourquoi Patriviz</CardLabel>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            Transformez vos données patrimoniales en suivi clair, exploitable et
-            facile à relire.
-          </h2>
-        </div>
-
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
-          {productPillars.map(({ description, icon: Icon, title }) => (
-            <Card key={title} className="px-6 py-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                <Icon aria-hidden="true" className="h-4.5 w-4.5" />
-              </span>
-              <CardTitle className="mt-5" size="lg">
-                {title}
-              </CardTitle>
-              <CardDescription className="mt-3">{description}</CardDescription>
-            </Card>
-          ))}
-        </div>
-
-        <div className="mt-8 flex flex-col gap-5 rounded-[1rem] border border-app-divider-accent-soft bg-app-accent-muted/30 px-5 py-5 sm:flex-row sm:items-center sm:justify-between lg:px-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-              Démonstration
-            </p>
-            <p className="mt-2 text-lg font-semibold tracking-tight text-white">
-              Explorez le tableau de bord avec des données fictives.
-            </p>
-            <p className="mt-2 text-sm leading-6 text-zinc-400">
-              Parcourez les indicateurs, graphiques et comptes sans créer
-              d’espace personnel.
-            </p>
-          </div>
-          <AnalyticsActionLink
-            action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
-            destinationPathname={APP_ROUTES.demo}
-            href={APP_ROUTES.demo}
-            pathname={APP_ROUTES.home}
-            source={ANALYTICS_SOURCES.landing}
-            className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted px-4 text-sm font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent/15 hover:text-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 sm:shrink-0"
-          >
-            Voir la démo
-            <ArrowRight
-              aria-hidden="true"
-              className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-            />
-          </AnalyticsActionLink>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function RealFeaturesSection() {
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
-        <div className="max-w-2xl">
-          <CardLabel>Ce que Patriviz couvre</CardLabel>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            Des fonctionnalités concrètes pour remplacer un suivi dispersé.
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            La landing montre uniquement les briques réellement présentes dans
-            le produit: comptes, supports, opérations, valorisations,
-            allocation, performance et fiscalité estimée.
-          </p>
-        </div>
-
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
-          {realFeatureItems.map(({ description, icon: Icon, title }) => (
-            <Card key={title} className="px-6 py-6">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                <Icon aria-hidden="true" className="h-4.5 w-4.5" />
-              </span>
-              <CardTitle className="mt-5" size="lg">
-                {title}
-              </CardTitle>
-              <CardDescription className="mt-3">{description}</CardDescription>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function UseCasesSection() {
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
-        <div id="usages" className="scroll-mt-16 max-w-2xl">
-          <CardLabel>Usages</CardLabel>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            Explorez les principaux usages de Patriviz
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            Découvrez comment Patriviz vous aide à suivre votre patrimoine
-            manuellement, sans connexion bancaire, avec une approche plus
-            structurée qu’un tableur.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {useCaseLinks.map(({ description, href, label, title }) => (
-            <AnalyticsActionLink
-              action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
-              destinationPathname={href}
-              key={href}
-              href={href}
-              pathname={APP_ROUTES.home}
-              source={ANALYTICS_SOURCES.landing}
-              className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-            >
-              <CardLabel>{label}</CardLabel>
-              <CardTitle className="mt-3" size="lg">
-                {title}
-              </CardTitle>
-              <CardDescription className="mt-3 max-w-sm">
-                {description}
-              </CardDescription>
-              <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
-                Lire la page
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                />
-              </span>
-            </AnalyticsActionLink>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function WorkflowSection() {
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-16 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)] lg:px-10 lg:py-20">
-        <div>
-          <CardLabel>Du suivi brut à la lecture utile</CardLabel>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            Un parcours pensé pour vos mises à jour régulières.
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            Ajoutez seulement ce qui est utile à votre suivi, corrigez vos
-            données quand nécessaire, puis gardez une lecture stable dans le
-            temps.
-          </p>
-        </div>
-        <div className="grid gap-3">
-          {workflowSteps.map((step, index) => (
-            <div
-              key={step}
-              className="flex items-start gap-4 rounded-2xl border border-border bg-card px-5 py-5"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-accent-muted font-mono text-sm font-semibold text-accent">
-                {index + 1}
-              </span>
-              <p className="pt-1 text-base leading-7 text-zinc-200">{step}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PricingSection() {
-  return (
-    <section id="tarifs" className="scroll-mt-16 border-b border-border">
-      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
-        <div className="max-w-2xl">
-          <CardLabel>Tarifs</CardLabel>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Testez gratuitement, puis choisissez selon le volume de votre suivi.
-          </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
-            Le plan gratuit suffit pour vérifier l’expérience avec un premier
-            compte. Les plans payants débloquent plus d’enveloppes, d’historique
-            et d’imports CSV.
-          </p>
-        </div>
-
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
-          {pricingPlans.map((plan) => (
-            <article
-              key={plan.name}
-              className={`flex h-full flex-col rounded-[1.5rem] border bg-card px-6 py-6 text-card-foreground ${
-                plan.highlighted
-                  ? 'border-app-divider-accent-strong shadow-lg shadow-emerald-950/10 dark:shadow-black/30'
-                  : 'border-border'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <CardLabel>{plan.name}</CardLabel>
-                  <p className="mt-4 flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight text-foreground">
-                      {plan.price}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      / mois
-                    </span>
-                  </p>
-                  {plan.annualPrice ? (
-                    <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-                      <p>ou {plan.annualPrice} / an</p>
-                      <p>soit {plan.annualEquivalentMonthlyPrice}</p>
-                    </div>
-                  ) : plan.priceDetail ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {plan.priceDetail}
-                    </p>
-                  ) : null}
-                </div>
-                {plan.highlighted ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
-                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                    Recommandé
-                  </span>
-                ) : null}
-              </div>
-
-              <p className="mt-4 min-h-[3.5rem] text-sm leading-6 text-muted-foreground">
-                {plan.description}
-              </p>
-
-              <ul className="mt-5 flex-1 space-y-3">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-sm">
-                    <CircleCheck
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                    />
-                    <span className="text-foreground">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <AnalyticsActionLink
-                action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
-                destinationPathname={getPricingCtaHref(
-                  plan.selectedPlan ?? undefined,
-                )}
-                href={getPricingCtaHref(plan.selectedPlan ?? undefined)}
-                pathname={APP_ROUTES.home}
-                source={ANALYTICS_SOURCES.landing}
-                className={`mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
-                  plan.highlighted
-                    ? 'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover focus-visible:ring-[var(--app-action-primary-ring)]'
-                    : 'border-border bg-background text-foreground hover:border-app-border-hover hover:bg-muted focus-visible:ring-ring/30 dark:bg-muted dark:text-zinc-100 dark:hover:bg-app-fill-strong'
-                }`}
-              >
-                {plan.ctaLabel}
-              </AnalyticsActionLink>
-            </article>
-          ))}
-        </div>
-
-        <p className="mt-5 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
-          <ShieldCheck
-            aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-          />
-          <span>
-            Paiement sécurisé par Stripe. Annulation possible depuis les
-            paramètres. Patriviz n’est pas un service de conseil en
-            investissement.
-          </span>
-        </p>
-      </div>
-    </section>
-  );
-}
-
 function ObjectionSection() {
   return (
-    <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-16 lg:grid-cols-[minmax(0,0.42fr)_minmax(0,1fr)] lg:px-10 lg:py-20">
+    <section
+      className="border-b border-border"
+      aria-labelledby="questions-title"
+    >
+      <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 lg:grid-cols-[0.75fr_1fr] lg:gap-20 lg:px-10 lg:py-24">
         <div>
-          <CardLabel>Avant de commencer</CardLabel>
-          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            Les questions normales avant de confier son suivi patrimonial à un
-            nouvel outil.
+          <h2
+            id="questions-title"
+            className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+          >
+            Avant de commencer
           </h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            Patriviz ne promet pas une synchronisation automatique. Le produit
-            est conçu pour les personnes qui veulent une vue consolidée tout en
-            gardant la main sur les données renseignées.
+          <p className="mt-5 text-base leading-7 text-muted-foreground">
+            Pas de synchronisation automatique : vous choisissez les données à
+            renseigner, à corriger ou à supprimer.
           </p>
         </div>
-
-        <div className="grid gap-4">
+        <dl className="divide-y divide-border">
           {conversionObjections.map(({ answer, objection }) => (
-            <Card key={objection} className="px-6 py-6">
-              <CardLabel>Objection</CardLabel>
-              <CardTitle className="mt-3" size="lg">
-                {objection}
-              </CardTitle>
-              <CardDescription className="mt-3" size="lg">
+            <div key={objection} className="py-6 first:pt-0">
+              <dt className="text-lg font-semibold">{objection}</dt>
+              <dd className="mt-3 text-base leading-7 text-muted-foreground">
                 {answer}
-              </CardDescription>
-            </Card>
+              </dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   );
@@ -629,46 +167,38 @@ function ObjectionSection() {
 
 function OfferSection() {
   return (
-    <section>
-      <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:px-10 lg:py-20">
-        <Card className="px-6 py-6">
-          <CardHeader className="space-y-3">
-            <CardLabel>Confidentialité</CardLabel>
-            <CardTitle size="xl">
-              Un suivi volontairement manuel pour limiter les accès sensibles.
-            </CardTitle>
-            <CardDescription size="lg">
-              Vous n’avez pas à confier d’identifiants bancaires, de connexion
-              courtier ou d’accès assurance-vie. Les données viennent de vos
-              saisies et des fichiers que vous choisissez d’importer.
-            </CardDescription>
-          </CardHeader>
-          <ul className="mt-6 grid gap-3">
+    <section
+      id="connexion"
+      className="scroll-mt-24 bg-card"
+      aria-labelledby="invitation-title"
+    >
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 lg:grid-cols-[1fr_0.8fr] lg:gap-20 lg:px-10 lg:py-24">
+        <div>
+          <h2
+            id="invitation-title"
+            className="max-w-lg text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+          >
+            Commencez par un compte. Voyez déjà plus clair.
+          </h2>
+          <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
+            Créez votre espace avec Google et ajoutez un premier compte. À vous
+            de voir si Patriviz remplace votre suivi actuel.
+          </p>
+          <SignInLinkButton
+            label="Commencer gratuitement"
+            className="mt-7 w-full py-4 sm:w-auto"
+          />
+        </div>
+        <div className="lg:pt-2">
+          <h3 className="text-lg font-semibold">
+            Vos données restent sous votre contrôle
+          </h3>
+          <ul className="mt-5 space-y-4 text-sm leading-6 text-muted-foreground">
             {trustHighlights.map((highlight) => (
-              <li key={highlight} className="flex items-start gap-3 text-sm">
-                <CircleCheck
-                  aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                />
-                <span className="text-zinc-300">{highlight}</span>
-              </li>
+              <li key={highlight}>{highlight}</li>
             ))}
           </ul>
-        </Card>
-
-        <Card id="connexion" className="scroll-mt-16 px-6 py-6">
-          <LockKeyhole aria-hidden="true" className="h-5 w-5 text-accent" />
-          <CardTitle className="mt-5" size="lg">
-            Connexion sécurisée
-          </CardTitle>
-          <CardDescription className="mt-3">
-            Créez votre espace avec Google, ajoutez un premier compte, puis
-            vérifiez concrètement si Patriviz remplace votre suivi actuel.
-          </CardDescription>
-          <div className="mt-6">
-            <SignInLinkButton label="Commencer gratuitement" />
-          </div>
-        </Card>
+        </div>
       </div>
     </section>
   );
