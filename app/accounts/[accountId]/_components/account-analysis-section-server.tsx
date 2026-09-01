@@ -13,7 +13,8 @@ type AccountAnalysisSectionServerProps = {
 };
 
 /**
- * Streams account analysis charts from shared account-detail query promises.
+ * Streams aggregate-first account analysis charts from shared account-detail
+ * loaders, retaining the service-owned historical fallback.
  */
 export async function AccountAnalysisSectionServer({
   account,

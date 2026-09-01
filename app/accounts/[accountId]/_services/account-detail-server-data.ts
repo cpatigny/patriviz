@@ -6,9 +6,18 @@ import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import {
+  PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES,
+  PORTFOLIO_ANALYTICS_TIMELINE_KINDS,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-constants';
+import {
   findUsablePrismaPortfolioAccountAnalyticsAggregate,
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import { listUsablePrismaPortfolioAccountTimelineAggregate } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
+import {
+  deserializeAccountWealthTimelineAggregatePoints,
+  type SerializedPortfolioAccountValuationTimelinePoint,
+} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { findPrismaEarliestPortfolioAccountHistoricalDataDate } from '@/lib/portfolio/portfolio-account-repository';
 import { isCompletePortfolioMaterializedAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
@@ -218,7 +227,7 @@ export type AccountAnalysisServerData = {
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   chartDataVersion: string;
   hasAnyValuationSnapshots: boolean;
-  positions: PortfolioPositionHoldingSummary[];
+  positions: PortfolioPositionSummary[];
   realizedGainLoss: PortfolioRealizedGainLossSummary | null;
 };
 
@@ -654,25 +663,48 @@ export async function loadAccountAnalysisServerData({
 }): Promise<AccountAnalysisServerData> {
   const [
     aggregate,
-    corporateActions,
     positionFreshness,
-    positionShells,
     transactionFreshness,
-    transactions,
     valuationFreshness,
-    valuationSnapshots,
-    valuationHistoryPresence,
   ] = await Promise.all([
     findUsablePrismaPortfolioAccountAnalyticsAggregate({
       portfolioAccountId: account.id,
       profileId,
     }),
-    dataLoaders.corporateActions(),
     dataLoaders.positionFreshness(),
-    dataLoaders.positionShells(),
     dataLoaders.transactionFreshness(),
-    dataLoaders.transactions(),
     dataLoaders.valuationFreshness(),
+  ]);
+  const chartDataVersion = createAccountChartDataVersion({
+    positions: positionFreshness,
+    transactions: transactionFreshness,
+    valuations: valuationFreshness,
+  });
+  const aggregateAnalysis = await loadCompleteAccountAggregateAnalysis({
+    account,
+    aggregate,
+    dataLoaders,
+    profileId,
+  });
+
+  if (aggregateAnalysis) {
+    return {
+      ...aggregateAnalysis,
+      chartDataVersion,
+      hasAnyValuationSnapshots: valuationFreshness.count > 0,
+    };
+  }
+
+  const [
+    corporateActions,
+    positionShells,
+    transactions,
+    valuationSnapshots,
+    valuationHistoryPresence,
+  ] = await Promise.all([
+    dataLoaders.corporateActions(),
+    dataLoaders.positionShells(),
+    dataLoaders.transactions(),
     dataLoaders.valuationSnapshots(),
     dataLoaders.valuationHistoryPresence(),
   ]);
@@ -690,16 +722,8 @@ export async function loadAccountAnalysisServerData({
       valuationFreshness.count > valuationSnapshots.length
         ? undefined
         : performanceData.accountValuationTimeline,
-    annualPerformanceRows: isCompletePortfolioMaterializedAnnualPerformance(
-      aggregate?.annualPerformance,
-    )
-      ? aggregate.annualPerformance.rows
-      : performanceData.annualPerformanceRows,
-    chartDataVersion: createAccountChartDataVersion({
-      positions: positionFreshness,
-      transactions: transactionFreshness,
-      valuations: valuationFreshness,
-    }),
+    annualPerformanceRows: performanceData.annualPerformanceRows,
+    chartDataVersion,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     positions: calculatePortfolioPositionHoldings(
       account.kind,
@@ -717,6 +741,104 @@ export async function loadAccountAnalysisServerData({
       corporateActions,
     }),
   };
+}
+
+/**
+ * Resolves account analysis from complete, coherent materialized aggregates.
+ *
+ * @param input Account scope, summary aggregate, and shared bounded loaders.
+ * @returns Aggregate-backed analysis, or null when histories must be rebuilt.
+ */
+async function loadCompleteAccountAggregateAnalysis({
+  account,
+  aggregate,
+  dataLoaders,
+  profileId,
+}: {
+  account: PortfolioAccountDetail;
+  aggregate: PortfolioAccountAnalyticsAggregateSummary | null;
+  dataLoaders: AccountDetailServerDataLoaders;
+  profileId: string;
+}): Promise<Omit<
+  AccountAnalysisServerData,
+  'chartDataVersion' | 'hasAnyValuationSnapshots'
+> | null> {
+  if (
+    !aggregate ||
+    !isCoherentAccountSummaryAggregate(aggregate) ||
+    !isCompletePortfolioMaterializedAnnualPerformance(
+      aggregate.annualPerformance,
+    )
+  ) {
+    return null;
+  }
+
+  const rows =
+    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioAccountValuationTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+        portfolioAccountId: account.id,
+        profileId,
+      },
+    );
+  const accountValuationTimeline =
+    deserializeAccountWealthTimelineAggregatePoints(
+      rows.map((row) => row.value),
+    );
+  const realizedGainLoss =
+    createAccountRealizedGainLossFromAggregate(aggregate);
+
+  if (
+    realizedGainLoss === undefined ||
+    !isCoherentAccountAnalysisTimeline(aggregate, accountValuationTimeline)
+  ) {
+    return null;
+  }
+
+  const positionShells = await dataLoaders.positionShells();
+
+  return {
+    accountValuationTimeline,
+    annualPerformanceRows: aggregate.annualPerformance.rows,
+    positions: positionShells.filter((position) => !position.isArchived),
+    realizedGainLoss,
+  };
+}
+
+/**
+ * Verifies that the materialized timeline and current summary describe the
+ * same latest account valuation.
+ *
+ * @param aggregate Fresh account summary aggregate.
+ * @param timeline Fresh materialized account valuation timeline.
+ * @returns True when empty coverage or the latest point is coherent.
+ */
+function isCoherentAccountAnalysisTimeline(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+  timeline: readonly PortfolioAccountValuationTimelinePoint[],
+) {
+  if (!aggregate.latestTotalValue && !aggregate.latestValuedAt) {
+    return timeline.length === 0;
+  }
+
+  const latestPoint = timeline[0];
+
+  if (
+    !latestPoint ||
+    !aggregate.latestTotalValue ||
+    !aggregate.latestValuedAt
+  ) {
+    return false;
+  }
+
+  return (
+    latestPoint.totalValue === aggregate.latestTotalValue &&
+    latestPoint.cashBalance === (aggregate.latestCashBalance ?? '0.00') &&
+    latestPoint.positionValueTotal ===
+      (aggregate.latestPositionValue ?? '0.00') &&
+    latestPoint.valuedAt.getTime() === aggregate.latestValuedAt.getTime()
+  );
 }
 
 function createAccountRealizedGainLoss({

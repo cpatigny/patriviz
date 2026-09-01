@@ -54,6 +54,8 @@ const findUsablePrismaPortfolioAccountAnalyticsAggregateMock =
       profileId: string;
     }) => Promise<unknown>
   >();
+const listUsablePrismaPortfolioAccountTimelineAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
 const findPrismaEarliestPortfolioAccountHistoricalDataDateMock =
   jest.fn<(input: unknown) => Promise<Date | null>>();
 
@@ -61,6 +63,14 @@ jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
   findUsablePrismaPortfolioAccountAnalyticsAggregate:
     findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
 }));
+
+jest.mock(
+  '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository',
+  () => ({
+    listUsablePrismaPortfolioAccountTimelineAggregate:
+      listUsablePrismaPortfolioAccountTimelineAggregateMock,
+  }),
+);
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   findPrismaEarliestPortfolioAccountHistoricalDataDate:
@@ -169,6 +179,7 @@ describe('account detail server data split loaders', () => {
     findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue(
       null,
     );
+    listUsablePrismaPortfolioAccountTimelineAggregateMock.mockResolvedValue([]);
     findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
       null,
     );
@@ -697,6 +708,157 @@ describe('account detail server data split loaders', () => {
     });
   });
 
+  it('resolves aggregate summary and analysis without starting full histories', async () => {
+    const annualPerformance = createAnnualPerformance();
+    const aggregateTimelinePoint = createSerializedAccountValuationPoint({
+      cashBalance: '500.00',
+      positionValueTotal: '11000.00',
+      totalValue: '11500.00',
+      valuedAt: '2026-05-31T00:00:00.000Z',
+    });
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      annualPerformance,
+      cashBalance: '500.00',
+      computedAt: new Date('2026-06-01T00:00:00.000Z'),
+      latestCashBalance: '500.00',
+      latestPositionValue: '11000.00',
+      latestTotalValue: '11500.00',
+      latestValuedAt: new Date('2026-05-31T00:00:00.000Z'),
+      portfolioAccountId: 'account-1',
+      realizedGainLossAmount: null,
+      realizedGainLossCostBasis: null,
+      realizedGainLossDirectFees: null,
+      realizedGainLossExcludedCount: 0,
+      realizedGainLossSalesProceeds: null,
+      realizedGainLossTransactionCount: 0,
+      taxTrackingSummary: null,
+      unrealizedGainLossAmount: '1500.00',
+      unrealizedGainLossRate: '0.1364',
+      unrealizedGainTaxTrackingSummary: null,
+    });
+    listUsablePrismaPortfolioAccountTimelineAggregateMock.mockResolvedValue([
+      {
+        computedAt: new Date('2026-06-01T00:00:00.000Z'),
+        periodKey: '2026-05-31',
+        value: aggregateTimelinePoint,
+      },
+    ]);
+    getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock.mockResolvedValue(
+      {
+        count: 1,
+        latestUpdatedAt: new Date('2026-05-30T00:00:00.000Z'),
+      },
+    );
+    getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock.mockResolvedValue(
+      {
+        count: 4,
+        latestUpdatedAt: new Date('2026-05-30T00:00:00.000Z'),
+      },
+    );
+    getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock.mockResolvedValue(
+      {
+        count: 2,
+        latestUpdatedAt: new Date('2026-05-31T00:00:00.000Z'),
+      },
+    );
+
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountAnalysisServerData,
+      loadAccountSummaryServerData,
+    } = await import('./account-detail-server-data');
+    const account = createAccount();
+    const profile = createProfile();
+    const dataLoaders = createAccountDetailServerDataLoaders({
+      account,
+      accountHistoryQuery: createHistoryQuery(),
+      profile,
+    });
+
+    const [summary, analysis] = await Promise.all([
+      loadAccountSummaryServerData({ account, dataLoaders, profile }),
+      loadAccountAnalysisServerData({
+        account,
+        dataLoaders,
+        profileId: profile.id,
+      }),
+    ]);
+
+    expect(summary.accountCashBalance).toBe('500.00');
+    expect(summary.latestAccountValuation?.totalValue).toBe('11500.00');
+    expect(analysis.accountValuationTimeline).toEqual([
+      {
+        ...aggregateTimelinePoint,
+        valuedAt: new Date(aggregateTimelinePoint.valuedAt),
+      },
+    ]);
+    expect(analysis.annualPerformanceRows).toEqual(annualPerformance.rows);
+    expect(analysis.hasAnyValuationSnapshots).toBe(true);
+    expect(
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('runs the historical analysis fallback when the aggregate timeline is missing', async () => {
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue({
+      annualPerformance: createAnnualPerformance(),
+      latestCashBalance: '0.00',
+      latestPositionValue: '1250.00',
+      latestTotalValue: '1250.00',
+      latestValuedAt: new Date('2026-06-01T00:00:00.000Z'),
+      realizedGainLossExcludedCount: 0,
+      realizedGainLossTransactionCount: 0,
+    });
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
+      { hasAnyValuationSnapshots: true },
+    );
+    listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([
+      createPosition(),
+    ]);
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
+      [createValuationSnapshot()],
+    );
+
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountAnalysisServerData,
+    } = await import('./account-detail-server-data');
+    const account = createAccount();
+    const dataLoaders = createAccountDetailServerDataLoaders({
+      account,
+      accountHistoryQuery: createHistoryQuery(),
+      profile: createProfile(),
+    });
+
+    const analysis = await loadAccountAnalysisServerData({
+      account,
+      dataLoaders,
+      profileId: 'profile-1',
+    });
+
+    expect(analysis.accountValuationTimeline).toEqual([
+      expect.objectContaining({ totalValue: '1250.00' }),
+    ]);
+    expect(
+      listPrismaPortfolioCorporateActionsByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaPortfolioPositionsByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['transactions', 'valuations'])(
     'keeps the safe chart fallback when %s calculation rows are incomplete',
     async (kind) => {
@@ -1056,6 +1218,37 @@ function createAnnualPerformance() {
         year: 2026,
       },
     ],
+  };
+}
+
+function createSerializedAccountValuationPoint(
+  overrides: Partial<{
+    cashBalance: string;
+    positionValueTotal: string;
+    totalValue: string;
+    valuedAt: string;
+  }> = {},
+) {
+  return {
+    cashBalance: '0.00',
+    positionValueTotal: '1250.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Air Liquide',
+        positionSymbol: 'AI',
+        value: '1250.00',
+      },
+    ],
+    totalValue: '1250.00',
+    valuationCoverage: {
+      expectedPositionIds: ['position-1'],
+      isComplete: true,
+      totalPositionsCount: 1,
+      valuedPositionsCount: 1,
+    },
+    valuedAt: '2026-06-01T00:00:00.000Z',
+    ...overrides,
   };
 }
 
