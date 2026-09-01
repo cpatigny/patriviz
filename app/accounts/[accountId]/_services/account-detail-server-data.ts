@@ -154,6 +154,7 @@ export type AccountDetailServerDataLoaders = {
   latestPositionValuations: () => Promise<
     PortfolioPositionLatestValuationSummary[]
   >;
+  positionFreshness: () => Promise<AccountChartFreshnessSummary>;
   positionShells: () => Promise<PortfolioPositionSummary[]>;
   taxLots: () => Promise<PortfolioTaxLotSummary[]>;
   earliestHistoricalDataDate: () => Promise<Date | null>;
@@ -170,6 +171,7 @@ export type AccountDetailServerDataLoaders = {
     pageCount: number;
     totalCount: number;
   }>;
+  transactionFreshness: () => Promise<AccountChartFreshnessSummary>;
   transactions: () => Promise<PortfolioTransactionSummary[]>;
   valuationHistoryPresence: () => Promise<{
     hasAnyValuationSnapshots: boolean;
@@ -187,6 +189,7 @@ export type AccountDetailServerDataLoaders = {
     pageCount: number;
     totalCount: number;
   }>;
+  valuationFreshness: () => Promise<AccountChartFreshnessSummary>;
   valuationSnapshots: () => Promise<PortfolioValuationSnapshotSummary[]>;
 };
 
@@ -265,6 +268,12 @@ export function createAccountDetailServerDataLoaders({
         account.id,
       ),
     ),
+    positionFreshness: memoizeRequestLoader(() =>
+      getPrismaPortfolioPositionFreshnessByAccountIdForProfile({
+        accountId: account.id,
+        profileId: profile.id,
+      }),
+    ),
     positionShells: memoizeRequestLoader(() =>
       listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
     ),
@@ -311,6 +320,12 @@ export function createAccountDetailServerDataLoaders({
         profileId: profile.id,
       }),
     ),
+    transactionFreshness: memoizeRequestLoader(() =>
+      getPrismaPortfolioTransactionFreshnessByAccountIdForProfile({
+        accountId: account.id,
+        profileId: profile.id,
+      }),
+    ),
     transactions: memoizeRequestLoader(() =>
       recoverPortfolioCalculationRows(
         listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
@@ -347,6 +362,12 @@ export function createAccountDetailServerDataLoaders({
           startDate: accountHistoryQuery.valuations.filters.startDate,
         },
         pageSize: VALUATION_GROUPS_PAGE_SIZE,
+        profileId: profile.id,
+      }),
+    ),
+    valuationFreshness: memoizeRequestLoader(() =>
+      getPrismaPortfolioValuationFreshnessByAccountIdForProfile({
+        accountId: account.id,
         profileId: profile.id,
       }),
     ),
@@ -647,20 +668,11 @@ export async function loadAccountAnalysisServerData({
       profileId,
     }),
     dataLoaders.corporateActions(),
-    getPrismaPortfolioPositionFreshnessByAccountIdForProfile({
-      accountId: account.id,
-      profileId,
-    }),
+    dataLoaders.positionFreshness(),
     dataLoaders.positionShells(),
-    getPrismaPortfolioTransactionFreshnessByAccountIdForProfile({
-      accountId: account.id,
-      profileId,
-    }),
+    dataLoaders.transactionFreshness(),
     dataLoaders.transactions(),
-    getPrismaPortfolioValuationFreshnessByAccountIdForProfile({
-      accountId: account.id,
-      profileId,
-    }),
+    dataLoaders.valuationFreshness(),
     dataLoaders.valuationSnapshots(),
     dataLoaders.valuationHistoryPresence(),
   ]);

@@ -207,6 +207,60 @@ describe('account detail server data split loaders', () => {
     ).toHaveBeenCalledTimes(1);
   });
 
+  it('does not start freshness repositories until a loader is consumed', async () => {
+    const { createAccountDetailServerDataLoaders } =
+      await import('./account-detail-server-data');
+
+    const loaders = createAccountDetailServerDataLoaders({
+      account: createAccount(),
+      accountHistoryQuery: createHistoryQuery(),
+      profile: createProfile(),
+    });
+
+    expect(
+      getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(loaders.positionFreshness).toBeDefined();
+    expect(loaders.transactionFreshness).toBeDefined();
+    expect(loaders.valuationFreshness).toBeDefined();
+  });
+
+  it('starts each freshness repository at most once per request', async () => {
+    const { createAccountDetailServerDataLoaders } =
+      await import('./account-detail-server-data');
+
+    const loaders = createAccountDetailServerDataLoaders({
+      account: createAccount(),
+      accountHistoryQuery: createHistoryQuery(),
+      profile: createProfile(),
+    });
+
+    await Promise.all([
+      loaders.positionFreshness(),
+      loaders.positionFreshness(),
+      loaders.transactionFreshness(),
+      loaders.transactionFreshness(),
+      loaders.valuationFreshness(),
+      loaders.valuationFreshness(),
+    ]);
+
+    expect(
+      getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     {
       action: createCorporateAction(),
@@ -766,6 +820,11 @@ function createTestLoaders(
       'latestPositionValuations',
       [],
     ),
+    positionFreshness: () =>
+      getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+      }) as Promise<unknown>,
     positionShells: loader<PortfolioPositionSummary[]>('positionShells', []),
     taxLots: loader<PortfolioPositionSummary[]>('taxLots', []),
     transactionHistoryPresence: loader<{ hasAnyTransactions: boolean }>(
@@ -782,6 +841,11 @@ function createTestLoaders(
       pageCount: 1,
       totalCount: 0,
     }),
+    transactionFreshness: () =>
+      getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+      }) as Promise<unknown>,
     transactions: loader<PortfolioTransactionSummary[]>('transactions', []),
     valuationHistoryPresence: loader<{ hasAnyValuationSnapshots: boolean }>(
       'valuationHistoryPresence',
@@ -797,6 +861,11 @@ function createTestLoaders(
       pageCount: 1,
       totalCount: 0,
     }),
+    valuationFreshness: () =>
+      getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+      }) as Promise<unknown>,
     valuationSnapshots: loader<PortfolioValuationSnapshotSummary[]>(
       'valuationSnapshots',
       [],
