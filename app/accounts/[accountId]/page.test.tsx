@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import type React from 'react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import type * as AccountDetailLoadingShellModule from './_components/account-detail-loading-shell';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
 const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
@@ -198,9 +199,9 @@ jest.mock('./_components/account-header-actions-section', () => ({
 }));
 
 jest.mock('./_components/account-detail-loading-shell', () => {
-  const actual = jest.requireActual<
-    typeof import('./_components/account-detail-loading-shell')
-  >('./_components/account-detail-loading-shell');
+  const actual = jest.requireActual<typeof AccountDetailLoadingShellModule>(
+    './_components/account-detail-loading-shell',
+  );
 
   return {
     ...actual,
