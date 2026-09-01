@@ -24,10 +24,12 @@
 ### Task 1: Request-scoped lazy account data sources
 
 **Files:**
+
 - Modify: `app/accounts/[accountId]/_services/account-detail-server-data.ts`
 - Test: `app/accounts/[accountId]/_services/account-detail-server-data.test.ts`
 
 **Interfaces:**
+
 - Produces: `AccountDetailServerDataLoaders`, with zero-argument memoized functions returning promises.
 - Produces: `createAccountDetailServerDataLoaders(input): AccountDetailServerDataLoaders`.
 
@@ -37,16 +39,26 @@
 it('does not start repositories until a loader is consumed', () => {
   const loaders = createAccountDetailServerDataLoaders(createLoaderInput());
   expect(loaders).toBeDefined();
-  expect(listPrismaPortfolioPositionsByAccountIdForProfileMock).not.toHaveBeenCalled();
-  expect(listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock).not.toHaveBeenCalled();
-  expect(listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock).not.toHaveBeenCalled();
-  expect(listPrismaPortfolioTaxLotsByAccountIdForProfileMock).not.toHaveBeenCalled();
+  expect(
+    listPrismaPortfolioPositionsByAccountIdForProfileMock,
+  ).not.toHaveBeenCalled();
+  expect(
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+  ).not.toHaveBeenCalled();
+  expect(
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+  ).not.toHaveBeenCalled();
+  expect(
+    listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
+  ).not.toHaveBeenCalled();
 });
 
 it('starts a shared repository at most once per request', async () => {
   const loaders = createAccountDetailServerDataLoaders(createLoaderInput());
   await Promise.all([loaders.positionShells(), loaders.positionShells()]);
-  expect(listPrismaPortfolioPositionsByAccountIdForProfileMock).toHaveBeenCalledTimes(1);
+  expect(
+    listPrismaPortfolioPositionsByAccountIdForProfileMock,
+  ).toHaveBeenCalledTimes(1);
 });
 ```
 
@@ -92,6 +104,7 @@ git commit -m "perf: defer account detail repository reads"
 ### Task 2: Load only the active account-detail panel
 
 **Files:**
+
 - Modify: `app/accounts/[accountId]/page.tsx`
 - Modify: `app/accounts/[accountId]/_components/account-detail-active-section.tsx`
 - Modify: `app/accounts/[accountId]/_components/account-detail-content-section.tsx`
@@ -105,6 +118,7 @@ git commit -m "perf: defer account detail repository reads"
 - Test: `app/accounts/[accountId]/_components/account-detail-active-section.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `AccountDetailServerDataLoaders` from Task 1.
 - Preserves: all existing local Suspense fallbacks and skeleton components.
 
@@ -119,10 +133,18 @@ await loadAccountDetailContentServerData({
   initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
   profile: createProfile(),
 });
-expect(listPrismaPortfolioTransactionsPageByAccountIdForProfileMock).toHaveBeenCalledTimes(1);
-expect(listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock).toHaveBeenCalledTimes(1);
-expect(listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock).not.toHaveBeenCalled();
-expect(listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock).not.toHaveBeenCalled();
+expect(
+  listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+).toHaveBeenCalledTimes(1);
+expect(
+  listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+).toHaveBeenCalledTimes(1);
+expect(
+  listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+).not.toHaveBeenCalled();
+expect(
+  listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+).not.toHaveBeenCalled();
 ```
 
 Add equivalent Supports, Valuations, and Fiscality tests. Supports and Fiscality must not start either paginated history; Valuations must not start operation-page queries.
@@ -157,12 +179,14 @@ git commit -m "perf: load only visible account detail data"
 ### Task 3: Make account summary and analysis aggregate-first
 
 **Files:**
+
 - Modify: `app/accounts/[accountId]/_services/account-detail-server-data.ts`
 - Modify: `app/accounts/[accountId]/_components/account-analysis-section-server.tsx`
 - Test: `app/accounts/[accountId]/_services/account-detail-server-data.test.ts`
 - Test: `app/accounts/[accountId]/_components/account-analysis-section-refresh.test.tsx`
 
 **Interfaces:**
+
 - Produces aggregate-backed summary and analysis results without starting full-history loaders when coverage is complete.
 - Preserves the existing historical calculation fallback when coverage is missing, stale, incomplete, or incoherent.
 
@@ -171,9 +195,15 @@ git commit -m "perf: load only visible account detail data"
 Mock a coherent summary aggregate and complete timeline/annual-performance aggregates. Assert the returned values come from those aggregates and these mocks remain unused:
 
 ```ts
-expect(listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock).not.toHaveBeenCalled();
-expect(listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock).not.toHaveBeenCalled();
-expect(listPrismaPortfolioTaxLotsByAccountIdForProfileMock).not.toHaveBeenCalled();
+expect(
+  listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+).not.toHaveBeenCalled();
+expect(
+  listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+).not.toHaveBeenCalled();
+expect(
+  listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
+).not.toHaveBeenCalled();
 ```
 
 Add a separate missing-timeline test that verifies all required fallback repositories do run.
@@ -206,12 +236,14 @@ git commit -m "perf: short circuit account aggregate loaders"
 ### Task 4: Add a compact dashboard allocation loader
 
 **Files:**
+
 - Modify: `app/dashboard/_services/dashboard-server-data.ts`
 - Modify: `app/dashboard/_components/dashboard-cockpit-section.tsx`
 - Test: `app/dashboard/_services/dashboard-server-data.test.ts`
 - Test: `app/dashboard/_components/dashboard-cockpit-section.test.tsx`
 
 **Interfaces:**
+
 - Produces: `loadDashboardCompactAllocationServerData(profileId)` returning `{ assetTypeAllocation }`.
 - Keeps: `loadDashboardAllocationServerData(profileId)` for the complete Allocation analysis.
 
@@ -221,8 +253,12 @@ Mock a usable profile `assetAllocation` aggregate and assert the compact loader 
 
 ```ts
 expect(listPrismaPortfolioPositionsByProfileIdMock).not.toHaveBeenCalled();
-expect(listPrismaPortfolioCalculationTransactionsByProfileIdMock).not.toHaveBeenCalled();
-expect(listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock).not.toHaveBeenCalled();
+expect(
+  listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+).not.toHaveBeenCalled();
+expect(
+  listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
+).not.toHaveBeenCalled();
 expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
 ```
 
@@ -252,11 +288,13 @@ git commit -m "perf: narrow dashboard cockpit allocation"
 ### Task 5: Short-circuit materialized dashboard timelines
 
 **Files:**
+
 - Modify: `app/dashboard/_services/dashboard-server-data.ts`
 - Test: `app/dashboard/_services/dashboard-server-data.test.ts`
 - Test: `app/dashboard/page.test.tsx`
 
 **Interfaces:**
+
 - Preserves: `loadDashboardSecondaryServerData(profile)` result shape.
 - Changes: complete aggregate execution returns before `loadDashboardDataSources`.
 
@@ -294,11 +332,13 @@ git commit -m "perf: reuse materialized dashboard timelines"
 ### Task 6: Lock loading boundaries and run full verification
 
 **Files:**
+
 - Modify: `app/dashboard/_services/dashboard-server-data.test.ts`
 - Modify: `app/accounts/[accountId]/_services/account-detail-server-data.test.ts`
 - Modify: `app/accounts/[accountId]/_components/account-detail-loading-shell.test.tsx`
 
 **Interfaces:**
+
 - Produces deterministic acceptance evidence and no new runtime API.
 
 - [ ] **Step 1: Add final repository call-count acceptance cases**
