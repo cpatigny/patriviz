@@ -19,7 +19,7 @@ type AccountFiscalSectionProps = {
 };
 
 /**
- * Renders fiscal account data from the shared account detail server payload.
+ * Renders fiscal account data from the shared request-scoped account loaders.
  */
 export async function AccountFiscalSection({
   account,

@@ -30,6 +30,20 @@ describe('AccountOnboardingSection', () => {
       await AccountOnboardingSection({
         account: createAccount(),
         accountDetailDataLoaders: createAccountDetailDataLoaders(),
+        billingUsagePromise: Promise.resolve({
+          entitlements: {
+            accessPlan: 'PRO',
+            portfolioImportsIncluded: false,
+            positionLimit: 0,
+            transactionLimit: 0,
+            valuationLimit: 0,
+          },
+          usage: {
+            portfolioPositionCount: 0,
+            portfolioTransactionCount: 0,
+            valuationCount: 0,
+          },
+        }) as never,
       }),
     );
 
@@ -38,9 +52,14 @@ describe('AccountOnboardingSection', () => {
         accountId: 'account-1',
         accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
         accountOpenedAt: '2021-04-12',
+        canUsePortfolioImports: false,
+        currentPlan: 'PRO',
         hasAnyValuationSnapshots: false,
+        positionLimitReached: true,
         positions: [],
         readOnly: false,
+        transactionLimitReached: true,
+        valuationLimitReached: true,
       }),
     );
   });

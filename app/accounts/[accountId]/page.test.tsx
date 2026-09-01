@@ -41,6 +41,8 @@ const listPrismaPortfolioCorporateActionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const findUsablePrismaPortfolioAccountAnalyticsAggregateMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const listUsablePrismaPortfolioAccountTimelineAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
 let shouldSuspendHeaderActionsOnBillingUsage = false;
 const mockAccountHeaderActionsSection = jest.fn<
   (props: unknown) => React.ReactNode
@@ -140,6 +142,14 @@ jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
     findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
 }));
 
+jest.mock(
+  '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository',
+  () => ({
+    listUsablePrismaPortfolioAccountTimelineAggregate:
+      listUsablePrismaPortfolioAccountTimelineAggregateMock,
+  }),
+);
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile:
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
@@ -188,9 +198,9 @@ jest.mock('./_components/account-header-actions-section', () => ({
 }));
 
 jest.mock('./_components/account-detail-loading-shell', () => {
-  const actual = jest.requireActual(
-    './_components/account-detail-loading-shell',
-  );
+  const actual = jest.requireActual<
+    typeof import('./_components/account-detail-loading-shell')
+  >('./_components/account-detail-loading-shell');
 
   return {
     ...actual,

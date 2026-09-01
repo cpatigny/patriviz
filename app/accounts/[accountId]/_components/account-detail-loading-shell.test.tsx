@@ -7,9 +7,13 @@ describe('AccountDetailLoadingShell', () => {
     const { container } = render(<AccountDetailLoadingShell />);
 
     const loadingStatus = screen.getByRole('status');
+    const analysisLoadingRegion = screen.getByRole('region', {
+      name: 'Chargement du graphique',
+    });
 
     expect(loadingStatus).toHaveAccessibleName('Chargement du compte');
     expect(loadingStatus).toHaveAttribute('aria-busy', 'true');
+    expect(analysisLoadingRegion).toHaveAttribute('aria-busy', 'true');
     expect(loadingStatus).toHaveClass('flex', 'flex-col', 'gap-8', 'lg:gap-10');
     expect(loadingStatus.children).toHaveLength(3);
 

@@ -49,14 +49,20 @@ jest.mock('../../restore-portfolio-account-button', () => ({
 
 jest.mock('./portfolio-import-dialog', () => ({
   PortfolioImportDialog: ({
+    canUsePortfolioImports,
+    currentPlan,
     triggerClassName,
     triggerPresentation,
   }: {
+    canUsePortfolioImports: boolean;
+    currentPlan: string;
     triggerClassName?: string;
     triggerPresentation?: string;
   }) => (
     <button
       className={triggerClassName}
+      data-can-use-portfolio-imports={String(canUsePortfolioImports)}
+      data-current-plan={currentPlan}
       data-testid="account-header-import"
       data-trigger-presentation={triggerPresentation}
     >
@@ -96,6 +102,11 @@ describe('AccountHeaderActionsSection', () => {
     expect(importTrigger).toHaveAttribute(
       'data-trigger-presentation',
       'primary',
+    );
+    expect(importTrigger).toHaveAttribute('data-current-plan', 'PRO');
+    expect(importTrigger).toHaveAttribute(
+      'data-can-use-portfolio-imports',
+      'false',
     );
     expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
     const menuTrigger = screen.getByRole('button', {
@@ -208,8 +219,8 @@ function createAccount({
 function createBillingUsagePromise() {
   return Promise.resolve({
     entitlements: {
-      accessPlan: 'FREE',
-      portfolioImportsIncluded: true,
+      accessPlan: 'PRO',
+      portfolioImportsIncluded: false,
     },
     usage: {},
   }) as never;

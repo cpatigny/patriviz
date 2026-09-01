@@ -649,8 +649,8 @@ export async function loadAccountFiscalServerData({
 }
 
 /**
- * Resolves below-the-fold account analysis data from the same query promises
- * used by the detail tabs.
+ * Resolves below-the-fold account analysis data from the shared request-scoped
+ * loaders also available to the detail tabs.
  *
  * @param input Account and shared account detail loaders.
  * @returns Account chart timelines and annual performance rows.
@@ -1004,7 +1004,6 @@ export async function loadAccountDetailContentServerData({
     transactionHistoryPresence,
     valuationHistoryPresence,
     latestPositionValuations,
-    taxLots,
   ] = await Promise.all([
     dataLoaders.corporateActions(),
     dataLoaders.positionShells(),
@@ -1013,7 +1012,6 @@ export async function loadAccountDetailContentServerData({
     dataLoaders.transactionHistoryPresence(),
     dataLoaders.valuationHistoryPresence(),
     dataLoaders.latestPositionValuations(),
-    dataLoaders.taxLots(),
   ]);
   const estimatedAt = new Date();
   const positions = calculatePortfolioPositionHoldings(
@@ -1023,16 +1021,6 @@ export async function loadAccountDetailContentServerData({
     valuationSnapshots,
     corporateActions,
   );
-  const calculationData = buildAccountCalculationData({
-    account,
-    corporateActions,
-    estimatedAt,
-    positionShells,
-    profile,
-    taxLots,
-    transactions,
-    valuationSnapshots,
-  });
 
   const contentData: AccountDetailContentServerData = {
     corporateActions,
@@ -1043,27 +1031,7 @@ export async function loadAccountDetailContentServerData({
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     latestPositionValuations,
-    positionMetrics: Array.from(
-      calculatePortfolioPositionMetrics({
-        accountId: account.id,
-        accountKind: account.kind,
-        accountName: account.name,
-        corporateActions,
-        estimatedAt,
-        openedAt: account.openedAt,
-        perAnnuityStartAge: account.perAnnuityStartAge,
-        perAnnuityType: account.perAnnuityType,
-        perContributionDeductibility: account.perContributionDeductibility,
-        perDeductedContributionShareBps:
-          account.perDeductedContributionShareBps,
-        positions: positionShells,
-        taxExitMode: account.taxExitMode,
-        taxLots,
-        taxProfile: calculationData.taxProfile,
-        transactions,
-        valuationSnapshots,
-      }).values(),
-    ),
+    positionMetrics: [],
     positions,
   };
 
@@ -1121,7 +1089,42 @@ export async function loadAccountDetailContentServerData({
     };
   }
 
-  return contentData;
+  const taxLots = await dataLoaders.taxLots();
+  const calculationData = buildAccountCalculationData({
+    account,
+    corporateActions,
+    estimatedAt,
+    positionShells,
+    profile,
+    taxLots,
+    transactions,
+    valuationSnapshots,
+  });
+
+  return {
+    ...contentData,
+    positionMetrics: Array.from(
+      calculatePortfolioPositionMetrics({
+        accountId: account.id,
+        accountKind: account.kind,
+        accountName: account.name,
+        corporateActions,
+        estimatedAt,
+        openedAt: account.openedAt,
+        perAnnuityStartAge: account.perAnnuityStartAge,
+        perAnnuityType: account.perAnnuityType,
+        perContributionDeductibility: account.perContributionDeductibility,
+        perDeductedContributionShareBps:
+          account.perDeductedContributionShareBps,
+        positions: positionShells,
+        taxExitMode: account.taxExitMode,
+        taxLots,
+        taxProfile: calculationData.taxProfile,
+        transactions,
+        valuationSnapshots,
+      }).values(),
+    ),
+  };
 }
 
 function calculateAccountTaxEstimateOrNull({

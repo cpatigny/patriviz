@@ -545,24 +545,44 @@ describe('dashboard server data split loaders', () => {
         ],
       });
       expect(
+        findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        listUsablePrismaPortfolioProfileTimelineAggregateMock,
+      ).toHaveBeenCalledTimes(2);
+      expect(
+        listPrismaActivePortfolioAccountsByProfileIdMock,
+      ).toHaveBeenCalledTimes(1);
+      expect(
+        listPrismaPortfolioTransactionsByProfileIdMock,
+      ).toHaveBeenCalledTimes(1);
+      expect(
         listPrismaPortfolioTransactionsByProfileIdMock,
       ).toHaveBeenCalledWith('profile-1');
       expect(
         listPrismaPortfolioCalculationTransactionsByProfileIdMock,
-      ).not.toHaveBeenCalled();
+      ).toHaveBeenCalledTimes(0);
       expect(
         listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
-      ).not.toHaveBeenCalled();
-      expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
+      ).toHaveBeenCalledTimes(0);
+      expect(listPrismaPortfolioTaxLotsByProfileIdMock).toHaveBeenCalledTimes(
+        0,
+      );
       expect(
         listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock,
-      ).not.toHaveBeenCalled();
+      ).toHaveBeenCalledTimes(0);
+      expect(listPrismaPortfolioPositionsByProfileIdMock).toHaveBeenCalledTimes(
+        0,
+      );
       expect(
-        listPrismaPortfolioPositionsByProfileIdMock,
-      ).not.toHaveBeenCalled();
+        listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock,
+      ).toHaveBeenCalledTimes(0);
       expect(
         listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
-      ).not.toHaveBeenCalled();
+      ).toHaveBeenCalledTimes(0);
+      expect(
+        listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
+      ).toHaveBeenCalledTimes(0);
     });
 
     it.each([

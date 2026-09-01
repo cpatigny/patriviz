@@ -17,16 +17,20 @@ import type {
 import type { AccountDetailServerDataLoaders } from './account-detail-server-data';
 import { ACCOUNT_DETAIL_TAB_VALUES } from '../_components/account-detail-tab-values';
 
+type AccountDetailFreshnessSummary = Awaited<
+  ReturnType<AccountDetailServerDataLoaders['positionFreshness']>
+>;
+
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCorporateActionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock =
-  jest.fn<(input: unknown) => Promise<unknown>>();
+  jest.fn<(input: unknown) => Promise<AccountDetailFreshnessSummary>>();
 const getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown>>();
 const getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock =
-  jest.fn<(input: unknown) => Promise<unknown>>();
+  jest.fn<(input: unknown) => Promise<AccountDetailFreshnessSummary>>();
 const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock =
@@ -38,7 +42,7 @@ const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
 const getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown>>();
 const getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock =
-  jest.fn<(input: unknown) => Promise<unknown>>();
+  jest.fn<(input: unknown) => Promise<AccountDetailFreshnessSummary>>();
 const listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock =
@@ -121,6 +125,43 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile:
     listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
 }));
+
+const accountDetailRepositoryMocks = {
+  accountAggregate: findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+  accountTimelineAggregate:
+    listUsablePrismaPortfolioAccountTimelineAggregateMock,
+  corporateActions:
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock,
+  earliestHistoricalDataDate:
+    findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
+  latestPositionValuations:
+    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock,
+  positionFreshness:
+    getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock,
+  positionShells: listPrismaPortfolioPositionsByAccountIdForProfileMock,
+  taxLots: listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
+  transactionFreshness:
+    getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock,
+  transactionHistoryPresence:
+    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock,
+  transactionKindFilterSummaries:
+    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+  transactionPage: listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+  transactions:
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+  valuationFreshness:
+    getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock,
+  valuationHistoryPresence:
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock,
+  valuationPositionFilterSummaries:
+    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+  valuationSnapshotGroupPage:
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+  valuationSnapshots:
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+} as const;
+
+type AccountDetailRepositoryName = keyof typeof accountDetailRepositoryMocks;
 
 describe('account detail server data split loaders', () => {
   beforeEach(() => {
@@ -283,7 +324,7 @@ describe('account detail server data split loaders', () => {
     ).toHaveBeenCalledTimes(1);
   });
 
-  it('loads only operation history queries for the operations tab', async () => {
+  it('loads operation history without valuation page or fiscal-lot queries', async () => {
     const {
       createAccountDetailServerDataLoaders,
       loadAccountDetailContentServerData,
@@ -296,21 +337,20 @@ describe('account detail server data split loaders', () => {
       profile: createProfile(),
     });
 
-    expect(
-      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
-    ).toHaveBeenCalledTimes(1);
-    expect(
-      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
-    ).toHaveBeenCalledTimes(1);
-    expect(
-      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
+    expectAccountDetailRepositoryCallCounts({
+      corporateActions: 1,
+      latestPositionValuations: 1,
+      positionShells: 1,
+      transactionHistoryPresence: 1,
+      transactionKindFilterSummaries: 1,
+      transactionPage: 1,
+      transactions: 1,
+      valuationHistoryPresence: 1,
+      valuationSnapshots: 1,
+    });
   });
 
-  it('loads only no paginated history queries for the supports tab', async () => {
+  it('loads no hidden paginated history queries for the supports tab', async () => {
     const {
       createAccountDetailServerDataLoaders,
       loadAccountDetailContentServerData,
@@ -323,21 +363,19 @@ describe('account detail server data split loaders', () => {
       profile: createProfile(),
     });
 
-    expect(
-      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
+    expectAccountDetailRepositoryCallCounts({
+      corporateActions: 1,
+      latestPositionValuations: 1,
+      positionShells: 1,
+      taxLots: 1,
+      transactionHistoryPresence: 1,
+      transactions: 1,
+      valuationHistoryPresence: 1,
+      valuationSnapshots: 1,
+    });
   });
 
-  it('loads only valuation history queries for the valuations tab', async () => {
+  it('loads valuation history without operation page or fiscal-lot queries', async () => {
     const {
       createAccountDetailServerDataLoaders,
       loadAccountDetailContentServerData,
@@ -350,45 +388,33 @@ describe('account detail server data split loaders', () => {
       profile: createProfile(),
     });
 
-    expect(
-      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-    ).toHaveBeenCalledTimes(1);
-    expect(
-      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
-    ).toHaveBeenCalledTimes(1);
+    expectAccountDetailRepositoryCallCounts({
+      corporateActions: 1,
+      latestPositionValuations: 1,
+      positionShells: 1,
+      transactionHistoryPresence: 1,
+      transactions: 1,
+      valuationHistoryPresence: 1,
+      valuationPositionFilterSummaries: 1,
+      valuationSnapshotGroupPage: 1,
+      valuationSnapshots: 1,
+    });
   });
 
-  it('loads only no paginated history queries for the fiscality tab', async () => {
+  it('loads only fiscal repositories for the fiscality tab', async () => {
     const {
       createAccountDetailServerDataLoaders,
-      loadAccountDetailContentServerData,
+      loadAccountFiscalServerData,
     } = await import('./account-detail-server-data');
 
-    await loadAccountDetailContentServerData({
-      account: createAccount(),
+    await loadAccountFiscalServerData({
       dataLoaders: createAccountDetailServerDataLoaders(createLoaderInput()),
-      initialTab: ACCOUNT_DETAIL_TAB_VALUES.fiscal,
-      profile: createProfile(),
     });
 
-    expect(
-      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    expect(
-      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
+    expectAccountDetailRepositoryCallCounts({
+      positionShells: 1,
+      taxLots: 1,
+    });
   });
 
   it.each([
@@ -1152,6 +1178,18 @@ describe('account detail server data split loaders', () => {
   });
 });
 
+function expectAccountDetailRepositoryCallCounts(
+  expected: Partial<Record<AccountDetailRepositoryName, number>>,
+) {
+  for (const name of Object.keys(
+    accountDetailRepositoryMocks,
+  ) as AccountDetailRepositoryName[]) {
+    expect(accountDetailRepositoryMocks[name]).toHaveBeenCalledTimes(
+      expected[name] ?? 0,
+    );
+  }
+}
+
 function createAccount(
   overrides: Partial<PortfolioAccountDetail> = {},
 ): PortfolioAccountDetail {
@@ -1171,81 +1209,80 @@ function createAccount(
   };
 }
 
-function createTestLoaders(
-  input: Record<string, unknown> & {
-    accountHistoryQuery: ReturnType<typeof createHistoryQuery>;
-  },
-) {
-  const loader =
-    <T>(key: string, fallback: T) =>
-    () =>
-      (input[key] as Promise<T> | undefined) ?? Promise.resolve(fallback);
+type AccountDetailLoaderMethodName = Exclude<
+  keyof AccountDetailServerDataLoaders,
+  'accountHistoryQuery'
+>;
 
+type AccountDetailServerDataLoaderOverrides = Pick<
+  AccountDetailServerDataLoaders,
+  'accountHistoryQuery'
+> &
+  Partial<{
+    [Key in AccountDetailLoaderMethodName]: ReturnType<
+      AccountDetailServerDataLoaders[Key]
+    >;
+  }>;
+
+function createTestLoaders(
+  input: AccountDetailServerDataLoaderOverrides,
+): AccountDetailServerDataLoaders {
   return {
     accountHistoryQuery: input.accountHistoryQuery,
-    corporateActions: loader<PortfolioCorporateActionSummary[]>(
-      'corporateActions',
-      [],
-    ),
-    earliestHistoricalDataDate: loader<Date | null>(
-      'earliestHistoricalDataDate',
-      null,
-    ),
-    latestPositionValuations: loader<PortfolioPositionSummary[]>(
-      'latestPositionValuations',
-      [],
-    ),
+    corporateActions: () => input.corporateActions ?? Promise.resolve([]),
+    earliestHistoricalDataDate: () =>
+      input.earliestHistoricalDataDate ?? Promise.resolve(null),
+    latestPositionValuations: () =>
+      input.latestPositionValuations ?? Promise.resolve([]),
     positionFreshness: () =>
+      input.positionFreshness ??
       getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock({
         accountId: 'account-1',
         profileId: 'profile-1',
-      }) as Promise<unknown>,
-    positionShells: loader<PortfolioPositionSummary[]>('positionShells', []),
-    taxLots: loader<PortfolioPositionSummary[]>('taxLots', []),
-    transactionHistoryPresence: loader<{ hasAnyTransactions: boolean }>(
-      'transactionHistoryPresence',
-      { hasAnyTransactions: false },
-    ),
-    transactionKindFilterSummaries: loader<unknown[]>(
-      'transactionKindFilterSummaries',
-      [],
-    ),
-    transactionPage: loader<unknown>('transactionPage', {
-      currentPage: 1,
-      items: [],
-      pageCount: 1,
-      totalCount: 0,
-    }),
+      }),
+    positionShells: () => input.positionShells ?? Promise.resolve([]),
+    taxLots: () => input.taxLots ?? Promise.resolve([]),
+    transactionHistoryPresence: () =>
+      input.transactionHistoryPresence ??
+      Promise.resolve({ hasAnyTransactions: false }),
+    transactionKindFilterSummaries: () =>
+      input.transactionKindFilterSummaries ?? Promise.resolve([]),
+    transactionPage: () =>
+      input.transactionPage ??
+      Promise.resolve({
+        currentPage: 1,
+        items: [],
+        pageCount: 1,
+        totalCount: 0,
+      }),
     transactionFreshness: () =>
+      input.transactionFreshness ??
       getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock({
         accountId: 'account-1',
         profileId: 'profile-1',
-      }) as Promise<unknown>,
-    transactions: loader<PortfolioTransactionSummary[]>('transactions', []),
-    valuationHistoryPresence: loader<{ hasAnyValuationSnapshots: boolean }>(
-      'valuationHistoryPresence',
-      { hasAnyValuationSnapshots: false },
-    ),
-    valuationPositionFilterSummaries: loader<unknown[]>(
-      'valuationPositionFilterSummaries',
-      [],
-    ),
-    valuationSnapshotGroupPage: loader<unknown>('valuationSnapshotGroupPage', {
-      currentPage: 1,
-      items: [],
-      pageCount: 1,
-      totalCount: 0,
-    }),
+      }),
+    transactions: () => input.transactions ?? Promise.resolve([]),
+    valuationHistoryPresence: () =>
+      input.valuationHistoryPresence ??
+      Promise.resolve({ hasAnyValuationSnapshots: false }),
+    valuationPositionFilterSummaries: () =>
+      input.valuationPositionFilterSummaries ?? Promise.resolve([]),
+    valuationSnapshotGroupPage: () =>
+      input.valuationSnapshotGroupPage ??
+      Promise.resolve({
+        currentPage: 1,
+        items: [],
+        pageCount: 1,
+        totalCount: 0,
+      }),
     valuationFreshness: () =>
+      input.valuationFreshness ??
       getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock({
         accountId: 'account-1',
         profileId: 'profile-1',
-      }) as Promise<unknown>,
-    valuationSnapshots: loader<PortfolioValuationSnapshotSummary[]>(
-      'valuationSnapshots',
-      [],
-    ),
-  } as unknown as AccountDetailServerDataLoaders;
+      }),
+    valuationSnapshots: () => input.valuationSnapshots ?? Promise.resolve([]),
+  };
 }
 
 function createHistoryQuery() {

@@ -60,6 +60,15 @@ describe('AccountFiscalSection', () => {
       await AccountFiscalSection({
         account: createAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
         accountDetailDataLoaders: {} as AccountDetailServerDataLoaders,
+        billingUsagePromise: Promise.resolve({
+          entitlements: {
+            accessPlan: 'ESSENTIAL',
+            taxHistoryEntryLimit: 0,
+          },
+          usage: {
+            taxHistoryEntryCount: 0,
+          },
+        }) as never,
       }),
     );
 
@@ -89,6 +98,12 @@ describe('AccountFiscalSection', () => {
       }),
     ).toBeVisible();
     expect(screen.getByText('Carte fiscale')).toBeInTheDocument();
+    expect(accountFiscalCardServerMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currentPlan: 'ESSENTIAL',
+        taxHistoryLimitReached: true,
+      }),
+    );
   });
 
   it('does not render or load fiscal data for unsupported account kinds', async () => {
