@@ -1,0 +1,122 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen, within } from '@testing-library/react';
+
+import {
+  PerformanceCalculatorPage,
+  CALCULATOR_PAGES,
+  buildCalculatorPageMetadata,
+} from './performance-calculator-page';
+
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => null,
+}));
+
+const cases = [
+  [
+    'global',
+    '/calculateur-performance-portefeuille',
+    'Quelle méthode utiliser ?',
+  ],
+  ['modifiedDietz', '/calculateur-modified-dietz', 'Comprendre Modified Dietz'],
+  ['tri', '/calculateur-tri-portefeuille', 'Comprendre le TRI/XIRR'],
+  ['twr', '/calculateur-twr', 'Comprendre le TWR'],
+] as const;
+
+const methodDetails = {
+  global: [
+    /Valeur initiale, valeur finale, flux datés/u,
+    /Demande des valorisations autour des flux/u,
+  ],
+  modifiedDietz: [
+    /Chaque mouvement est pondéré selon le temps/u,
+    /pas une annualisation automatique/u,
+  ],
+  tri: [
+    /rendement annualisé de l’argent investi/u,
+    /plusieurs TRI peuvent exister/u,
+  ],
+  twr: [/deux valorisations réellement connues/u, /Sans ces valorisations/u],
+};
+
+describe.each(cases)(
+  'Public calculator %s',
+  (pageKey, canonical, explanation) => {
+    it('renders an ungated calculator before its own method guide and optional signup', async () => {
+      const { container } = render(
+        await PerformanceCalculatorPage({ pageKey }),
+      );
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      const inputs = screen.getByRole('region', { name: 'Vos données' });
+      expect(inputs).toBeVisible();
+      expect(
+        screen.getByRole('region', { name: 'Vos résultats' }),
+      ).toBeVisible();
+      expect(
+        within(inputs).getByRole('button', { name: 'Utiliser un exemple' }),
+      ).toBeEnabled();
+      const guide = screen.getByRole('region', { name: explanation });
+      for (const detail of methodDetails[pageKey]) {
+        expect(within(guide).getByText(detail)).toBeVisible();
+      }
+      expect(
+        inputs.compareDocumentPosition(guide) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      const signup = screen.getByRole('link', {
+        name: 'Commencer mon suivi dans Patriviz',
+      });
+      expect(signup).toHaveAttribute('href', '/login');
+      expect(
+        guide.compareDocumentPosition(signup) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(container.querySelector('#calculateur')).not.toContainElement(
+        signup,
+      );
+      expect(
+        screen.getByText(/Vos montants restent dans votre navigateur/u),
+      ).toBeVisible();
+      if (pageKey === 'global') {
+        expect(screen.getByText('Scénarios et partage')).toBeVisible();
+      } else {
+        expect(
+          screen.getByRole('button', { name: 'Ouvrir mes scénarios' }),
+        ).toBeVisible();
+      }
+      expect(screen.getByText(/Exemple fictif\./u)).toBeVisible();
+    });
+
+    it('preserves canonical metadata and exact visible/structured FAQ parity', async () => {
+      const { container } = render(
+        await PerformanceCalculatorPage({ pageKey }),
+      );
+      const metadata = buildCalculatorPageMetadata(CALCULATOR_PAGES[pageKey]);
+      expect(metadata.alternates?.canonical).toBe(canonical);
+      expect(metadata.openGraph?.url).toBe(canonical);
+      const data = JSON.parse(
+        container.querySelector('script[type="application/ld+json"]')!
+          .textContent!,
+      );
+      const faq = data['@graph'].find(
+        (item: { '@type': string }) => item['@type'] === 'FAQPage',
+      );
+      const visibleFaq = screen.getByRole('region', {
+        name: 'Comprendre le résultat',
+      });
+      expect(
+        within(visibleFaq).getAllByRole('heading', { level: 3 }),
+      ).toHaveLength(faq.mainEntity.length);
+      for (const question of faq.mainEntity) {
+        expect(
+          within(visibleFaq).getByRole('heading', { name: question.name }),
+        ).toBeVisible();
+        expect(
+          within(visibleFaq).getByText(question.acceptedAnswer.text),
+        ).toBeVisible();
+      }
+      expect(data['@graph'][0].itemListElement[2].item).toBe(
+        `https://patriviz.com${canonical}`,
+      );
+    });
+  },
+);

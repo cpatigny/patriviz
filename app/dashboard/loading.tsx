@@ -1,282 +1,159 @@
-import {
-  AppLoadingHeader,
-  AppLoadingShell,
-} from '@/components/app/app-loading-skeleton';
+import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const DASHBOARD_KPI_SKELETON_KEYS = [
-  'total-value',
-  'net-contributions',
+const KPI_KEYS = ['wealth', 'tax', 'cash', 'gain'] as const;
+const INSIGHT_KEYS = ['contributors', 'allocation', 'quality'] as const;
+const ANALYSIS_KEYS = [
   'performance',
-  'accounts',
-] as const;
-const DASHBOARD_GRID_LINE_KEYS = [
-  'top',
-  'upper-middle',
-  'lower-middle',
-  'bottom',
-] as const;
-const DASHBOARD_ALLOCATION_ROW_KEYS = [
-  'leading',
-  'middle',
-  'trailing',
+  'allocation',
+  'gains',
+  'flows',
+  'tax',
 ] as const;
 
-/**
- * Loading state for the authenticated dashboard while session-backed data is
- * being resolved.
- */
+/** Loading state aligned with the dashboard cockpit and its active analysis. */
 export default function DashboardLoading() {
   return (
-    <AppLoadingShell pageClassName="gap-6 lg:gap-7">
-      <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
-      <DashboardKpiStripSkeleton />
-      <DashboardChartSkeleton />
-      <section className="grid items-stretch gap-4 lg:grid-cols-3">
-        <DashboardSmallMetricCardSkeleton />
-        <DashboardSmallMetricCardSkeleton />
-        <DashboardSmallMetricCardSkeleton />
-      </section>
-      <DashboardAnnualPerformanceSkeleton />
-      <DashboardChartSkeleton />
-      <section className="space-y-4">
-        <DashboardSectionHeaderSkeleton />
-        <DashboardAllocationCardSkeleton />
-      </section>
-      <DashboardChartSkeleton />
-      <DashboardKpiDetailsSectionSkeleton />
-    </AppLoadingShell>
-  );
-}
-
-function DashboardKpiStripSkeleton() {
-  return (
-    <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
-      {Array.from({ length: 4 }, (_, index) => (
-        <div
-          key={DASHBOARD_KPI_SKELETON_KEYS[index]}
-          className="min-w-0 px-5 py-4"
-        >
-          <div className="space-y-3">
-            <Skeleton className="h-4 w-36 rounded-full" />
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-              <Skeleton className="h-7 w-44 rounded-full" />
-              {index === 2 ? (
-                <Skeleton className="h-4 w-14 rounded-full" />
-              ) : null}
-            </div>
-          </div>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function DashboardKpiDetailsSkeleton() {
-  return (
-    <Card className="px-6 py-5">
-      <div className="space-y-5">
-        <div className="grid gap-5 lg:grid-cols-3">
-          <DashboardKpiDetailPanelSkeleton actions={2} />
-          <DashboardKpiDetailPanelSkeleton actions={1} />
-          <div className="min-w-0 space-y-4 border-t border-border/70 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
-            <div className="space-y-2">
-              <Skeleton className="h-6 w-44 rounded-full" />
-              <Skeleton className="h-4 w-64 max-w-full rounded-full" />
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-4">
-                <Skeleton className="h-4 w-12 rounded-full" />
-                <Skeleton className="h-5 w-32 rounded-full" />
-              </div>
-              <div className="rounded-xl border border-border/70 px-3 py-3">
-                <div className="flex items-center justify-between gap-4">
-                  <Skeleton className="h-4 w-40 rounded-full" />
-                  <Skeleton className="h-5 w-28 rounded-full" />
-                </div>
-                <Skeleton className="mt-2 h-4 w-36 rounded-full" />
-              </div>
-              <div className="border-t border-border/70 pt-3">
-                <div className="flex items-center justify-between gap-4">
-                  <Skeleton className="h-4 w-40 rounded-full" />
-                  <Skeleton className="h-4 w-4 rounded-full" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function DashboardKpiDetailsSectionSkeleton() {
-  return (
-    <section className="space-y-4">
-      <DashboardSectionHeaderSkeleton />
-      <DashboardKpiDetailsSkeleton />
-    </section>
-  );
-}
-
-function DashboardSectionHeaderSkeleton() {
-  return (
-    <div className="max-w-3xl space-y-3 px-1">
-      <Skeleton className="h-4 w-40 rounded-full" />
-      <Skeleton className="h-7 w-72 rounded-full" />
-      <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-    </div>
-  );
-}
-
-function DashboardAnnualPerformanceSkeleton() {
-  return (
-    <Card className="min-w-0 overflow-hidden px-6 py-6">
-      <div className="space-y-4">
-        <Skeleton className="h-4 w-36 rounded-full" />
-        <Skeleton className="h-8 w-48 rounded-full" />
-        <Skeleton className="h-28 w-full rounded-xl" />
-      </div>
-    </Card>
-  );
-}
-
-function DashboardKpiDetailPanelSkeleton({ actions }: { actions: number }) {
-  return (
-    <div className="min-w-0 space-y-4">
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-36 rounded-full" />
-        <Skeleton className="h-4 w-full rounded-full" />
-        <Skeleton className="h-4 w-4/5 rounded-full" />
-      </div>
-      <Skeleton className="h-7 w-40 rounded-full" />
-      <div className="space-y-0 border-t border-border/70 pt-3">
-        {Array.from({ length: actions }, (_, index) => (
-          <div
-            key={`kpi-action-${index + 1}`}
-            className={index === 0 ? 'pb-3' : 'border-t border-border/70 pt-3'}
-          >
-            <div className="flex items-center justify-between gap-4 py-2">
-              <Skeleton className="h-4 w-40 rounded-full" />
-              <Skeleton className="h-4 w-4 rounded-full" />
-            </div>
+    <AppLoadingShell pageClassName="dashboard-cockpit gap-5 lg:gap-6">
+      <header className="space-y-3 pb-1">
+        <Skeleton className="h-8 w-52 rounded-lg" />
+        <Skeleton className="h-4 w-48 rounded-md" />
+      </header>
+      <section
+        className="grid grid-cols-1 overflow-hidden rounded-[1.5rem] border border-border bg-card sm:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t sm:[&>*:nth-child(2)]:border-t-0 sm:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l"
+        data-slot="dashboard-loading-kpis"
+      >
+        {KPI_KEYS.map((key) => (
+          <div key={key} className="space-y-3 px-5 py-4">
+            <Skeleton className="h-3.5 w-32 rounded-md" />
+            <Skeleton className="h-7 w-36 rounded-md" />
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function DashboardSmallMetricCardSkeleton() {
-  return (
-    <Card className="px-6 py-6">
-      <div className="space-y-3">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-28 rounded-full" />
-          <Skeleton className="h-8 w-44 rounded-full" />
+      </section>
+      <section
+        className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,0.8fr)]"
+        data-slot="dashboard-loading-primary-row"
+      >
+        <DashboardChartSkeleton />
+        <DashboardReconciliationSkeleton />
+      </section>
+      <section
+        className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.78fr)_minmax(18rem,0.78fr)]"
+        data-slot="dashboard-loading-insight-row"
+      >
+        {INSIGHT_KEYS.map((key, index) => (
+          <DashboardInsightSkeleton key={key} kind={index} />
+        ))}
+      </section>
+      <section
+        className="space-y-4"
+        data-slot="dashboard-loading-analysis-navigation"
+      >
+        <div
+          className="sm:hidden"
+          data-slot="dashboard-loading-mobile-analysis"
+        >
+          <Skeleton className="h-11 w-full rounded-lg" />
         </div>
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-4/5 rounded-full" />
-          <Skeleton className="h-4 w-2/3 rounded-full" />
+        <div
+          className="hidden grid-cols-5 gap-1 rounded-xl bg-card p-1 sm:grid"
+          data-slot="dashboard-loading-desktop-analyses"
+        >
+          {ANALYSIS_KEYS.map((key) => (
+            <Skeleton key={key} className="h-10 rounded-lg" />
+          ))}
         </div>
-        <div className="border-t border-border/70 pt-3">
-          <div className="flex items-center justify-between gap-4">
-            <Skeleton className="h-4 w-36 rounded-full" />
-            <Skeleton className="h-4 w-4 rounded-full" />
-          </div>
-        </div>
-      </div>
-    </Card>
+        <DashboardAnalysisSkeleton />
+      </section>
+    </AppLoadingShell>
   );
 }
 
 function DashboardChartSkeleton() {
   return (
-    <Card className="px-5 py-5 sm:px-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <Card
+      className="min-w-0 px-5 py-5 sm:px-6"
+      data-slot="dashboard-loading-chart"
+    >
+      <div className="flex items-start justify-between gap-4">
         <div className="space-y-2">
-          <Skeleton className="h-4 w-44 rounded-full" />
-          <Skeleton className="h-8 w-40 rounded-full" />
-          <Skeleton className="h-4 w-36 rounded-full" />
+          <Skeleton className="h-3.5 w-40 rounded-md" />
+          <Skeleton className="h-8 w-36 rounded-md" />
+          <Skeleton className="h-3.5 w-28 rounded-md" />
         </div>
-        <Skeleton className="h-7 w-36 rounded-full" />
+        <Skeleton className="h-9 w-36 rounded-lg" />
       </div>
-      <div className="mt-5 h-[17.5rem] w-full rounded-xl border border-border/70 px-4 py-5">
-        <div className="flex h-full gap-3">
-          <div className="flex w-14 flex-col justify-between py-2">
-            <Skeleton className="h-3 w-10 rounded-full" />
-            <Skeleton className="h-3 w-12 rounded-full" />
-            <Skeleton className="h-3 w-8 rounded-full" />
-            <Skeleton className="h-3 w-11 rounded-full" />
-          </div>
-          <div className="relative min-w-0 flex-1">
-            <div className="absolute inset-0 flex flex-col justify-between py-2">
-              {DASHBOARD_GRID_LINE_KEYS.map((key) => (
-                <Skeleton key={key} className="h-px w-full rounded-full" />
-              ))}
-            </div>
-            <div className="absolute inset-x-0 top-[22%] h-[42%]">
-              <svg
-                aria-hidden="true"
-                className="h-full w-full overflow-visible"
-                data-testid="dashboard-chart-skeleton-line"
-                preserveAspectRatio="none"
-                viewBox="0 0 100 100"
-              >
-                <polyline
-                  className="fill-none stroke-slate-400/35 dark:stroke-muted-foreground/16"
-                  points="2,78 12,55 24,70 36,32 48,64 60,24 72,56 84,30 98,48"
-                  strokeLinecap="butt"
-                  strokeLinejoin="miter"
-                  strokeWidth="4.5"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
-            </div>
-            <div className="absolute inset-x-0 bottom-0 flex justify-between">
-              <Skeleton className="h-3 w-12 rounded-full" />
-              <Skeleton className="h-3 w-12 rounded-full" />
-              <Skeleton className="h-3 w-12 rounded-full" />
-            </div>
-          </div>
-        </div>
+      <div className="mt-5 space-y-8 rounded-xl border border-border/70 p-5">
+        <Skeleton className="h-px w-full" />
+        <Skeleton className="h-px w-full" />
+        <Skeleton className="h-20 w-full rounded-lg" />
+        <Skeleton className="h-px w-full" />
       </div>
     </Card>
   );
 }
 
-function DashboardAllocationCardSkeleton() {
+function DashboardReconciliationSkeleton() {
   return (
-    <Card className="px-6 py-6">
-      <div className="space-y-5">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-24 rounded-full" />
-          <Skeleton className="h-7 w-44 rounded-full" />
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-full rounded-full" />
-            <Skeleton className="h-4 w-3/4 rounded-full" />
+    <Card className="space-y-5 px-5 py-5 sm:px-6">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-64 max-w-full rounded-md" />
+        <Skeleton className="h-4 w-full rounded-md" />
+        <Skeleton className="h-4 w-4/5 rounded-md" />
+      </div>
+      <Skeleton className="h-24 w-full rounded-2xl" />
+      <div className="space-y-4 border-t border-border pt-5">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="flex justify-between gap-4">
+            <Skeleton className="h-4 w-24 rounded-md" />
+            <Skeleton className="h-4 w-28 rounded-md" />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function DashboardInsightSkeleton({ kind }: { kind: number }) {
+  return (
+    <Card className="min-h-56 space-y-5 px-5 py-5 sm:px-6">
+      <Skeleton className="h-6 w-48 max-w-full rounded-md" />
+      {kind === 1 ? (
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+          <Skeleton className="size-28 shrink-0 rounded-full" />
+          <div className="w-full space-y-3">
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-4 w-full rounded-md" />
+            ))}
           </div>
         </div>
-        <div className="flex items-end justify-between gap-4">
-          <Skeleton className="h-4 w-24 rounded-full" />
-          <Skeleton className="h-7 w-32 rounded-full" />
-        </div>
+      ) : (
         <div className="space-y-4">
-          {DASHBOARD_ALLOCATION_ROW_KEYS.map((key) => (
-            <div key={key} className="space-y-2">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-2">
-                  <Skeleton className="h-4 w-36 rounded-full" />
-                  <Skeleton className="h-3 w-24 rounded-full" />
-                </div>
-                <Skeleton className="h-4 w-12 rounded-full" />
-              </div>
-              <Skeleton className="h-1.5 w-full rounded-full" />
+          {Array.from({ length: 3 }, (_, index) => (
+            <div
+              key={index}
+              className="flex items-center justify-between gap-4"
+            >
+              <Skeleton className="h-4 w-2/3 rounded-md" />
+              <Skeleton className="h-4 w-16 rounded-md" />
             </div>
           ))}
         </div>
-      </div>
+      )}
+    </Card>
+  );
+}
+
+function DashboardAnalysisSkeleton() {
+  return (
+    <Card
+      className="space-y-5 px-5 py-5 sm:px-6"
+      data-slot="dashboard-loading-analysis-panel"
+    >
+      <Skeleton className="h-6 w-52 rounded-md" />
+      <Skeleton className="h-4 w-80 max-w-full rounded-md" />
+      <Skeleton className="h-32 w-full rounded-xl" />
     </Card>
   );
 }

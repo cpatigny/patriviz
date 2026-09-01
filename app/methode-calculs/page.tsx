@@ -1,14 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CircleAlert } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
-import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import {
   ANALYTICS_CALCULATOR_TYPES,
   ANALYTICS_PUBLIC_ACTIONS,
@@ -173,53 +169,117 @@ export default async function CalculationMethodPage() {
         source={ANALYTICS_SOURCES.public}
       />
       <PublicHeaderServer />
-      <main className="min-h-screen bg-background text-white">
+      <main className="min-h-screen bg-background text-foreground">
         <JsonLdScript data={methodJsonLd} />
-        <nav
-          aria-label="Fil d’Ariane"
-          className="border-b border-border bg-background/80"
-        >
-          <ol className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2 px-6 py-3 text-base leading-6 text-zinc-200 lg:px-10">
+        <nav aria-label="Fil d’Ariane" className="border-b border-border">
+          <ol className="mx-auto flex max-w-7xl flex-wrap gap-2 px-6 py-3 text-sm text-muted-foreground lg:px-10">
             <li>
               <Link
                 href={APP_ROUTES.home}
-                className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                className="hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Accueil
               </Link>
             </li>
-            <li aria-hidden="true" className="text-zinc-400">
-              /
-            </li>
-            <li>
-              <Link
-                href={APP_ROUTES.calculationMethod}
-                className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-              >
-                Indicateurs et calculs
-              </Link>
-            </li>
-            <li aria-hidden="true" className="text-zinc-400">
-              /
-            </li>
-            <li aria-current="page" className="text-white">
-              Méthode de calcul
-            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">Méthode de calcul</li>
           </ol>
         </nav>
-        <section className="border-b border-border">
-          <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(18rem,0.42fr)] lg:px-10 lg:py-16">
-            <div>
-              <PublicHeroBadge>Méthode de calcul</PublicHeroBadge>
-              <h1 className="mt-6 max-w-4xl text-balance text-4xl font-semibold leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
-                Comment Patriviz calcule ses indicateurs
-              </h1>
-              <p className="mt-5 max-w-3xl text-pretty text-lg leading-8 text-zinc-300">
-                Patriviz transforme les données que vous saisissez ou importez
-                en indicateurs de suivi. Cette page décrit les définitions,
-                préconditions, exemples et limites sans présenter ces chiffres
-                comme des montants fiscaux officiels.
-              </p>
+        <div className="mx-auto max-w-7xl px-6 py-10 lg:px-10 lg:py-12">
+          <header className="max-w-4xl">
+            <h1
+              id="method-title"
+              className="text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl"
+            >
+              Comment Patriviz calcule ses indicateurs
+            </h1>
+            <p className="mt-5 text-lg leading-8 text-muted-foreground">
+              Patriviz transforme les données que vous saisissez ou importez en
+              indicateurs de suivi. Cette page décrit les définitions,
+              préconditions, exemples et limites sans présenter ces chiffres
+              comme des montants fiscaux officiels.
+            </p>
+          </header>
+          <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">
+            <nav
+              aria-label="Sommaire méthode"
+              className="border-y border-border py-5 lg:sticky lg:top-24"
+            >
+              <p className="mb-3 font-semibold">Sommaire</p>
+              <ul className="space-y-1">
+                {indicatorSections.map((section) => (
+                  <li key={section.id}>
+                    <a
+                      href={`#${section.id}`}
+                      className="block rounded-lg px-2 py-3 text-sm leading-6 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {section.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <article
+              aria-labelledby="method-title"
+              className="min-w-0 max-w-prose"
+            >
+              {indicatorSections.map((section) => (
+                <section
+                  id={section.id}
+                  key={section.id}
+                  className="scroll-mt-24 border-b border-border pb-10 [&+section]:pt-10"
+                >
+                  <h2 className="text-2xl font-semibold">{section.title}</h2>
+                  <p className="mt-4 leading-7">{section.definition}</p>
+                  <MethodFact label="Données utilisées" value={section.data} />
+                  <MethodFact
+                    label="Logique simplifiée"
+                    value={section.formula}
+                    emphasis
+                  />
+                  <MethodFact label="Exemple" value={section.example} />
+                  <MethodFact label="Limites" value={section.limits} />
+                </section>
+              ))}
+              <section className="mt-10">
+                <h2 className="text-2xl font-semibold">
+                  Les indicateurs aident à suivre, pas à décider à votre place.
+                </h2>
+                <p className="mt-4 leading-7 text-muted-foreground">
+                  Les calculs dépendent de la qualité des données ajoutées, de
+                  la disponibilité des valorisations et de la fiscalité estimée
+                  renseignée. Pour une décision fiscale, patrimoniale ou
+                  d’investissement, vérifiez les documents officiels et demandez
+                  un avis adapté à votre situation.
+                </p>
+                <p className="mt-4 leading-7 text-muted-foreground">
+                  La méthode Modified Dietz neutralise les apports et retraits
+                  datés pour éviter de lire un versement comme une performance.
+                </p>
+                <aside className="mt-6 rounded-xl border border-border bg-card p-5">
+                  <h3 className="font-semibold">Estimation seulement</h3>
+                  <p className="mt-3 leading-7 text-muted-foreground">
+                    Les montants après fiscalité estimée et les plus-values
+                    affichés dans Patriviz ne remplacent pas une déclaration, un
+                    IFU, un relevé courtier ou un document assureur.
+                  </p>
+                </aside>
+              </section>
+              <section className="mt-10 border-t border-border pt-8">
+                <h2 className="text-2xl font-semibold">
+                  Les limites à connaître.
+                </h2>
+                <div className="mt-6 space-y-6">
+                  {methodFaq.map(({ answer, question }) => (
+                    <div key={question}>
+                      <h3 className="text-lg font-semibold">{question}</h3>
+                      <p className="mt-3 leading-7 text-muted-foreground">
+                        {answer}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </section>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <AnalyticsTrackedActionLink
                   action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
@@ -257,148 +317,32 @@ export default async function CalculationMethodPage() {
                   Calculer une performance
                 </AnalyticsTrackedActionLink>
               </div>
-            </div>
-            <Card className="h-fit px-6 py-6 lg:sticky lg:top-24">
-              <CardLabel>Sommaire</CardLabel>
-              <nav aria-label="Sommaire méthode" className="mt-5 grid gap-2">
-                {indicatorSections.map((section) => (
-                  <a
-                    key={section.id}
-                    href={`#${section.id}`}
-                    className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-200 transition-colors hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-                  >
-                    {section.title}
-                  </a>
-                ))}
-              </nav>
-            </Card>
+            </article>
           </div>
-        </section>
-
-        <section className="border-b border-border">
-          <div className="mx-auto w-full max-w-7xl px-6 py-14 lg:px-10 lg:py-16">
-            <div className="grid gap-4">
-              {indicatorSections.map((section) => (
-                <article
-                  id={section.id}
-                  key={section.id}
-                  className="scroll-mt-24 rounded-[1rem] border border-border bg-card px-6 py-6"
-                >
-                  <CardLabel>Indicateur</CardLabel>
-                  <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white">
-                    {section.title}
-                  </h2>
-                  <div className="mt-5 grid gap-4 lg:grid-cols-2">
-                    <MethodFact label="Définition" value={section.definition} />
-                    <MethodFact
-                      label="Données utilisées"
-                      value={section.data}
-                    />
-                    <MethodFact
-                      label="Logique simplifiée"
-                      value={section.formula}
-                      className="lg:col-span-2"
-                      emphasis
-                    />
-                    <MethodFact label="Exemple" value={section.example} />
-                    <MethodFact
-                      label="Limites"
-                      value={section.limits}
-                      className="lg:col-span-2"
-                    />
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="border-b border-border">
-          <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.42fr)] lg:px-10 lg:py-16">
-            <div>
-              <CardLabel>Prudence</CardLabel>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Les indicateurs aident à suivre, pas à décider à votre place.
-              </h2>
-              <p className="mt-4 max-w-3xl text-base leading-7 text-zinc-400">
-                Les calculs dépendent de la qualité des données ajoutées, de la
-                disponibilité des valorisations et de la fiscalité estimée
-                renseignée. Pour une décision fiscale, patrimoniale ou
-                d’investissement, vérifiez les documents officiels et demandez
-                un avis adapté à votre situation.
-              </p>
-              <p className="mt-4 max-w-3xl text-base leading-7 text-zinc-400">
-                La méthode Modified Dietz neutralise les apports et retraits
-                datés pour éviter de lire un versement comme une performance.
-              </p>
-            </div>
-            <Card className="border-app-divider-accent-soft bg-app-accent-muted px-6 py-6">
-              <CircleAlert aria-hidden="true" className="size-5 text-accent" />
-              <CardTitle className="mt-5" size="lg">
-                Estimation seulement
-              </CardTitle>
-              <CardDescription className="mt-3">
-                Les montants après fiscalité estimée et les plus-values affichés
-                dans Patriviz ne remplacent pas une déclaration, un IFU, un
-                relevé courtier ou un document assureur.
-              </CardDescription>
-            </Card>
-          </div>
-        </section>
-
-        <section>
-          <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-14 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
-            <div>
-              <CardLabel>Questions fréquentes</CardLabel>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Les limites à connaître.
-              </h2>
-            </div>
-            <div className="grid gap-4">
-              {methodFaq.map(({ answer, question }) => (
-                <Card key={question} className="px-6 py-6">
-                  <CardTitle size="lg">{question}</CardTitle>
-                  <CardDescription className="mt-3" size="lg">
-                    {answer}
-                  </CardDescription>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
+        </div>
       </main>
     </>
   );
 }
 
 function MethodFact({
-  className,
   emphasis = false,
   label,
   value,
 }: {
-  className?: string;
   emphasis?: boolean;
   label: string;
   value: string;
 }) {
   return (
     <div
-      className={`rounded-xl border ${
-        emphasis
-          ? 'border-app-divider-accent-soft bg-app-accent-muted px-5 py-5'
-          : 'border-border bg-background/45 px-4 py-4'
-      } ${className ?? ''}`}
+      className={
+        emphasis ? 'mt-6 rounded-xl border border-border bg-card p-5' : 'mt-6'
+      }
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-        {label}
-      </p>
+      <h3 className="text-sm font-semibold">{label}</h3>
       <p
-        className={`mt-3 leading-6 ${
-          emphasis
-            ? 'font-mono text-lg font-semibold text-white sm:text-xl'
-            : 'text-sm text-zinc-300'
-        }`}
+        className={`mt-2 leading-7 ${emphasis ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
       >
         {value}
       </p>

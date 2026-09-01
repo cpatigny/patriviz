@@ -13,7 +13,10 @@ import {
 import { CardLabel } from '@/components/ui/card-label';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import type { ProfileSummary } from '@/lib/auth/profile';
-import { formatMoneyCurrency } from '@/lib/formatters/money';
+import {
+  formatMoneyCurrency,
+  formatSignedMoneyCurrency,
+} from '@/lib/formatters/money';
 import { cn } from '@/lib/utils';
 
 import { IncomeAndFeesCard } from './income-and-fees-card';
@@ -59,51 +62,66 @@ export function DashboardActivitySectionView({
   if (presentation === 'compact') {
     return (
       <section className="space-y-4">
-        <CardHeader className="px-0 py-0">
-          <div className="space-y-2">
-            <CardLabel>Mouvements et résultats</CardLabel>
-            <CardTitle size="lg">Ce qui a été saisi dans le suivi</CardTitle>
+        <CardHeader className="px-0 py-0" layout="split">
+          <div className="max-w-3xl space-y-2">
+            <CardTitle size="xl">Flux, revenus et résultats réalisés</CardTitle>
             <CardDescription>
               Indicateurs issus de l’historique depuis le début du suivi. Ils ne
               constituent pas une somme comptable de la variation du patrimoine.
             </CardDescription>
           </div>
+          <span className="rounded-lg bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
+            Depuis le début du suivi
+          </span>
         </CardHeader>
-        <div className="grid gap-4 md:grid-cols-3">
-          <DashboardActivityMetricCard
-            description="Versements moins retraits saisis sur vos comptes actifs."
-            label="Apports nets"
-            value={formatMoneyCurrency(
-              dashboardData.netCashContributions,
-              DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-            )}
-          />
-          <DashboardActivityMetricCard
-            description="Gains ou pertes générés par les ventes et arbitrages sortants."
-            label="Résultat réalisé"
-            tone={getRealizedGainLossTone(
-              dashboardData.realizedGainLoss?.amount,
-            )}
-            value={
-              dashboardData.realizedGainLoss?.amount == null ? (
-                <DashboardEmptyValue />
-              ) : (
-                formatMoneyCurrency(
-                  dashboardData.realizedGainLoss.amount,
-                  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+        <Card className="overflow-hidden px-0 py-0" data-activity-ledger>
+          <div className="grid md:grid-cols-3 md:divide-x md:divide-border">
+            <DashboardActivityMetricCard
+              description="Versements moins retraits saisis sur vos comptes actifs."
+              label="Apports nets"
+              value={formatMoneyCurrency(
+                dashboardData.netCashContributions,
+                DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+              )}
+            />
+            <DashboardActivityMetricCard
+              description="Gains ou pertes générés par les ventes et arbitrages sortants."
+              label="Résultat réalisé"
+              tone={getRealizedGainLossTone(
+                dashboardData.realizedGainLoss?.amount,
+              )}
+              value={
+                dashboardData.realizedGainLoss?.amount == null ? (
+                  <DashboardEmptyValue />
+                ) : (
+                  formatMoneyCurrency(
+                    dashboardData.realizedGainLoss.amount,
+                    DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+                  )
                 )
-              )
-            }
-          />
-          <DashboardActivityMetricCard
-            description="Revenus renseignés et frais payés dans l’historique."
-            label="Revenus et frais"
-            value={formatMoneyCurrency(
-              dashboardData.incomeAndFees.incomeTotal,
-              DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-            )}
-          />
-        </div>
+              }
+            />
+            <DashboardActivityMetricCard
+              detail={
+                <span className="inline-flex items-center gap-2">
+                  <span className="text-muted-foreground">Frais</span>
+                  <span className="font-mono tabular-nums text-foreground">
+                    {formatSignedMoneyCurrency(
+                      -Number(dashboardData.incomeAndFees.feesTotal),
+                      DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+                    )}
+                  </span>
+                </span>
+              }
+              description="Revenus renseignés et frais payés dans l’historique."
+              label="Revenus"
+              value={formatMoneyCurrency(
+                dashboardData.incomeAndFees.incomeTotal,
+                DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+              )}
+            />
+          </div>
+        </Card>
       </section>
     );
   }
@@ -136,17 +154,19 @@ export function DashboardActivitySectionView({
 
 function DashboardActivityMetricCard({
   description,
+  detail,
   label,
   tone,
   value,
 }: {
   description: string;
+  detail?: ReactNode | undefined;
   label: string;
   tone?: 'negative' | 'positive' | undefined;
   value: ReactNode;
 }) {
   return (
-    <Card className="h-full px-5 py-5">
+    <div className="border-b border-border px-5 py-5 last:border-b-0 md:border-b-0 sm:px-6 sm:py-6">
       <div className="space-y-3">
         <CardLabel>{label}</CardLabel>
         <CardTitle
@@ -159,9 +179,10 @@ function DashboardActivityMetricCard({
         >
           {value}
         </CardTitle>
+        {detail ? <div className="text-xs">{detail}</div> : null}
         <CardDescription>{description}</CardDescription>
       </div>
-    </Card>
+    </div>
   );
 }
 

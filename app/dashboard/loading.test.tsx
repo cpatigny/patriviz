@@ -3,31 +3,48 @@ import { render } from '@testing-library/react';
 import DashboardLoading from './loading';
 
 describe('DashboardLoading', () => {
-  it('renders the compact KPI strip and deferred detail skeletons', () => {
+  it('mirrors the current cockpit and renders only one analysis placeholder', () => {
     const { container } = render(<DashboardLoading />);
 
     const kpiStrip = container.querySelector(
-      'section.grid.overflow-hidden.border.border-border.bg-card.md\\:grid-cols-2.xl\\:grid-cols-4',
+      '[data-slot="dashboard-loading-kpis"]',
     );
-    const kpiDetailCard = container.querySelector(
-      '[data-slot="card"] .grid.gap-5.lg\\:grid-cols-3',
+    const primaryRow = container.querySelector(
+      '[data-slot="dashboard-loading-primary-row"]',
     );
-    const chartSkeletons = container.querySelectorAll(
-      '[data-slot="card"] .h-\\[17\\.5rem\\]',
+    const insightRow = container.querySelector(
+      '[data-slot="dashboard-loading-insight-row"]',
     );
-    const chartSkeletonLine = container.querySelector(
-      '[data-testid="dashboard-chart-skeleton-line"] polyline',
+    const analysisNavigation = container.querySelector(
+      '[data-slot="dashboard-loading-analysis-navigation"]',
+    );
+    const analysisPanels = container.querySelectorAll(
+      '[data-slot="dashboard-loading-analysis-panel"]',
     );
 
     expect(kpiStrip).not.toBeNull();
-    expect(kpiStrip?.classList.contains('rounded-[1.5rem]')).toBe(true);
     expect(kpiStrip?.children).toHaveLength(4);
-    expect(chartSkeletons.length).toBeGreaterThanOrEqual(3);
-    expect(chartSkeletonLine).not.toBeNull();
-    expect(chartSkeletonLine?.getAttribute('stroke-linecap')).toBe('butt');
-    expect(chartSkeletonLine?.getAttribute('vector-effect')).toBe(
-      'non-scaling-stroke',
-    );
-    expect(kpiDetailCard).not.toBeNull();
+    expect(primaryRow?.children).toHaveLength(2);
+    expect(insightRow?.children).toHaveLength(3);
+    expect(analysisNavigation).not.toBeNull();
+    expect(analysisPanels).toHaveLength(1);
+    expect(
+      container.querySelectorAll('[data-slot="dashboard-loading-chart"]'),
+    ).toHaveLength(1);
+  });
+
+  it('uses a compact mobile analysis selector instead of five cramped tabs', () => {
+    const { container } = render(<DashboardLoading />);
+
+    expect(
+      container.querySelector(
+        '[data-slot="dashboard-loading-mobile-analysis"]',
+      ),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        '[data-slot="dashboard-loading-desktop-analyses"]',
+      ),
+    ).not.toBeNull();
   });
 });

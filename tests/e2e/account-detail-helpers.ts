@@ -31,7 +31,24 @@ export async function openAccountDetailTab(
   page: Page,
   tabName: AccountDetailTab,
 ) {
-  await page.locator(getAccountDetailTabSelector(tabName)).click();
+  const desktopTab = page.locator(getAccountDetailTabSelector(tabName));
+  const usesDesktopNavigation = await page.evaluate(
+    () => window.matchMedia('(min-width: 640px)').matches,
+  );
+
+  if (usesDesktopNavigation) {
+    await desktopTab.click();
+  } else {
+    const mobileTrigger = page.getByRole('button', { name: /^Section :/ });
+
+    await expect(mobileTrigger).toBeVisible();
+
+    if ((await mobileTrigger.textContent()) !== `Section : ${tabName}`) {
+      await mobileTrigger.click();
+      await page.getByRole('link', { name: tabName, exact: true }).click();
+    }
+  }
+
   await expectActiveAccountDetailTab(page, tabName);
   await expect(page.getByRole('tabpanel', { name: tabName })).toBeVisible();
   await expect(
@@ -51,9 +68,18 @@ export async function expectActiveAccountDetailTab(
   page: Page,
   tabName: AccountDetailTab,
 ) {
-  await expect(
-    page.locator(getAccountDetailTabSelector(tabName)),
-  ).toHaveAttribute('aria-selected', 'true');
+  const desktopTab = page.locator(getAccountDetailTabSelector(tabName));
+  const usesDesktopNavigation = await page.evaluate(
+    () => window.matchMedia('(min-width: 640px)').matches,
+  );
+
+  if (usesDesktopNavigation) {
+    await expect(desktopTab).toHaveAttribute('aria-selected', 'true');
+  } else {
+    await expect(
+      page.getByRole('button', { name: `Section : ${tabName}` }),
+    ).toBeVisible();
+  }
 }
 
 /**

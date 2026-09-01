@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type React from 'react';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
@@ -42,32 +42,28 @@ jest.mock('@/components/app/app-shell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-jest.mock('@/components/ui/action', () => ({
-  ActionArrowLink: ({ children }: { children: React.ReactNode }) => (
-    <a>{children}</a>
-  ),
+jest.mock('./_components/accounts-kpi-strip', () => ({
+  AccountsKpiStrip: () => <section aria-label="Synthèse patrimoniale" />,
 }));
 
-jest.mock('@/components/ui/card', () => ({
-  Card: ({ children }: { children: React.ReactNode }) => (
-    <section>{children}</section>
-  ),
-  CardDescription: ({ children }: { children: React.ReactNode }) => (
-    <p>{children}</p>
-  ),
-  CardTitle: ({ children }: { children: React.ReactNode }) => (
-    <h2>{children}</h2>
-  ),
-}));
-
-jest.mock('@/components/ui/card-label', () => ({
-  CardLabel: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-}));
-
-jest.mock('@/components/ui/tabs', () => ({
-  TabsLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-  TabsNavigationList: ({ children }: { children: React.ReactNode }) => (
-    <nav>{children}</nav>
+jest.mock('./_components/accounts-list-interactive-region', () => ({
+  AccountsListInteractiveRegion: ({
+    children,
+    emptyStateProps,
+  }: {
+    children: React.ReactNode;
+    emptyStateProps?: { portfolioAccountLimitReached: boolean };
+  }) => (
+    <>
+      {children ??
+        (emptyStateProps ? (
+          <span>
+            {emptyStateProps.portfolioAccountLimitReached
+              ? 'Upgrade compte requis'
+              : 'Ajout compte'}
+          </span>
+        ) : null)}
+    </>
   ),
 }));
 
@@ -299,7 +295,77 @@ describe('AccountsPage', () => {
     expect(screen.getByText('Wallet crypto')).toBeVisible();
   });
 
-  it('paginates account cards on the server', async () => {
+  it('calculates exact group totals and counts unvalued matching accounts', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea-1', 'PEA Principal', 'PEA', false),
+      createAccount('account-pea-2', 'PEA Linxea', 'PEA', false),
+      createAccount('account-pea-3', 'PEA sans valeur', 'PEA', false),
+    ]);
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: ['account-pea-1', 'account-pea-2', 'account-pea-3'],
+        aggregates: [
+          createAggregate('account-pea-1', '100.00'),
+          createAggregate('account-pea-2', '250.00'),
+          createAggregate('account-pea-3', null),
+        ],
+      },
+    );
+
+    const { loadAccountsListServerData } =
+      await import('./_services/accounts-list-server-data');
+    const data = await loadAccountsListServerData({
+      profileId: 'profile-1',
+    });
+    const group = data.accountGroups.find(
+      ({ category }) => category === 'INVESTMENT',
+    );
+
+    expect(group?.latestTotalValue).toBe('350.00');
+    expect(group?.totalAccountCount).toBe(3);
+  });
+
+  it('calculates group metadata across the complete filtered result before pagination', async () => {
+    const accounts = Array.from({ length: 10 }, (_, index) =>
+      createAccount(
+        `account-${index + 1}`,
+        `Linxea PEA ${index + 1}`,
+        'PEA',
+        false,
+      ),
+    );
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue(
+      accounts,
+    );
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
+      {
+        activeAccountIds: accounts.map(({ id }) => id),
+        aggregates: accounts.map(({ id }, index) =>
+          createAggregate(
+            id,
+            index === 0 ? '100.00' : index === 9 ? '250.00' : null,
+          ),
+        ),
+      },
+    );
+
+    const { loadAccountsListServerData } =
+      await import('./_services/accounts-list-server-data');
+    const data = await loadAccountsListServerData({
+      page: '1',
+      profileId: 'profile-1',
+      search: 'linxea',
+    });
+    const group = data.accountGroups.find(
+      ({ category }) => category === 'INVESTMENT',
+    );
+
+    expect(group?.accounts).toHaveLength(9);
+    expect(group?.latestTotalValue).toBe('350.00');
+    expect(group?.totalAccountCount).toBe(10);
+  });
+
+  it('paginates account rows on the server', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue(
       Array.from({ length: 10 }, (_, index) =>
         createAccount(`account-${index + 1}`, `Compte ${index + 1}`, 'PEA'),
@@ -323,6 +389,81 @@ describe('AccountsPage', () => {
     );
   });
 
+  it('filters account rows by the URL search query and preserves it in pagination links', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Principal', 'PEA', false),
+      createAccount('account-pee', 'Plan entreprise', 'PEE', false),
+      ...Array.from({ length: 9 }, (_, index) =>
+        createAccount(
+          `account-extra-${index + 1}`,
+          `PEA complémentaire ${index + 1}`,
+          'PEA',
+          false,
+        ),
+      ),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ search: 'pea' }),
+      }),
+    );
+
+    expect(screen.getByText('PEA Principal')).toBeVisible();
+    expect(screen.queryByText('Plan entreprise')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Page 2' })).toHaveAttribute(
+      'href',
+      '/accounts?search=pea&page=2',
+    );
+  });
+
+  it('filters archived accounts without returning matching active accounts', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-active', 'PEA actif', 'PEA', false),
+    ]);
+    listPrismaArchivedPortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-archived', 'PEA archivé', 'PEA', true),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ search: 'pea', status: 'archived' }),
+      }),
+    );
+
+    expect(screen.getByText('PEA archivé')).toBeVisible();
+    expect(screen.queryByText('PEA actif')).not.toBeInTheDocument();
+  });
+
+  it('clamps a requested page beyond the filtered result count', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Principal', 'PEA', false),
+      ...Array.from({ length: 9 }, (_, index) =>
+        createAccount(
+          `account-livret-${index + 1}`,
+          `Livret ${index + 1}`,
+          'LIVRET_A',
+          false,
+        ),
+      ),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ page: '3', search: 'pea' }),
+      }),
+    );
+
+    expect(screen.getByText('PEA Principal')).toBeVisible();
+    expect(screen.queryByText('Livret 1')).not.toBeInTheDocument();
+  });
+
   it('renders the requested account page', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue(
       Array.from({ length: 10 }, (_, index) =>
@@ -342,7 +483,7 @@ describe('AccountsPage', () => {
     expect(screen.getByText('Compte 10')).toBeVisible();
   });
 
-  it('shows total valued and latent gain metrics on account cards', async () => {
+  it('shows latest value and latent gain metrics on account rows', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA actif', 'PEA'),
     ]);
@@ -421,15 +562,26 @@ describe('AccountsPage', () => {
       }),
     );
 
-    expect(screen.getByText('Total valorisé')).toBeVisible();
-    expect(screen.getByText(hasNormalizedText('12 500,00 €'))).toBeVisible();
-    expect(screen.getByText('Au 2 mai 2026')).toBeVisible();
-    expect(screen.getByText('Plus-value latente')).toBeVisible();
-    expect(screen.getByText(hasNormalizedText('+1 500,00 €'))).toBeVisible();
-    expect(screen.getByText(hasNormalizedText('+13,6 %'))).toBeVisible();
+    const accountLink = screen.getByRole('link', {
+      name: 'Ouvrir PEA actif',
+    });
+    expect(within(accountLink).getByText('Dernière valeur')).toBeVisible();
+    expect(
+      within(accountLink).getByText(hasNormalizedText('12 500,00 €')),
+    ).toBeVisible();
+    expect(
+      within(accountLink).getByText('Valorisé au 2 mai 2026'),
+    ).toBeVisible();
+    expect(within(accountLink).getByText('Plus-value latente')).toBeVisible();
+    expect(
+      within(accountLink).getByText(hasNormalizedText('+1 500,00 €')),
+    ).toBeVisible();
+    expect(
+      within(accountLink).getByText(hasNormalizedText('+13,6 %')),
+    ).toBeVisible();
   });
 
-  it('rebuilds active account card totals with current cash', async () => {
+  it('rebuilds active account row totals with current cash', async () => {
     const transactions = [
       {
         amount: '500.00',
@@ -514,10 +666,14 @@ describe('AccountsPage', () => {
       'LIFE_INSURANCE',
       { includeValuationCoverage: false },
     );
-    expect(screen.getByText(hasNormalizedText('1 058,84 €'))).toBeVisible();
+    expect(
+      within(
+        screen.getByRole('link', { name: 'Ouvrir Assurance vie' }),
+      ).getByText(hasNormalizedText('1 058,84 €')),
+    ).toBeVisible();
   });
 
-  it('uses fresh account analytics aggregates for active account cards without full histories', async () => {
+  it('uses fresh analytics aggregates for active rows without full histories', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA actif', 'PEA', false),
     ]);
@@ -553,8 +709,15 @@ describe('AccountsPage', () => {
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
     ).not.toHaveBeenCalled();
-    expect(screen.getByText(hasNormalizedText('12 500,00 €'))).toBeVisible();
-    expect(screen.getByText(hasNormalizedText('+1 500,00 €'))).toBeVisible();
+    const accountLink = screen.getByRole('link', {
+      name: 'Ouvrir PEA actif',
+    });
+    expect(
+      within(accountLink).getByText(hasNormalizedText('12 500,00 €')),
+    ).toBeVisible();
+    expect(
+      within(accountLink).getByText(hasNormalizedText('+1 500,00 €')),
+    ).toBeVisible();
   });
 });
 
@@ -581,5 +744,19 @@ function createAccount(
     perContributionDeductibility: null,
     taxExitMode: null,
     updatedAt: new Date('2026-05-01T00:00:00.000Z'),
+  };
+}
+
+function createAggregate(
+  portfolioAccountId: string,
+  latestTotalValue: string | null,
+) {
+  return {
+    latestTotalValue,
+    latestValuedAt:
+      latestTotalValue === null ? null : new Date('2026-05-02T00:00:00.000Z'),
+    portfolioAccountId,
+    unrealizedGainLossAmount: null,
+    unrealizedGainLossRate: null,
   };
 }

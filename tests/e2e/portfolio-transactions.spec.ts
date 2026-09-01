@@ -82,9 +82,10 @@ test('authenticated users can add a cash movement from an account detail page', 
   await expect(depositRow).toContainText('Virement entrant');
   await expect(depositRow).toContainText('+500,00 €');
   await expect(
-    page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Liquidités', { exact: true }),
-    }),
+    page
+      .getByRole('region', { name: 'Résumé financier du compte' })
+      .getByText('Liquidités', { exact: true })
+      .locator('..'),
   ).toContainText('500,00 €');
 });
 
@@ -178,16 +179,12 @@ test('authenticated users can add a buy operation from an account detail page', 
     page.getByRole('cell', { name: '-1 026,59 €', exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Liquidités', { exact: true }),
-    }),
+    page
+      .getByRole('region', { name: 'Résumé financier du compte' })
+      .getByText('Liquidités', { exact: true })
+      .locator('..'),
   ).toContainText('-1 026,59 €');
-  await expect(page.getByText('Liquidités négatives')).toBeVisible();
-  await expect(
-    page.getByText(
-      'Certaines opérations ont probablement été saisies avant les versements correspondants.',
-    ),
-  ).toBeVisible();
+  await expect(page.getByText('Liquidités négatives')).toHaveCount(0);
 });
 
 test('assurance-vie users can add a paired arbitrage while PEA users cannot', async ({
@@ -473,9 +470,10 @@ test('authenticated users can edit a transaction from an account detail page', a
   await expect(row).toContainText('Versement mensuel');
   await expect(row).toContainText('+600,00 €');
   await expect(
-    page.locator('[data-slot="card"]').filter({
-      has: page.getByText('Liquidités', { exact: true }),
-    }),
+    page
+      .getByRole('region', { name: 'Résumé financier du compte' })
+      .getByText('Liquidités', { exact: true })
+      .locator('..'),
   ).toContainText('600,00 €');
 });
 
@@ -509,11 +507,15 @@ test('authenticated users can delete a transaction from an account detail page',
   });
 
   await row.getByRole('button', { name: /Ouvrir les actions/ }).click();
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Supprimer cette opération ?' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Confirmer' }).click();
+  const deleteMenuItem = page.getByRole('menuitem', { name: 'Supprimer' });
+  await expect(deleteMenuItem).toBeVisible();
+  await deleteMenuItem.click();
+
+  const deleteDialog = page.getByRole('alertdialog', {
+    name: 'Supprimer cette opération ?',
+  });
+  await expect(deleteDialog).toBeVisible({ timeout: 10_000 });
+  await deleteDialog.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(page.getByText('Opération supprimée : Versement')).toBeVisible();
   await page.reload();
@@ -780,7 +782,12 @@ test('account detail pages expose stacked positions and operations on mobile', a
   await page.getByRole('button', { name: 'Détails du support' }).click();
   const mobilePositionItem = activeTabPanel
     .locator('[data-slot="accordion-item"]')
-    .first();
+    .filter({
+      has: page.getByRole('button', {
+        name: 'Détails du support',
+        exact: true,
+      }),
+    });
   await expect(mobilePositionItem.getByText('ISIN')).toBeVisible();
   await expect(mobilePositionItem.getByText('LU1681043599')).toBeVisible();
   await openAccountDetailTab(page, 'Valorisations');

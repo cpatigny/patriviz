@@ -5,7 +5,6 @@
  */
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import { Badge } from '@/components/ui/badge';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
@@ -28,6 +27,13 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { CircleHelp, ListChecks } from 'lucide-react';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '@/components/ui/accordion';
+import type { ReactNode } from 'react';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { isAccountOnboardingPending } from './account-onboarding-state';
@@ -102,8 +108,8 @@ export function AccountOnboardingCard({
     shouldShowTermDepositContractOnboarding(accountKind, hasTermDepositContract)
   ) {
     return (
-      <Card className="border-app-accent/35 px-5 py-6 sm:px-8 sm:py-7">
-        <div className="max-w-5xl space-y-7">
+      <Card data-testid="account-onboarding" className="px-5 py-6 sm:px-6">
+        <div className="max-w-3xl space-y-5">
           <AccountOnboardingHeader
             description="Le compte à terme a besoin de ses conditions contractuelles avant d’être suivi correctement."
             title="Compléter les conditions du compte à terme"
@@ -180,8 +186,8 @@ export function AccountOnboardingCard({
   });
 
   return (
-    <Card className="border-app-accent/35 px-5 py-6 sm:px-8 sm:py-7">
-      <div className="max-w-5xl space-y-7">
+    <Card data-testid="account-onboarding" className="px-5 py-6 sm:px-6">
+      <div className="max-w-3xl space-y-5">
         <AccountOnboardingHeader
           description={getAccountOnboardingHeaderDescription({
             accountKind,
@@ -191,6 +197,7 @@ export function AccountOnboardingCard({
             accountKind,
             nextStep,
           })}
+          recommended={nextStep.layout === 'initial-options'}
           title={getAccountOnboardingHeaderTitle({
             accountKind,
             nextStep,
@@ -245,16 +252,22 @@ type AccountOnboardingGlossaryItem = {
 function AccountOnboardingHeader({
   description,
   guidance,
+  recommended,
   title,
 }: {
   description: string;
   guidance?: string | undefined;
+  recommended?: boolean | undefined;
   title: string;
 }) {
   return (
     <div className="space-y-3">
-      <CardLabel>Démarrage guidé</CardLabel>
       <div className="space-y-2">
+        {recommended ? (
+          <Badge size="status" variant="accent">
+            Recommandé
+          </Badge>
+        ) : null}
         <CardTitle className="max-w-2xl text-pretty" size="lg">
           {title}
         </CardTitle>
@@ -276,6 +289,9 @@ function getAccountOnboardingHeaderTitle({
   accountKind: PortfolioAccountKind;
   nextStep: AccountOnboardingNextStep;
 }) {
+  if (nextStep.layout === 'initial-options') {
+    return getQuickStartTitle(accountKind);
+  }
   if (nextStep.layout === 'valuation') {
     return getValuationStepHeaderTitle(accountKind);
   }
@@ -313,6 +329,9 @@ function getAccountOnboardingHeaderDescription({
   accountKind: PortfolioAccountKind;
   nextStep: AccountOnboardingNextStep;
 }) {
+  if (nextStep.layout === 'initial-options') {
+    return getQuickStartDescription(accountKind);
+  }
   if (nextStep.layout === 'valuation') {
     return nextStep.description;
   }
@@ -336,6 +355,10 @@ function getAccountOnboardingHeaderDescription({
     return getFirstPositionHeaderDescription(accountKind);
   }
 
+  return getAccountSetupDescription(accountKind);
+}
+
+function getAccountSetupDescription(accountKind: PortfolioAccountKind) {
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
     return 'Choisissez comment initialiser ce compte dans Patriviz : valeur actuelle ou historique des mouvements.';
   }
@@ -387,7 +410,7 @@ function getAccountOnboardingHeaderGuidance({
     return undefined;
   }
 
-  return 'Choisissez un point de départ simple pour afficher la valeur du compte, ou retracez les mouvements si vous voulez expliquer tout l’historique.';
+  return undefined;
 }
 
 function getFirstPositionHeaderDescription(accountKind: PortfolioAccountKind) {
@@ -481,38 +504,34 @@ function AccountOnboardingGlossary({
   items: AccountOnboardingGlossaryItem[];
 }) {
   return (
-    <section
+    <Accordion
       aria-label="Vocabulaire utile"
-      className="space-y-4 border-t border-border pt-5"
+      className="border-t border-border pt-2"
     >
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
+      <AccordionItem value="glossary">
+        <AccordionTrigger className="min-h-11 justify-start gap-2 py-2 text-muted-foreground hover:text-foreground hover:no-underline">
           <CircleHelp
             aria-hidden="true"
             className="size-4 shrink-0 text-muted-foreground"
           />
-          <h3 className="text-sm font-semibold text-foreground">
-            Comprendre les termes
-          </h3>
-        </div>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          Un rappel rapide des mots utilisés dans les actions ci-dessus.
-        </p>
-      </div>
-      <dl className="grid gap-3 md:grid-cols-3">
-        {items.map((item) => (
-          <div
-            key={item.term}
-            className="grid gap-1 rounded-[0.875rem] border border-border bg-secondary/25 px-4 py-3"
-          >
-            <dt className="text-sm font-medium text-foreground">{item.term}</dt>
-            <dd className="text-sm leading-6 text-muted-foreground">
-              {item.description}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+          Comprendre les termes
+        </AccordionTrigger>
+        <AccordionContent>
+          <dl className="space-y-3 pb-2 pt-2">
+            {items.map((item) => (
+              <div key={item.term} className="grid gap-1">
+                <dt className="text-sm font-medium text-foreground">
+                  {item.term}
+                </dt>
+                <dd className="text-sm leading-6 text-muted-foreground">
+                  {item.description}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
 
@@ -817,6 +836,36 @@ type AccountOnboardingNextStep = ReturnType<
   typeof getAccountOnboardingNextStep
 >;
 
+/**
+ * Gives the recommended onboarding action a clear visual priority while
+ * keeping every existing alternative available on demand.
+ */
+function OnboardingNextStep({
+  alternateActions,
+  children,
+}: {
+  alternateActions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-4">
+      {children}
+      {alternateActions ? (
+        <Accordion>
+          <AccordionItem value="alternatives">
+            <AccordionTrigger className="min-h-11 gap-2 border-border bg-secondary/25 px-3 py-2 text-muted-foreground hover:bg-muted hover:text-foreground hover:no-underline">
+              Je préfère une autre méthode
+            </AccordionTrigger>
+            <AccordionContent className="pt-4 space-y-5">
+              {alternateActions}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      ) : null}
+    </div>
+  );
+}
+
 function AccountOnboardingActions({
   accountId,
   accountKind,
@@ -879,15 +928,8 @@ function AccountOnboardingActions({
     }
 
     return (
-      <div className="space-y-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <AddPortfolioPositionDialog
-            accountId={accountId}
-            accountKind={accountKind}
-            currentPlan={currentPlan}
-            onPositionCreated={onPositionCreated}
-            positionLimitReached={positionLimitReached}
-          />
+      <OnboardingNextStep
+        alternateActions={
           <PortfolioImportDialog
             accountId={accountId}
             canUsePortfolioImports={canUsePortfolioImports}
@@ -896,11 +938,21 @@ function AccountOnboardingActions({
             positionImportSubjectPlural={subjectCopy.plural}
             triggerLabel={`Importer des ${subjectCopy.plural}`}
           />
+        }
+      >
+        <div className="space-y-4">
+          <AddPortfolioPositionDialog
+            accountId={accountId}
+            accountKind={accountKind}
+            currentPlan={currentPlan}
+            onPositionCreated={onPositionCreated}
+            positionLimitReached={positionLimitReached}
+          />
+          <p className="text-sm leading-6 text-muted-foreground">
+            {nextStep.detail}
+          </p>
         </div>
-        <p className="text-sm leading-6 text-muted-foreground">
-          {nextStep.detail}
-        </p>
-      </div>
+      </OnboardingNextStep>
     );
   }
 
@@ -915,11 +967,24 @@ function AccountOnboardingActions({
       const confirmCopy = getConfirmableInitialValuationCopy(accountKind);
 
       return (
-        <div className="space-y-3">
-          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-            {confirmCopy.description}
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <OnboardingNextStep
+          alternateActions={renderOnboardingValuationDialog({
+            accountId,
+            accountKind,
+            accountOpenedAt,
+            currentPlan,
+            onValuationsCreated,
+            positions,
+            title: confirmCopy.alternativeTitle,
+            triggerLabel: confirmCopy.alternativeTriggerLabel,
+            triggerVariant: 'secondary',
+            valuationLimitReached,
+          })}
+        >
+          <div className="space-y-4">
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+              {confirmCopy.description}
+            </p>
             {renderOnboardingValuationDialog({
               accountId,
               accountKind,
@@ -937,63 +1002,115 @@ function AccountOnboardingActions({
               triggerVariant: 'primary',
               valuationLimitReached,
             })}
-            {renderOnboardingValuationDialog({
-              accountId,
-              accountKind,
-              accountOpenedAt,
-              currentPlan,
-              onValuationsCreated,
-              positions,
-              title: confirmCopy.alternativeTitle,
-              triggerLabel: confirmCopy.alternativeTriggerLabel,
-              triggerVariant: 'secondary',
-              valuationLimitReached,
-            })}
+            <p className="text-xs leading-5 text-muted-foreground">
+              {confirmCopy.note}
+            </p>
           </div>
-          <p className="text-xs leading-5 text-muted-foreground">
-            {confirmCopy.note}
-          </p>
-        </div>
+        </OnboardingNextStep>
       );
     }
 
     return (
-      <div className="space-y-2">
-        {!hasAnyValuationSnapshots
-          ? renderOnboardingValuationDialog({
-              accountId,
-              accountKind,
-              accountOpenedAt,
-              currentPlan,
-              onValuationsCreated,
-              positions,
-              title: getFirstValuationTitle(accountKind),
-              triggerLabel: nextStep.valuationActionLabel,
-              triggerVariant: 'primary',
-              valuationLimitReached,
-            })
-          : null}
-        <p className="text-sm leading-6 text-muted-foreground">
-          {nextStep.detail}
-        </p>
-      </div>
+      <OnboardingNextStep>
+        <div className="space-y-4">
+          {!hasAnyValuationSnapshots
+            ? renderOnboardingValuationDialog({
+                accountId,
+                accountKind,
+                accountOpenedAt,
+                currentPlan,
+                onValuationsCreated,
+                positions,
+                title: getFirstValuationTitle(accountKind),
+                triggerLabel: nextStep.valuationActionLabel,
+                triggerVariant: 'primary',
+                valuationLimitReached,
+              })
+            : null}
+          <p className="text-sm leading-6 text-muted-foreground">
+            {nextStep.detail}
+          </p>
+        </div>
+      </OnboardingNextStep>
     );
   }
 
   if (nextStep.layout === 'historical-continuation') {
+    const continuationOperationActions = getVisibleHistoricalOperationActions(
+      nextStep.historicalOperationActions,
+      'continuation',
+      accountKind,
+    );
+    const isFundingContinuation =
+      getPortfolioAccountBehavior(accountKind).presentationFamily !== 'balance';
+    const continuationSecondaryActions =
+      renderAccountOnboardingSecondaryActions({
+        accountId,
+        accountKind,
+        canUsePortfolioImports,
+        currentPlan,
+        hasAnyValuationSnapshots,
+      });
+    const continuationAlternateActions =
+      continuationOperationActions.length > 0 ||
+      continuationSecondaryActions ? (
+        <>
+          {continuationOperationActions.map((action) => {
+            const prefill = getTermDepositInitialOperationPrefill({
+              accountKind,
+              accountOpenedAt,
+              action,
+              termDepositPrincipalAmount,
+            });
+
+            return (
+              <div key={action.transactionKind} className="space-y-2">
+                <AddPortfolioTransactionDialog
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  accountOpenedAt={accountOpenedAt}
+                  currentPlan={currentPlan}
+                  initialAmount={prefill.amount}
+                  initialDescription={prefill.description}
+                  initialExecutedAt={prefill.executedAt}
+                  initialKind={action.transactionKind}
+                  initialPositionId={
+                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
+                  }
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
+                  triggerLabel={action.label}
+                  triggerStyle="secondary"
+                  transactionLimitReached={transactionLimitReached}
+                />
+                {isFundingContinuation &&
+                action.transactionKind ===
+                  PORTFOLIO_TRANSACTION_KINDS.cashDeposit ? (
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    {nextStep.detail}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
+          {continuationSecondaryActions}
+        </>
+      ) : undefined;
+
     return (
-      <div className="space-y-5">
+      <OnboardingNextStep alternateActions={continuationAlternateActions}>
         <section
-          className="max-w-2xl space-y-4 border-l-[0.25rem] border-muted-foreground/45 bg-secondary/45 py-4 pl-5 pr-4"
+          className="space-y-4"
           data-onboarding-path={ONBOARDING_PATH_HISTORICAL}
         >
           <div className="space-y-2.5">
             <h3 className="text-sm font-semibold text-foreground">
               {nextStep.historicalSectionTitle ?? 'Compléter l’historique'}
             </h3>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {nextStep.detail}
-            </p>
+            <HistoricalContinuationDetail
+              detail={nextStep.detail}
+              shownWithDeposit={isFundingContinuation}
+            />
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {shouldUseValuationAsHistoricalPrimaryAction(
@@ -1026,171 +1143,108 @@ function AccountOnboardingActions({
                 transactionLimitReached={transactionLimitReached}
               />
             )}
-            {getVisibleHistoricalOperationActions(
-              nextStep.historicalOperationActions,
-              'continuation',
-              accountKind,
-            ).map((action) => {
-              const prefill = getTermDepositInitialOperationPrefill({
-                accountKind,
-                accountOpenedAt,
-                action,
-                termDepositPrincipalAmount,
-              });
-
-              return (
-                <AddPortfolioTransactionDialog
-                  key={action.transactionKind}
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  accountOpenedAt={accountOpenedAt}
-                  currentPlan={currentPlan}
-                  initialAmount={prefill.amount}
-                  initialDescription={prefill.description}
-                  initialExecutedAt={prefill.executedAt}
-                  initialKind={action.transactionKind}
-                  initialPositionId={
-                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                  }
-                  onTransactionCreated={onTransactionCreated}
-                  positions={positions}
-                  triggerLabel={action.label}
-                  triggerStyle="secondary"
-                  transactionLimitReached={transactionLimitReached}
-                />
-              );
-            })}
           </div>
         </section>
-
-        {renderAccountOnboardingSecondaryActions({
-          accountId,
-          accountKind,
-          canUsePortfolioImports,
-          currentPlan,
-          hasAnyValuationSnapshots,
-        })}
-      </div>
+      </OnboardingNextStep>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
-        <section
-          className="space-y-4 border-l-[0.25rem] border-app-accent-soft/70 bg-app-accent-muted/25 py-4 pl-5 pr-4"
-          data-onboarding-path={ONBOARDING_PATH_QUICK}
-        >
-          <div className="space-y-2.5">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-app-accent-soft">
-                  Suivi rapide
-                </p>
-                <Badge size="status" variant="accent">
-                  Recommandé
-                </Badge>
-              </div>
-              <h3 className="text-sm font-semibold text-foreground">
-                {nextStep.quickStartTitle}
-              </h3>
-            </div>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {getQuickStartDescription(accountKind)}
-            </p>
-            <p className="text-sm leading-6 text-muted-foreground">
-              <span className="font-medium text-foreground">Résultat :</span>{' '}
-              {getQuickStartOutcome(accountKind)}
-            </p>
-          </div>
-          {renderInitialOptionsQuickAction({
-            accountId,
-            accountKind,
-            accountOpenedAt,
-            currentPlan,
-            firstPositionWithoutHolding,
-            nextStep,
-            onTransactionCreated,
-            onValuationsCreated,
-            positions,
-            transactionLimitReached,
-            valuationLimitReached,
-          })}
-        </section>
-
-        <section
-          className="space-y-4 border-l-[0.25rem] border-muted-foreground/45 bg-secondary/45 py-4 pl-5 pr-4"
-          data-onboarding-path={ONBOARDING_PATH_HISTORICAL}
-        >
-          <div className="space-y-2.5">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Historique détaillé
-                </p>
-                <Badge size="status" variant="surface">
-                  Complet
-                </Badge>
-              </div>
-              <h3 className="text-sm font-semibold text-foreground">
+    <OnboardingNextStep
+      alternateActions={
+        <div className="divide-y divide-border border-y border-border md:grid md:grid-cols-2 md:divide-x md:divide-y-0">
+          <section
+            className="flex flex-col gap-5 py-5 md:pr-6"
+            data-onboarding-path={ONBOARDING_PATH_HISTORICAL}
+          >
+            <div className="space-y-3">
+              <Badge size="status" variant="surface">
+                Saisie guidée
+              </Badge>
+              <h3 className="text-base font-semibold text-foreground">
                 {getHistoricalSectionTitle(accountKind)}
               </h3>
+              <p className="text-sm leading-6 text-muted-foreground">
+                {nextStep.historicalSectionDescription}
+              </p>
+              <p className="text-sm leading-6 text-muted-foreground">
+                <span className="font-medium text-foreground">Résultat :</span>{' '}
+                {getHistoricalOutcome(accountKind)}
+              </p>
             </div>
-            <p className="text-sm leading-6 text-muted-foreground">
-              {nextStep.historicalSectionDescription}
-            </p>
-            <p className="text-sm leading-6 text-muted-foreground">
-              <span className="font-medium text-foreground">Résultat :</span>{' '}
-              {getHistoricalOutcome(accountKind)}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {getVisibleHistoricalOperationActions(
-              nextStep.historicalOperationActions,
-              'initial',
-              accountKind,
-            ).map((action, index) => {
-              const prefill = getTermDepositInitialOperationPrefill({
+            <div className="mt-auto flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              {getVisibleHistoricalOperationActions(
+                nextStep.historicalOperationActions,
+                'initial',
                 accountKind,
-                accountOpenedAt,
-                action,
-                termDepositPrincipalAmount,
-              });
+              ).map((action) => {
+                const prefill = getTermDepositInitialOperationPrefill({
+                  accountKind,
+                  accountOpenedAt,
+                  action,
+                  termDepositPrincipalAmount,
+                });
 
-              return (
-                <AddPortfolioTransactionDialog
-                  key={action.transactionKind}
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  accountOpenedAt={accountOpenedAt}
-                  currentPlan={currentPlan}
-                  initialAmount={prefill.amount}
-                  initialDescription={prefill.description}
-                  initialExecutedAt={prefill.executedAt}
-                  initialKind={action.transactionKind}
-                  initialPositionId={
-                    action.prefillPosition ? firstPositionWithoutHolding.id : ''
-                  }
-                  onTransactionCreated={onTransactionCreated}
-                  positions={positions}
-                  triggerLabel={action.label}
-                  triggerStyle={index === 0 ? 'primary' : 'secondary'}
-                  transactionLimitReached={transactionLimitReached}
-                />
-              );
-            })}
-          </div>
-        </section>
-      </div>
-
-      {renderAccountOnboardingSecondaryActions({
-        accountId,
-        accountKind,
-        canUsePortfolioImports,
-        currentPlan,
-        hasAnyValuationSnapshots,
-      })}
-    </div>
+                return (
+                  <AddPortfolioTransactionDialog
+                    key={action.transactionKind}
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    accountOpenedAt={accountOpenedAt}
+                    currentPlan={currentPlan}
+                    initialAmount={prefill.amount}
+                    initialDescription={prefill.description}
+                    initialExecutedAt={prefill.executedAt}
+                    initialKind={action.transactionKind}
+                    initialPositionId={
+                      action.prefillPosition
+                        ? firstPositionWithoutHolding.id
+                        : ''
+                    }
+                    onTransactionCreated={onTransactionCreated}
+                    positions={positions}
+                    triggerLabel={getHistoricalInitialActionLabel(action)}
+                    triggerStyle="secondary"
+                    transactionLimitReached={transactionLimitReached}
+                  />
+                );
+              })}
+            </div>
+          </section>
+          {renderInitialOptionsImportMethod({
+            accountId,
+            accountKind,
+            canUsePortfolioImports,
+            currentPlan,
+          })}
+        </div>
+      }
+    >
+      <section
+        className="space-y-4"
+        data-onboarding-path={ONBOARDING_PATH_QUICK}
+      >
+        <div className="space-y-3">
+          <p className="text-sm leading-6 text-muted-foreground">
+            <span className="font-medium text-foreground">Résultat :</span>{' '}
+            {getQuickStartOutcome(accountKind)}
+          </p>
+        </div>
+        {renderInitialOptionsQuickAction({
+          accountId,
+          accountKind,
+          accountOpenedAt,
+          currentPlan,
+          firstPositionWithoutHolding,
+          nextStep,
+          onTransactionCreated,
+          onValuationsCreated,
+          positions,
+          transactionLimitReached,
+          valuationLimitReached,
+        })}
+      </section>
+    </OnboardingNextStep>
   );
 }
 
@@ -1354,7 +1408,7 @@ function renderInitialOptionsQuickAction({
       initialPositionId={firstPositionWithoutHolding.id}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
-      triggerLabel={nextStep.operationActionLabel}
+      triggerLabel={getQuickStartActionLabel()}
       transactionLimitReached={transactionLimitReached}
     />
   );
@@ -1634,6 +1688,55 @@ function renderAccountOnboardingSecondaryActions({
   );
 }
 
+function renderInitialOptionsImportMethod({
+  accountId,
+  accountKind,
+  canUsePortfolioImports,
+  currentPlan,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
+}) {
+  if (
+    getPortfolioAccountBehavior(accountKind).presentationFamily === 'balance'
+  ) {
+    return null;
+  }
+
+  return (
+    <section className="flex flex-col gap-5 py-5 md:pl-6">
+      <div className="space-y-3">
+        <Badge size="status" variant="surface">
+          Fichier déjà préparé
+        </Badge>
+        <h3 className="text-base font-semibold text-foreground">
+          Importer un fichier CSV
+        </h3>
+        <p className="text-sm leading-6 text-muted-foreground">
+          Ajoutez plusieurs positions, opérations ou valorisations depuis un
+          fichier Patriviz.
+        </p>
+        <p className="text-sm leading-6 text-muted-foreground">
+          <span className="font-medium text-foreground">Résultat :</span>{' '}
+          plusieurs données sont ajoutées en une seule fois.
+        </p>
+      </div>
+      <div className="mt-auto">
+        <PortfolioImportDialog
+          accountId={accountId}
+          canUsePortfolioImports={canUsePortfolioImports}
+          currentPlan={currentPlan}
+          triggerClassName="border border-border bg-transparent"
+          triggerLabel="Importer un CSV"
+          triggerVariant="surfaceGhost"
+        />
+      </div>
+    </section>
+  );
+}
+
 function getAccountOnboardingNextStep({
   accountKind,
   hasFundingTransaction,
@@ -1801,21 +1904,44 @@ function getValuationOnboardingNextStep(accountKind: PortfolioAccountKind) {
 
 function getQuickStartDescription(accountKind: PortfolioAccountKind) {
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
-    return 'Le plus court : saisissez simplement le montant visible sur votre banque.';
+    return 'Indiquez la valeur actuelle visible sur votre relevé, sans reconstituer tous les mouvements passés.';
   }
 
   const presentationFamily =
     getPortfolioAccountBehavior(accountKind).presentationFamily;
 
   if (presentationFamily === 'balance') {
-    return 'Saisissez le solde visible sur votre banque. C’est le chemin le plus rapide pour afficher ce compte dans votre patrimoine.';
+    return 'Indiquez le solde actuel visible sur votre relevé, sans reconstituer tous les mouvements passés.';
   }
 
   if (presentationFamily === 'support') {
-    return 'Saisissez la valeur actuelle du support visible sur votre banque. C’est le chemin le plus rapide pour afficher ce compte dans votre patrimoine.';
+    return 'Indiquez la valeur actuelle du support, sans reconstituer tous les mouvements passés.';
   }
 
-  return 'À choisir si vous voulez renseigner ce que vous détenez déjà sans ressaisir tous les mouvements passés.';
+  return 'Indiquez ce que vous détenez aujourd’hui, sans reconstituer tous les mouvements passés.';
+}
+
+function getQuickStartTitle(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
+    return 'Commencer avec la valeur actuelle du compte';
+  }
+
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
+
+  if (presentationFamily === 'balance') {
+    return 'Commencer avec mon solde actuel';
+  }
+
+  if (presentationFamily === 'support') {
+    return 'Commencer avec la valeur actuelle du support';
+  }
+
+  return 'Commencer avec ma situation actuelle';
+}
+
+function getQuickStartActionLabel() {
+  return 'Ajouter ma première position';
 }
 
 function getQuickStartOutcome(accountKind: PortfolioAccountKind) {
@@ -1834,7 +1960,7 @@ function getQuickStartOutcome(accountKind: PortfolioAccountKind) {
     return 'le support apparaît dans votre patrimoine avec sa valeur actuelle.';
   }
 
-  return 'les lignes détenues sont suivies sans recréer tous les anciens achats.';
+  return 'votre patrimoine actuel sera suivi immédiatement. L’historique antérieur ne sera pas reconstitué.';
 }
 
 function getHistoricalOutcome(accountKind: PortfolioAccountKind) {
@@ -1862,15 +1988,18 @@ function getHistoricalOutcome(accountKind: PortfolioAccountKind) {
 
 function getHistoricalSectionTitle(accountKind: PortfolioAccountKind) {
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit) {
-    return 'Retracer les mouvements';
+    return 'Reconstituer mon historique';
   }
 
-  const presentationFamily =
-    getPortfolioAccountBehavior(accountKind).presentationFamily;
+  return 'Reconstituer mon historique';
+}
 
-  return presentationFamily === 'balance'
-    ? 'Ajouter les mouvements'
-    : 'Reconstituer les mouvements';
+function getHistoricalInitialActionLabel(
+  action: AccountOnboardingNextStep['historicalOperationActions'][number],
+) {
+  return action.transactionKind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit
+    ? 'Commencer par un versement'
+    : action.label;
 }
 
 function getHoldingHistoryOnboardingNextStep({
@@ -1929,6 +2058,18 @@ function getHoldingHistoryOnboardingNextStep({
     transactionKind: operationCopy.transactionKind,
     valuationActionLabel: operationCopy.valuationActionLabel,
   };
+}
+
+/** Keeps deposit guidance beside its alternative action, not the primary buy. */
+function HistoricalContinuationDetail({
+  detail,
+  shownWithDeposit,
+}: {
+  detail: string;
+  shownWithDeposit: boolean;
+}) {
+  if (shownWithDeposit) return null;
+  return <p className="text-sm leading-6 text-muted-foreground">{detail}</p>;
 }
 
 function getFirstPositionDetail(accountKind: PortfolioAccountKind) {

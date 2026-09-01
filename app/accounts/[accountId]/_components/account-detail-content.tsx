@@ -34,7 +34,6 @@ import type {
 } from '@/lib/types/portfolio';
 import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 
-import { AccountDetailTabs } from './account-detail-tabs';
 import { AccountOnboardingCard } from './account-onboarding-card';
 import { isAccountOnboardingPending } from './account-onboarding-state';
 import type {
@@ -106,15 +105,15 @@ type AccountDetailValuationHistoryPage = {
 };
 
 /**
- * Renders account-detail tabs from server-derived summaries and paginated
- * history rows.
+ * Renders the selected account register from server-derived summaries and
+ * paginated history rows.
  *
  * @param accountId Account identifier used by child mutation controls.
  * @param accountKind Account kind used for position and transaction display.
  * @param currency Account currency code.
  * @param initialTab Server-rendered tab selected from the account URL.
  * @param readOnly Whether mutation controls should be hidden.
- * @returns Account detail tabs with locally updated data.
+ * @returns The selected account register with locally updated data.
  */
 export function AccountDetailContent({
   accountId,
@@ -311,12 +310,7 @@ export function AccountDetailContent({
           valuationLimitReached={valuationLimitReached}
         />
       ) : null}
-      <AccountDetailTabs
-        key={initialTab}
-        activePanel={activePanel}
-        accountKind={accountKind}
-        initialTab={initialTab}
-      />
+      {activePanel}
     </div>
   );
 }

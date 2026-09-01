@@ -7,6 +7,7 @@
 import { useMemo } from 'react';
 import {
   Line,
+  ReferenceDot,
   type TooltipContentProps,
   type TooltipValueType,
 } from 'recharts';
@@ -27,6 +28,7 @@ import {
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   useMoneyChartRange,
 } from '@/components/ui/money-chart';
@@ -133,8 +135,8 @@ export function InvestmentValueChart({
           <Line
             activeDot={{ r: 6 }}
             dataKey="totalValue"
-            dot={{ fill: 'var(--color-totalValue)' }}
-            isAnimationActive={false}
+            dot={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name="Patrimoine total"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
@@ -144,12 +146,21 @@ export function InvestmentValueChart({
             activeDot={{ r: 5 }}
             dataKey="investedValue"
             dot={false}
-            isAnimationActive={false}
+            {...MONEY_LINE_CHART_ANIMATION}
             name="Apports nets"
             stroke="var(--color-investedValue)"
             strokeDasharray="4 6"
+            strokeOpacity={0.72}
             strokeWidth={1.75}
             type={MONEY_LINE_CHART_LINE_TYPE}
+          />
+          <ReferenceDot
+            fill="var(--color-totalValue)"
+            r={4.5}
+            stroke="var(--card)"
+            strokeWidth={2}
+            x={visibleLatestPoint.valuedAt}
+            y={visibleLatestPoint.totalValue}
           />
         </MoneyLineChartFrame>
       ) : (

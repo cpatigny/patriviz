@@ -7,6 +7,7 @@
 import { type Dispatch, type SetStateAction, useMemo, useState } from 'react';
 import {
   Line,
+  ReferenceDot,
   type TooltipContentProps,
   type TooltipValueType,
 } from 'recharts';
@@ -17,7 +18,6 @@ import { CardLabel } from '@/components/ui/card-label';
 import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
   ChartSeriesSelector,
-  getDefaultChartSeriesSelection,
   reconcileChartSeriesSelection,
   type ChartSelectableSeries,
 } from '@/components/ui/chart-series-selector';
@@ -25,6 +25,7 @@ import {
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartNoDataInSelectedRange,
+  MONEY_LINE_CHART_ANIMATION,
   MoneyChartTimeRangeSelector,
   MoneyChartLegend,
   MoneyChartLegendItem,
@@ -39,6 +40,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
 
 const TOTAL_WEALTH_CHART_COLOR = 'var(--accent)';
+const EMPTY_ACCOUNT_SERIES_SELECTION: string[] = [];
 const MAX_VISIBLE_ACCOUNT_SERIES = 3;
 const MAX_VISIBLE_MOBILE_ACCOUNT_SERIES = 2;
 const WEALTH_ACCOUNT_SERIES_COLOR_CLASSES =
@@ -101,14 +103,8 @@ export function WealthEvolutionChart({
     () => getWealthEvolutionAccountSeries(timeline),
     [timeline],
   );
-  const defaultSelectedAccountIds = useMemo(
-    () =>
-      getDefaultChartSeriesSelection(allAccountSeries, maxVisibleAccountSeries),
-    [allAccountSeries, maxVisibleAccountSeries],
-  );
-  const [selectedAccountIds, setSelectedAccountIds] = useState(
-    () => defaultSelectedAccountIds,
-  );
+  const defaultSelectedAccountIds = EMPTY_ACCOUNT_SERIES_SELECTION;
+  const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const {
     customTimeRange,
     filteredTimeline,
@@ -262,13 +258,14 @@ function WealthEvolutionSeriesSelector({
   maxVisibleAccountSeries: number;
   onSelectedAccountIdsChange: Dispatch<SetStateAction<string[]>>;
 }) {
-  if (allAccountSeries.length <= maxVisibleAccountSeries) {
+  if (allAccountSeries.length === 0) {
     return null;
   }
 
   return (
     <ChartSeriesSelector
       align="start"
+      allowEmpty
       availableSeries={allAccountSeries}
       className="mt-4"
       description={`Jusqu’à ${maxVisibleAccountSeries} comptes pour garder le graphique lisible.`}
@@ -280,7 +277,7 @@ function WealthEvolutionSeriesSelector({
       selectedSeries={accountSeries}
       selectedSeriesIds={effectiveSelectedAccountIds}
       title="Choisir les comptes"
-      triggerLabel="Comptes affichés"
+      triggerLabel="Comparer des comptes"
     />
   );
 }
@@ -320,8 +317,8 @@ function WealthEvolutionChartBody({
       <Line
         activeDot={{ r: 6 }}
         dataKey="totalValue"
-        dot={{ fill: 'var(--color-totalValue)' }}
-        isAnimationActive={false}
+        dot={false}
+        {...MONEY_LINE_CHART_ANIMATION}
         name="Patrimoine total"
         stroke="var(--color-totalValue)"
         strokeWidth={2}
@@ -334,14 +331,23 @@ function WealthEvolutionChartBody({
           dataKey={series.dataKey}
           dot={false}
           {...getLineHoverProps(series.dataKey)}
-          isAnimationActive={false}
+          {...MONEY_LINE_CHART_ANIMATION}
           name={series.label}
           stroke={`var(--color-${series.dataKey})`}
           strokeDasharray="4 6"
+          strokeOpacity={0.72}
           strokeWidth={1.5}
           type={MONEY_LINE_CHART_LINE_TYPE}
         />
       ))}
+      <ReferenceDot
+        fill="var(--color-totalValue)"
+        r={4.5}
+        stroke="var(--card)"
+        strokeWidth={2}
+        x={visibleLatestPoint.valuedAt}
+        y={visibleLatestPoint.totalValue}
+      />
     </MoneyLineChartFrame>
   );
 }

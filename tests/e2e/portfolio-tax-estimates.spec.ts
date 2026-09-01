@@ -134,6 +134,15 @@ test('account detail pages show after-tax estimates when applicable', async ({
   await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
   await expect(page.getByText(/162,80/).first()).toBeVisible();
 
+  await page.goto(`${getAccountRoute(peaAccount.id)}?tab=fiscal`);
+  await expect(
+    page.locator('[data-account-detail-tab="fiscal"]'),
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Fiscalité' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Fiscalité du compte' }),
+  ).toBeVisible();
+
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
   await expect(page.getByText(/814,00/).first()).toBeVisible();
@@ -230,7 +239,7 @@ test('PEL and CEL account details estimate tax from opening-date regimes', async
     page.getByText('Non estimable', { exact: true }),
   ).not.toBeVisible();
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(page.getByText(/3.?600,00/).first()).toBeVisible();
   await expect(dashboardKpiDetailsCard(page)).toContainText(/3.?437,20/);
   await expect(
@@ -331,7 +340,7 @@ test('employee savings estimates use availability history and explain annuity ga
   await page.goto(getAccountRoute(percoAccount.id));
   await expect(page.getByText(/1.?200,00/).first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(page.getByText(/2.?900,00/).first()).toBeVisible();
   await expect(dashboardKpiDetailsCard(page)).toContainText(/2.?879,36/);
   await openDashboardTaxDetails(page);
@@ -389,7 +398,7 @@ test('employee savings estimates explain missing availability dates', async ({
   await page.goto(getAccountRoute(peeAccount.id));
   await expect(page.getByText(/800,00/).first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await openDashboardTaxDetails(page);
   const partialAccountsDrawer = page
     .getByRole('dialog', { name: 'Estimations partielles' })
@@ -446,7 +455,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
     value: '1200.00',
   });
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
 
   await openCurrentWealthNonEstimableDetails(page);
   await expect(
@@ -454,7 +463,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   ).toBeVisible();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.waitForURL(
-    `${testBaseUrl}${getAccountRoute(perAccount.id)}#tax-assumptions`,
+    `${testBaseUrl}${getAccountRoute(perAccount.id)}?tab=fiscal#tax-assumptions`,
   );
 
   await expect(
@@ -488,7 +497,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
     'Versements déduits du revenu imposable',
   );
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(dashboardKpiDetailsCard(page)).toContainText(/1.?137,20/);
   await expect(
     dashboardKpiDetailsCard(page).getByRole('button', {
@@ -546,7 +555,7 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   await reloadCurrentPage(page);
   await expect(page.getByText(/137,20/).first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
 });
 
@@ -598,7 +607,7 @@ test('persisted marginal income tax rate refreshes materialized tax aggregates',
   await page.goto(getAccountRoute(perAccount.id));
   await expect(page.getByText(/137,20/).first()).toBeVisible();
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
 });
 
@@ -835,7 +844,7 @@ test('mature assurance-vie with known historical fiscal history is estimable', a
   await expect(page.getByText(/calcul reste partiel/i)).toBeHidden();
   await page.keyboard.press('Escape');
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(dashboardKpiDetailsCard(page)).toContainText(/10.?423,40/);
   await expect(
     dashboardKpiDetailsCard(page).getByRole('button', {
@@ -919,11 +928,11 @@ test('dashboard explains latent gain tax estimate gaps', async ({
     taxMarginalIncomeRate: 'RATE_30',
   });
 
-  await page.goto(APP_ROUTES.dashboard);
-  const latentGainCard = dashboardKpiDetailsCard(page);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=plus-values#analyses`);
+  const latentGainCard = page.locator('#analysis-plus-values');
 
   await expect(latentGainCard).toContainText(/Net estim/);
-  await expect(latentGainCard).toContainText('Estimation partielle');
+  await expect(latentGainCard).toContainText('Estimation fiscale partielle');
   await latentGainCard
     .getByRole('button', { name: /Voir par compte/i })
     .click();
@@ -1071,7 +1080,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     page.getByText(/historique complet du portefeuille/i),
   ).toBeVisible();
 
-  await page.goto(APP_ROUTES.dashboard);
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=fiscalite#analyses`);
   await expect(dashboardKpiDetailsCard(page)).toContainText(
     'Estimation partielle',
   );
@@ -1144,17 +1153,16 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.locator(
-      `a[href="${getAccountRoute(brokerageAccount.id)}#tax-history"]`,
+      `a[href="${getAccountRoute(brokerageAccount.id)}?tab=fiscal#tax-history"]`,
     ),
   ).toHaveAttribute(
     'href',
-    `${getAccountRoute(brokerageAccount.id)}#tax-history`,
+    `${getAccountRoute(brokerageAccount.id)}?tab=fiscal#tax-history`,
   );
   await page.keyboard.press('Escape');
 
-  const latentGainCard = page.locator('[data-slot="card"]:visible').filter({
-    has: page.getByText('Plus-value latente', { exact: true }),
-  });
+  await page.goto(`${APP_ROUTES.dashboard}?analysis=plus-values#analyses`);
+  const latentGainCard = page.locator('#analysis-plus-values');
   await expect(latentGainCard).toContainText(/Net estim/);
   await latentGainCard
     .getByRole('button', { name: /Voir par compte/i })

@@ -8,6 +8,26 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('CalculationMethodPage', () => {
+  it('offers a reading article with navigable formulas before signup actions', async () => {
+    const { container } = render(await CalculationMethodPage());
+    const article = screen.getByRole('article', {
+      name: 'Comment Patriviz calcule ses indicateurs',
+    });
+    const navigation = screen.getByRole('navigation', {
+      name: 'Sommaire méthode',
+    });
+    for (const link of navigation.querySelectorAll('a')) {
+      expect(article.querySelector(link.getAttribute('href')!)).not.toBeNull();
+    }
+    const signup = screen.getByRole('link', {
+      name: 'Créer mon suivi gratuitement',
+    });
+    expect(
+      container
+        .querySelector('#performance-annuelle')!
+        .compareDocumentPosition(signup) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
   it('documents calculation methods with one H1 and visible indicator sections', async () => {
     const { container } = render(await CalculationMethodPage());
 

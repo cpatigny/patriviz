@@ -72,10 +72,6 @@ export function DashboardKpiDetailsCard({
         </div>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardCompositionDetailPanel
-          currency={currency}
-          currentWealth={currentWealth}
-        />
         <DashboardTaxDetailPanel
           currency={currency}
           estimatedAt={estimatedAt}
@@ -86,6 +82,10 @@ export function DashboardKpiDetailsCard({
           unrealizedGainLoss={unrealizedGainLoss}
           unrealizedGainLossBreakdown={unrealizedGainLossBreakdown}
           unrealizedGainTaxEstimateSummary={unrealizedGainTaxEstimateSummary}
+        />
+        <DashboardCompositionDetailPanel
+          currency={currency}
+          currentWealth={currentWealth}
         />
       </div>
     </div>

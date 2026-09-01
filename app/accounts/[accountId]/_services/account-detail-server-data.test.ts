@@ -531,6 +531,57 @@ describe('account detail server data split loaders', () => {
     });
   });
 
+  it.each(['transactions', 'valuations'])(
+    'keeps the safe chart fallback when %s calculation rows are incomplete',
+    async (kind) => {
+      const freshness =
+        kind === 'transactions'
+          ? getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock
+          : getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock;
+      freshness.mockResolvedValue({
+        count: 20001,
+        latestUpdatedAt: new Date('2026-08-01'),
+      });
+      const { loadAccountAnalysisServerData } =
+        await import('./account-detail-server-data');
+      const account = createAccount();
+      const analysis = await loadAccountAnalysisServerData({
+        account,
+        profileId: 'profile-1',
+        dataPromises: {
+          accountHistoryQuery: createHistoryQuery(),
+          positionShells: Promise.resolve([]),
+          taxLots: Promise.resolve([]),
+          latestPositionValuations: Promise.resolve([]),
+          transactions: Promise.resolve([]),
+          valuationSnapshots: Promise.resolve([]),
+          transactionHistoryPresence: Promise.resolve({
+            hasAnyTransactions: true,
+          }),
+          valuationHistoryPresence: Promise.resolve({
+            hasAnyValuationSnapshots: true,
+          }),
+          transactionKindFilterSummaries: Promise.resolve([]),
+          valuationPositionFilterSummaries: Promise.resolve([]),
+          transactionPage: Promise.resolve({
+            currentPage: 1,
+            items: [],
+            pageCount: 1,
+            totalCount: 0,
+          }),
+          valuationSnapshotGroupPage: Promise.resolve({
+            currentPage: 1,
+            items: [],
+            pageCount: 1,
+            totalCount: 0,
+          }),
+        },
+      });
+      // Recovered [] inputs must not suppress the aggregate-first chart action.
+      expect(analysis.accountValuationTimeline).toBeUndefined();
+    },
+  );
+
   it('prefers materialized account annual performance rows for analysis data', async () => {
     const annualPerformance = createAnnualPerformance();
 
@@ -581,6 +632,7 @@ describe('account detail server data split loaders', () => {
       profileId: 'profile-1',
     });
     expect(analysis.annualPerformanceRows).toEqual(annualPerformance.rows);
+    expect(analysis.accountValuationTimeline).toEqual([]);
   });
 
   it('recomputes account annual performance when materialized rows miss net cash contributions', async () => {
@@ -655,6 +707,18 @@ describe('account detail server data split loaders', () => {
       profileId: 'profile-1',
     });
 
+    expect(analysis.accountValuationTimeline).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+          totalValue: '1000.00',
+        }),
+        expect.objectContaining({
+          valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+          totalValue: '1100.00',
+        }),
+      ]),
+    );
     expect(analysis.annualPerformanceRows).toEqual([
       expect.objectContaining({
         gainLossAmount: '100.00',

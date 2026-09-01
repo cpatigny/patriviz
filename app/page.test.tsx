@@ -1,7 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 import HomePage, { metadata } from './page';
+import { LANDING_PREVIEW } from './_marketing/landing-preview-data';
 
 jest.mock('@/components/auth/sign-in-link-button', () => ({
   SignInLinkButton: ({
@@ -42,6 +45,84 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('HomePage', () => {
+  it('explains the same financial story and links to its guides and pricing', async () => {
+    render(await HomePage());
+    const proof = screen.getByRole('region', {
+      name: 'Votre patrimoine augmente. Mais grâce à quoi ?',
+    });
+    expect(within(proof).getByText('Apports nets externes')).toBeVisible();
+    expect(within(proof).getByText('Gains')).toBeVisible();
+    expect(
+      within(proof).getByText('Cette variation se compose de :'),
+    ).toHaveClass('lg:hidden');
+    expect(
+      within(proof).getByText(/transfert entre vos comptes/i),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('table', { name: /PEA fictif/i }),
+    ).toHaveTextContent(/79\s?600 €/u);
+    expect(
+      screen.getByRole('list', { name: 'Démarrer progressivement' }),
+    ).toHaveTextContent('situation actuelle');
+    expect(document.querySelector('#tarifs')).toBeInTheDocument();
+    expect(document.querySelector('#usages')).toBeInTheDocument();
+    expect(document.querySelector('#fonctionnalites')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Comprendre les calculs' }),
+    ).toHaveAttribute('href', '/methode-calculs');
+    expect(
+      screen.getByRole('link', { name: 'Le guide du PEA' }),
+    ).toHaveAttribute('href', '/suivi-pea');
+  });
+
+  it('reconciles the fictitious flows, account allocation and chart endpoints', () => {
+    expect(
+      LANDING_PREVIEW.opening +
+        LANDING_PREVIEW.externalAdditions +
+        LANDING_PREVIEW.gain,
+    ).toBe(LANDING_PREVIEW.ending);
+    expect(
+      LANDING_PREVIEW.allocation.reduce(
+        (total, account) => total + account.value,
+        0,
+      ),
+    ).toBe(LANDING_PREVIEW.ending);
+    expect(LANDING_PREVIEW.points[0].value).toBe(LANDING_PREVIEW.opening);
+    expect(LANDING_PREVIEW.points.at(-1)?.value).toBe(LANDING_PREVIEW.ending);
+  });
+  it('offers signup and a demo beside an explicitly fictitious, reconciled preview', async () => {
+    render(await HomePage());
+
+    const hero = screen.getByRole('region', {
+      name: 'Votre patrimoine, enfin lisible.',
+    });
+    expect(
+      within(hero).getByRole('link', { name: 'Commencer gratuitement' }),
+    ).toHaveAttribute('href', APP_ROUTES.login);
+    const signupLink = within(hero).getByRole('link', {
+      name: 'Commencer gratuitement',
+    });
+    const demoLink = within(hero).getByRole('link', {
+      name: 'Essayer la démo',
+    });
+    expect(demoLink).toHaveAttribute('href', APP_ROUTES.demo);
+    expect(signupLink).toHaveClass('py-4', 'sm:py-5');
+    expect(demoLink).toHaveClass('py-4', 'sm:py-5');
+    expect(within(hero).getByText(/^exemple fictif$/i)).toBeVisible();
+    expect(within(hero).getByText(/116\s?000 € au 15 mai 2024/u)).toBeVisible();
+    expect(
+      within(hero).getByText(/10\s?000 € d’apports nets externes/u),
+    ).toBeVisible();
+    expect(within(hero).getByText(/2\s?400 € de gains/u)).toBeVisible();
+    expect(within(hero).getByText(/128\s?400 € au 15 mai 2025/u)).toBeVisible();
+    expect(
+      within(hero).getByRole('table', { name: 'Valeurs de l’exemple fictif' }),
+    ).toHaveTextContent('15 mai 2024');
+    expect(
+      within(hero).getByRole('list', { name: 'Répartition par compte' }),
+    ).toHaveTextContent(/79\s?600 €.*35\s?800 €.*13\s?000 €/u);
+  });
+
   it('declares a clear search title for the landing page', () => {
     expect(metadata.title).toBe(
       'Suivi de patrimoine manuel sans connexion bancaire',
@@ -62,47 +143,20 @@ describe('HomePage', () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        'Suivez PEA, assurance-vie, CTO, crypto et autres enveloppes sans connexion bancaire.',
+        /PEA, assurance-vie, CTO, crypto : réunissez vos placements/u,
       ),
     ).toBeVisible();
     expect(
-      screen.getAllByRole('link', { name: 'Créer mon tableau de bord' }).length,
+      screen.getAllByRole('link', { name: 'Commencer gratuitement' }).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Essayer la démo' }),
     ).toHaveAttribute('href', '/demo');
-    expect(screen.getByText('Suivi patrimonial manuel')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Voir la démo' })).toHaveAttribute(
       'href',
       '/demo',
     );
     expect(screen.getAllByText('Connexion').length).toBeGreaterThan(0);
-    expect(screen.getByText('Pourquoi Patriviz')).toBeVisible();
-    expect(screen.getByText('Ce que Patriviz couvre')).toBeVisible();
-    expect(
-      screen.getByRole('heading', {
-        name: 'Des fonctionnalités concrètes pour remplacer un suivi dispersé.',
-      }),
-    ).toBeVisible();
-    expect(screen.getByText('Comptes patrimoniaux')).toBeVisible();
-    expect(
-      screen.getByText('Supports, opérations et valorisations'),
-    ).toBeVisible();
-    expect(
-      screen.getByText('Tableau de bord et fiscalité estimée'),
-    ).toBeVisible();
-    expect(screen.getAllByText('Usages').length).toBeGreaterThan(0);
-    expect(
-      screen.getByRole('heading', {
-        name: 'Explorez les principaux usages de Patriviz',
-      }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        'Découvrez comment Patriviz vous aide à suivre votre patrimoine manuellement, sans connexion bancaire, avec une approche plus structurée qu’un tableur.',
-      ),
-    ).toBeVisible();
-    expect(screen.getAllByText('Confidentialité').length).toBeGreaterThan(0);
     expect(
       screen.getByText('Pas d’identifiants bancaires demandés'),
     ).toBeVisible();
@@ -113,6 +167,7 @@ describe('HomePage', () => {
     ).toBeVisible();
     expect(screen.getAllByText('Tarifs').length).toBeGreaterThan(0);
     expect(screen.getByText('Essentiel')).toBeVisible();
+    expect(screen.getByText('0 €')).toBeVisible();
     expect(screen.getByText('4,99 €')).toBeVisible();
     expect(screen.getByText('6,99 €')).toBeVisible();
     expect(screen.getByText('ou 48 € / an')).toBeVisible();
@@ -125,8 +180,13 @@ describe('HomePage', () => {
     expect(screen.getByText('100 données fiscales manuelles')).toBeVisible();
     expect(screen.getByText(/10\s?000 valorisations/u)).toBeVisible();
     expect(
-      screen.getAllByText('Imports CSV portefeuille et fiscaux inclus').length,
+      screen.getAllByText('Imports CSV portefeuille et fiscaux').length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('listitem', {
+        name: 'Non inclus : Imports CSV',
+      }),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Choisir Essentiel' }),
     ).toHaveAttribute(
@@ -137,9 +197,7 @@ describe('HomePage', () => {
       'href',
       '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=PRO',
     );
-    expect(
-      screen.getByText(/aucun identifiant bancaire ou courtier à fournir/u),
-    ).toBeVisible();
+    expect(screen.getByText(/Saisie manuelle ou import CSV/u)).toBeVisible();
     expect(screen.getByText('Avant de commencer')).toBeVisible();
     expect(
       screen.getByText('Je ne veux pas connecter mes comptes financiers.'),
@@ -154,9 +212,7 @@ describe('HomePage', () => {
     expect(
       document.querySelector('script[type="application/ld+json"]'),
     ).toHaveTextContent('WebSite');
-    expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
-    expect(screen.getByText('+44 k€ cette année')).toBeVisible();
+    expect(screen.getByText('Patrimoine total')).toBeVisible();
     expect(screen.queryByText(/YTD/u)).toBeNull();
     expect(screen.queryByText('Dernières saisies')).toBeNull();
     expect(screen.queryByText('Données fiscales')).toBeNull();
@@ -195,15 +251,5 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('link', { name: /Suivi portefeuille bourse/u }),
     ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
-    expect(
-      screen.getByText(
-        'Comparer Patriviz à un tableur pour un suivi plus structuré.',
-      ),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        'Lire actions, ETF, PEA, CTO, opérations et performance ensemble.',
-      ),
-    ).toBeVisible();
   });
 });

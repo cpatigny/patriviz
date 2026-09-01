@@ -24,9 +24,7 @@ export async function resetPortfolioTaxE2EState() {
  * @param page - Playwright page under test.
  */
 export function dashboardKpiDetailsCard(page: Page) {
-  return page.locator('section:visible').filter({
-    has: page.getByText(/Comprendre les indicateurs cl.s/),
-  });
+  return page.locator('#analysis-fiscalite');
 }
 
 /**
@@ -37,7 +35,7 @@ export function dashboardKpiDetailsCard(page: Page) {
 export async function openDashboardTaxDetails(page: Page) {
   const trigger = dashboardKpiDetailsCard(page)
     .getByRole('button', {
-      name: /D.tail fiscal|M.thode fiscale|Voir pourquoi/i,
+      name: /Comprendre l.estimation|D.tail fiscal|M.thode fiscale|Voir pourquoi/i,
     })
     .first();
 
@@ -54,7 +52,7 @@ export async function fillTaxImportFileName(page: Page, fileName: string) {
   const fileNameInput = page.getByLabel('Nom du fichier');
 
   if (!(await fileNameInput.isVisible())) {
-    await page.getByRole('button', { name: /Importer un fichier/i }).click();
+    await openTaxImportPanel(page);
   }
 
   await expect(fileNameInput).toBeVisible();
@@ -165,6 +163,15 @@ export async function reloadAndOpenTaxImportPanel(page: Page) {
  * @param page - Playwright page under test.
  */
 export async function openTaxImportPanel(page: Page) {
+  const fiscalTab = page.getByRole('tab', { name: 'Fiscalité', exact: true });
+
+  if ((await fiscalTab.getAttribute('aria-selected')) !== 'true') {
+    await fiscalTab.click();
+    await expect(
+      page.getByRole('tabpanel', { name: 'Fiscalité' }),
+    ).toBeVisible();
+  }
+
   const importTrigger = page
     .getByRole('button', { name: /Importer un fichier/i })
     .first();

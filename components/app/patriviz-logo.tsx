@@ -58,7 +58,7 @@ export function PatrivizLogo({
       {showWordmark ? (
         <span
           className={cn(
-            'font-semibold tracking-tight text-white',
+            'font-semibold tracking-tight text-foreground',
             sizeClassNames.wordmark,
             wordmarkClassName,
           )}

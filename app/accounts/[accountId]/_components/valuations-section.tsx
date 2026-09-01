@@ -43,6 +43,8 @@ import {
   getAccountDetailSubjectCopy,
   getAccountDetailTabCopy,
 } from './account-detail-copy';
+import { AccountFrequentQuestionsDrawer } from './account-frequent-questions-drawer';
+import { ACCOUNT_FAQ_TOPICS } from './account-frequent-questions-topics';
 import { ValuationHistoryGroups } from './valuation-history-groups';
 import {
   formatSubjectCount,
@@ -445,6 +447,11 @@ function ValuationHistoryContent({
             <p className="text-sm leading-6 text-muted-foreground">
               {introDescription}
             </p>
+            <AccountFrequentQuestionsDrawer
+              accountKind={accountKind}
+              initialTopic={ACCOUNT_FAQ_TOPICS.valuations}
+              trigger="Comprendre les valorisations"
+            />
           </div>
           {creationAction ? (
             <div className="sm:flex sm:justify-start min-[72rem]:justify-end">

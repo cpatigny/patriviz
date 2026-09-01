@@ -44,6 +44,11 @@ describe('BillingPlanCards', () => {
     expect(screen.getByText('soit 5,75 € / mois')).toBeTruthy();
     expect(screen.getByText('Jusqu’à 100 comptes suivis')).toBeTruthy();
     expect(
+      screen.getByRole('listitem', {
+        name: 'Non inclus : Imports CSV',
+      }),
+    ).toBeTruthy();
+    expect(
       screen.queryByText(new RegExp(['illi', 'mit'].join(''), 'i')),
     ).toBeNull();
   });

@@ -71,7 +71,7 @@ describe('RootLayout', () => {
     );
     expect(viewport.themeColor).toEqual([
       { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
-      { media: '(prefers-color-scheme: dark)', color: '#070707' },
+      { media: '(prefers-color-scheme: dark)', color: '#0a151b' },
     ]);
   });
 });

@@ -15,20 +15,23 @@ import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { DashboardActivitySectionView } from '@/app/dashboard/_components/dashboard-activity-section';
 import { DashboardAllocationSectionView } from '@/app/dashboard/_components/dashboard-allocation-section';
+import { DashboardCockpitView } from '@/app/dashboard/_components/dashboard-cockpit-section';
+import { DashboardAnalysisRegion } from '@/app/dashboard/_components/dashboard-analysis-region';
 import {
   DashboardInvestmentCapitalView,
   DashboardKpiDetailsView,
   DashboardUnrealizedGainsView,
 } from '@/app/dashboard/_components/dashboard-deferred-sections';
+import { DashboardAnnualPerformanceTable } from '@/app/dashboard/_components/dashboard-deferred-sections-charts';
 import {
-  DashboardAnnualPerformanceTable,
-  DashboardMainWealthChart,
-} from '@/app/dashboard/_components/dashboard-deferred-sections-charts';
-import { DashboardKpiSectionView } from '@/app/dashboard/_components/dashboard-kpi-section';
+  DASHBOARD_ANALYSES,
+  resolveDashboardAnalysis,
+} from '@/app/dashboard/_components/dashboard-analysis';
 
 import {
   demoDashboardActivityData,
   demoDashboardAllocationData,
+  demoDashboardCockpitData,
   demoDashboardKpiData,
   demoDashboardSecondaryData,
 } from './demo-dashboard-data';
@@ -60,7 +63,15 @@ export const metadata: Metadata = {
 /**
  * Public demo page showing Patriviz dashboard components with fictional data.
  */
-export default function DemoPage() {
+export default async function DemoPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ analysis?: string | string[] }>;
+} = {}) {
+  const activeAnalysis = resolveDashboardAnalysis(
+    (await searchParams)?.analysis,
+  );
+
   return (
     <>
       <AnalyticsPageView
@@ -69,7 +80,7 @@ export default function DemoPage() {
         source={ANALYTICS_SOURCES.public}
       />
       <PublicHeaderServer />
-      <main className="min-h-screen bg-background text-white">
+      <main className="min-h-screen bg-background text-foreground">
         <section className="border-b border-border">
           <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.42fr)] lg:px-10 lg:py-12">
             <div className="space-y-5">
@@ -81,10 +92,10 @@ export default function DemoPage() {
                 <span>Démo avec données fictives</span>
               </div>
               <div className="max-w-3xl space-y-4">
-                <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+                <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
                   Voyez le tableau de bord avant d’ajouter vos propres données.
                 </h1>
-                <p className="max-w-2xl text-pretty text-base leading-7 text-zinc-300 sm:text-lg">
+                <p className="max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
                   Cette démo présente un patrimoine fictif avec PEA,
                   assurance-vie, CTO, livrets, PER et crypto. Elle montre ce que
                   Patriviz construit à partir des comptes, supports, opérations
@@ -104,7 +115,7 @@ export default function DemoPage() {
                   href={APP_ROUTES.home}
                   pathname={APP_ROUTES.demo}
                   source={ANALYTICS_SOURCES.public}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-foreground transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30"
                 >
                   Retour à l&apos;accueil
                   <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -131,7 +142,7 @@ export default function DemoPage() {
                       aria-hidden="true"
                       className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                     />
-                    <span className="text-zinc-300">{step}</span>
+                    <span className="text-muted-foreground">{step}</span>
                   </li>
                 ))}
               </ul>
@@ -143,41 +154,52 @@ export default function DemoPage() {
           aria-label="Tableau de bord démo"
           className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-6 py-6 lg:gap-7 lg:px-10"
         >
-          <DashboardKpiSectionView
-            data={demoDashboardKpiData}
-            showDetails={false}
-          />
-          <DashboardMainWealthChart
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            data={demoDashboardSecondaryData}
-          />
-          <DashboardActivitySectionView data={demoDashboardActivityData} />
-          <DashboardAnnualPerformanceTable
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            data={demoDashboardSecondaryData}
-          />
-          <DashboardUnrealizedGainsView
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            data={demoDashboardSecondaryData}
-          />
-          <DashboardAllocationSectionView
-            accountCta={{
-              description:
-                'Les comptes de cette démonstration sont fictifs. Créez votre espace pour ajouter vos propres enveloppes et suivre vos données réelles.',
-              href: APP_ROUTES.login,
-              label: 'Créer mon espace',
-              title: 'Passez à votre patrimoine',
-            }}
-            data={demoDashboardAllocationData}
-          />
-          <DashboardInvestmentCapitalView
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            data={demoDashboardSecondaryData}
-          />
-          <DashboardKpiDetailsView
+          <DashboardCockpitView
+            allocationData={demoDashboardAllocationData}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             kpiData={demoDashboardKpiData}
+            secondaryData={demoDashboardCockpitData}
           />
+          <DashboardAnalysisRegion
+            activeAnalysis={activeAnalysis}
+            basePath={APP_ROUTES.demo}
+          >
+            {activeAnalysis === DASHBOARD_ANALYSES.performance ? (
+              <DashboardAnnualPerformanceTable
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                data={demoDashboardSecondaryData}
+              />
+            ) : null}
+            {activeAnalysis === DASHBOARD_ANALYSES.allocation ? (
+              <DashboardAllocationSectionView
+                data={demoDashboardAllocationData}
+              />
+            ) : null}
+            {activeAnalysis === DASHBOARD_ANALYSES.unrealizedGains ? (
+              <DashboardUnrealizedGainsView
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                data={demoDashboardSecondaryData}
+                kpiData={demoDashboardKpiData}
+              />
+            ) : null}
+            {activeAnalysis === DASHBOARD_ANALYSES.cashFlows ? (
+              <>
+                <DashboardActivitySectionView
+                  data={demoDashboardActivityData}
+                />
+                <DashboardInvestmentCapitalView
+                  currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                  data={demoDashboardSecondaryData}
+                />
+              </>
+            ) : null}
+            {activeAnalysis === DASHBOARD_ANALYSES.tax ? (
+              <DashboardKpiDetailsView
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                kpiData={demoDashboardKpiData}
+              />
+            ) : null}
+          </DashboardAnalysisRegion>
         </section>
       </main>
     </>

@@ -100,7 +100,7 @@ function ValuationHistoryDesktopGroups({
   const showsActionsColumn = !readOnly;
 
   return (
-    <div className="hidden space-y-4 min-[56.25rem]:block">
+    <div className="hidden space-y-4 min-[75rem]:block">
       {groups.map((group) => (
         <AccountHistoryGroupCard key={group.dateKey}>
           <AccountHistoryGroupHeader
@@ -169,7 +169,7 @@ function ValuationHistoryDesktopGroups({
                     {formatDate(snapshot.valuedAt)}
                   </TableCell>
                   <TableCell className="px-4 py-4 whitespace-normal">
-                    <p className="font-medium leading-5 text-white">
+                    <p className="font-medium leading-5 text-foreground">
                       {snapshot.positionLabel}
                     </p>
                     {isLinkedToArchivedPosition(snapshot, activePositionIds) ? (
@@ -181,7 +181,7 @@ function ValuationHistoryDesktopGroups({
                   <TableCell className="px-4 py-4 text-sm leading-5 text-muted-foreground">
                     {getValuationSnapshotMetadata(accountKind, snapshot) || '-'}
                   </TableCell>
-                  <TableCell className="px-4 py-4 text-right font-mono text-sm font-medium tabular-nums text-white">
+                  <TableCell className="px-4 py-4 text-right font-mono text-sm font-medium tabular-nums text-foreground">
                     {formatCurrency(snapshot.value, currency)}
                   </TableCell>
                   {showsActionsColumn ? (
@@ -230,9 +230,12 @@ function ValuationHistoryMobileGroups({
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
   return (
-    <div className="space-y-2 min-[56.25rem]:hidden">
+    <div className="space-y-4 min-[75rem]:hidden">
       {groups.map((group) => (
-        <AccountHistoryGroupCard key={group.dateKey} className="rounded-xl">
+        <AccountHistoryGroupCard
+          key={group.dateKey}
+          className="overflow-visible rounded-none border-0 bg-transparent"
+        >
           <AccountHistoryGroupHeader
             compact
             label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
@@ -266,11 +269,11 @@ function ValuationHistoryMobileGroups({
             {group.snapshots.map((snapshot) => (
               <article
                 key={snapshot.id}
-                className="space-y-4 bg-app-surface-raised px-4 py-4"
+                className="space-y-4 rounded-xl border border-border bg-card px-4 py-4"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 space-y-1">
-                    <p className="text-sm font-medium text-white">
+                    <p className="text-sm font-medium text-foreground">
                       {snapshot.positionLabel}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -286,7 +289,7 @@ function ValuationHistoryMobileGroups({
                     ) : null}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-2">
-                    <p className="text-right font-mono text-sm font-medium tabular-nums text-white">
+                    <p className="text-right font-mono text-sm font-medium tabular-nums text-foreground">
                       {formatCurrency(snapshot.value, currency)}
                     </p>
                   </div>
@@ -330,7 +333,9 @@ function ValuationMobileMetricRow({
   return (
     <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
       <dt className="min-w-0 text-muted-foreground">{label}</dt>
-      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+      <dd className="shrink-0 text-right font-medium text-foreground">
+        {value}
+      </dd>
     </div>
   );
 }

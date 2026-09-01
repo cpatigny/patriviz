@@ -41,6 +41,27 @@ export const APP_NAVIGATION_ITEMS = [
   },
 ] as const satisfies readonly AppNavigationItem[];
 
+export const APP_SECONDARY_NAVIGATION_ITEMS = [
+  {
+    href: APP_ROUTES.settingsBilling,
+    label: 'Abonnement',
+    matcher: APP_NAV_MATCHERS.exact,
+    requiresAdmin: false,
+  },
+  {
+    href: APP_ROUTES.settings,
+    label: 'Paramètres',
+    matcher: APP_NAV_MATCHERS.exact,
+    requiresAdmin: false,
+  },
+  {
+    href: APP_ROUTES.support,
+    label: 'Support',
+    matcher: APP_NAV_MATCHERS.exact,
+    requiresAdmin: false,
+  },
+] as const satisfies readonly AppNavigationItem[];
+
 export const APP_SHELL_COPY = {
   appName: 'Patriviz',
   mobileMenuDescription:

@@ -47,7 +47,7 @@ type AnnualPerformanceDisplayValue = Exclude<
 type AnnualPerformanceDisplayMode = 'cards' | 'responsive';
 
 type AnnualPerformanceSectionProps = {
-  cardLabel?: string;
+  cardLabel?: string | null;
   currency: string;
   description?: string;
   displayMode?: AnnualPerformanceDisplayMode;
@@ -87,7 +87,7 @@ export function AnnualPerformanceSection({
     <section aria-labelledby={titleId}>
       <div className="rounded-[1.5rem] border border-border bg-card px-5 py-5 sm:px-6 sm:py-6">
         <CardHeader className="space-y-2">
-          <CardLabel>{cardLabel}</CardLabel>
+          {cardLabel ? <CardLabel>{cardLabel}</CardLabel> : null}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
               <CardTitle id={titleId} size="lg">

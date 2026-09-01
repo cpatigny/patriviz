@@ -8,6 +8,7 @@ import {
   filterMoneyChartTimelineByRange,
   getMoneyLineChartYAxisDomain,
   MoneyLineChartFrame,
+  MONEY_LINE_CHART_GRID_PROPS,
   MoneyChartTimeRangeSelector,
   useCompactMoneyChartLayout,
   type MoneyChartTimeRange,
@@ -136,6 +137,14 @@ describe('MoneyChartTimeRangeSelector', () => {
 });
 
 describe('MoneyLineChartFrame', () => {
+  it('uses a restrained finance grid instead of a dense decorative grid', () => {
+    expect(MONEY_LINE_CHART_GRID_PROPS).toEqual({
+      strokeDasharray: '2 8',
+      strokeOpacity: 0.45,
+      vertical: false,
+    });
+  });
+
   it('pads the Y axis around visible values without forcing zero', () => {
     const [min, max] = getMoneyLineChartYAxisDomain([248000, 290000]);
 

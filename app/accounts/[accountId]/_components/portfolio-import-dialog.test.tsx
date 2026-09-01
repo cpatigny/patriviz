@@ -111,6 +111,23 @@ describe('PortfolioImportDialog', () => {
     successToastSpy.mockImplementation(() => 'success-toast');
   });
 
+  it('uses the shared primary action treatment for a phone-width account import trigger', async () => {
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        triggerLabel="Importer"
+        triggerPresentation="primary"
+      />,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Importer' });
+
+    expect(trigger).toHaveClass('w-full', 'sm:w-auto');
+    expect(trigger).toHaveClass('bg-[var(--app-action-primary-surface)]');
+  });
+
   it.each([
     {
       csvText: [

@@ -1,9 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
+import type { SeoPageConfig } from './seo-page-content';
 
 import {
   buildSeoPageMetadata,
@@ -27,6 +28,165 @@ const knownSeoRoutes = new Set<string>([
 ]);
 
 describe('SeoLandingPage', () => {
+  it('explains assurance-vie contracts and CTO operations next to their own examples', async () => {
+    const av = render(
+      await SeoLandingPage({ pageKey: 'assuranceVieTracking' }),
+    );
+    expect(screen.getByText('Valeur des supports')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Fonds euros et unités de compte' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Versements et arbitrages' }),
+    ).toBeVisible();
+    av.unmount();
+    render(await SeoLandingPage({ pageKey: 'ctoTracking' }));
+    expect(
+      screen.getByRole('heading', { name: 'Achats, ventes et dividendes' }),
+    ).toBeVisible();
+  });
+  it('compares tasks side by side with named table headers', async () => {
+    render(await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' }));
+    const table = screen.getByRole('table', {
+      name: 'Comparer les usages : Excel et Patriviz',
+    });
+    expect(
+      within(table).getByRole('columnheader', { name: 'Excel / Sheets' }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('columnheader', { name: 'Patriviz' }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('rowheader', { name: 'Personnalisation' }),
+    ).toBeVisible();
+  });
+
+  it.each(['manualWealthTracking', 'noBankConnectionWealthTracking'] as const)(
+    'leads %s with an ordered data-entry process',
+    async (pageKey) => {
+      render(await SeoLandingPage({ pageKey }));
+      const steps = screen.getByRole('list', { name: 'Parcours de suivi' });
+      expect(steps.tagName).toBe('OL');
+      expect(
+        within(steps).getAllByRole('listitem').length,
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(['portfolioCsvImport', 'capitalGainsTracking'] as const)(
+    'links %s article navigation to every real section',
+    async (pageKey) => {
+      const { container } = render(await SeoLandingPage({ pageKey }));
+      const navigation = screen.getByRole('navigation', {
+        name: 'Dans ce guide',
+      });
+      const links = within(navigation).getAllByRole('link');
+      expect(links).toHaveLength(SEO_PAGES[pageKey].primarySections.length);
+      for (const link of links) {
+        const target = container.querySelector(link.getAttribute('href')!);
+        expect(target).not.toBeNull();
+        expect(target).toHaveTextContent(link.textContent!);
+      }
+    },
+  );
+
+  it('preserves every topic, related destination and visible FAQ in JSON-LD across all SEO pages', async () => {
+    for (const pageKey of pageKeys) {
+      const config: SeoPageConfig = SEO_PAGES[pageKey];
+      const { container, unmount } = render(await SeoLandingPage({ pageKey }));
+      for (const section of config.primarySections) {
+        expect(
+          screen.getByRole('heading', { name: section.title }),
+        ).toBeVisible();
+        expect(screen.getByText(section.body)).toBeVisible();
+        for (const item of section.items ?? [])
+          expect(screen.getByText(item)).toBeVisible();
+      }
+      for (const link of config.relatedLinks)
+        expect(
+          container.querySelector(`a[href="${link.href}"]`),
+        ).not.toBeNull();
+      const jsonLd = JSON.parse(
+        container.querySelector('script[type="application/ld+json"]')!
+          .textContent!,
+      );
+      const faq = jsonLd['@graph'].find(
+        (node: { '@type': string }) => node['@type'] === 'FAQPage',
+      );
+      expect(faq.mainEntity).toHaveLength(config.faq.length);
+      for (const question of faq.mainEntity) {
+        expect(
+          screen.getByRole('heading', { name: question.name }),
+        ).toBeVisible();
+        expect(screen.getByText(question.acceptedAnswer.text)).toBeVisible();
+      }
+      unmount();
+    }
+  });
+
+  it('makes the PEA example readable as positions with coherent totals and existing-account onboarding', async () => {
+    render(await SeoLandingPage({ pageKey: 'peaTracking' }));
+    const table = screen.getByRole('table', {
+      name: 'Exemple fictif de positions PEA',
+    });
+    expect(
+      within(table).getByRole('columnheader', { name: 'Support' }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('row', { name: /ETF Monde 18 000 € \+3 000 €/u }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('row', { name: /ETF Europe 8 400 € \+900 €/u }),
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('row', {
+        name: /Actions françaises 6 000 € \+500 €/u,
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('32 400 €')).toBeVisible();
+    expect(screen.getByText('28 000 €')).toBeVisible();
+    expect(screen.getByText('+4 400 €')).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Votre PEA, au-delà du solde.',
+    );
+    expect(
+      screen.getByText(
+        'Titres, versements et plus-values : suivez votre PEA sans connexion bancaire.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Le coût des titres n’est pas un versement/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/ni encaissée ni une performance annuelle/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Le résultat réalisé porte sur les ventes dont les données sont suffisantes/u,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Les liquidités peuvent être suivies comme une position/u,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Votre PEA existe déjà ?' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Ajoutez votre compte existant dans Patriviz/u),
+    ).toBeVisible();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    for (const item of SEO_PAGES.peaTracking.faq) {
+      expect(
+        screen.getByRole('heading', { name: item.question }),
+      ).toBeVisible();
+      expect(screen.getByText(item.answer)).toBeVisible();
+    }
+    expect(
+      screen.getByRole('link', { name: 'Commencer le suivi de mon PEA' }),
+    ).toHaveAttribute('href', APP_ROUTES.login);
+  });
   it('renders every configured SEO page with one H1 and its selected layout', async () => {
     for (const pageKey of pageKeys) {
       const { container, unmount } = render(await SeoLandingPage({ pageKey }));
@@ -34,7 +194,9 @@ describe('SeoLandingPage', () => {
 
       expect(container.querySelectorAll('h1')).toHaveLength(1);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-        config.hero.title,
+        pageKey === 'peaTracking'
+          ? 'Votre PEA, au-delà du solde.'
+          : config.hero.title,
       );
       expect(
         container.querySelector(`[data-seo-layout="${config.layout}"]`),
@@ -275,15 +437,30 @@ describe('SeoLandingPage', () => {
     expect(
       screen.getByText(/logiciel d’agrégation automatique/u),
     ).toBeVisible();
+    expect(screen.getAllByRole('article')).toHaveLength(3);
     expect(
-      screen.getByText(/Un logiciel de suivi patrimonial manuel/u),
+      screen.getByRole('heading', {
+        name: 'Ce que le suivi vous permet de comprendre',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Comment tenir votre patrimoine à jour',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Ce qu’il faut savoir avant d’interpréter les chiffres',
+      }),
     ).toBeVisible();
   });
 
   it('describes the real CSV flow and technical limits', async () => {
     render(await SeoLandingPage({ pageKey: 'portfolioCsvImport' }));
 
-    expect(screen.getByText(/Vue d’ensemble du flux CSV/u)).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Vue d’ensemble du flux CSV' }),
+    ).toBeVisible();
     expect(
       screen.getByText(/choisir le modèle Patriviz adapté/u),
     ).toBeVisible();
@@ -372,7 +549,9 @@ describe('SeoLandingPage', () => {
 
     expect(screen.getByText('Excel / Sheets')).toBeVisible();
     expect(screen.getAllByText('Patriviz').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Personnalisation')).toBeVisible();
+    expect(
+      screen.getByRole('rowheader', { name: 'Personnalisation' }),
+    ).toBeVisible();
     expect(screen.getByText('Très élevée')).toBeVisible();
     expect(screen.getByText('Gratuit puis plans payants')).toBeVisible();
     expect(

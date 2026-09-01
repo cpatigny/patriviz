@@ -1,0 +1,80 @@
+# Patriviz Design System
+
+<!-- impeccable:design-schema 1 -->
+
+## Visual World
+
+Patriviz utilise le langage familier d’un SaaS financier contemporain, exécuté avec précision. Sa personnalité ne repose pas sur des artifices décoratifs, mais sur la qualité de la hiérarchie financière, les relations entre données et la transparence des calculs.
+
+Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler ni à une banque grand public chaleureuse, ni à un terminal de trading agressif, ni à un catalogue de cartes SaaS interchangeables.
+
+## Brand Invariants
+
+- Le logo Patriviz existant est conservé strictement, sans nouvelle interprétation ou symbole généré.
+- Le vert Patriviz reste l’accent principal.
+- Les thèmes clair et sombre sont deux expressions complètes du même système.
+- Les chiffres importants emploient une typographie tabulaire ou monospace adaptée.
+- Les données synthétiques sont explicitement identifiées comme exemples fictifs.
+
+## Color and Material
+
+### Dark
+
+- Fond bleu-pétrole presque noir (`#0a151b`), sans halo ni dégradé décoratif.
+- Surfaces graphite bleu-pétrole (`#101e24`) partagées par les cartes, dialogues, drawers et popovers ; surfaces élevées et survols légèrement éclaircis, sans ombres abondantes.
+- Vert Patriviz réservé aux actions, variations, états et relations significatives.
+- Texte principal blanc cassé ; texte secondaire gris lisible.
+
+### Light
+
+- Fond blanc cassé et surfaces très légèrement différenciées.
+- Texte graphite, jamais noir absolu dominant.
+- Vert Patriviz plus contenu pour conserver le contraste et éviter l’effet promotionnel.
+- Graphiques, séparateurs et états restent lisibles sans dépendre d’une inversion automatique du thème sombre.
+
+## Typography
+
+- Sans-serif actuelle pour la navigation, les titres et le texte fonctionnel.
+- Monospace/tabulaire pour les valeurs, variations, dates et rapprochements financiers.
+- Hiérarchie courte : un chiffre dominant, quelques indicateurs secondaires, détails à la demande.
+- Les surtitres uppercase sont utilisés avec parcimonie et ne précèdent pas chaque section.
+
+## Composition
+
+- La première vue doit répondre à une question financière avant de présenter les modules.
+- Les règles, alignements et rapprochements remplacent une partie des cartes encadrées.
+- Les cartes sont réservées aux objets réellement indépendants ou interactifs.
+- Les sections alternent synthèse, analyse et respiration ; elles ne répètent pas toutes titre, description et grille.
+- Les états de fraîcheur, couverture et confiance sont visibles près des chiffres qu’ils qualifient.
+
+## Data Visualization
+
+- Chaque graphique répond à une question explicite.
+- Les périodes et dates de référence sont visibles et cohérentes.
+- Les séries temporelles disposent d’un résumé textuel ou tabulaire accessible.
+- La couleur ne porte jamais seule le sens ; signes, labels et valeurs restent explicites.
+- Les rapprochements indiquent honnêtement les parts non attribuables ou partielles.
+
+## Motion
+
+- Animation courte et fonctionnelle lors d’un changement de période, d’une actualisation ou d’un rapprochement.
+- Aucun mouvement décoratif continu.
+- Les transitions respectent `prefers-reduced-motion` et le contenu reste visible sans animation.
+- Les courbes Recharts partagent un tracé d’entrée et une transition de données de 900 ms, sans délai, en `ease-out` ; le mode `auto` respecte la réduction des animations. Axes et indicateurs restent immédiatement disponibles.
+
+## Responsive
+
+- Desktop privilégie la comparaison et l’analyse côte à côte.
+- Mobile montre d’abord valeur, variation, fraîcheur et alertes prioritaires.
+- Les analyses détaillées utilisent onglets, accordéons ou navigation dédiée plutôt qu’un empilement intégral.
+- Les thèmes clair et sombre sont contrôlés sur desktop et mobile.
+
+## Pages publiques d’acquisition
+
+- La landing juxtapose promesse et synthèse fictive, puis explique la variation par les apports externes et les gains, détaille un PEA et propose un démarrage progressif. Les tarifs conservent leurs intervalles et destinations existants.
+- Les pages de compte présentent des positions et des explications adjacentes ; consolidation, méthode manuelle, comparaison et documentation utilisent leurs propres compositions. La procédure CSV est numérotée, les listes informatives ne le sont pas.
+- La comparaison conserve ses en-têtes de tableau et une césure discrétionnaire française pour « Personnalisation ». Les sections FAQ et liens utiles portent directement leur titre, sans surtitre décoratif.
+- Les calculateurs séparent les régions « Vos données » et « Vos résultats », côte à côte sur grand écran et en lecture verticale sur téléphone. Ils conservent les fonctions de calcul, les états non calculables et l’enregistrement explicite des scénarios.
+- Le header public conserve le logo, le choix de thème et l’accès au compte ; l’ordre Fonctionnalités, Démo, Guides, Tarifs est commun aux pages. Les liens Guides gardent leur destination contextuelle.
+
+Ces faits décrivent l’implémentation, pas une validation visuelle finale. La comparaison aux compositions approuvées et la vérification visuelle interactive après les dernières corrections restent à confirmer.

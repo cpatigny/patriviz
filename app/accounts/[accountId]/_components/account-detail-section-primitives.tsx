@@ -29,7 +29,7 @@ export const ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS = 'px-4 py-4 text-right';
 
 /** Shared secondary action button treatment for account-detail controls. */
 export const ACCOUNT_DETAIL_SECONDARY_ACTION_CLASS =
-  'h-11 rounded-xl border-border bg-app-surface-raised px-4 py-[0.6875rem] text-zinc-200 hover:border-app-border-hover hover:bg-[var(--app-surface-active)] hover:text-white dark:border-border dark:bg-app-surface-raised dark:hover:border-app-border-hover dark:hover:bg-[var(--app-surface-active)]';
+  'h-11 rounded-xl border-border bg-app-surface-raised px-4 py-[0.6875rem] text-foreground hover:border-app-border-hover hover:bg-[var(--app-surface-active)] hover:text-foreground dark:border-border dark:bg-app-surface-raised dark:hover:border-app-border-hover dark:hover:bg-[var(--app-surface-active)]';
 
 /**
  * Empty state shared by account-detail tabs.
@@ -131,7 +131,7 @@ export function AccountHistoryGroupHeader({
             {description}
           </p>
         </div>
-        <p className="text-right font-mono text-sm font-medium tabular-nums text-white">
+        <p className="text-right font-mono text-sm font-medium tabular-nums text-foreground">
           {total}
         </p>
       </div>
@@ -244,7 +244,8 @@ export function PortfolioValuationBasisHelp({
 }) {
   return (
     <>
-      <span className="font-medium text-white">{label}.</span> {description}
+      <span className="font-medium text-foreground">{label}.</span>{' '}
+      {description}
     </>
   );
 }

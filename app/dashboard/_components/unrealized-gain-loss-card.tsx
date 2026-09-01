@@ -25,6 +25,10 @@ import {
   DashboardTaxDetailsDrawer,
   getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
+import {
+  getAccountFiscalSectionActions,
+  getAccountFiscalSectionHref,
+} from './account-fiscal-section-link';
 import { DashboardEmptyValue } from './dashboard-empty-value';
 import {
   UnrealizedGainLossAccountBreakdown,
@@ -163,12 +167,12 @@ function UnrealizedGainLossStripCell({
   const numericAmount = amount == null ? null : Number(amount);
   const amountToneClassName =
     numericAmount == null
-      ? 'text-white'
+      ? 'text-foreground'
       : numericAmount > 0
         ? 'text-emerald-300'
         : numericAmount < 0
           ? 'text-red-300'
-          : 'text-white';
+          : 'text-foreground';
 
   return (
     <div className="flex min-h-[5.5rem] min-w-0 flex-col justify-center gap-2 px-5 py-4">
@@ -522,14 +526,18 @@ function getPartialLatentGainDetails(
         estimate.status === 'partial' && estimate.afterTaxGainCents !== null,
     )
     .map((estimate) => ({
-      href: getPortfolioTaxMissingInputHref({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
-      actions: getPortfolioTaxMissingInputActions({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
+      href: getAccountFiscalSectionHref(
+        getPortfolioTaxMissingInputHref({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
+      actions: getAccountFiscalSectionActions(
+        getPortfolioTaxMissingInputActions({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
       amount: formatMoneyCurrency(
         centsToMoneyAmount(estimate.afterTaxGainCents ?? 0),
         currency,
@@ -567,14 +575,18 @@ function getNonEstimableLatentGainDetails(
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxGainCents === null)
     .map((estimate) => ({
-      href: getPortfolioTaxMissingInputHref({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
-      actions: getPortfolioTaxMissingInputActions({
-        accountId: estimate.accountId,
-        missingInputs: estimate.missingInputs,
-      }),
+      href: getAccountFiscalSectionHref(
+        getPortfolioTaxMissingInputHref({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
+      actions: getAccountFiscalSectionActions(
+        getPortfolioTaxMissingInputActions({
+          accountId: estimate.accountId,
+          missingInputs: estimate.missingInputs,
+        }),
+      ),
       amount: formatMoneyCurrency(
         centsToMoneyAmount(estimate.grossGainCents),
         currency,
