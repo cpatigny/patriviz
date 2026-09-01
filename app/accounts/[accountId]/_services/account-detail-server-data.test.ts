@@ -33,6 +33,8 @@ const getPrismaPortfolioTransactionFreshnessByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<AccountDetailFreshnessSummary>>();
 const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionsPageByAccountIdForProfileMock =
@@ -100,6 +102,8 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
     getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock,
   listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+  listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfile:
+    listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfileMock,
   listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile:
     listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile:
@@ -136,6 +140,8 @@ const accountDetailRepositoryMocks = {
     findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
   latestPositionValuations:
     listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock,
+  onboardingTransactions:
+    listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfileMock,
   positionFreshness:
     getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock,
   positionShells: listPrismaPortfolioPositionsByAccountIdForProfileMock,
@@ -180,6 +186,9 @@ describe('account detail server data split loaders', () => {
       { count: 0, latestUpdatedAt: null },
     );
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
     listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock.mockResolvedValue(
@@ -242,6 +251,9 @@ describe('account detail server data split loaders', () => {
     ).not.toHaveBeenCalled();
     expect(
       listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfileMock,
     ).not.toHaveBeenCalled();
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
@@ -339,14 +351,12 @@ describe('account detail server data split loaders', () => {
 
     expectAccountDetailRepositoryCallCounts({
       corporateActions: 1,
-      latestPositionValuations: 1,
+      onboardingTransactions: 1,
       positionShells: 1,
       transactionHistoryPresence: 1,
       transactionKindFilterSummaries: 1,
       transactionPage: 1,
-      transactions: 1,
       valuationHistoryPresence: 1,
-      valuationSnapshots: 1,
     });
   });
 
@@ -457,13 +467,30 @@ describe('account detail server data split loaders', () => {
     expectAccountDetailRepositoryCallCounts({
       corporateActions: 1,
       latestPositionValuations: 1,
+      onboardingTransactions: 1,
       positionShells: 1,
-      transactionHistoryPresence: 1,
-      transactions: 1,
       valuationHistoryPresence: 1,
       valuationPositionFilterSummaries: 1,
       valuationSnapshotGroupPage: 1,
       valuationSnapshots: 1,
+    });
+  });
+
+  it('loads onboarding from filtered state without calculation histories', async () => {
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountOnboardingServerData,
+    } = await import('./account-detail-server-data');
+
+    await loadAccountOnboardingServerData({
+      account: createAccount(),
+      dataLoaders: createAccountDetailServerDataLoaders(createLoaderInput()),
+    });
+
+    expectAccountDetailRepositoryCallCounts({
+      onboardingTransactions: 1,
+      positionShells: 1,
+      valuationHistoryPresence: 1,
     });
   });
 
@@ -1300,6 +1327,8 @@ function createTestLoaders(
       input.earliestHistoricalDataDate ?? Promise.resolve(null),
     latestPositionValuations: () =>
       input.latestPositionValuations ?? Promise.resolve([]),
+    onboardingTransactions: () =>
+      input.onboardingTransactions ?? Promise.resolve([]),
     positionFreshness: () =>
       input.positionFreshness ??
       getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock({

@@ -62,8 +62,9 @@ import {
 } from '@/lib/portfolio/portfolio-position-repository';
 import {
   listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
+  listPrismaPortfolioDashboardPeriodTransactionsByProfileId,
   listPrismaPortfolioCalculationTransactionsByProfileId,
-  listPrismaPortfolioTransactionsByProfileId,
+  type PortfolioDashboardPeriodTransaction,
   type PortfolioDashboardTransactionAggregateRow,
   type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -167,6 +168,9 @@ const DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD = 60;
 const listDashboardActiveAccounts = cache(
   listPrismaActivePortfolioAccountsByProfileId,
 );
+const findDashboardProfileAggregate = cache((profileId: string) =>
+  findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
+);
 const listDashboardPositions = cache(listPrismaPortfolioPositionsByProfileId);
 const listDashboardTransactionAggregates = cache(
   listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
@@ -174,8 +178,13 @@ const listDashboardTransactionAggregates = cache(
 const listDashboardCalculationTransactions = cache(
   listPrismaPortfolioCalculationTransactionsByProfileId,
 );
-const listDashboardTransactions = cache(
-  listPrismaPortfolioTransactionsByProfileId,
+const listDashboardPeriodTransactions = cache(
+  (profileId: string, fromTimestamp: number, toTimestamp: number) =>
+    listPrismaPortfolioDashboardPeriodTransactionsByProfileId({
+      from: new Date(fromTimestamp),
+      profileId,
+      to: new Date(toTimestamp),
+    }),
 );
 const listDashboardCalculationValuationSnapshots = cache(
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
@@ -284,9 +293,7 @@ async function loadDashboardAggregateKpiServerData(profile: ProfileSummary) {
       listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
         profileId: profile.id,
       }),
-      findUsablePrismaPortfolioProfileAnalyticsAggregate({
-        profileId: profile.id,
-      }),
+      findDashboardProfileAggregate(profile.id),
       listDashboardPositions(profile.id),
     ]);
 
@@ -430,44 +437,53 @@ export async function loadDashboardAllocationServerData(profileId: string) {
 export async function loadDashboardCompactAllocationServerData(
   profileId: string,
 ) {
-  const profileAggregate =
-    await findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId });
+  const allocationData = await loadDashboardAllocationServerData(profileId);
+  return {
+    assetTypeAllocation: allocationData.assetTypeAllocation,
+  };
+}
 
-  if (profileAggregate?.assetAllocation) {
+async function loadUncachedDashboardAllocationServerData(profileId: string) {
+  const [accounts, accountCoverage, profileAggregate] = await Promise.all([
+    listDashboardActiveAccounts(profileId),
+    listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({ profileId }),
+    findDashboardProfileAggregate(profileId),
+  ]);
+  const accountAggregatesByAccountId = new Map(
+    accountCoverage.aggregates.map((aggregate) => [
+      aggregate.portfolioAccountId,
+      aggregate,
+    ]),
+  );
+  const accountAggregates = accounts.flatMap((account) => {
+    const aggregate = accountAggregatesByAccountId.get(account.id);
+
+    return aggregate ? [{ account, aggregate }] : [];
+  });
+
+  if (
+    profileAggregate?.assetAllocation &&
+    accountAggregates.length === accounts.length
+  ) {
+    const wealthTimeline =
+      createPortfolioAggregateCurrentWealthTimeline(accountAggregates);
+
     return {
+      accountAllocation: createDashboardAccountAllocationData(wealthTimeline),
+      accountTypeAllocation:
+        createDashboardAccountTypeAllocationData(wealthTimeline),
       assetTypeAllocation: createDashboardAssetTypeAllocationDataFromAggregate(
         profileAggregate.assetAllocation,
       ),
     };
   }
 
-  const [accounts, transactionAggregates] = await Promise.all([
-    listDashboardActiveAccounts(profileId),
-    listDashboardTransactionAggregates(profileId),
-  ]);
-  const transactionAggregatesByAccountId = new Map(
-    transactionAggregates.map((row) => [row.accountId, row]),
-  );
-
-  return {
-    assetTypeAllocation: await loadFallbackDashboardAssetTypeAllocation({
-      accounts,
-      profileId,
-      transactionAggregatesByAccountId,
-    }),
-  };
-}
-
-async function loadUncachedDashboardAllocationServerData(profileId: string) {
   const [
-    accounts,
     allPositions,
     transactionAggregates,
     allTransactions,
     latestPositionValuations,
-    profileAggregate,
   ] = await Promise.all([
-    listDashboardActiveAccounts(profileId),
     listDashboardPositions(profileId),
     listDashboardTransactionAggregates(profileId),
     recoverPortfolioCalculationRows(
@@ -475,7 +491,6 @@ async function loadUncachedDashboardAllocationServerData(profileId: string) {
       'dashboard.allocation.transactions',
     ),
     listDashboardLatestPositionValuations(profileId),
-    findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
   ]);
   const transactionAggregatesByAccountId = new Map(
     transactionAggregates.map((row) => [row.accountId, row]),
@@ -554,14 +569,45 @@ async function loadFallbackDashboardAssetTypeAllocation(input: {
 export async function loadDashboardSecondaryServerData(
   profile: ProfileSummary,
 ) {
-  return readThroughCache({
-    load: () => loadUncachedDashboardSecondaryServerData(profile),
+  return (
+    await loadDashboardSecondaryCacheData({
+      periodEnd: new Date(),
+      profile,
+    })
+  ).data;
+}
+
+async function loadDashboardSecondaryCacheData(input: {
+  minimumPeriodStart?: Date | undefined;
+  periodEnd: Date;
+  profile: ProfileSummary;
+}) {
+  let loadedTransactions:
+    | readonly Pick<
+        PortfolioDashboardPeriodTransaction,
+        'amount' | 'assetType' | 'executedAt' | 'feeAmount' | 'kind'
+      >[]
+    | undefined;
+  const data = await readThroughCache({
+    load: async () => {
+      const loadedData = await loadUncachedDashboardSecondaryServerDataBundle(
+        input.profile,
+        input.minimumPeriodStart,
+        input.periodEnd,
+      );
+
+      loadedTransactions = loadedData.transactions;
+
+      return loadedData.data;
+    },
     name: DASHBOARD_CACHE_NAMES.secondary,
-    parts: createDashboardProfileCacheParts(profile.id),
+    parts: createDashboardProfileCacheParts(input.profile.id),
     schema: dashboardSecondaryCacheSchema,
     scope: CACHE_SCOPES.dashboard,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
   });
+
+  return { data, transactions: loadedTransactions };
 }
 
 /**
@@ -573,19 +619,27 @@ export async function loadDashboardSecondaryServerData(
  * @returns Secondary dashboard data enriched with a tested YTD reconciliation.
  */
 export async function loadDashboardCockpitServerData(profile: ProfileSummary) {
-  const [secondaryData, transactions] = await Promise.all([
-    loadDashboardSecondaryServerData(profile),
-    recoverPortfolioCalculationRows(
-      listDashboardCalculationTransactions(profile.id),
-      'dashboard.cockpit.transactions',
-    ),
-  ]);
+  const now = new Date();
+  const currentYearStart = new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
+  const loadedSecondaryData = await loadDashboardSecondaryCacheData({
+    minimumPeriodStart: currentYearStart,
+    periodEnd: now,
+    profile,
+  });
+  const secondaryData = loadedSecondaryData.data;
+  const transactions =
+    loadedSecondaryData.transactions ??
+    (await listDashboardPeriodTransactions(
+      profile.id,
+      currentYearStart.getTime(),
+      now.getTime(),
+    ));
 
   return {
     ...secondaryData,
     ytdReconciliation: createDashboardYtdReconciliation({
       annualPerformanceRows: secondaryData.annualPerformanceRows,
-      now: new Date(),
+      now,
       transactions,
     }),
   };
@@ -594,8 +648,25 @@ export async function loadDashboardCockpitServerData(profile: ProfileSummary) {
 async function loadUncachedDashboardSecondaryServerData(
   profile: ProfileSummary,
 ) {
-  const aggregateData =
-    await loadDashboardAggregateSecondaryServerData(profile);
+  return (
+    await loadUncachedDashboardSecondaryServerDataBundle(
+      profile,
+      undefined,
+      new Date(),
+    )
+  ).data;
+}
+
+async function loadUncachedDashboardSecondaryServerDataBundle(
+  profile: ProfileSummary,
+  minimumPeriodStart?: Date,
+  periodEnd = new Date(),
+) {
+  const aggregateData = await loadDashboardAggregateSecondaryServerData(
+    profile,
+    minimumPeriodStart,
+    periodEnd,
+  );
 
   if (aggregateData) {
     return aggregateData;
@@ -615,22 +686,28 @@ async function loadUncachedDashboardSecondaryServerData(
   const chartSummary = createDashboardChartSummary(accountAnalytics);
 
   return {
-    annualPerformanceRows,
-    capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
-      chartWealthTimeline,
-      accountAnalytics,
-    ),
-    investmentValueTimeline: chartSummary.investmentValueTimeline,
-    wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
+    data: {
+      annualPerformanceRows,
+      capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
+        chartWealthTimeline,
+        accountAnalytics,
+      ),
+      investmentValueTimeline: chartSummary.investmentValueTimeline,
+      wealthTimeline:
+        createDashboardWealthEvolutionTimeline(chartWealthTimeline),
+    },
+    transactions,
   };
 }
 
 async function loadDashboardAggregateSecondaryServerData(
   profile: ProfileSummary,
+  minimumPeriodStart?: Date,
+  periodEnd = new Date(),
 ) {
   const profileId = profile.id;
   const [profileAggregate, wealthRows, investmentRows] = await Promise.all([
-    findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
+    findDashboardProfileAggregate(profileId),
     listUsablePrismaPortfolioProfileTimelineAggregate<SerializedPortfolioWealthTimelinePoint>(
       {
         granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
@@ -671,19 +748,42 @@ async function loadDashboardAggregateSecondaryServerData(
     deserializeInvestmentValueTimelineAggregatePoints(
       investmentRows.map((row) => row.value),
     );
-  const capitalInvestmentAccounts =
-    await loadDashboardCapitalInvestmentAccounts(profileId);
+  const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline, {
+    threshold: DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD,
+  });
+  const earliestCapitalTimelineDate = chartWealthTimeline.at(-1)?.valuedAt;
+
+  if (!earliestCapitalTimelineDate) {
+    return null;
+  }
+
+  const periodStart = minimumPeriodStart
+    ? new Date(
+        Math.min(
+          earliestCapitalTimelineDate.getTime(),
+          minimumPeriodStart.getTime(),
+        ),
+      )
+    : earliestCapitalTimelineDate;
+  const transactions = await listDashboardPeriodTransactions(
+    profileId,
+    periodStart.getTime(),
+    periodEnd.getTime(),
+  );
 
   return {
-    annualPerformanceRows: profileAggregate.annualPerformance.rows,
-    capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
-      downsamplePortfolioChartTimeline(wealthTimeline, {
-        threshold: DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD,
-      }),
-      capitalInvestmentAccounts,
-    ),
-    investmentValueTimeline,
-    wealthTimeline: createDashboardWealthEvolutionTimeline(wealthTimeline),
+    data: {
+      annualPerformanceRows: profileAggregate.annualPerformance.rows,
+      capitalInvestmentTimeline:
+        createDashboardCapitalInvestmentTimelineFromCurrentNetContributions({
+          currentNetCashContributions: profileAggregate.netCashContributions,
+          transactions,
+          wealthTimeline: chartWealthTimeline,
+        }),
+      investmentValueTimeline,
+      wealthTimeline: createDashboardWealthEvolutionTimeline(wealthTimeline),
+    },
+    transactions,
   };
 }
 
@@ -725,28 +825,6 @@ function getTimelineAggregateComputedAt(
   return rows.every((row) => row.computedAt?.getTime() === computedAtTimestamp)
     ? computedAt
     : null;
-}
-
-/**
- * Loads only account kinds and the dated profile transaction ledger required
- * to preserve the historical net-contribution line alongside materialized
- * wealth points. This path intentionally excludes positions, valuation
- * snapshots, calculation-row recovery, and tax lots.
- *
- * @param profileId Profile whose active account contributions should be read.
- * @returns Account-scoped transaction inputs for the capital timeline builder.
- */
-async function loadDashboardCapitalInvestmentAccounts(profileId: string) {
-  const [accounts, transactions] = await Promise.all([
-    listDashboardActiveAccounts(profileId),
-    listDashboardTransactions(profileId),
-  ]);
-  const transactionsByAccountId = groupByAccountId(transactions);
-
-  return accounts.map((account) => ({
-    accountKind: account.kind,
-    transactions: transactionsByAccountId.get(account.id) ?? [],
-  }));
 }
 
 function isCacheObject(value: unknown) {
@@ -1503,6 +1581,49 @@ function createDashboardCapitalInvestmentTimeline(
 
     return {
       investedValue: centsToMoneyAmount(investedValueInMinorUnits),
+      totalValue: point.totalValue,
+      valuedAt: point.valuedAt,
+    };
+  });
+}
+
+/**
+ * Reconstructs historical capital from the current aggregate and only the
+ * transactions after the earliest displayed point.
+ */
+function createDashboardCapitalInvestmentTimelineFromCurrentNetContributions(input: {
+  currentNetCashContributions: string;
+  transactions: readonly PortfolioDashboardPeriodTransaction[];
+  wealthTimeline: ReturnType<typeof createDashboardWealthTimeline>;
+}) {
+  const currentNetCashContributionsInMinorUnits = moneyAmountToCents(
+    input.currentNetCashContributions,
+  );
+
+  return input.wealthTimeline.map((point) => {
+    const laterNetContributionsInMinorUnits = input.transactions.reduce(
+      (total, transaction) => {
+        if (transaction.executedAt <= point.valuedAt) {
+          return total;
+        }
+
+        return (
+          total +
+          moneyAmountToCents(
+            calculatePortfolioNetCashContributions(transaction.accountKind, [
+              transaction,
+            ]),
+          )
+        );
+      },
+      0,
+    );
+
+    return {
+      investedValue: centsToMoneyAmount(
+        currentNetCashContributionsInMinorUnits -
+          laterNetContributionsInMinorUnits,
+      ),
       totalValue: point.totalValue,
       valuedAt: point.valuedAt,
     };

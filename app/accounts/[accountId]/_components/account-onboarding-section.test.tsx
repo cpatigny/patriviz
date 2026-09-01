@@ -21,6 +21,10 @@ jest.mock('./account-onboarding-card', () => ({
   AccountOnboardingCard: (props: unknown) => mockAccountOnboardingCard(props),
 }));
 
+jest.mock('../_services/account-detail-server-data', () => ({
+  loadAccountOnboardingServerData: jest.fn(),
+}));
+
 describe('AccountOnboardingSection', () => {
   it('renders priority onboarding with account setup state', async () => {
     const { AccountOnboardingSection } =
@@ -30,6 +34,7 @@ describe('AccountOnboardingSection', () => {
       await AccountOnboardingSection({
         account: createAccount(),
         accountDetailDataLoaders: createAccountDetailDataLoaders(),
+        accountOnboardingDataPromise: createOnboardingData(),
         billingUsagePromise: Promise.resolve({
           entitlements: {
             accessPlan: 'PRO',
@@ -74,6 +79,9 @@ describe('AccountOnboardingSection', () => {
         accountDetailDataLoaders: createAccountDetailDataLoaders({
           transactions: [createCashDepositTransaction()],
         }),
+        accountOnboardingDataPromise: createOnboardingData({
+          hasFundingTransaction: true,
+        }),
       }),
     );
 
@@ -102,6 +110,7 @@ describe('AccountOnboardingSection', () => {
           },
         }),
         accountDetailDataLoaders: createAccountDetailDataLoaders(),
+        accountOnboardingDataPromise: createOnboardingData(),
       }),
     );
 
@@ -123,6 +132,20 @@ describe('AccountOnboardingSection', () => {
         accountDetailDataLoaders: createAccountDetailDataLoaders({
           positionShells: [createPositionShell()],
           transactions: [createOpeningPositionTransaction()],
+        }),
+        accountOnboardingDataPromise: createOnboardingData({
+          initialValuationValuesByPositionId: {
+            'position-1': '1024.60',
+          },
+          positions: [
+            {
+              ...createPositionShell(),
+              hasHoldingHistory: true,
+              hasLinkedHistory: true,
+              holdingMetric: 'QUANTITY',
+              holdingValue: '2.00000000',
+            },
+          ],
         }),
       }),
     );
@@ -178,6 +201,23 @@ function createAccountDetailDataLoaders({
       }),
     valuationSnapshots: () => Promise.resolve(valuationSnapshots),
   } as never;
+}
+
+function createOnboardingData(
+  overrides: Partial<{
+    hasAnyValuationSnapshots: boolean;
+    hasFundingTransaction: boolean;
+    initialValuationValuesByPositionId: Record<string, string>;
+    positions: unknown[];
+  }> = {},
+) {
+  return Promise.resolve({
+    hasAnyValuationSnapshots: false,
+    hasFundingTransaction: false,
+    initialValuationValuesByPositionId: {},
+    positions: [],
+    ...overrides,
+  }) as never;
 }
 
 function createCashDepositTransaction(): PortfolioTransactionSummary {

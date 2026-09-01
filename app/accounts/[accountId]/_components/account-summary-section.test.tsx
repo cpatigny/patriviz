@@ -46,6 +46,7 @@ describe('AccountSummarySection', () => {
             }),
           valuationSnapshots: () => Promise.resolve([]),
         } as never,
+        accountOnboardingDataPromise: createAccountOnboardingData(false),
         accountSummaryDataPromise: Promise.resolve({
           accountCashBalance: '0.00',
           accountUnrealizedGainLoss: null,
@@ -85,6 +86,7 @@ describe('AccountSummarySection', () => {
         accountDetailDataLoaders: createAccountDetailDataLoaders({
           established: false,
         }),
+        accountOnboardingDataPromise: createAccountOnboardingData(false),
         accountSummaryDataPromise: createNegativeCashSummaryData(),
         profile: {} as never,
       }),
@@ -100,6 +102,7 @@ describe('AccountSummarySection', () => {
         accountDetailDataLoaders: createAccountDetailDataLoaders({
           established: true,
         }),
+        accountOnboardingDataPromise: createAccountOnboardingData(true),
         accountSummaryDataPromise: createNegativeCashSummaryData(),
         profile: {} as never,
       }),
@@ -158,6 +161,25 @@ function createNegativeCashSummaryData() {
       },
       valuedAt: new Date('2026-05-02T00:00:00.000Z'),
     },
+  }) as never;
+}
+
+function createAccountOnboardingData(established: boolean) {
+  return Promise.resolve({
+    hasAnyValuationSnapshots: established,
+    hasFundingTransaction: false,
+    initialValuationValuesByPositionId: {},
+    positions: established
+      ? [
+          {
+            ...createPositionShell(),
+            hasHoldingHistory: true,
+            hasLinkedHistory: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '1.00000000',
+          },
+        ]
+      : [],
   }) as never;
 }
 

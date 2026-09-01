@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import type { loadAccountHeaderActionsServerData } from '../_services/account-detail-server-data';
@@ -72,6 +72,10 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 
 describe('AccountHeaderActionsSection', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('renders inline phone actions with reachable secondary commands', async () => {
     const {
       AccountHeaderActionsSection,
@@ -144,7 +148,7 @@ describe('AccountHeaderActionsSection', () => {
         account: createAccount({ isArchived: true }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
         accountDetailDataLoaders: {} as never,
-        billingUsagePromise: createBillingUsagePromise(),
+        billingUsagePromise: new Promise(() => {}) as never,
       }),
     );
 
@@ -155,6 +159,7 @@ describe('AccountHeaderActionsSection', () => {
     expect(actions).toHaveClass('flex-row');
     expect(actions).toHaveClass('flex-wrap');
     expect(actions).not.toHaveClass('flex-col');
+    expect(mockLoadAccountHeaderActionsServerData).not.toHaveBeenCalled();
   });
 
   it('keeps Restore available while disabling deletion and explaining the linked-data block', async () => {

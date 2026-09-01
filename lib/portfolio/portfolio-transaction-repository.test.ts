@@ -147,6 +147,126 @@ describe('portfolio transaction repository', () => {
     });
   });
 
+  it('loads only onboarding-relevant transaction fields and kinds', async () => {
+    portfolioTransactionFindManyMock.mockResolvedValueOnce([
+      {
+        amount: { toString: () => '1024.60' },
+        assetType: 'ETF',
+        corporateActionId: null,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        executedAt: new Date('2026-01-02T00:00:00.000Z'),
+        id: 'opening-1',
+        intradayOrder: 0,
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'position-1',
+        quantity: { toString: () => '2.00000000' },
+      },
+    ]);
+    const {
+      listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfile,
+    } = await import('./portfolio-transaction-repository');
+
+    await expect(
+      listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfile(
+        'profile-1',
+        'account-1',
+      ),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        amount: '1024.60',
+        id: 'opening-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'position-1',
+        quantity: '2.00000000',
+      }),
+    ]);
+
+    expect(portfolioTransactionFindManyMock).toHaveBeenCalledWith({
+      orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        amount: true,
+        assetType: true,
+        corporateActionId: true,
+        createdAt: true,
+        executedAt: true,
+        id: true,
+        intradayOrder: true,
+        kind: true,
+        portfolioPositionId: true,
+        quantity: true,
+      },
+      where: {
+        kind: {
+          in: [
+            PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+            PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            PORTFOLIO_TRANSACTION_KINDS.buy,
+            PORTFOLIO_TRANSACTION_KINDS.sell,
+            PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+            PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          ],
+        },
+        portfolioAccount: { profileId: 'profile-1' },
+        portfolioAccountId: 'account-1',
+      },
+    });
+  });
+
+  it('loads a bounded minimal dashboard period ledger', async () => {
+    const from = new Date('2026-01-01T00:00:00.000Z');
+    const to = new Date('2026-08-15T12:00:00.000Z');
+    portfolioTransactionFindManyMock.mockResolvedValueOnce([
+      {
+        amount: { toString: () => '125.50' },
+        assetType: 'STOCK',
+        executedAt: new Date('2026-04-12T00:00:00.000Z'),
+        feeAmount: { toString: () => '-1.25' },
+        kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+        portfolioAccount: { kind: 'BROKERAGE' },
+      },
+    ]);
+    const { listPrismaPortfolioDashboardPeriodTransactionsByProfileId } =
+      await import('./portfolio-transaction-repository');
+
+    await expect(
+      listPrismaPortfolioDashboardPeriodTransactionsByProfileId({
+        from,
+        profileId: 'profile-1',
+        to,
+      }),
+    ).resolves.toEqual([
+      {
+        accountKind: 'BROKERAGE',
+        amount: '125.50',
+        assetType: 'STOCK',
+        executedAt: new Date('2026-04-12T00:00:00.000Z'),
+        feeAmount: '-1.25',
+        kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+      },
+    ]);
+
+    expect(portfolioTransactionFindManyMock).toHaveBeenCalledWith({
+      orderBy: [{ executedAt: 'desc' }],
+      select: {
+        amount: true,
+        assetType: true,
+        executedAt: true,
+        feeAmount: true,
+        kind: true,
+        portfolioAccount: {
+          select: { kind: true },
+        },
+      },
+      where: {
+        executedAt: { gte: from, lte: to },
+        portfolioAccount: {
+          isArchived: false,
+          profileId: 'profile-1',
+        },
+      },
+    });
+  });
+
   it('represents cash in lieu as linked cash proceeds without a holding mutation', async () => {
     portfolioTransactionFindManyMock.mockResolvedValueOnce([
       {

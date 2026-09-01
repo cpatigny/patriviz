@@ -1,9 +1,9 @@
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import type { ProfileSummary } from '@/lib/auth/profile';
-import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
-
 import {
+  loadAccountOnboardingServerData,
   loadAccountSummaryServerData,
+  type AccountOnboardingServerData,
   type AccountSummaryServerData,
   type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
@@ -14,6 +14,9 @@ import { isAccountOnboardingPending } from './account-onboarding-state';
 type AccountSummarySectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataLoaders: AccountDetailServerDataLoaders;
+  accountOnboardingDataPromise?:
+    | Promise<AccountOnboardingServerData>
+    | undefined;
   accountSummaryDataPromise?: Promise<AccountSummaryServerData> | undefined;
   profile: ProfileSummary;
 };
@@ -24,6 +27,7 @@ type AccountSummarySectionProps = {
 export async function AccountSummarySection({
   account,
   accountDetailDataLoaders,
+  accountOnboardingDataPromise,
   accountSummaryDataPromise,
   profile,
 }: AccountSummarySectionProps) {
@@ -34,28 +38,18 @@ export async function AccountSummarySection({
       dataLoaders: accountDetailDataLoaders,
       profile,
     });
-  const [
-    resolvedAccountDetailData,
-    positionShells,
-    transactions,
-    valuationSnapshots,
-    valuationPresence,
-  ] = await Promise.all([
+  const [resolvedAccountDetailData, onboardingData] = await Promise.all([
     accountDetailData,
-    accountDetailDataLoaders.positionShells(),
-    accountDetailDataLoaders.transactions(),
-    accountDetailDataLoaders.valuationSnapshots(),
-    accountDetailDataLoaders.valuationHistoryPresence(),
+    accountOnboardingDataPromise ??
+      loadAccountOnboardingServerData({
+        account,
+        dataLoaders: accountDetailDataLoaders,
+      }),
   ]);
   const onboardingPending = isAccountOnboardingPending({
     accountKind: account.kind,
-    hasAnyValuationSnapshots: valuationPresence.hasAnyValuationSnapshots,
-    positions: calculatePortfolioPositionHoldings(
-      account.kind,
-      positionShells,
-      transactions,
-      valuationSnapshots,
-    ).filter((position) => !position.isArchived),
+    hasAnyValuationSnapshots: onboardingData.hasAnyValuationSnapshots,
+    positions: onboardingData.positions,
     readOnly: account.isArchived,
   });
 

@@ -35,6 +35,7 @@ import { AccountDetailNavigation } from './_components/account-detail-navigation
 import { AccountSummarySection } from './_components/account-summary-section';
 import {
   createAccountDetailServerDataLoaders,
+  loadAccountOnboardingServerData,
   loadAccountSummaryServerData,
 } from './_services/account-detail-server-data';
 
@@ -104,6 +105,10 @@ export default async function AccountDetailPage({
     dataLoaders: accountDetailDataLoaders,
     profile: currentProfile.profile,
   });
+  const accountOnboardingDataPromise = loadAccountOnboardingServerData({
+    account,
+    dataLoaders: accountDetailDataLoaders,
+  });
   const billingUsagePromise = getProfileBillingUsage(currentProfile.profile.id);
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
@@ -154,6 +159,7 @@ export default async function AccountDetailPage({
               <AccountOnboardingSection
                 account={account}
                 accountDetailDataLoaders={accountDetailDataLoaders}
+                accountOnboardingDataPromise={accountOnboardingDataPromise}
                 billingUsagePromise={billingUsagePromise}
               />
             </Suspense>
@@ -173,6 +179,7 @@ export default async function AccountDetailPage({
               <AccountSummarySection
                 account={account}
                 accountDetailDataLoaders={accountDetailDataLoaders}
+                accountOnboardingDataPromise={accountOnboardingDataPromise}
                 accountSummaryDataPromise={accountSummaryDataPromise}
                 profile={currentProfile.profile}
               />

@@ -38,24 +38,11 @@ export async function AccountHeaderActionsSection({
   accountDetailDataLoaders,
   billingUsagePromise,
 }: AccountHeaderActionsSectionProps) {
-  const [accountDetailData, accountDeletionBlockingDataCount, billingUsage] =
-    await Promise.all([
-      loadAccountHeaderActionsServerData({
-        dataLoaders: accountDetailDataLoaders,
-      }),
-      accountDeletionBlockingDataCountPromise,
-      billingUsagePromise,
-    ]);
-  const currentPlan = billingUsage.entitlements.accessPlan;
-  const canUsePortfolioImports =
-    billingUsage.entitlements.portfolioImportsIncluded;
-  const accountHasLinkedData =
-    accountDetailData.positionShells.length > 0 ||
-    accountDetailData.hasAnyTransactions ||
-    accountDetailData.hasAnyValuationSnapshots;
-  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
-
   if (account.isArchived) {
+    const accountDeletionBlockingDataCount =
+      await accountDeletionBlockingDataCountPromise;
+    const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
+
     return (
       <div className="flex flex-col items-start gap-3 sm:items-end">
         <div className="flex flex-row flex-wrap items-center justify-start gap-3 sm:justify-end">
@@ -74,6 +61,23 @@ export async function AccountHeaderActionsSection({
       </div>
     );
   }
+
+  const [accountDetailData, accountDeletionBlockingDataCount, billingUsage] =
+    await Promise.all([
+      loadAccountHeaderActionsServerData({
+        dataLoaders: accountDetailDataLoaders,
+      }),
+      accountDeletionBlockingDataCountPromise,
+      billingUsagePromise,
+    ]);
+  const currentPlan = billingUsage.entitlements.accessPlan;
+  const canUsePortfolioImports =
+    billingUsage.entitlements.portfolioImportsIncluded;
+  const accountHasLinkedData =
+    accountDetailData.positionShells.length > 0 ||
+    accountDetailData.hasAnyTransactions ||
+    accountDetailData.hasAnyValuationSnapshots;
+  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
 
   return (
     <div

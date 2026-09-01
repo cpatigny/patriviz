@@ -481,10 +481,10 @@ describe('AccountDetailContent', () => {
           {
             assetType: 'ETF',
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
-            hasHoldingHistory: false,
+            hasHoldingHistory: true,
             hasLinkedHistory: true,
             holdingMetric: 'QUANTITY',
-            holdingValue: '0.00000000',
+            holdingValue: '1.00000000',
             id: 'position-1',
             isin: null,
             label: 'Amundi MSCI World',
@@ -505,6 +505,10 @@ describe('AccountDetailContent', () => {
     expect(
       screen.queryByRole('heading', { name: 'Analyse du compte' }),
     ).not.toBeInTheDocument();
+    expect(captureAnalyticsEventMock).not.toHaveBeenCalledWith(
+      'onboarding_started',
+      expect.anything(),
+    );
   });
 
   it('can still show onboarding before the active register for empty accounts', async () => {

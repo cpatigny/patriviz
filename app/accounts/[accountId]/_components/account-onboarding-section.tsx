@@ -1,4 +1,3 @@
-import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
 import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 import {
   canCreatePortfolioPositions,
@@ -6,18 +5,21 @@ import {
   canCreateValuations,
 } from '@/lib/billing/billing-entitlements';
 import type { getProfileBillingUsage } from '@/lib/billing/billing-usage';
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import type {
-  PortfolioAccountDetail,
-  PortfolioTransactionSummary,
-} from '@/lib/types/portfolio';
+import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
-import type { AccountDetailServerDataLoaders } from '../_services/account-detail-server-data';
+import {
+  loadAccountOnboardingServerData,
+  type AccountDetailServerDataLoaders,
+  type AccountOnboardingServerData,
+} from '../_services/account-detail-server-data';
 import { AccountOnboardingCard } from './account-onboarding-card';
 
 type AccountOnboardingSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataLoaders: AccountDetailServerDataLoaders;
+  accountOnboardingDataPromise?:
+    | Promise<AccountOnboardingServerData>
+    | undefined;
   billingUsagePromise?: ReturnType<typeof getProfileBillingUsage>;
 };
 
@@ -31,19 +33,15 @@ type AccountOnboardingSectionProps = {
 export async function AccountOnboardingSection({
   account,
   accountDetailDataLoaders,
+  accountOnboardingDataPromise,
   billingUsagePromise,
 }: AccountOnboardingSectionProps) {
-  const [
-    positionShells,
-    transactions,
-    valuationSnapshots,
-    valuationPresence,
-    billingUsage,
-  ] = await Promise.all([
-    accountDetailDataLoaders.positionShells(),
-    accountDetailDataLoaders.transactions(),
-    accountDetailDataLoaders.valuationSnapshots(),
-    accountDetailDataLoaders.valuationHistoryPresence(),
+  const [onboardingData, billingUsage] = await Promise.all([
+    accountOnboardingDataPromise ??
+      loadAccountOnboardingServerData({
+        account,
+        dataLoaders: accountDetailDataLoaders,
+      }),
     billingUsagePromise,
   ]);
   const currentPlan =
@@ -71,19 +69,6 @@ export async function AccountOnboardingSection({
         1,
       )
     : false;
-  const positions = calculatePortfolioPositionHoldings(
-    account.kind,
-    positionShells,
-    transactions,
-    valuationSnapshots,
-  ).filter((position) => !position.isArchived);
-  const hasFundingTransaction = transactions.some(
-    (transaction) =>
-      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-  );
-  const initialValuationValuesByPositionId =
-    getInitialValuationValuesByPositionId(transactions);
-
   return (
     <AccountOnboardingCard
       accountId={account.id}
@@ -91,34 +76,18 @@ export async function AccountOnboardingSection({
       accountOpenedAt={account.openedAt.toISOString().slice(0, 10)}
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
-      hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
-      hasFundingTransaction={hasFundingTransaction}
+      hasAnyValuationSnapshots={onboardingData.hasAnyValuationSnapshots}
+      hasFundingTransaction={onboardingData.hasFundingTransaction}
       hasTermDepositContract={Boolean(account.termDepositContract)}
-      initialValuationValuesByPositionId={initialValuationValuesByPositionId}
+      initialValuationValuesByPositionId={
+        onboardingData.initialValuationValuesByPositionId
+      }
       positionLimitReached={positionLimitReached}
-      positions={positions}
+      positions={onboardingData.positions}
       readOnly={account.isArchived}
       termDepositPrincipalAmount={account.termDepositContract?.principalAmount}
       transactionLimitReached={transactionLimitReached}
       valuationLimitReached={valuationLimitReached}
     />
-  );
-}
-
-function getInitialValuationValuesByPositionId(
-  transactions: PortfolioTransactionSummary[],
-) {
-  return Object.fromEntries(
-    transactions.flatMap((transaction) => {
-      if (
-        transaction.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-        !transaction.portfolioPositionId ||
-        Number(transaction.amount) <= 0
-      ) {
-        return [];
-      }
-
-      return [[transaction.portfolioPositionId, transaction.amount]];
-    }),
   );
 }
