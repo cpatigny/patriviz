@@ -129,6 +129,9 @@ export type DashboardActivityServerData = Awaited<
 export type DashboardAllocationServerData = Awaited<
   ReturnType<typeof loadDashboardAllocationServerData>
 >;
+export type DashboardCompactAllocationServerData = Awaited<
+  ReturnType<typeof loadDashboardCompactAllocationServerData>
+>;
 
 type DashboardDataSources = Awaited<
   ReturnType<typeof loadDashboardDataSources>
@@ -411,6 +414,43 @@ export async function loadDashboardAllocationServerData(profileId: string) {
     scope: CACHE_SCOPES.dashboard,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
   });
+}
+
+/**
+ * Loads only the asset allocation data rendered in the first-screen cockpit.
+ *
+ * @param profileId Profile id used to scope the portfolio aggregate and fallback reads.
+ * @returns Compact asset allocation data without the full Allocation analysis payload.
+ */
+export async function loadDashboardCompactAllocationServerData(
+  profileId: string,
+) {
+  const profileAggregate =
+    await findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId });
+
+  if (profileAggregate?.assetAllocation) {
+    return {
+      assetTypeAllocation: createDashboardAssetTypeAllocationDataFromAggregate(
+        profileAggregate.assetAllocation,
+      ),
+    };
+  }
+
+  const [accounts, transactionAggregates] = await Promise.all([
+    listDashboardActiveAccounts(profileId),
+    listDashboardTransactionAggregates(profileId),
+  ]);
+  const transactionAggregatesByAccountId = new Map(
+    transactionAggregates.map((row) => [row.accountId, row]),
+  );
+
+  return {
+    assetTypeAllocation: await loadFallbackDashboardAssetTypeAllocation({
+      accounts,
+      profileId,
+      transactionAggregatesByAccountId,
+    }),
+  };
 }
 
 async function loadUncachedDashboardAllocationServerData(profileId: string) {

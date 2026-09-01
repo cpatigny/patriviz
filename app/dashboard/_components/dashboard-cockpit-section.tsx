@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
-  loadDashboardAllocationServerData,
+  loadDashboardCompactAllocationServerData,
   loadDashboardCockpitServerData,
   loadDashboardKpiServerData,
 } from '../_services/dashboard-server-data';
@@ -74,7 +74,7 @@ export async function DashboardCockpitSection({
 }: DashboardCockpitSectionProps) {
   const [kpiData, allocationData, secondaryData] = await Promise.all([
     loadDashboardKpiServerData(profile),
-    loadDashboardAllocationServerData(profile.id),
+    loadDashboardCompactAllocationServerData(profile.id),
     loadDashboardCockpitServerData(profile),
   ]);
 
@@ -95,7 +95,9 @@ export function DashboardCockpitView({
   kpiData,
   secondaryData,
 }: {
-  allocationData: Awaited<ReturnType<typeof loadDashboardAllocationServerData>>;
+  allocationData: Awaited<
+    ReturnType<typeof loadDashboardCompactAllocationServerData>
+  >;
   currency: string;
   kpiData: Awaited<ReturnType<typeof loadDashboardKpiServerData>>;
   secondaryData: Awaited<ReturnType<typeof loadDashboardCockpitServerData>>;
@@ -347,7 +349,7 @@ function DashboardCompactAllocationCard({
 }: {
   currency: string;
   data: Awaited<
-    ReturnType<typeof loadDashboardAllocationServerData>
+    ReturnType<typeof loadDashboardCompactAllocationServerData>
   >['assetTypeAllocation'];
 }) {
   const families = data.families.slice(0, 5);

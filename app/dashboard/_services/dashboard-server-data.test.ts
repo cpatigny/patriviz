@@ -691,6 +691,71 @@ describe('dashboard server data split loaders', () => {
     });
   });
 
+  it('loads compact allocation from a fresh aggregate without portfolio detail reads', async () => {
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({
+        assetAllocation: {
+          families: [
+            {
+              detail: 'Trackers indiciels',
+              family: 'etf',
+              label: 'ETF',
+              percentage: 100,
+              totalValue: '1000.00',
+            },
+          ],
+          hiddenSupportCount: 0,
+          supports: [
+            {
+              assetType: 'ETF',
+              detail: null,
+              family: 'etf',
+              id: 'isin:LU1681043599',
+              isin: 'LU1681043599',
+              label: 'Amundi MSCI World',
+              percentage: 100,
+              symbol: 'CW8',
+              totalValue: '1000.00',
+            },
+          ],
+          totalSupportCount: 1,
+          totalValue: '1000.00',
+        },
+      }),
+    );
+
+    const { loadDashboardCompactAllocationServerData } =
+      await import('./dashboard-server-data');
+
+    const data = await loadDashboardCompactAllocationServerData('profile-1');
+
+    expect(
+      findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
+    ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(listPrismaPortfolioPositionsByProfileIdMock).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
+    expect(data).toEqual({
+      assetTypeAllocation: {
+        families: [
+          expect.objectContaining({
+            family: 'etf',
+            totalValue: '1000.00',
+          }),
+        ],
+        hiddenSupportCount: 0,
+        supports: [expect.objectContaining({ id: 'isin:LU1681043599' })],
+        totalSupportCount: 1,
+        totalValue: 1000,
+      },
+    });
+  });
+
   it('falls back to scoped support valuation reads when the profile aggregate has no asset allocation', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA Core', 'PEA'),
