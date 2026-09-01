@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type React from 'react';
 import type * as DashboardKpiSectionModule from './_components/dashboard-kpi-section';
 
@@ -97,6 +97,10 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   countPrismaActivePortfolioValuationSnapshotsByProfileId:
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock,
+}));
+
+jest.mock('./_services/dashboard-server-data', () => ({
+  loadDashboardKpiServerData: jest.fn(),
 }));
 
 jest.mock('./_components/dashboard-kpi-section', () => ({
@@ -281,5 +285,28 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Unrealized gains section')).toBeNull();
     expect(screen.queryByText('Investment capital section')).toBeNull();
     expect(screen.queryByText('KPI details section')).toBeNull();
+  });
+
+  it('keeps the cockpit rendered while a delayed selected analysis shows its local skeleton', async () => {
+    mockDashboardAllocationSection.mockImplementation(() => {
+      throw new Promise<never>(() => undefined);
+    });
+    const { default: DashboardPage } = await import('./page');
+
+    render(
+      await DashboardPage({
+        searchParams: Promise.resolve({ analysis: 'allocation' }),
+      }),
+    );
+
+    const allocationRegion = screen.getByRole('region', {
+      name: 'Allocation',
+    });
+
+    expect(screen.getByText('Cockpit section')).toBeVisible();
+    expect(
+      within(allocationRegion).getAllByTestId('skeleton').length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('Allocation section')).not.toBeInTheDocument();
   });
 });

@@ -63,6 +63,7 @@ import {
 import {
   listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
   listPrismaPortfolioCalculationTransactionsByProfileId,
+  listPrismaPortfolioTransactionsByProfileId,
   type PortfolioDashboardTransactionAggregateRow,
   type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -171,6 +172,9 @@ const listDashboardTransactionAggregates = cache(
 );
 const listDashboardCalculationTransactions = cache(
   listPrismaPortfolioCalculationTransactionsByProfileId,
+);
+const listDashboardTransactions = cache(
+  listPrismaPortfolioTransactionsByProfileId,
 );
 const listDashboardCalculationValuationSnapshots = cache(
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
@@ -592,6 +596,10 @@ async function loadUncachedDashboardSecondaryServerData(
   const aggregateData =
     await loadDashboardAggregateSecondaryServerData(profile);
 
+  if (aggregateData) {
+    return aggregateData;
+  }
+
   const dataSources = await loadDashboardDataSources(profile.id);
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
@@ -606,18 +614,13 @@ async function loadUncachedDashboardSecondaryServerData(
   const chartSummary = createDashboardChartSummary(accountAnalytics);
 
   return {
-    annualPerformanceRows:
-      aggregateData?.annualPerformanceRows ?? annualPerformanceRows,
+    annualPerformanceRows,
     capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
       chartWealthTimeline,
       accountAnalytics,
     ),
-    investmentValueTimeline:
-      aggregateData?.investmentValueTimeline ??
-      chartSummary.investmentValueTimeline,
-    wealthTimeline:
-      aggregateData?.wealthTimeline ??
-      createDashboardWealthEvolutionTimeline(chartWealthTimeline),
+    investmentValueTimeline: chartSummary.investmentValueTimeline,
+    wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
 }
 
@@ -662,12 +665,40 @@ async function loadDashboardAggregateSecondaryServerData(
     deserializeInvestmentValueTimelineAggregatePoints(
       investmentRows.map((row) => row.value),
     );
+  const capitalInvestmentAccounts =
+    await loadDashboardCapitalInvestmentAccounts(profileId);
 
   return {
     annualPerformanceRows: profileAggregate.annualPerformance.rows,
+    capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
+      wealthTimeline,
+      capitalInvestmentAccounts,
+    ),
     investmentValueTimeline,
     wealthTimeline: createDashboardWealthEvolutionTimeline(wealthTimeline),
   };
+}
+
+/**
+ * Loads only account kinds and the dated profile transaction ledger required
+ * to preserve the historical net-contribution line alongside materialized
+ * wealth points. This path intentionally excludes positions, valuation
+ * snapshots, calculation-row recovery, and tax lots.
+ *
+ * @param profileId Profile whose active account contributions should be read.
+ * @returns Account-scoped transaction inputs for the capital timeline builder.
+ */
+async function loadDashboardCapitalInvestmentAccounts(profileId: string) {
+  const [accounts, transactions] = await Promise.all([
+    listDashboardActiveAccounts(profileId),
+    listDashboardTransactions(profileId),
+  ]);
+  const transactionsByAccountId = groupByAccountId(transactions);
+
+  return accounts.map((account) => ({
+    accountKind: account.kind,
+    transactions: transactionsByAccountId.get(account.id) ?? [],
+  }));
 }
 
 function isCacheObject(value: unknown) {
@@ -1398,7 +1429,13 @@ function createDashboardChartSummary(
  */
 function createDashboardCapitalInvestmentTimeline(
   wealthTimeline: ReturnType<typeof createDashboardWealthTimeline>,
-  accountAnalytics: readonly DashboardAccountAnalytics[],
+  accountAnalytics: readonly {
+    accountKind: PortfolioAccountKind;
+    transactions: readonly Pick<
+      PortfolioCalculationTransactionSummaryWithAccountId,
+      'amount' | 'executedAt' | 'kind'
+    >[];
+  }[],
 ) {
   return wealthTimeline.map((point) => {
     const investedValueInMinorUnits = accountAnalytics.reduce(
