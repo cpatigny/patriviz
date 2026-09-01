@@ -78,13 +78,13 @@ describe('AccountOnboardingCard', () => {
   it.each([
     {
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      alternativeAction: 'Ajouter un versement',
-      primaryAction: 'Ajouter une position initiale',
+      alternativeAction: 'Commencer par un versement',
+      primaryAction: 'Ajouter ma première position',
       positions: [createPosition()],
     },
     {
       accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
-      alternativeAction: 'Retracer depuis un versement',
+      alternativeAction: 'Commencer par un versement',
       primaryAction: 'Ajouter la valeur du support',
       positions: [createPosition({ holdingMetric: 'AMOUNT' })],
     },
@@ -143,10 +143,10 @@ describe('AccountOnboardingCard', () => {
         screen.queryByRole('button', { name: alternativeAction }),
       ).not.toBeInTheDocument();
 
-      const alternatives = screen.getByText('Autres façons de démarrer');
+      const alternatives = screen.getByText('Je préfère une autre méthode');
       fireEvent.click(alternatives);
 
-      expect(screen.getByText('Complet')).toBeVisible();
+      expect(screen.getByText('Saisie guidée')).toBeVisible();
       const alternateActionButton = screen.getByRole('button', {
         name: alternativeAction,
       });
@@ -415,7 +415,9 @@ describe('AccountOnboardingCard', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Ajouter la valeur du support' }),
+      screen.getByRole('heading', {
+        name: 'Commencer avec la valeur actuelle du support',
+      }),
     ).toBeVisible();
     expect(
       screen.getAllByRole('button', { name: 'Ajouter la valeur du support' })
@@ -423,16 +425,16 @@ describe('AccountOnboardingCard', () => {
     ).toBeGreaterThan(0);
     openOnboardingAlternatives();
     expect(
-      screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
+      screen.getByRole('heading', { name: 'Reconstituer mon historique' }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Ajouter le montant initial' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
-      screen.getByRole('button', { name: 'Retracer depuis un versement' }),
+      screen.getByRole('button', { name: 'Commencer par un versement' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
     expect(
-      screen.getByRole('button', { name: 'Retracer depuis un versement' }),
+      screen.getByRole('button', { name: 'Commencer par un versement' }),
     ).toHaveAttribute('data-style', 'secondary');
     expect(
       screen.queryByRole('button', { name: 'Ajouter un investissement' }),
@@ -459,11 +461,11 @@ describe('AccountOnboardingCard', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Démarrer avec une position initiale',
+        name: 'Commencer avec ma situation actuelle',
       }),
     ).toBeVisible();
     const openingButton = screen.getByRole('button', {
-      name: 'Ajouter une position initiale',
+      name: 'Ajouter ma première position',
     });
 
     expect(openingButton).toBeVisible();
@@ -474,7 +476,7 @@ describe('AccountOnboardingCard', () => {
     expect(openingButton).toHaveAttribute('data-position-id', 'position-1');
     openOnboardingAlternatives();
     const depositButton = screen.getByRole('button', {
-      name: 'Ajouter un versement',
+      name: 'Commencer par un versement',
     });
     expect(depositButton).toBeVisible();
     expect(depositButton).toHaveAttribute(
@@ -494,18 +496,20 @@ describe('AccountOnboardingCard', () => {
         name: 'Saisir uniquement la valeur actuelle',
       }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/Importez un fichier CSV/u)).toBeVisible();
+    expect(screen.getByText(/Ajoutez plusieurs positions/u)).toBeVisible();
     expect(
-      screen.getByText(/renseigner ce que vous détenez déjà/u),
+      screen.getByText(/Indiquez ce que vous détenez aujourd’hui/u),
     ).toBeVisible();
     expect(
       screen.getByRole('heading', {
-        name: 'Démarrer avec une position initiale',
+        name: 'Commencer avec ma situation actuelle',
       }),
     ).toBeVisible();
-    expect(screen.getByText('Historique détaillé')).toBeVisible();
+    expect(screen.getByText('Recommandé')).toBeVisible();
+    expect(screen.getByText('Saisie guidée')).toBeVisible();
+    expect(screen.getByText('Fichier déjà préparé')).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
+      screen.getByRole('heading', { name: 'Reconstituer mon historique' }),
     ).toBeVisible();
     expect(
       screen.getByText(
@@ -513,12 +517,14 @@ describe('AccountOnboardingCard', () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Autres options' }),
+      screen.getByRole('heading', { name: 'Importer un fichier CSV' }),
     ).toBeVisible();
     expect(screen.getByText('Comprendre les termes')).toBeVisible();
     fireEvent.click(screen.getByText('Comprendre les termes'));
     expect(screen.getByText('Prix de revient')).toBeVisible();
-    expect(screen.getByText(/les lignes détenues sont suivies/u)).toBeVisible();
+    expect(
+      screen.getByText(/votre patrimoine actuel sera suivi/u),
+    ).toBeVisible();
   });
 
   it('uses balance valuation as the quick path for single-balance savings accounts', async () => {
@@ -561,7 +567,7 @@ describe('AccountOnboardingCard', () => {
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Ajouter le solde relevé' }),
+      screen.getByRole('heading', { name: 'Commencer avec mon solde actuel' }),
     ).toBeVisible();
     expect(
       screen.getByText(/expliquent l’évolution du solde relevé/u),
@@ -752,18 +758,18 @@ describe('AccountOnboardingCard', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Démarrer avec une position initiale',
+        name: 'Commencer avec ma situation actuelle',
       }),
     ).toBeVisible();
     openOnboardingAlternatives();
     expect(
-      screen.getByRole('heading', { name: 'Reconstituer les mouvements' }),
+      screen.getByRole('heading', { name: 'Reconstituer mon historique' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter une position initiale' }),
+      screen.getByRole('button', { name: 'Ajouter ma première position' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.positionOpening);
     expect(
-      screen.getByRole('button', { name: 'Ajouter un versement' }),
+      screen.getByRole('button', { name: 'Commencer par un versement' }),
     ).toHaveAttribute('data-kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
     expect(
       screen.queryByRole('button', { name: 'Ajouter un achat historique' }),
@@ -1139,5 +1145,5 @@ function createPosition(
 }
 
 function openOnboardingAlternatives() {
-  fireEvent.click(screen.getByText('Autres façons de démarrer'));
+  fireEvent.click(screen.getByText('Je préfère une autre méthode'));
 }
