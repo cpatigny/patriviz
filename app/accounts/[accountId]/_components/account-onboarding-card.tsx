@@ -197,6 +197,7 @@ export function AccountOnboardingCard({
             accountKind,
             nextStep,
           })}
+          recommended={nextStep.layout === 'initial-options'}
           title={getAccountOnboardingHeaderTitle({
             accountKind,
             nextStep,
@@ -251,15 +252,22 @@ type AccountOnboardingGlossaryItem = {
 function AccountOnboardingHeader({
   description,
   guidance,
+  recommended,
   title,
 }: {
   description: string;
   guidance?: string | undefined;
+  recommended?: boolean | undefined;
   title: string;
 }) {
   return (
     <div className="space-y-3">
       <div className="space-y-2">
+        {recommended ? (
+          <Badge size="status" variant="accent">
+            Recommandé
+          </Badge>
+        ) : null}
         <CardTitle className="max-w-2xl text-pretty" size="lg">
           {title}
         </CardTitle>
@@ -1217,9 +1225,6 @@ function AccountOnboardingActions({
         data-onboarding-path={ONBOARDING_PATH_QUICK}
       >
         <div className="space-y-3">
-          <Badge size="status" variant="accent">
-            Recommandé
-          </Badge>
           <p className="text-sm leading-6 text-muted-foreground">
             <span className="font-medium text-foreground">Résultat :</span>{' '}
             {getQuickStartOutcome(accountKind)}

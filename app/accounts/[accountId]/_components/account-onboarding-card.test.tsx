@@ -505,7 +505,14 @@ describe('AccountOnboardingCard', () => {
         name: 'Commencer avec ma situation actuelle',
       }),
     ).toBeVisible();
-    expect(screen.getByText('Recommandé')).toBeVisible();
+    const recommendedBadge = screen.getByText('Recommandé');
+    const quickStartHeading = screen.getByRole('heading', {
+      name: 'Commencer avec ma situation actuelle',
+    });
+    expect(recommendedBadge).toBeVisible();
+    expect(recommendedBadge.compareDocumentPosition(quickStartHeading)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     expect(screen.getByText('Saisie guidée')).toBeVisible();
     expect(screen.getByText('Fichier déjà préparé')).toBeVisible();
     expect(
