@@ -29,10 +29,10 @@ export function LandingHero(): React.JSX.Element {
             PEA, assurance-vie, CTO, crypto : réunissez vos placements sans
             connecter vos comptes bancaires.
           </p>
-          <div className="mt-9 flex flex-col gap-3 [--app-action-primary-surface:var(--accent)] [--app-action-primary-text:var(--accent-foreground)] sm:flex-row sm:flex-wrap">
+          <div className="mt-9 flex flex-col gap-2 [--app-action-primary-surface:var(--accent)] [--app-action-primary-text:var(--accent-foreground)] sm:flex-row sm:flex-wrap sm:gap-3">
             <SignInLinkButton
               label="Commencer gratuitement"
-              className="w-full px-6 py-5 text-base sm:w-auto"
+              className="w-full px-5 py-4 text-base sm:w-auto sm:px-6 sm:py-5"
             />
             <AnalyticsActionLink
               action={ANALYTICS_PUBLIC_ACTIONS.ctaClicked}
@@ -40,7 +40,7 @@ export function LandingHero(): React.JSX.Element {
               href={APP_ROUTES.demo}
               pathname={APP_ROUTES.home}
               source={ANALYTICS_SOURCES.landing}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-accent px-6 py-5 text-base font-semibold text-accent transition-colors hover:bg-app-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-accent px-5 py-4 text-base font-semibold text-accent transition-colors hover:bg-app-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-6 sm:py-5"
             >
               Essayer la démo
               <ArrowRight aria-hidden="true" className="size-4" />

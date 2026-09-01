@@ -1,4 +1,4 @@
-import { CircleCheck, ShieldCheck, Sparkles } from 'lucide-react';
+import { CircleCheck, CircleX, ShieldCheck, Sparkles } from 'lucide-react';
 import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/lib/billing/billing-plans';
 import {
   BILLING_PLAN_DESCRIPTIONS,
-  getBillingPlanFeatureList,
+  getBillingPlanFeatures,
 } from '@/lib/billing/billing-plan-copy';
 import {
   ANALYTICS_PUBLIC_ACTIONS,
@@ -49,7 +49,7 @@ export const pricingPlans = [
     ctaLabel: 'Commencer gratuitement',
     description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.free],
     priceDetail: 'Sans carte bancaire',
-    features: getBillingPlanFeatureList(BILLING_PLANS.free),
+    features: getBillingPlanFeatures(BILLING_PLANS.free),
     highlighted: false,
     name: 'Gratuit',
     price: formatMonthlyPrice(BILLING_PLANS.free),
@@ -63,7 +63,7 @@ export const pricingPlans = [
     ctaLabel: 'Choisir Essentiel',
     description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.essential],
     priceDetail: null,
-    features: getBillingPlanFeatureList(BILLING_PLANS.essential),
+    features: getBillingPlanFeatures(BILLING_PLANS.essential),
     highlighted: true,
     name: 'Essentiel',
     price: formatMonthlyPrice(BILLING_PLANS.essential),
@@ -77,7 +77,7 @@ export const pricingPlans = [
     ctaLabel: 'Choisir Pro',
     description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.pro],
     priceDetail: null,
-    features: getBillingPlanFeatureList(BILLING_PLANS.pro),
+    features: getBillingPlanFeatures(BILLING_PLANS.pro),
     highlighted: false,
     name: 'Pro',
     price: formatMonthlyPrice(BILLING_PLANS.pro),
@@ -146,13 +146,24 @@ export function LandingPricingSection() {
               </p>
 
               <ul className="mt-5 flex-1 space-y-3">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-3 text-sm">
-                    <CircleCheck
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                    />
-                    <span className="text-foreground">{feature}</span>
+                {plan.features.map(({ included, label }) => (
+                  <li
+                    aria-label={`${included ? 'Inclus' : 'Non inclus'} : ${label}`}
+                    key={label}
+                    className="flex items-start gap-3 text-sm"
+                  >
+                    {included ? (
+                      <CircleCheck
+                        aria-hidden="true"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      />
+                    ) : (
+                      <CircleX
+                        aria-hidden="true"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                      />
+                    )}
+                    <span className="text-foreground">{label}</span>
                   </li>
                 ))}
               </ul>

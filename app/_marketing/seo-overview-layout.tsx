@@ -1,4 +1,6 @@
 /** @fileoverview Consolidation-first SEO composition with explicit multi-account reconciliation. */
+import { APP_ROUTES } from '@/lib/constants/routes';
+import { cn } from '@/lib/utils';
 import type { SeoPageConfig } from './seo-page-content';
 import { SeoActions, SeoSectionBody } from './seo-shared-sections';
 
@@ -14,6 +16,8 @@ const ACCOUNTS = [
  * @returns A reconciliation-first server-rendered composition.
  */
 export function SeoOverviewLayout({ config }: { config: SeoPageConfig }) {
+  const isWealthTracking = config.canonicalPath === APP_ROUTES.wealthTracking;
+
   return (
     <div data-seo-layout={config.layout}>
       <section className="mx-auto max-w-7xl px-6 py-10 lg:px-10 lg:py-12">
@@ -71,12 +75,20 @@ export function SeoOverviewLayout({ config }: { config: SeoPageConfig }) {
             {config.sectionIntro.body}
           </p>
         </div>
-        <div className="mt-8 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+        <div
+          className={cn(
+            'mt-8 grid gap-x-10 gap-y-8',
+            isWealthTracking ? 'lg:grid-cols-3' : 'lg:grid-cols-2',
+          )}
+        >
           {config.primarySections.map((section) => (
-            <div key={section.title} className="border-t border-border pt-6">
+            <article
+              key={section.title}
+              className="border-t border-border pt-6"
+            >
               <h3 className="text-xl font-semibold">{section.title}</h3>
               <SeoSectionBody section={section} />
-            </div>
+            </article>
           ))}
         </div>
       </section>

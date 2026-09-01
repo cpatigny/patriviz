@@ -437,8 +437,21 @@ describe('SeoLandingPage', () => {
     expect(
       screen.getByText(/logiciel d’agrégation automatique/u),
     ).toBeVisible();
+    expect(screen.getAllByRole('article')).toHaveLength(3);
     expect(
-      screen.getByText(/Un logiciel de suivi patrimonial manuel/u),
+      screen.getByRole('heading', {
+        name: 'Ce que le suivi vous permet de comprendre',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Comment tenir votre patrimoine à jour',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Ce qu’il faut savoir avant d’interpréter les chiffres',
+      }),
     ).toBeVisible();
   });
 

@@ -51,7 +51,7 @@ export function LandingProofSections(): React.JSX.Element {
             <p className="text-sm text-muted-foreground">
               Même exemple fictif · {LANDING_PREVIEW.period}
             </p>
-            <div className="mt-6 grid items-start gap-4 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+            <div className="mt-6 grid items-start gap-4 lg:grid-cols-[1fr_auto_1fr_auto_1fr]">
               <dl>
                 <dt className="font-semibold text-accent">Variation</dt>
                 <dd className="mt-2 font-mono text-2xl font-semibold tabular-nums text-accent">
@@ -68,9 +68,12 @@ export function LandingProofSections(): React.JSX.Element {
                   className="mt-5 h-2 rounded-full bg-accent"
                 />
               </dl>
+              <p className="text-sm font-medium text-muted-foreground lg:hidden">
+                Cette variation se compose de :
+              </p>
               <div
                 aria-hidden="true"
-                className="text-muted-foreground sm:pt-10"
+                className="hidden pt-10 text-muted-foreground lg:block"
               >
                 <Equal className="size-5" />
               </div>
@@ -98,7 +101,7 @@ export function LandingProofSections(): React.JSX.Element {
               </dl>
               <div
                 aria-hidden="true"
-                className="text-muted-foreground sm:pt-10"
+                className="hidden pt-10 text-muted-foreground lg:block"
               >
                 <Plus className="size-5" />
               </div>

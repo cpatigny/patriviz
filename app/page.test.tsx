@@ -53,6 +53,9 @@ describe('HomePage', () => {
     expect(within(proof).getByText('Apports nets externes')).toBeVisible();
     expect(within(proof).getByText('Gains')).toBeVisible();
     expect(
+      within(proof).getByText('Cette variation se compose de :'),
+    ).toHaveClass('lg:hidden');
+    expect(
       within(proof).getByText(/transfert entre vos comptes/i),
     ).toBeVisible();
     expect(
@@ -96,9 +99,15 @@ describe('HomePage', () => {
     expect(
       within(hero).getByRole('link', { name: 'Commencer gratuitement' }),
     ).toHaveAttribute('href', APP_ROUTES.login);
-    expect(
-      within(hero).getByRole('link', { name: 'Essayer la démo' }),
-    ).toHaveAttribute('href', APP_ROUTES.demo);
+    const signupLink = within(hero).getByRole('link', {
+      name: 'Commencer gratuitement',
+    });
+    const demoLink = within(hero).getByRole('link', {
+      name: 'Essayer la démo',
+    });
+    expect(demoLink).toHaveAttribute('href', APP_ROUTES.demo);
+    expect(signupLink).toHaveClass('py-4', 'sm:py-5');
+    expect(demoLink).toHaveClass('py-4', 'sm:py-5');
     expect(within(hero).getByText(/^exemple fictif$/i)).toBeVisible();
     expect(within(hero).getByText(/116\s?000 € au 15 mai 2024/u)).toBeVisible();
     expect(
@@ -171,8 +180,13 @@ describe('HomePage', () => {
     expect(screen.getByText('100 données fiscales manuelles')).toBeVisible();
     expect(screen.getByText(/10\s?000 valorisations/u)).toBeVisible();
     expect(
-      screen.getAllByText('Imports CSV portefeuille et fiscaux inclus').length,
+      screen.getAllByText('Imports CSV portefeuille et fiscaux').length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('listitem', {
+        name: 'Non inclus : Imports CSV',
+      }),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Choisir Essentiel' }),
     ).toHaveAttribute(

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, CreditCard, ExternalLink } from 'lucide-react';
+import { CheckCircle2, CircleX, CreditCard, ExternalLink } from 'lucide-react';
 
 import { ActionButton, ActionLink } from '@/components/ui/action';
 import {
@@ -17,7 +17,8 @@ import {
 } from '@/lib/billing/billing-plans';
 import {
   BILLING_PLAN_DESCRIPTIONS,
-  getBillingPlanFeatureList,
+  getBillingPlanFeatures,
+  type BillingPlanFeature,
 } from '@/lib/billing/billing-plan-copy';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
@@ -33,17 +34,17 @@ type BillingPlanCardsProps = {
 const BILLING_PLAN_CARD_DATA = [
   {
     description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.free],
-    features: getBillingPlanFeatureList(BILLING_PLANS.free),
+    features: getBillingPlanFeatures(BILLING_PLANS.free),
     plan: BILLING_PLANS.free,
   },
   {
     description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.essential],
-    features: getBillingPlanFeatureList(BILLING_PLANS.essential),
+    features: getBillingPlanFeatures(BILLING_PLANS.essential),
     plan: BILLING_PLANS.essential,
   },
   {
     description: BILLING_PLAN_DESCRIPTIONS[BILLING_PLANS.pro],
-    features: getBillingPlanFeatureList(BILLING_PLANS.pro),
+    features: getBillingPlanFeatures(BILLING_PLANS.pro),
     plan: BILLING_PLANS.pro,
   },
 ] as const;
@@ -136,7 +137,7 @@ function BillingPlanCard({
   currentPlan: BillingPlan;
   currentPlanInterval: BillingInterval | null;
   description: string;
-  features: readonly string[];
+  features: readonly BillingPlanFeature[];
   hasStripeCustomer: boolean;
   hasPaidAccess: boolean;
   isCheckoutActivationPending: boolean;
@@ -195,13 +196,24 @@ function BillingPlanCard({
       </p>
 
       <ul className="mt-5 flex-1 space-y-3">
-        {features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2.5 text-sm">
-            <CheckCircle2
-              aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-            />
-            <span className="text-foreground">{feature}</span>
+        {features.map(({ included, label }) => (
+          <li
+            aria-label={`${included ? 'Inclus' : 'Non inclus'} : ${label}`}
+            key={label}
+            className="flex items-start gap-2.5 text-sm"
+          >
+            {included ? (
+              <CheckCircle2
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+              />
+            ) : (
+              <CircleX
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+              />
+            )}
+            <span className="text-foreground">{label}</span>
           </li>
         ))}
       </ul>
