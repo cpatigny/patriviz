@@ -14,6 +14,7 @@ import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import type { AccountDetailServerDataLoaders } from './account-detail-server-data';
 
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
@@ -162,56 +163,48 @@ describe('account detail server data split loaders', () => {
     );
   });
 
-  it('starts account detail queries as shared section promises', async () => {
-    const { loadAccountDetailServerDataPromises } =
+  it('does not start repositories until a loader is consumed', async () => {
+    const { createAccountDetailServerDataLoaders } =
       await import('./account-detail-server-data');
 
-    const promises = loadAccountDetailServerDataPromises({
+    const loaders = createAccountDetailServerDataLoaders({
       account: createAccount(),
       accountHistoryQuery: createHistoryQuery(),
       profile: createProfile(),
     });
 
-    expect(promises.positionShells).toBeInstanceOf(Promise);
-    expect(promises.transactions).toBeInstanceOf(Promise);
-    expect(promises.valuationSnapshots).toBeInstanceOf(Promise);
+    expect(loaders).toBeDefined();
+    expect(
+      listPrismaPortfolioPositionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('starts a shared repository at most once per request', async () => {
+    const { createAccountDetailServerDataLoaders } =
+      await import('./account-detail-server-data');
+
+    const loaders = createAccountDetailServerDataLoaders({
+      account: createAccount(),
+      accountHistoryQuery: createHistoryQuery(),
+      profile: createProfile(),
+    });
+
+    await Promise.all([loaders.positionShells(), loaders.positionShells()]);
     expect(
       listPrismaPortfolioPositionsByAccountIdForProfileMock,
     ).toHaveBeenCalledWith('profile-1', 'account-1');
     expect(
-      findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
-    ).toHaveBeenCalledWith({
-      accountId: 'account-1',
-      profileId: 'profile-1',
-    });
-    expect(
-      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
-    ).toHaveBeenCalledWith({
-      accountId: 'account-1',
-      currentPage: 2,
-      filters: {
-        endDate: '2026-12-31',
-        kind: 'BUY',
-        query: 'air liquide',
-        startDate: '2026-01-01',
-      },
-      pageSize: 10,
-      profileId: 'profile-1',
-    });
-    expect(
-      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-    ).toHaveBeenCalledWith({
-      accountId: 'account-1',
-      currentPage: 3,
-      filters: {
-        endDate: '2026-10-31',
-        positionId: 'position-1',
-        query: 'cw8',
-        startDate: '2026-03-01',
-      },
-      pageSize: 3,
-      profileId: 'profile-1',
-    });
+      listPrismaPortfolioPositionsByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -251,7 +244,7 @@ describe('account detail server data split loaders', () => {
 
       const result = await loadAccountDetailContentServerData({
         account: createAccount(),
-        dataPromises: {
+        dataLoaders: createTestLoaders({
           accountHistoryQuery: createHistoryQuery(),
           corporateActions: Promise.resolve([action]),
           latestPositionValuations: Promise.resolve([]),
@@ -279,7 +272,7 @@ describe('account detail server data split loaders', () => {
             totalCount: 0,
           }),
           valuationSnapshots: Promise.resolve([]),
-        },
+        }),
         profile: createProfile(),
       });
 
@@ -305,7 +298,7 @@ describe('account detail server data split loaders', () => {
 
     await expect(
       loadAccountHeaderActionsServerData({
-        dataPromises: {
+        dataLoaders: createTestLoaders({
           accountHistoryQuery: createHistoryQuery(),
           latestPositionValuations: neverResolvingPromise(),
           positionShells: Promise.resolve([createPosition()]),
@@ -322,7 +315,7 @@ describe('account detail server data split loaders', () => {
           valuationPositionFilterSummaries: neverResolvingPromise(),
           valuationSnapshotGroupPage: neverResolvingPromise(),
           valuationSnapshots: neverResolvingPromise(),
-        },
+        }),
       }),
     ).resolves.toEqual({
       earliestHistoricalDataDate: null,
@@ -352,7 +345,7 @@ describe('account detail server data split loaders', () => {
 
     const summary = await loadAccountSummaryServerData({
       account: createAccount(),
-      dataPromises: {
+      dataLoaders: createTestLoaders({
         accountHistoryQuery: createHistoryQuery(),
         latestPositionValuations: neverResolvingPromise(),
         positionShells: neverResolvingPromise(),
@@ -365,7 +358,7 @@ describe('account detail server data split loaders', () => {
         valuationPositionFilterSummaries: neverResolvingPromise(),
         valuationSnapshotGroupPage: neverResolvingPromise(),
         valuationSnapshots: neverResolvingPromise(),
-      },
+      }),
       profile: createProfile(),
     });
 
@@ -387,7 +380,7 @@ describe('account detail server data split loaders', () => {
 
     const summary = await loadAccountSummaryServerData({
       account: createAccount(),
-      dataPromises: {
+      dataLoaders: createTestLoaders({
         accountHistoryQuery: createHistoryQuery(),
         latestPositionValuations: neverResolvingPromise(),
         positionShells: Promise.resolve([createPosition()]),
@@ -411,7 +404,7 @@ describe('account detail server data split loaders', () => {
             valuedAt: new Date('2026-06-01T00:00:00.000Z'),
           }),
         ]),
-      },
+      }),
       profile: createProfile(),
     });
 
@@ -449,7 +442,7 @@ describe('account detail server data split loaders', () => {
         kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
         name: 'Assurance-vie',
       }),
-      dataPromises: {
+      dataLoaders: createTestLoaders({
         accountHistoryQuery: createHistoryQuery(),
         latestPositionValuations: neverResolvingPromise(),
         positionShells: Promise.resolve([
@@ -474,7 +467,7 @@ describe('account detail server data split loaders', () => {
             valuedAt: new Date('2026-06-06T00:00:00.000Z'),
           }),
         ]),
-      },
+      }),
       profile: createProfile(),
     });
 
@@ -506,7 +499,7 @@ describe('account detail server data split loaders', () => {
         kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
         name: 'Assurance-vie',
       }),
-      dataPromises: {
+      dataLoaders: createTestLoaders({
         accountHistoryQuery: createHistoryQuery(),
         latestPositionValuations: neverResolvingPromise(),
         positionShells: neverResolvingPromise(),
@@ -519,7 +512,7 @@ describe('account detail server data split loaders', () => {
         valuationPositionFilterSummaries: neverResolvingPromise(),
         valuationSnapshotGroupPage: neverResolvingPromise(),
         valuationSnapshots: neverResolvingPromise(),
-      },
+      }),
       profile: createProfile(),
     });
 
@@ -548,7 +541,7 @@ describe('account detail server data split loaders', () => {
       const analysis = await loadAccountAnalysisServerData({
         account,
         profileId: 'profile-1',
-        dataPromises: {
+        dataLoaders: createTestLoaders({
           accountHistoryQuery: createHistoryQuery(),
           positionShells: Promise.resolve([]),
           taxLots: Promise.resolve([]),
@@ -575,7 +568,7 @@ describe('account detail server data split loaders', () => {
             pageCount: 1,
             totalCount: 0,
           }),
-        },
+        }),
       });
       // Recovered [] inputs must not suppress the aggregate-first chart action.
       expect(analysis.accountValuationTimeline).toBeUndefined();
@@ -594,7 +587,7 @@ describe('account detail server data split loaders', () => {
 
     const analysis = await loadAccountAnalysisServerData({
       account: createAccount(),
-      dataPromises: {
+      dataLoaders: createTestLoaders({
         accountHistoryQuery: createHistoryQuery(),
         latestPositionValuations: Promise.resolve([]),
         positionShells: Promise.resolve([createPosition()]),
@@ -621,7 +614,7 @@ describe('account detail server data split loaders', () => {
           totalCount: 0,
         }),
         valuationSnapshots: Promise.resolve([]),
-      },
+      }),
       profileId: 'profile-1',
     });
 
@@ -665,7 +658,7 @@ describe('account detail server data split loaders', () => {
 
     const analysis = await loadAccountAnalysisServerData({
       account: createAccount(),
-      dataPromises: {
+      dataLoaders: createTestLoaders({
         accountHistoryQuery: createHistoryQuery(),
         latestPositionValuations: Promise.resolve([]),
         positionShells: Promise.resolve([createPosition()]),
@@ -703,7 +696,7 @@ describe('account detail server data split loaders', () => {
             value: '1100.00',
           }),
         ]),
-      },
+      }),
       profileId: 'profile-1',
     });
 
@@ -747,6 +740,68 @@ function createAccount(
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     ...overrides,
   };
+}
+
+function createTestLoaders(
+  input: Record<string, unknown> & {
+    accountHistoryQuery: ReturnType<typeof createHistoryQuery>;
+  },
+) {
+  const loader =
+    <T>(key: string, fallback: T) =>
+    () =>
+      (input[key] as Promise<T> | undefined) ?? Promise.resolve(fallback);
+
+  return {
+    accountHistoryQuery: input.accountHistoryQuery,
+    corporateActions: loader<PortfolioCorporateActionSummary[]>(
+      'corporateActions',
+      [],
+    ),
+    earliestHistoricalDataDate: loader<Date | null>(
+      'earliestHistoricalDataDate',
+      null,
+    ),
+    latestPositionValuations: loader<PortfolioPositionSummary[]>(
+      'latestPositionValuations',
+      [],
+    ),
+    positionShells: loader<PortfolioPositionSummary[]>('positionShells', []),
+    taxLots: loader<PortfolioPositionSummary[]>('taxLots', []),
+    transactionHistoryPresence: loader<{ hasAnyTransactions: boolean }>(
+      'transactionHistoryPresence',
+      { hasAnyTransactions: false },
+    ),
+    transactionKindFilterSummaries: loader<unknown[]>(
+      'transactionKindFilterSummaries',
+      [],
+    ),
+    transactionPage: loader<unknown>('transactionPage', {
+      currentPage: 1,
+      items: [],
+      pageCount: 1,
+      totalCount: 0,
+    }),
+    transactions: loader<PortfolioTransactionSummary[]>('transactions', []),
+    valuationHistoryPresence: loader<{ hasAnyValuationSnapshots: boolean }>(
+      'valuationHistoryPresence',
+      { hasAnyValuationSnapshots: false },
+    ),
+    valuationPositionFilterSummaries: loader<unknown[]>(
+      'valuationPositionFilterSummaries',
+      [],
+    ),
+    valuationSnapshotGroupPage: loader<unknown>('valuationSnapshotGroupPage', {
+      currentPage: 1,
+      items: [],
+      pageCount: 1,
+      totalCount: 0,
+    }),
+    valuationSnapshots: loader<PortfolioValuationSnapshotSummary[]>(
+      'valuationSnapshots',
+      [],
+    ),
+  } as unknown as AccountDetailServerDataLoaders;
 }
 
 function createHistoryQuery() {
