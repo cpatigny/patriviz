@@ -375,6 +375,72 @@ describe('account detail server data split loaders', () => {
     });
   });
 
+  it('captures the Supports estimate time after deferred tax lots resolve', async () => {
+    const { loadAccountDetailContentServerData } =
+      await import('./account-detail-server-data');
+
+    jest.useFakeTimers();
+
+    try {
+      jest.setSystemTime(new Date('2026-05-09T23:59:59.999Z'));
+      const taxLotsRequested = createDeferredPromise<undefined>();
+      const taxLots =
+        createDeferredPromise<
+          Awaited<ReturnType<AccountDetailServerDataLoaders['taxLots']>>
+        >();
+      const position = createPosition();
+      const transaction = createTransaction({
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: position.id,
+        quantity: '10.00000000',
+      });
+      const dataLoaders = createTestLoaders({
+        accountHistoryQuery: createHistoryQuery(),
+        latestPositionValuations: Promise.resolve([]),
+        positionShells: Promise.resolve([position]),
+        taxLots: taxLots.promise,
+        transactionHistoryPresence: Promise.resolve({
+          hasAnyTransactions: true,
+        }),
+        transactions: Promise.resolve([transaction]),
+        valuationHistoryPresence: Promise.resolve({
+          hasAnyValuationSnapshots: true,
+        }),
+        valuationSnapshots: Promise.resolve([
+          createValuationSnapshot({ value: '1500.00' }),
+        ]),
+      });
+      const loadTaxLots = dataLoaders.taxLots;
+      dataLoaders.taxLots = () => {
+        taxLotsRequested.resolve(undefined);
+        return loadTaxLots();
+      };
+
+      const resultPromise = loadAccountDetailContentServerData({
+        account: createAccount({
+          openedAt: new Date('2021-05-10T00:00:00.000Z'),
+        }),
+        dataLoaders,
+        profile: createProfile(),
+      });
+
+      await taxLotsRequested.promise;
+      jest.setSystemTime(new Date('2026-05-10T00:00:00.000Z'));
+      taxLots.resolve([]);
+
+      await expect(resultPromise).resolves.toMatchObject({
+        positionMetrics: [
+          {
+            estimatedNetUnrealizedGainLossAmount: 407,
+            portfolioPositionId: position.id,
+          },
+        ],
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('loads valuation history without operation page or fiscal-lot queries', async () => {
     const {
       createAccountDetailServerDataLoaders,
@@ -1469,4 +1535,13 @@ function createCorporateAction(
 
 function neverResolvingPromise<T>() {
   return new Promise<T>(() => undefined);
+}
+
+function createDeferredPromise<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  const promise = new Promise<T>((promiseResolve) => {
+    resolve = promiseResolve;
+  });
+
+  return { promise, resolve };
 }

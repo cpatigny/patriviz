@@ -1013,7 +1013,6 @@ export async function loadAccountDetailContentServerData({
     dataLoaders.valuationHistoryPresence(),
     dataLoaders.latestPositionValuations(),
   ]);
-  const estimatedAt = new Date();
   const positions = calculatePortfolioPositionHoldings(
     account.kind,
     positionShells,
@@ -1090,6 +1089,7 @@ export async function loadAccountDetailContentServerData({
   }
 
   const taxLots = await dataLoaders.taxLots();
+  const estimatedAt = new Date();
   const calculationData = buildAccountCalculationData({
     account,
     corporateActions,
