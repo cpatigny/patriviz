@@ -15,6 +15,7 @@ const countPrismaPortfolioTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
 const countPrismaActivePortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
+const loadDashboardCockpitServerDataMock = jest.fn<() => Promise<unknown>>();
 const mockDashboardKpiSection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>KPI section</section>,
 );
@@ -100,6 +101,7 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('./_services/dashboard-server-data', () => ({
+  loadDashboardCockpitServerData: loadDashboardCockpitServerDataMock,
   loadDashboardKpiServerData: jest.fn(),
 }));
 
@@ -154,6 +156,9 @@ describe('DashboardPage', () => {
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
       1,
     );
+    loadDashboardCockpitServerDataMock.mockResolvedValue({
+      annualPerformanceRows: [],
+    });
   });
 
   it('renders the dashboard shell before section data resolves', async () => {
@@ -224,13 +229,18 @@ describe('DashboardPage', () => {
 
     render(await DashboardPage());
 
+    const sharedSecondaryDataPromise =
+      loadDashboardCockpitServerDataMock.mock.results[0]?.value;
+    expect(loadDashboardCockpitServerDataMock).toHaveBeenCalledTimes(1);
     expect(mockDashboardCockpitSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
       profile: { id: 'profile-1' },
+      secondaryDataPromise: sharedSecondaryDataPromise,
     });
     expect(mockDashboardAnnualPerformanceSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
       profile: { id: 'profile-1' },
+      secondaryDataPromise: sharedSecondaryDataPromise,
     });
     expect(mockDashboardActivitySection).not.toHaveBeenCalled();
     expect(mockDashboardUnrealizedGainsSection).not.toHaveBeenCalled();

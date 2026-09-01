@@ -33,6 +33,7 @@ import {
   loadDashboardCompactAllocationServerData,
   loadDashboardCockpitServerData,
   loadDashboardKpiServerData,
+  type DashboardCockpitServerData,
 } from '../_services/dashboard-server-data';
 import { DashboardKpiSectionView } from './dashboard-kpi-section';
 import { DashboardMainWealthChart } from './dashboard-deferred-sections-charts';
@@ -41,6 +42,7 @@ import { DashboardCompactAllocationChart } from './dashboard-compact-allocation-
 type DashboardCockpitSectionProps = {
   currency: string;
   profile: ProfileSummary;
+  secondaryDataPromise?: Promise<DashboardCockpitServerData> | undefined;
 };
 
 const ASSET_FAMILY_COLORS: Record<string, string> = {
@@ -71,11 +73,12 @@ const PERFORMANCE_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 export async function DashboardCockpitSection({
   currency,
   profile,
+  secondaryDataPromise,
 }: DashboardCockpitSectionProps) {
   const [kpiData, allocationData, secondaryData] = await Promise.all([
     loadDashboardKpiServerData(profile),
     loadDashboardCompactAllocationServerData(profile.id),
-    loadDashboardCockpitServerData(profile),
+    secondaryDataPromise ?? loadDashboardCockpitServerData(profile),
   ]);
 
   return (

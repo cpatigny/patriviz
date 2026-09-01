@@ -249,7 +249,7 @@ describe('composed account route repository boundaries', () => {
   ])('starts only composed $tab repositories', async ({ expected, tab }) => {
     await executeComposedRoute(tab);
 
-    expect(findAccountAggregateMock).toHaveBeenCalledTimes(2);
+    expect(findAccountAggregateMock).toHaveBeenCalledTimes(1);
     expect(listAccountTimelineMock).toHaveBeenCalledTimes(1);
     expect(listPositionsMock).toHaveBeenCalledTimes(1);
     expect(listOnboardingTransactionsMock).toHaveBeenCalledTimes(1);

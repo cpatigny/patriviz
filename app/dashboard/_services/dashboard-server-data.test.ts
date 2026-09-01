@@ -1312,24 +1312,7 @@ describe('dashboard server data split loaders', () => {
     });
   });
 
-  it('loads compact allocation through the allocation cache without portfolio detail reads', async () => {
-    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
-      createAccount('account-pea', 'PEA Core', 'PEA'),
-    ]);
-    listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock.mockResolvedValue(
-      {
-        activeAccountIds: ['account-pea'],
-        aggregates: [
-          createAnalyticsAggregate({
-            latestCashBalance: '0.00',
-            latestPositionValue: '1000.00',
-            latestTotalValue: '1000.00',
-            latestValuedAt: new Date('2026-06-01T00:00:00.000Z'),
-            portfolioAccountId: 'account-pea',
-          }),
-        ],
-      },
-    );
+  it('loads compact allocation through its cache without building full allocation families', async () => {
     findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
       createAnalyticsAggregate({
         assetAllocation: {
@@ -1368,11 +1351,21 @@ describe('dashboard server data split loaders', () => {
     const data = await loadDashboardCompactAllocationServerData('profile-1');
 
     expect(readThroughCacheMock).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'allocation' }),
+      expect.objectContaining({ name: 'compact-allocation' }),
     );
+    expect(readThroughCacheMock).toHaveBeenCalledTimes(1);
     expect(
       findUsablePrismaPortfolioProfileAnalyticsAggregateMock,
     ).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(
+      listPrismaActivePortfolioAccountsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock,
+    ).not.toHaveBeenCalled();
     expect(listPrismaPortfolioPositionsByProfileIdMock).not.toHaveBeenCalled();
     expect(
       listPrismaPortfolioCalculationTransactionsByProfileIdMock,
@@ -1381,6 +1374,17 @@ describe('dashboard server data split loaders', () => {
       listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
     ).not.toHaveBeenCalled();
     expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
+    expect(writeCacheMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'compact-allocation',
+        value: {
+          assetTypeAllocation: expect.objectContaining({
+            totalSupportCount: 1,
+            totalValue: 1000,
+          }),
+        },
+      }),
+    );
     expect(data).toEqual({
       assetTypeAllocation: {
         families: [
@@ -1394,6 +1398,61 @@ describe('dashboard server data split loaders', () => {
         totalSupportCount: 1,
         totalValue: 1000,
       },
+    });
+  });
+
+  it('falls back to scoped support reads without full allocation calculations', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA Core', 'PEA'),
+    ]);
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [createAggregate('account-pea', { cashBalance: '500.00' })],
+    );
+    findUsablePrismaPortfolioProfileAnalyticsAggregateMock.mockResolvedValue(
+      createAnalyticsAggregate({ assetAllocation: null }),
+    );
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition({
+        assetType: 'ETF',
+        id: 'position-cw8',
+        label: 'Amundi MSCI World',
+        portfolioAccountId: 'account-pea',
+        symbol: 'CW8',
+      }),
+    ]);
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          portfolioPositionId: 'position-cw8',
+          valuedAt: new Date('2026-06-01T00:00:00.000Z'),
+          value: '1000.00',
+        },
+      ],
+    );
+
+    const { loadDashboardCompactAllocationServerData } =
+      await import('./dashboard-server-data');
+
+    const data = await loadDashboardCompactAllocationServerData('profile-1');
+
+    expect(readThroughCacheMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'compact-allocation' }),
+    );
+    expect(readThroughCacheMock).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaActivePortfolioAccountAnalyticsAggregateCoverageMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
+    expect(data.assetTypeAllocation).toMatchObject({
+      families: [
+        expect.objectContaining({ family: 'etf', totalValue: '1000.00' }),
+        expect.objectContaining({ family: 'cash', totalValue: '500.00' }),
+      ],
+      totalSupportCount: 2,
+      totalValue: 1500,
     });
   });
 

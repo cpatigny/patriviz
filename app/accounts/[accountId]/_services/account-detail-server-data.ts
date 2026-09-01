@@ -162,6 +162,7 @@ export type AccountDetailContentServerData = {
 };
 
 export type AccountDetailServerDataLoaders = {
+  accountAggregate: () => Promise<PortfolioAccountAnalyticsAggregateSummary | null>;
   corporateActions: () => Promise<PortfolioCorporateActionSummary[]>;
   accountHistoryQuery: LoadAccountDetailServerDataInput['accountHistoryQuery'];
   latestPositionValuations: () => Promise<
@@ -276,6 +277,12 @@ export function createAccountDetailServerDataLoaders({
   profile,
 }: LoadAccountDetailServerDataInput): AccountDetailServerDataLoaders {
   return {
+    accountAggregate: memoizeRequestLoader(() =>
+      findUsablePrismaPortfolioAccountAnalyticsAggregate({
+        portfolioAccountId: account.id,
+        profileId: profile.id,
+      }),
+    ),
     accountHistoryQuery,
     corporateActions: memoizeRequestLoader(() =>
       listPrismaPortfolioCorporateActionsByAccountIdForProfile(
@@ -534,10 +541,7 @@ export async function loadAccountSummaryServerData({
   dataLoaders: AccountDetailServerDataLoaders;
   profile: ProfileSummary;
 }): Promise<AccountSummaryServerData> {
-  const aggregate = await findUsablePrismaPortfolioAccountAnalyticsAggregate({
-    portfolioAccountId: account.id,
-    profileId: profile.id,
-  });
+  const aggregate = await dataLoaders.accountAggregate();
 
   if (aggregate && isCoherentAccountSummaryAggregate(aggregate)) {
     return createAccountSummaryServerDataFromAggregate(account, aggregate);
@@ -738,10 +742,7 @@ export async function loadAccountAnalysisServerData({
     transactionFreshness,
     valuationFreshness,
   ] = await Promise.all([
-    findUsablePrismaPortfolioAccountAnalyticsAggregate({
-      portfolioAccountId: account.id,
-      profileId,
-    }),
+    dataLoaders.accountAggregate(),
     dataLoaders.positionFreshness(),
     dataLoaders.transactionFreshness(),
     dataLoaders.valuationFreshness(),
@@ -1173,6 +1174,7 @@ export async function loadAccountDetailContentServerData({
     };
   }
 
+  const taxLotsPromise = dataLoaders.taxLots();
   const [
     corporateActions,
     positionShells,
@@ -1211,7 +1213,7 @@ export async function loadAccountDetailContentServerData({
     positions,
   };
 
-  const taxLots = await dataLoaders.taxLots();
+  const taxLots = await taxLotsPromise;
   const estimatedAt = new Date();
   const calculationData = buildAccountCalculationData({
     account,

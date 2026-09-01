@@ -385,7 +385,7 @@ describe('account detail server data split loaders', () => {
     });
   });
 
-  it('captures the Supports estimate time after deferred tax lots resolve', async () => {
+  it('starts Supports tax lots with common histories and captures estimate time after they resolve', async () => {
     const { loadAccountDetailContentServerData } =
       await import('./account-detail-server-data');
 
@@ -397,6 +397,10 @@ describe('account detail server data split loaders', () => {
       const taxLots =
         createDeferredPromise<
           Awaited<ReturnType<AccountDetailServerDataLoaders['taxLots']>>
+        >();
+      const transactions =
+        createDeferredPromise<
+          Awaited<ReturnType<AccountDetailServerDataLoaders['transactions']>>
         >();
       const position = createPosition();
       const transaction = createTransaction({
@@ -412,7 +416,7 @@ describe('account detail server data split loaders', () => {
         transactionHistoryPresence: Promise.resolve({
           hasAnyTransactions: true,
         }),
-        transactions: Promise.resolve([transaction]),
+        transactions: transactions.promise,
         valuationHistoryPresence: Promise.resolve({
           hasAnyValuationSnapshots: true,
         }),
@@ -421,10 +425,11 @@ describe('account detail server data split loaders', () => {
         ]),
       });
       const loadTaxLots = dataLoaders.taxLots;
-      dataLoaders.taxLots = () => {
+      const loadTaxLotsInParallel = jest.fn(() => {
         taxLotsRequested.resolve(undefined);
         return loadTaxLots();
-      };
+      });
+      dataLoaders.taxLots = loadTaxLotsInParallel;
 
       const resultPromise = loadAccountDetailContentServerData({
         account: createAccount({
@@ -434,6 +439,8 @@ describe('account detail server data split loaders', () => {
         profile: createProfile(),
       });
 
+      expect(loadTaxLotsInParallel).toHaveBeenCalledTimes(1);
+      transactions.resolve([transaction]);
       await taxLotsRequested.promise;
       jest.setSystemTime(new Date('2026-05-10T00:00:00.000Z'));
       taxLots.resolve([]);
@@ -1321,6 +1328,12 @@ function createTestLoaders(
   input: AccountDetailServerDataLoaderOverrides,
 ): AccountDetailServerDataLoaders {
   return {
+    accountAggregate: () =>
+      (input.accountAggregate ??
+        findUsablePrismaPortfolioAccountAnalyticsAggregateMock({
+          portfolioAccountId: 'account-1',
+          profileId: 'profile-1',
+        })) as ReturnType<AccountDetailServerDataLoaders['accountAggregate']>,
     accountHistoryQuery: input.accountHistoryQuery,
     corporateActions: () => input.corporateActions ?? Promise.resolve([]),
     earliestHistoricalDataDate: () =>

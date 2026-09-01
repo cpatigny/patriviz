@@ -152,6 +152,9 @@ type DashboardActivityCacheData = Awaited<
 type DashboardAllocationCacheData = Awaited<
   ReturnType<typeof loadUncachedDashboardAllocationServerData>
 >;
+type DashboardCompactAllocationCacheData = Awaited<
+  ReturnType<typeof loadUncachedDashboardCompactAllocationServerData>
+>;
 type DashboardSecondaryCacheData = Awaited<
   ReturnType<typeof loadUncachedDashboardSecondaryServerData>
 >;
@@ -161,6 +164,8 @@ const dashboardActivityCacheSchema =
   z.custom<DashboardActivityCacheData>(isCacheObject);
 const dashboardAllocationCacheSchema =
   z.custom<DashboardAllocationCacheData>(isCacheObject);
+const dashboardCompactAllocationCacheSchema =
+  z.custom<DashboardCompactAllocationCacheData>(isCacheObject);
 const dashboardSecondaryCacheSchema =
   z.custom<DashboardSecondaryCacheData>(isCacheObject);
 const DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD = 60;
@@ -437,9 +442,43 @@ export async function loadDashboardAllocationServerData(profileId: string) {
 export async function loadDashboardCompactAllocationServerData(
   profileId: string,
 ) {
-  const allocationData = await loadDashboardAllocationServerData(profileId);
+  return readThroughCache({
+    load: () => loadUncachedDashboardCompactAllocationServerData(profileId),
+    name: DASHBOARD_CACHE_NAMES.compactAllocation,
+    parts: createDashboardProfileCacheParts(profileId),
+    schema: dashboardCompactAllocationCacheSchema,
+    scope: CACHE_SCOPES.dashboard,
+    ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
+  });
+}
+
+async function loadUncachedDashboardCompactAllocationServerData(
+  profileId: string,
+) {
+  const profileAggregate = await findDashboardProfileAggregate(profileId);
+
+  if (profileAggregate?.assetAllocation) {
+    return {
+      assetTypeAllocation: createDashboardAssetTypeAllocationDataFromAggregate(
+        profileAggregate.assetAllocation,
+      ),
+    };
+  }
+
+  const [accounts, transactionAggregates] = await Promise.all([
+    listDashboardActiveAccounts(profileId),
+    listDashboardTransactionAggregates(profileId),
+  ]);
+  const transactionAggregatesByAccountId = new Map(
+    transactionAggregates.map((row) => [row.accountId, row]),
+  );
+
   return {
-    assetTypeAllocation: allocationData.assetTypeAllocation,
+    assetTypeAllocation: await loadFallbackDashboardAssetTypeAllocation({
+      accounts,
+      profileId,
+      transactionAggregatesByAccountId,
+    }),
   };
 }
 

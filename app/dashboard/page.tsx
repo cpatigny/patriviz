@@ -34,6 +34,10 @@ import {
   resolveDashboardAnalysis,
   type DashboardAnalysis,
 } from './_components/dashboard-analysis';
+import {
+  loadDashboardCockpitServerData,
+  type DashboardCockpitServerData,
+} from './_services/dashboard-server-data';
 
 export const metadata: Metadata = {
   title: 'Tableau de bord',
@@ -83,6 +87,9 @@ export default async function DashboardPage({
     hasPosition: portfolioPositionCount > 0,
     hasValuation: valuationSnapshotCount > 0,
   };
+  const secondaryDataPromise = setupStatus.hasAccount
+    ? loadDashboardCockpitServerData(currentProfile.profile)
+    : undefined;
   return (
     <AppShell user={user}>
       <AppPage className="dashboard-cockpit gap-5 lg:gap-6">
@@ -102,6 +109,7 @@ export default async function DashboardPage({
               <DashboardCockpitSection
                 currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
                 profile={currentProfile.profile}
+                secondaryDataPromise={secondaryDataPromise}
               />
             </Suspense>
 
@@ -109,6 +117,7 @@ export default async function DashboardPage({
               <DashboardAnalysisPanel
                 activeAnalysis={activeAnalysis}
                 profile={currentProfile.profile}
+                secondaryDataPromise={secondaryDataPromise}
               />
             </DashboardAnalysisRegion>
           </>
@@ -121,11 +130,13 @@ export default async function DashboardPage({
 function DashboardAnalysisPanel({
   activeAnalysis,
   profile,
+  secondaryDataPromise,
 }: {
   activeAnalysis: DashboardAnalysis;
   profile: NonNullable<
     Awaited<ReturnType<typeof getCurrentProfile>>
   >['profile'];
+  secondaryDataPromise?: Promise<DashboardCockpitServerData> | undefined;
 }) {
   if (activeAnalysis === DASHBOARD_ANALYSES.allocation) {
     return (
@@ -189,6 +200,7 @@ function DashboardAnalysisPanel({
         <DashboardAnnualPerformanceSection
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           profile={profile}
+          secondaryDataPromise={secondaryDataPromise}
         />
       </Suspense>
     </section>

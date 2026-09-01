@@ -37,6 +37,10 @@ type DashboardDeferredSectionsProps = {
   profile: ProfileSummary;
 };
 
+type DashboardAnnualPerformanceSectionProps = DashboardDeferredSectionsProps & {
+  secondaryDataPromise?: Promise<DashboardSecondaryServerData> | undefined;
+};
+
 /**
  * Streams expensive dashboard sections after the critical dashboard response.
  *
@@ -160,7 +164,8 @@ export async function DashboardMainWealthChartSection({
 export async function DashboardAnnualPerformanceSection({
   currency,
   profile,
-}: DashboardDeferredSectionsProps) {
+  secondaryDataPromise,
+}: DashboardAnnualPerformanceSectionProps) {
   const data = await loadDashboardSecondaryDataOrNull();
 
   if (!data) {
@@ -173,7 +178,8 @@ export async function DashboardAnnualPerformanceSection({
 
   async function loadDashboardSecondaryDataOrNull() {
     try {
-      return await loadDashboardSecondaryServerData(profile);
+      return await (secondaryDataPromise ??
+        loadDashboardSecondaryServerData(profile));
     } catch (error) {
       captureServerError(error, {
         event: 'dashboard.annual_performance.load_failed',
