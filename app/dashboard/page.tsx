@@ -18,6 +18,7 @@ import { countPrismaActivePortfolioValuationSnapshotsByProfileId } from '@/lib/p
 import { DashboardActivitySection } from './_components/dashboard-activity-section';
 import { DashboardAllocationSection } from './_components/dashboard-allocation-section';
 import { DashboardCockpitSection } from './_components/dashboard-cockpit-section';
+import { DashboardCockpitLoading } from './_components/dashboard-cockpit-loading';
 import { DashboardAnalysisRegion } from './_components/dashboard-analysis-region';
 import {
   DashboardAnnualPerformanceSection,
@@ -105,7 +106,7 @@ export default async function DashboardPage({
           <>
             <DashboardSetupChecklistSection setupStatus={setupStatus} />
 
-            <Suspense fallback={<DashboardMainWealthChartSectionSkeleton />}>
+            <Suspense fallback={<DashboardCockpitLoading />}>
               <DashboardCockpitSection
                 currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
                 profile={currentProfile.profile}
@@ -205,10 +206,6 @@ function DashboardAnalysisPanel({
       </Suspense>
     </section>
   );
-}
-
-function DashboardMainWealthChartSectionSkeleton() {
-  return <DashboardChartCardSkeleton titleWidthClassName="w-44" />;
 }
 
 function DashboardAnnualPerformanceSectionSkeleton() {

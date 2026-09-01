@@ -319,4 +319,23 @@ describe('DashboardPage', () => {
     ).toBeGreaterThan(0);
     expect(screen.queryByText('Allocation section')).not.toBeInTheDocument();
   });
+
+  it('keeps the full cockpit silhouette while its streamed data resolves', async () => {
+    mockDashboardCockpitSection.mockImplementation(() => {
+      throw new Promise<never>(() => undefined);
+    });
+    const { default: DashboardPage } = await import('./page');
+
+    const { container } = render(await DashboardPage());
+
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-kpis"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-primary-row"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-insight-row"]'),
+    ).not.toBeNull();
+  });
 });
