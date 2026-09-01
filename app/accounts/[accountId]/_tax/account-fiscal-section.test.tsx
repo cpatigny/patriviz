@@ -12,7 +12,7 @@ import type React from 'react';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
-import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
+import type { AccountDetailServerDataLoaders } from '../_services/account-detail-server-data';
 
 const loadAccountFiscalServerDataMock = jest.fn<() => Promise<unknown>>();
 const accountFiscalCardServerMock = jest.fn<
@@ -59,7 +59,7 @@ describe('AccountFiscalSection', () => {
     render(
       await AccountFiscalSection({
         account: createAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
-        accountDetailDataPromises: {} as AccountDetailServerDataPromises,
+        accountDetailDataLoaders: {} as AccountDetailServerDataLoaders,
       }),
     );
 
@@ -96,7 +96,7 @@ describe('AccountFiscalSection', () => {
 
     const result = await AccountFiscalSection({
       account: createAccount(PORTFOLIO_ACCOUNT_KINDS.livretA),
-      accountDetailDataPromises: {} as AccountDetailServerDataPromises,
+      accountDetailDataLoaders: {} as AccountDetailServerDataLoaders,
     });
 
     expect(result).toBeNull();

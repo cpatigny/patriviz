@@ -83,9 +83,8 @@ describe('AccountHeaderActionsSection', () => {
       await AccountHeaderActionsSection({
         account: createAccount({ isArchived: false }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -133,9 +132,8 @@ describe('AccountHeaderActionsSection', () => {
       await AccountHeaderActionsSection({
         account: createAccount({ isArchived: true }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -165,9 +163,8 @@ describe('AccountHeaderActionsSection', () => {
       await AccountHeaderActionsSection({
         account: createAccount({ isArchived: true }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(1),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -206,4 +203,14 @@ function createAccount({
     name: 'PEA',
     openedAt: new Date('2026-01-01T00:00:00.000Z'),
   } as PortfolioAccountDetail;
+}
+
+function createBillingUsagePromise() {
+  return Promise.resolve({
+    entitlements: {
+      accessPlan: 'FREE',
+      portfolioImportsIncluded: true,
+    },
+    usage: {},
+  }) as never;
 }

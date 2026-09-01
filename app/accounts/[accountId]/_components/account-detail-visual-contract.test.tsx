@@ -224,9 +224,8 @@ describe('account detail visual contract', () => {
       await AccountHeaderActionsSection({
         account: createAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -244,9 +243,8 @@ describe('account detail visual contract', () => {
           isArchived: true,
         }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -383,6 +381,16 @@ function getRenderedActionNames() {
     .getAllByRole('button', { hidden: true })
     .map((button) => button.textContent?.trim() ?? '')
     .filter(Boolean);
+}
+
+function createBillingUsagePromise() {
+  return Promise.resolve({
+    entitlements: {
+      accessPlan: 'FREE',
+      portfolioImportsIncluded: true,
+    },
+    usage: {},
+  }) as never;
 }
 
 function createLatestValuation(): PortfolioAccountValuationTimelinePoint {

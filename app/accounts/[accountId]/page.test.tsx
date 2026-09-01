@@ -37,9 +37,18 @@ const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn<(accountId: string, accountKind: string) => Promise<number>>();
 const findPrismaEarliestPortfolioAccountHistoricalDataDateMock =
   jest.fn<(input: unknown) => Promise<Date | null>>();
+const listPrismaPortfolioCorporateActionsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const findUsablePrismaPortfolioAccountAnalyticsAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+let shouldSuspendHeaderActionsOnBillingUsage = false;
 const mockAccountHeaderActionsSection = jest.fn<
   (props: unknown) => React.ReactNode
 >((props) => {
+  if (shouldSuspendHeaderActionsOnBillingUsage) {
+    throw (props as { billingUsagePromise: Promise<unknown> })
+      .billingUsagePromise;
+  }
   const presentation = (props as { presentation?: string }).presentation;
 
   return (
@@ -121,6 +130,16 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByAccountIdForProfile:
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-repository', () => ({
+  findUsablePrismaPortfolioAccountAnalyticsAggregate:
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByAccountIdForProfile:
     listPrismaPortfolioPositionsByAccountIdForProfileMock,
@@ -168,6 +187,19 @@ jest.mock('./_components/account-header-actions-section', () => ({
     mockAccountHeaderActionsSection(props),
 }));
 
+jest.mock('./_components/account-detail-loading-shell', () => {
+  const actual = jest.requireActual(
+    './_components/account-detail-loading-shell',
+  );
+
+  return {
+    ...actual,
+    AccountHeaderActionsSkeleton: () => (
+      <section>Chargement des actions</section>
+    ),
+  };
+});
+
 jest.mock('./_components/account-summary-section', () => ({
   AccountSummarySection: (props: unknown) => mockAccountSummarySection(props),
 }));
@@ -212,6 +244,7 @@ describe('AccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     shouldSuspendActiveSection = false;
+    shouldSuspendHeaderActionsOnBillingUsage = false;
     getAuthenticatedAppUserMock.mockResolvedValue({
       email: 'owner@example.com',
     });
@@ -273,6 +306,12 @@ describe('AccountDetailPage', () => {
     findPrismaEarliestPortfolioAccountHistoricalDataDateMock.mockResolvedValue(
       null,
     );
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    findUsablePrismaPortfolioAccountAnalyticsAggregateMock.mockResolvedValue(
+      null,
+    );
   });
 
   it('keeps frequent questions out of the persistent page flow', async () => {
@@ -295,6 +334,27 @@ describe('AccountDetailPage', () => {
         name: 'Ouvrir les questions fréquentes — Aide',
       }),
     ).toBeVisible();
+  });
+
+  it('streams account identity and summary while billing controls wait', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+    const billingUsage = createDeferredPromise<unknown>();
+    getProfileBillingUsageMock.mockReturnValueOnce(billingUsage.promise);
+    shouldSuspendHeaderActionsOnBillingUsage = true;
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+      }),
+    );
+
+    expect(screen.getByRole('heading', { name: 'LDDS' })).toBeVisible();
+    expect(screen.getByText('Résumé du compte')).toBeVisible();
+    expect(screen.getByText('Chargement des actions')).toBeVisible();
   });
 
   it('resolves unsupported fiscal URLs after account loading and wraps one active server section', async () => {
@@ -394,10 +454,10 @@ describe('AccountDetailPage', () => {
           isArchived: true,
         }),
         accountDeletionBlockingDataCountPromise: expect.any(Promise),
-        accountDetailDataPromises: expect.objectContaining({
-          positionShells: expect.any(Promise),
-          transactionHistoryPresence: expect.any(Promise),
-          valuationHistoryPresence: expect.any(Promise),
+        accountDetailDataLoaders: expect.objectContaining({
+          positionShells: expect.any(Function),
+          transactionHistoryPresence: expect.any(Function),
+          valuationHistoryPresence: expect.any(Function),
         }),
       }),
     );
@@ -429,24 +489,24 @@ describe('AccountDetailPage', () => {
     ).not.toHaveBeenCalled();
 
     const headerProps = mockAccountHeaderActionsSection.mock.calls[0]?.[0] as {
-      accountDetailDataPromises: {
-        positionShells: Promise<unknown>;
-        transactionHistoryPresence: Promise<unknown>;
-        valuationHistoryPresence: Promise<unknown>;
+      accountDetailDataLoaders: {
+        positionShells: () => Promise<unknown>;
+        transactionHistoryPresence: () => Promise<unknown>;
+        valuationHistoryPresence: () => Promise<unknown>;
       };
     };
     await expect(
-      headerProps.accountDetailDataPromises.positionShells,
+      headerProps.accountDetailDataLoaders.positionShells(),
     ).resolves.toEqual([{ id: 'position-balance' }]);
     await expect(
-      headerProps.accountDetailDataPromises.transactionHistoryPresence,
+      headerProps.accountDetailDataLoaders.transactionHistoryPresence(),
     ).resolves.toEqual(
       expect.objectContaining({
         hasAnyTransactions: false,
       }),
     );
     await expect(
-      headerProps.accountDetailDataPromises.valuationHistoryPresence,
+      headerProps.accountDetailDataLoaders.valuationHistoryPresence(),
     ).resolves.toEqual(
       expect.objectContaining({
         hasAnyValuationSnapshots: false,
@@ -454,7 +514,7 @@ describe('AccountDetailPage', () => {
     );
   });
 
-  it('loads operation and valuation history pages from URL filters', async () => {
+  it('keeps inactive history pages lazy while retaining URL filters', async () => {
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
       createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
     );
@@ -466,21 +526,6 @@ describe('AccountDetailPage', () => {
         totalCount: 35,
       },
     );
-    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock.mockResolvedValue(
-      {
-        currentPage: 3,
-        items: [
-          {
-            id: 'valuation-page-row',
-            portfolioPositionId: 'position-1',
-            valuedAt: new Date('2026-06-30T00:00:00.000Z'),
-          },
-        ],
-        pageCount: 5,
-        totalCount: 12,
-      },
-    );
-
     const { default: AccountDetailPage } = await import('./page');
 
     render(
@@ -502,6 +547,27 @@ describe('AccountDetailPage', () => {
       }),
     );
 
+    const activeSectionProps = mockAccountDetailActiveSection.mock
+      .calls[0]?.[0] as {
+      accountDetailDataLoaders: {
+        transactionPage: () => Promise<unknown>;
+        valuationSnapshotGroupPage: () => Promise<unknown>;
+      };
+      activeTab: string;
+    };
+    expect(activeSectionProps.activeTab).toBe('transactions');
+    await expect(
+      activeSectionProps.accountDetailDataLoaders.transactionPage(),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        currentPage: 2,
+        items: [{ id: 'transaction-page-row' }],
+        totalCount: 35,
+      }),
+    );
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
     expect(
       listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
     ).toHaveBeenCalledWith({
@@ -516,62 +582,9 @@ describe('AccountDetailPage', () => {
       pageSize: 10,
       profileId: 'profile-1',
     });
-    expect(
-      listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
-    ).toHaveBeenCalledWith('profile-1', 'account-1');
-    expect(
-      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-    ).toHaveBeenCalledWith({
-      accountId: 'account-1',
-      currentPage: 3,
-      filters: {
-        endDate: '2026-10-31',
-        positionId: 'position-1',
-        query: 'cw8',
-        startDate: '2026-03-01',
-      },
-      pageSize: 3,
-      profileId: 'profile-1',
-    });
-    expect(
-      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
-    ).toHaveBeenCalledWith('profile-1', 'account-1');
-    expect(
-      listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock,
-    ).toHaveBeenCalledWith('profile-1', 'account-1');
-    expect(
-      listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
-    ).not.toHaveBeenCalled();
-    const activeSectionProps = mockAccountDetailActiveSection.mock
-      .calls[0]?.[0] as {
-      accountDetailDataPromises: {
-        transactionPage: Promise<unknown>;
-        valuationSnapshotGroupPage: Promise<unknown>;
-      };
-      activeTab: string;
-    };
-    expect(activeSectionProps.activeTab).toBe('transactions');
-    await expect(
-      activeSectionProps.accountDetailDataPromises.transactionPage,
-    ).resolves.toEqual(
-      expect.objectContaining({
-        currentPage: 2,
-        items: [{ id: 'transaction-page-row' }],
-        totalCount: 35,
-      }),
-    );
-    await expect(
-      activeSectionProps.accountDetailDataPromises.valuationSnapshotGroupPage,
-    ).resolves.toEqual(
-      expect.objectContaining({
-        currentPage: 3,
-        items: [expect.objectContaining({ id: 'valuation-page-row' })],
-        totalCount: 12,
-      }),
-    );
   });
 
-  it('passes the same account detail payload promise to streamed sections', async () => {
+  it('passes the same account detail loaders to streamed sections', async () => {
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
       createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
     );
@@ -584,30 +597,30 @@ describe('AccountDetailPage', () => {
       }),
     );
 
-    const summaryPromise = (
+    const summaryLoaders = (
       mockAccountSummarySection.mock.calls[0]?.[0] as {
-        accountDetailDataPromises: unknown;
+        accountDetailDataLoaders: unknown;
       }
-    ).accountDetailDataPromises;
-    const onboardingPromise = (
+    ).accountDetailDataLoaders;
+    const onboardingLoaders = (
       mockAccountOnboardingSection.mock.calls[0]?.[0] as {
-        accountDetailDataPromises: unknown;
+        accountDetailDataLoaders: unknown;
       }
-    ).accountDetailDataPromises;
-    const activeSectionPromise = (
+    ).accountDetailDataLoaders;
+    const activeSectionLoaders = (
       mockAccountDetailActiveSection.mock.calls[0]?.[0] as {
-        accountDetailDataPromises: unknown;
+        accountDetailDataLoaders: unknown;
       }
-    ).accountDetailDataPromises;
-    const analysisPromise = (
+    ).accountDetailDataLoaders;
+    const analysisLoaders = (
       mockAccountAnalysisSectionServer.mock.calls[0]?.[0] as {
-        accountDetailDataPromises: unknown;
+        accountDetailDataLoaders: unknown;
       }
-    ).accountDetailDataPromises;
+    ).accountDetailDataLoaders;
 
-    expect(onboardingPromise).toBe(summaryPromise);
-    expect(activeSectionPromise).toBe(summaryPromise);
-    expect(analysisPromise).toBe(summaryPromise);
+    expect(onboardingLoaders).toBe(summaryLoaders);
+    expect(activeSectionLoaders).toBe(summaryLoaders);
+    expect(analysisLoaders).toBe(summaryLoaders);
   });
 
   it('places the overview analysis before the account register', async () => {
@@ -650,4 +663,13 @@ function createActiveAccount(kind: string) {
     taxExitMode: null,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
+}
+
+function createDeferredPromise<T>() {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+
+  return { promise, resolve };
 }

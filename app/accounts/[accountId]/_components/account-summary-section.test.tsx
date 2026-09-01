@@ -10,6 +10,10 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
+jest.mock('../_services/account-detail-server-data', () => ({
+  loadAccountSummaryServerData: jest.fn(),
+}));
+
 import { AccountSummarySection } from './account-summary-section';
 
 describe('AccountSummarySection', () => {
@@ -33,13 +37,14 @@ describe('AccountSummarySection', () => {
             principalAmount: '10000.00',
           },
         } as PortfolioAccountDetail,
-        accountDetailDataPromises: {
-          positionShells: Promise.resolve([]),
-          transactions: Promise.resolve([]),
-          valuationHistoryPresence: Promise.resolve({
-            hasAnyValuationSnapshots: false,
-          }),
-          valuationSnapshots: Promise.resolve([]),
+        accountDetailDataLoaders: {
+          positionShells: () => Promise.resolve([]),
+          transactions: () => Promise.resolve([]),
+          valuationHistoryPresence: () =>
+            Promise.resolve({
+              hasAnyValuationSnapshots: false,
+            }),
+          valuationSnapshots: () => Promise.resolve([]),
         } as never,
         accountSummaryDataPromise: Promise.resolve({
           accountCashBalance: '0.00',
@@ -77,7 +82,7 @@ describe('AccountSummarySection', () => {
     render(
       await AccountSummarySection({
         account: createPeaAccount(),
-        accountDetailDataPromises: createAccountDetailDataPromises({
+        accountDetailDataLoaders: createAccountDetailDataLoaders({
           established: false,
         }),
         accountSummaryDataPromise: createNegativeCashSummaryData(),
@@ -92,7 +97,7 @@ describe('AccountSummarySection', () => {
     render(
       await AccountSummarySection({
         account: createPeaAccount(),
-        accountDetailDataPromises: createAccountDetailDataPromises({
+        accountDetailDataLoaders: createAccountDetailDataLoaders({
           established: true,
         }),
         accountSummaryDataPromise: createNegativeCashSummaryData(),
@@ -116,20 +121,21 @@ function createPeaAccount(): PortfolioAccountDetail {
   } as PortfolioAccountDetail;
 }
 
-function createAccountDetailDataPromises({
+function createAccountDetailDataLoaders({
   established,
 }: {
   established: boolean;
 }) {
   return {
-    positionShells: Promise.resolve(established ? [createPositionShell()] : []),
-    transactions: Promise.resolve(
-      established ? [createOpeningPositionTransaction()] : [],
-    ),
-    valuationHistoryPresence: Promise.resolve({
-      hasAnyValuationSnapshots: established,
-    }),
-    valuationSnapshots: Promise.resolve([]),
+    positionShells: () =>
+      Promise.resolve(established ? [createPositionShell()] : []),
+    transactions: () =>
+      Promise.resolve(established ? [createOpeningPositionTransaction()] : []),
+    valuationHistoryPresence: () =>
+      Promise.resolve({
+        hasAnyValuationSnapshots: established,
+      }),
+    valuationSnapshots: () => Promise.resolve([]),
   } as never;
 }
 

@@ -15,8 +15,11 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import type { AccountDetailServerDataLoaders } from './account-detail-server-data';
+import { ACCOUNT_DETAIL_TAB_VALUES } from '../_components/account-detail-tab-values';
 
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioCorporateActionsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
@@ -64,6 +67,11 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     findPrismaEarliestPortfolioAccountHistoricalDataDateMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByAccountIdForProfile:
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   getPrismaPortfolioPositionFreshnessByAccountIdForProfile:
     getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock,
@@ -107,6 +115,9 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 describe('account detail server data split loaders', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    listPrismaPortfolioCorporateActionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
     getPrismaPortfolioPositionFreshnessByAccountIdForProfileMock.mockResolvedValue(
       { count: 0, latestUpdatedAt: null },
@@ -259,6 +270,114 @@ describe('account detail server data split loaders', () => {
     expect(
       getPrismaPortfolioValuationFreshnessByAccountIdForProfileMock,
     ).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads only operation history queries for the operations tab', async () => {
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountDetailContentServerData,
+    } = await import('./account-detail-server-data');
+
+    await loadAccountDetailContentServerData({
+      account: createAccount(),
+      dataLoaders: createAccountDetailServerDataLoaders(createLoaderInput()),
+      initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+      profile: createProfile(),
+    });
+
+    expect(
+      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('loads only no paginated history queries for the supports tab', async () => {
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountDetailContentServerData,
+    } = await import('./account-detail-server-data');
+
+    await loadAccountDetailContentServerData({
+      account: createAccount(),
+      dataLoaders: createAccountDetailServerDataLoaders(createLoaderInput()),
+      initialTab: ACCOUNT_DETAIL_TAB_VALUES.positions,
+      profile: createProfile(),
+    });
+
+    expect(
+      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('loads only valuation history queries for the valuations tab', async () => {
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountDetailContentServerData,
+    } = await import('./account-detail-server-data');
+
+    await loadAccountDetailContentServerData({
+      account: createAccount(),
+      dataLoaders: createAccountDetailServerDataLoaders(createLoaderInput()),
+      initialTab: ACCOUNT_DETAIL_TAB_VALUES.valuations,
+      profile: createProfile(),
+    });
+
+    expect(
+      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+    ).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads only no paginated history queries for the fiscality tab', async () => {
+    const {
+      createAccountDetailServerDataLoaders,
+      loadAccountDetailContentServerData,
+    } = await import('./account-detail-server-data');
+
+    await loadAccountDetailContentServerData({
+      account: createAccount(),
+      dataLoaders: createAccountDetailServerDataLoaders(createLoaderInput()),
+      initialTab: ACCOUNT_DETAIL_TAB_VALUES.fiscal,
+      profile: createProfile(),
+    });
+
+    expect(
+      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -893,6 +1012,14 @@ function createHistoryQuery() {
         startDate: '2026-03-01',
       },
     },
+  };
+}
+
+function createLoaderInput() {
+  return {
+    account: createAccount(),
+    accountHistoryQuery: createHistoryQuery(),
+    profile: createProfile(),
   };
 }
 

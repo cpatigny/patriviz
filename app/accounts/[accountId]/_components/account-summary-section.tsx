@@ -5,7 +5,7 @@ import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-tr
 import {
   loadAccountSummaryServerData,
   type AccountSummaryServerData,
-  type AccountDetailServerDataPromises,
+  type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
 import { AccountSummaryCards } from './account-summary-cards';
 import { AccountTermDepositOverview } from './account-term-deposit-overview';
@@ -13,7 +13,7 @@ import { isAccountOnboardingPending } from './account-onboarding-state';
 
 type AccountSummarySectionProps = {
   account: PortfolioAccountDetail;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
   accountSummaryDataPromise?: Promise<AccountSummaryServerData> | undefined;
   profile: ProfileSummary;
 };
@@ -23,7 +23,7 @@ type AccountSummarySectionProps = {
  */
 export async function AccountSummarySection({
   account,
-  accountDetailDataPromises,
+  accountDetailDataLoaders,
   accountSummaryDataPromise,
   profile,
 }: AccountSummarySectionProps) {
@@ -31,7 +31,7 @@ export async function AccountSummarySection({
     accountSummaryDataPromise ??
     loadAccountSummaryServerData({
       account,
-      dataPromises: accountDetailDataPromises,
+      dataLoaders: accountDetailDataLoaders,
       profile,
     });
   const [
@@ -42,10 +42,10 @@ export async function AccountSummarySection({
     valuationPresence,
   ] = await Promise.all([
     accountDetailData,
-    accountDetailDataPromises.positionShells,
-    accountDetailDataPromises.transactions,
-    accountDetailDataPromises.valuationSnapshots,
-    accountDetailDataPromises.valuationHistoryPresence,
+    accountDetailDataLoaders.positionShells(),
+    accountDetailDataLoaders.transactions(),
+    accountDetailDataLoaders.valuationSnapshots(),
+    accountDetailDataLoaders.valuationHistoryPresence(),
   ]);
   const onboardingPending = isAccountOnboardingPending({
     accountKind: account.kind,

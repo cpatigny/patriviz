@@ -3,10 +3,10 @@
  */
 
 import type { ProfileSummary } from '@/lib/auth/profile';
-import type { BillingPlan } from '@/lib/billing/billing-plans';
+import type { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
-import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
+import type { AccountDetailServerDataLoaders } from '../_services/account-detail-server-data';
 import { AccountFiscalSection } from '../_tax/account-fiscal-section';
 import { supportsAccountFiscalCard } from '../_tax/account-fiscal-support';
 import { AccountDetailContentSection } from './account-detail-content-section';
@@ -17,15 +17,10 @@ import {
 
 type AccountDetailActiveSectionProps = {
   account: PortfolioAccountDetail;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
   activeTab: AccountDetailTabValue;
-  canUsePortfolioImports: boolean;
-  currentPlan: BillingPlan;
-  positionLimitReached: boolean;
+  billingUsagePromise: ReturnType<typeof getProfileBillingUsage>;
   profile: ProfileSummary;
-  taxHistoryLimitReached: boolean;
-  transactionLimitReached: boolean;
-  valuationLimitReached: boolean;
 };
 
 /**
@@ -36,15 +31,10 @@ type AccountDetailActiveSectionProps = {
  */
 export async function AccountDetailActiveSection({
   account,
-  accountDetailDataPromises,
+  accountDetailDataLoaders,
   activeTab,
-  canUsePortfolioImports,
-  currentPlan,
-  positionLimitReached,
+  billingUsagePromise,
   profile,
-  taxHistoryLimitReached,
-  transactionLimitReached,
-  valuationLimitReached,
 }: AccountDetailActiveSectionProps) {
   if (
     activeTab === ACCOUNT_DETAIL_TAB_VALUES.fiscal &&
@@ -53,9 +43,8 @@ export async function AccountDetailActiveSection({
     return (
       <AccountFiscalSection
         account={account}
-        accountDetailDataPromises={accountDetailDataPromises}
-        currentPlan={currentPlan}
-        taxHistoryLimitReached={taxHistoryLimitReached}
+        accountDetailDataLoaders={accountDetailDataLoaders}
+        billingUsagePromise={billingUsagePromise}
       />
     );
   }
@@ -63,14 +52,10 @@ export async function AccountDetailActiveSection({
   return (
     <AccountDetailContentSection
       account={account}
-      accountDetailDataPromises={accountDetailDataPromises}
-      canUsePortfolioImports={canUsePortfolioImports}
-      currentPlan={currentPlan}
+      accountDetailDataLoaders={accountDetailDataLoaders}
+      billingUsagePromise={billingUsagePromise}
       initialTab={activeTab}
-      positionLimitReached={positionLimitReached}
       profile={profile}
-      transactionLimitReached={transactionLimitReached}
-      valuationLimitReached={valuationLimitReached}
     />
   );
 }

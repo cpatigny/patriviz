@@ -6,12 +6,6 @@ import { AppShell } from '@/components/app/app-shell';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import {
-  canCreatePortfolioPositions,
-  canCreatePortfolioTransactions,
-  canCreateTaxHistoryEntries,
-  canCreateValuations,
-} from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
@@ -40,7 +34,7 @@ import {
 import { AccountDetailNavigation } from './_components/account-detail-navigation';
 import { AccountSummarySection } from './_components/account-summary-section';
 import {
-  loadAccountDetailServerDataPromises,
+  createAccountDetailServerDataLoaders,
   loadAccountSummaryServerData,
 } from './_services/account-detail-server-data';
 
@@ -100,40 +94,17 @@ export default async function AccountDetailPage({
 
   const activeTab = resolveAccountDetailTabForAccount(initialTab, account.kind);
 
-  const accountDetailDataPromises = loadAccountDetailServerDataPromises({
+  const accountDetailDataLoaders = createAccountDetailServerDataLoaders({
     account,
     accountHistoryQuery,
     profile: currentProfile.profile,
   });
   const accountSummaryDataPromise = loadAccountSummaryServerData({
     account,
-    dataPromises: accountDetailDataPromises,
+    dataLoaders: accountDetailDataLoaders,
     profile: currentProfile.profile,
   });
-  const billingUsage = await getProfileBillingUsage(currentProfile.profile.id);
-  const currentPlan = billingUsage.entitlements.accessPlan;
-  const canUsePortfolioImports =
-    billingUsage.entitlements.portfolioImportsIncluded;
-  const positionLimitReached = !canCreatePortfolioPositions(
-    billingUsage.entitlements,
-    billingUsage.usage.portfolioPositionCount,
-    1,
-  );
-  const transactionLimitReached = !canCreatePortfolioTransactions(
-    billingUsage.entitlements,
-    billingUsage.usage.portfolioTransactionCount,
-    1,
-  );
-  const taxHistoryLimitReached = !canCreateTaxHistoryEntries(
-    billingUsage.entitlements,
-    billingUsage.usage.taxHistoryEntryCount,
-    1,
-  );
-  const valuationLimitReached = !canCreateValuations(
-    billingUsage.entitlements,
-    billingUsage.usage.valuationCount,
-    1,
-  );
+  const billingUsagePromise = getProfileBillingUsage(currentProfile.profile.id);
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
     : Promise.resolve(0);
@@ -150,9 +121,8 @@ export default async function AccountDetailPage({
                 accountDeletionBlockingDataCountPromise={
                   accountDeletionBlockingDataCountPromise
                 }
-                accountDetailDataPromises={accountDetailDataPromises}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
+                accountDetailDataLoaders={accountDetailDataLoaders}
+                billingUsagePromise={billingUsagePromise}
               />
             </Suspense>
           }
@@ -174,7 +144,7 @@ export default async function AccountDetailPage({
             <Suspense fallback={<AccountAnalysisSkeleton />}>
               <AccountAnalysisSectionServer
                 account={account}
-                accountDetailDataPromises={accountDetailDataPromises}
+                accountDetailDataLoaders={accountDetailDataLoaders}
                 profileId={currentProfile.profile.id}
               />
             </Suspense>
@@ -183,12 +153,8 @@ export default async function AccountDetailPage({
             <Suspense fallback={null}>
               <AccountOnboardingSection
                 account={account}
-                accountDetailDataPromises={accountDetailDataPromises}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
-                positionLimitReached={positionLimitReached}
-                transactionLimitReached={transactionLimitReached}
-                valuationLimitReached={valuationLimitReached}
+                accountDetailDataLoaders={accountDetailDataLoaders}
+                billingUsagePromise={billingUsagePromise}
               />
             </Suspense>
           }
@@ -206,7 +172,7 @@ export default async function AccountDetailPage({
             <Suspense fallback={<AccountSummaryStripSkeleton />}>
               <AccountSummarySection
                 account={account}
-                accountDetailDataPromises={accountDetailDataPromises}
+                accountDetailDataLoaders={accountDetailDataLoaders}
                 accountSummaryDataPromise={accountSummaryDataPromise}
                 profile={currentProfile.profile}
               />
@@ -220,15 +186,10 @@ export default async function AccountDetailPage({
             activePanel={
               <AccountDetailActiveSection
                 account={account}
-                accountDetailDataPromises={accountDetailDataPromises}
+                accountDetailDataLoaders={accountDetailDataLoaders}
                 activeTab={activeTab}
-                canUsePortfolioImports={canUsePortfolioImports}
-                currentPlan={currentPlan}
-                positionLimitReached={positionLimitReached}
+                billingUsagePromise={billingUsagePromise}
                 profile={currentProfile.profile}
-                taxHistoryLimitReached={taxHistoryLimitReached}
-                transactionLimitReached={transactionLimitReached}
-                valuationLimitReached={valuationLimitReached}
               />
             }
             initialTab={activeTab}

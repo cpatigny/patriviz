@@ -2,13 +2,13 @@ import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import {
   loadAccountAnalysisServerData,
-  type AccountDetailServerDataPromises,
+  type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
 import { AccountAnalysisSectionDeferred } from './account-analysis-section-deferred';
 
 type AccountAnalysisSectionServerProps = {
   account: PortfolioAccountDetail;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
   profileId: string;
 };
 
@@ -17,12 +17,12 @@ type AccountAnalysisSectionServerProps = {
  */
 export async function AccountAnalysisSectionServer({
   account,
-  accountDetailDataPromises,
+  accountDetailDataLoaders,
   profileId,
 }: AccountAnalysisSectionServerProps) {
   const accountAnalysisData = await loadAccountAnalysisServerData({
     account,
-    dataPromises: accountDetailDataPromises,
+    dataLoaders: accountDetailDataLoaders,
     profileId,
   });
 
