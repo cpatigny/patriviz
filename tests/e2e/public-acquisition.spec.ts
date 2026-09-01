@@ -1,0 +1,130 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function chooseTheme(page: Page, theme: 'Clair' | 'Sombre') {
+  const control = page
+    .getByRole('button', { name: "Changer l'apparence" })
+    .filter({ visible: true })
+    .first();
+  await expect(control).toBeEnabled();
+  await control.focus();
+  await expect(control).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: theme, exact: true }).click();
+  await expect(page.locator('html')).toHaveClass(
+    new RegExp(theme === 'Clair' ? 'light' : 'dark'),
+  );
+}
+
+for (const width of [390, 1536]) {
+  test(`public discovery keeps navigation, consent and results usable at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('/');
+    const consent = page.getByRole('region', {
+      name: 'Choix de confidentialité',
+    });
+    await expect(consent).toBeVisible();
+    await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
+    await expect(consent).toBeHidden();
+    const hero = page.getByRole('region', {
+      name: 'Votre patrimoine, enfin lisible.',
+    });
+    await expect(
+      hero.getByRole('link', { name: 'Commencer gratuitement' }),
+    ).toHaveAttribute('href', '/login');
+    await hero.getByRole('link', { name: 'Essayer la démo' }).click();
+    await expect(page).toHaveURL(/\/demo$/);
+
+    for (const route of [
+      '/',
+      '/suivi-pea',
+      '/alternative-excel-suivi-patrimoine',
+      '/calculateur-performance-portefeuille',
+    ]) {
+      await page.goto(route);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `https://patriviz.com${route === '/' ? '' : route}`,
+      );
+      await expect(consent).toBeHidden();
+      for (const theme of ['Clair', 'Sombre'] as const) {
+        await chooseTheme(page, theme);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+      }
+      if (width === 390) {
+        const menu = page.getByRole('button', {
+          name: 'Ouvrir le menu public',
+        });
+        await menu.focus();
+        await page.keyboard.press('Enter');
+        const dialog = page.getByRole('dialog');
+        await expect(
+          dialog.getByRole('link', { name: 'Démo', exact: true }),
+        ).toHaveAttribute('href', '/demo');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(menu).toBeFocused();
+      }
+    }
+    await page.goto('/suivi-pea');
+    await page
+      .getByRole('link', { name: 'Commencer le suivi de mon PEA' })
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto('/alternative-excel-suivi-patrimoine');
+    const row = page.getByRole('row', { name: /Personnalisation/ });
+    await expect(row.getByRole('cell').first()).toHaveText('Très élevée');
+    await expect(row.getByRole('cell').last()).toHaveText(
+      'Structure prédéfinie',
+    );
+    await page
+      .getByRole('link', { name: 'Essayer une alternative à Excel' })
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test(`calculator changes real results, resets and persists an explicit scenario at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto('/calculateur-performance-portefeuille');
+    await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
+    const result = page.getByRole('region', { name: 'Vos résultats' });
+    await expect(result.getByText(/23,50/)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Utiliser un exemple' }).click();
+    const remove = page.getByRole('button', { name: 'Supprimer la ligne' });
+    while (await remove.count()) await remove.first().click();
+    await expect(result.getByText(/23,50/).first()).toBeVisible();
+    await page
+      .getByRole('textbox', { name: 'Valeur finale', exact: true })
+      .fill('11000');
+    await expect(result.getByText(/10,00/).first()).toBeVisible();
+    await page.getByRole('button', { name: /Enregistrer ou partager/ }).click();
+    await page.getByRole('button', { name: /Enregistrer une copie/ }).click();
+    await page.getByLabel('Nom du scénario').fill('Mon test public');
+    await page
+      .getByRole('button', { name: 'Enregistrer', exact: true })
+      .click();
+    await page.reload();
+    await page.getByRole('button', { name: /Enregistrer ou partager/ }).click();
+    await page.getByRole('button', { name: /Ouvrir mes scénarios/ }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Mon test public' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Charger ce scénario' }).click();
+    await expect(result.getByText(/10,00/).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Réinitialiser' }).click();
+    await expect(result.getByText(/10,00/)).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  });
+}

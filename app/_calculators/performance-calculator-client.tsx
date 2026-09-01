@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import { Input } from '@/components/ui/input';
+import { CalculatorWorkspace } from './calculator-workspace';
 import {
   Select,
   SelectContent,
@@ -472,7 +473,7 @@ function PeriodPerformanceForm({
       onShowTwr={revealTwrValuations}
       parsedInput={parsedInput}
       showFinancialSummary={focus !== 'global'}
-      showHeader={focus !== 'global'}
+      showHeader={false}
       showTwr={showTwr}
     />
   );
@@ -492,20 +493,7 @@ function PeriodPerformanceForm({
   if (focus === 'global') {
     return (
       <div className="grid min-w-0 gap-8">
-        <GuidedCalculatorStep
-          eyebrow="Étape 1"
-          title="Vos données"
-          description="Renseignez uniquement ce qui est nécessaire pour obtenir les deux premiers résultats."
-        >
-          {formSection}
-        </GuidedCalculatorStep>
-        <GuidedCalculatorStep
-          eyebrow="Étape 2"
-          title="Vos résultats"
-          description="Lisez d’abord la performance sur la période. Les autres indicateurs répondent à des questions différentes."
-        >
-          {resultSection}
-        </GuidedCalculatorStep>
+        <CalculatorWorkspace form={formSection} result={resultSection} />
         {showTwr ? (
           <GuidedCalculatorStep
             eyebrow="Option avancée"
@@ -528,9 +516,8 @@ function PeriodPerformanceForm({
 
   return (
     <div className="grid min-w-0 gap-6">
-      {formSection}
+      <CalculatorWorkspace form={formSection} result={resultSection} />
       <div className="grid min-w-0 gap-6">
-        {resultSection}
         <ModifiedDietzDetailsBlock
           input={parsedInput}
           result={modifiedDietzResult}
@@ -579,10 +566,7 @@ function PeriodPerformanceResults({
   return (
     <>
       <PeriodResultsHeader visible={showHeader} />
-      <section
-        aria-label="Résultats"
-        className={getPeriodResultsGridClass(isGlobal)}
-      >
+      <section aria-label="Résultats" className="grid gap-4">
         <ModifiedDietzResultCard
           isAnnualPeriod={isAnnualPeriod}
           result={modifiedDietzResult}
@@ -624,12 +608,6 @@ function PeriodResultsHeader({ visible }: { visible: boolean }) {
       </p>
     </div>
   );
-}
-
-function getPeriodResultsGridClass(isGlobal: boolean) {
-  return isGlobal
-    ? 'grid gap-4 lg:grid-cols-3'
-    : 'grid gap-4 md:grid-cols-[minmax(0,26rem)]';
 }
 
 function PeriodFormFields({
@@ -1210,104 +1188,107 @@ function XirrCashFlowForm() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <div className="grid min-w-0 gap-6">
-        {scenarioSource === 'shared' ? (
-          <SharedScenarioNotice
-            onReset={() => {
-              setFlows(EMPTY_TRI_STATE);
-              setScenarioSource('session');
-            }}
-          />
-        ) : null}
-        <CalculatorFormShell
-          description="Listez l’argent investi, les retraits ou revenus reçus, puis la valeur finale du portefeuille. Le calculateur applique ensuite la convention TRI."
-          title="Flux datés de l’investisseur"
-        >
-          <div className="grid gap-3">
-            {flows.map((flow) => (
-              <XirrFlowFields
-                key={flow.id}
-                flow={flow}
-                onChange={(nextFlow) =>
-                  setFlows((currentFlows) =>
-                    currentFlows.map((currentFlow) =>
-                      currentFlow.id === flow.id ? nextFlow : currentFlow,
-                    ),
-                  )
-                }
-                onRemove={() => {
-                  captureCalculatorAction(
-                    calculatorType,
-                    ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
-                  );
-                  setFlows((currentFlows) =>
-                    currentFlows.filter(
-                      (currentFlow) => currentFlow.id !== flow.id,
-                    ),
-                  );
+      <CalculatorWorkspace
+        form={
+          <div className="grid min-w-0 gap-6">
+            {scenarioSource === 'shared' ? (
+              <SharedScenarioNotice
+                onReset={() => {
+                  setFlows(EMPTY_TRI_STATE);
+                  setScenarioSource('session');
                 }}
               />
-            ))}
+            ) : null}
+            <CalculatorFormShell
+              description="Listez l’argent investi, les retraits ou revenus reçus, puis la valeur finale du portefeuille. Le calculateur applique ensuite la convention TRI."
+              title="Flux datés de l’investisseur"
+            >
+              <div className="grid gap-3">
+                {flows.map((flow) => (
+                  <XirrFlowFields
+                    key={flow.id}
+                    flow={flow}
+                    onChange={(nextFlow) =>
+                      setFlows((currentFlows) =>
+                        currentFlows.map((currentFlow) =>
+                          currentFlow.id === flow.id ? nextFlow : currentFlow,
+                        ),
+                      )
+                    }
+                    onRemove={() => {
+                      captureCalculatorAction(
+                        calculatorType,
+                        ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
+                      );
+                      setFlows((currentFlows) =>
+                        currentFlows.filter(
+                          (currentFlow) => currentFlow.id !== flow.id,
+                        ),
+                      );
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+                  onClick={() => {
+                    captureCalculatorAction(
+                      calculatorType,
+                      ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
+                    );
+                    setFlows((currentFlows) => [
+                      ...currentFlows,
+                      createXirrFlowRow(),
+                    ]);
+                  }}
+                >
+                  <Plus aria-hidden="true" /> Ajouter un flux
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+                  onClick={() => {
+                    captureCalculatorAction(
+                      calculatorType,
+                      ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+                    );
+                    setFlows(TRI_EXAMPLE);
+                  }}
+                >
+                  <RotateCcw aria-hidden="true" /> Utiliser un exemple
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+                  onClick={() => setFlows(EMPTY_TRI_STATE)}
+                >
+                  <RotateCcw aria-hidden="true" /> Réinitialiser
+                </Button>
+              </div>
+            </CalculatorFormShell>
           </div>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => {
-                captureCalculatorAction(
-                  calculatorType,
-                  ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
-                );
-                setFlows((currentFlows) => [
-                  ...currentFlows,
-                  createXirrFlowRow(),
-                ]);
-              }}
-            >
-              <Plus aria-hidden="true" /> Ajouter un flux
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => {
-                captureCalculatorAction(
-                  calculatorType,
-                  ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
-                );
-                setFlows(TRI_EXAMPLE);
-              }}
-            >
-              <RotateCcw aria-hidden="true" /> Utiliser un exemple
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => setFlows(EMPTY_TRI_STATE)}
-            >
-              <RotateCcw aria-hidden="true" /> Réinitialiser
-            </Button>
-          </div>
-        </CalculatorFormShell>
-      </div>
-      <section
-        aria-label="Résultat TRI"
-        className="grid min-w-0 gap-6 lg:grid-cols-2"
-      >
-        {!hasFinalValue ? (
-          <Card className="px-5 py-5">
-            <CardTitle size="lg">Valeur finale requise</CardTitle>
-            <CardDescription className="mt-3">
-              Ajoutez une ligne “Valeur finale du portefeuille” pour fermer la
-              période mesurée. Un retrait ou un revenu ne remplace pas cette
-              valeur finale.
-            </CardDescription>
-          </Card>
-        ) : null}
-        <XirrResultCard result={result} />
-      </section>
+        }
+        result={
+          <section aria-label="Résultat TRI" className="grid min-w-0 gap-4">
+            {!hasFinalValue ? (
+              <Card className="px-5 py-5">
+                <CardTitle size="lg">Valeur finale requise</CardTitle>
+                <CardDescription className="mt-3">
+                  Ajoutez une ligne “Valeur finale du portefeuille” pour fermer
+                  la période mesurée. Un retrait ou un revenu ne remplace pas
+                  cette valeur finale.
+                </CardDescription>
+              </Card>
+            ) : null}
+            <XirrResultCard result={result} />
+          </section>
+        }
+      />
       <div className="grid min-w-0 gap-6">
         {parsedFlows ? (
           <>
@@ -1365,138 +1346,146 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <div className="grid min-w-0 gap-6">
-        {scenarioSource === 'shared' ? (
-          <SharedScenarioNotice
-            onReset={() => {
-              setInitialDate(EMPTY_TWR_STATE.initialDate);
-              setInitialValue(EMPTY_TWR_STATE.initialValue);
-              setSteps(EMPTY_TWR_STATE.steps);
-              setScenarioSource('session');
-            }}
-          />
-        ) : null}
-        <CalculatorFormShell
-          description="Chaque étape correspond à un apport ou retrait. Vous indiquez la valeur avant le mouvement, le mouvement lui-même, puis la valeur connue à la fin de l’étape."
-          title="Valorisations nécessaires au TWR"
-        >
-          <div className="grid gap-4 md:grid-cols-2">
-            <DatePickerField
-              label="Date de début de la première période"
-              value={initialDate}
-              onChange={setInitialDate}
-            />
-            <TextField
-              label="Valeur au début de la période"
-              value={initialValue}
-              onChange={setInitialValue}
-            />
-          </div>
-          <div className="mt-6 grid gap-4">
-            {steps.map((step, index) => (
-              <TwrStepFields
-                currentStartDate={
-                  index === 0 ? initialDate : (steps[index - 1]?.endDate ?? '')
-                }
-                index={index}
-                key={step.id}
-                previousEndValue={
-                  index === 0 ? initialValue : steps[index - 1]?.endValue
-                }
-                step={step}
-                onChange={(nextStep) =>
-                  setSteps((currentSteps) =>
-                    currentSteps.map((currentStep) =>
-                      currentStep.id === step.id ? nextStep : currentStep,
-                    ),
-                  )
-                }
-                onRemove={() => {
-                  captureCalculatorAction(
-                    calculatorType,
-                    ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
-                  );
-                  setSteps((currentSteps) =>
-                    currentSteps.filter(
-                      (currentStep) => currentStep.id !== step.id,
-                    ),
-                  );
+      <CalculatorWorkspace
+        form={
+          <div className="grid min-w-0 gap-6">
+            {scenarioSource === 'shared' ? (
+              <SharedScenarioNotice
+                onReset={() => {
+                  setInitialDate(EMPTY_TWR_STATE.initialDate);
+                  setInitialValue(EMPTY_TWR_STATE.initialValue);
+                  setSteps(EMPTY_TWR_STATE.steps);
+                  setScenarioSource('session');
                 }}
               />
-            ))}
+            ) : null}
+            <CalculatorFormShell
+              description="Chaque étape correspond à un apport ou retrait. Vous indiquez la valeur avant le mouvement, le mouvement lui-même, puis la valeur connue à la fin de l’étape."
+              title="Valorisations nécessaires au TWR"
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                <DatePickerField
+                  label="Date de début de la première période"
+                  value={initialDate}
+                  onChange={setInitialDate}
+                />
+                <TextField
+                  label="Valeur au début de la période"
+                  value={initialValue}
+                  onChange={setInitialValue}
+                />
+              </div>
+              <div className="mt-6 grid gap-4">
+                {steps.map((step, index) => (
+                  <TwrStepFields
+                    currentStartDate={
+                      index === 0
+                        ? initialDate
+                        : (steps[index - 1]?.endDate ?? '')
+                    }
+                    index={index}
+                    key={step.id}
+                    previousEndValue={
+                      index === 0 ? initialValue : steps[index - 1]?.endValue
+                    }
+                    step={step}
+                    onChange={(nextStep) =>
+                      setSteps((currentSteps) =>
+                        currentSteps.map((currentStep) =>
+                          currentStep.id === step.id ? nextStep : currentStep,
+                        ),
+                      )
+                    }
+                    onRemove={() => {
+                      captureCalculatorAction(
+                        calculatorType,
+                        ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
+                      );
+                      setSteps((currentSteps) =>
+                        currentSteps.filter(
+                          (currentStep) => currentStep.id !== step.id,
+                        ),
+                      );
+                    }}
+                  />
+                ))}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+                  onClick={() => {
+                    captureCalculatorAction(
+                      calculatorType,
+                      ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
+                    );
+                    setSteps((currentSteps) => [
+                      ...currentSteps,
+                      createTwrStepRow(),
+                    ]);
+                  }}
+                >
+                  <Plus aria-hidden="true" /> Ajouter une étape
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+                  onClick={() => {
+                    captureCalculatorAction(
+                      calculatorType,
+                      ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+                    );
+                    setInitialDate(TWR_EXAMPLE.initialDate);
+                    setInitialValue(TWR_EXAMPLE.initialValue);
+                    setSteps(TWR_EXAMPLE.steps);
+                  }}
+                >
+                  <RotateCcw aria-hidden="true" /> Utiliser un exemple
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+                  onClick={() => {
+                    setInitialDate(EMPTY_TWR_STATE.initialDate);
+                    setInitialValue(EMPTY_TWR_STATE.initialValue);
+                    setSteps(EMPTY_TWR_STATE.steps);
+                  }}
+                >
+                  <RotateCcw aria-hidden="true" /> Réinitialiser
+                </Button>
+              </div>
+            </CalculatorFormShell>
           </div>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => {
-                captureCalculatorAction(
-                  calculatorType,
-                  ANALYTICS_PUBLIC_ACTIONS.calculatorLineAdded,
-                );
-                setSteps((currentSteps) => [
-                  ...currentSteps,
-                  createTwrStepRow(),
-                ]);
-              }}
-            >
-              <Plus aria-hidden="true" /> Ajouter une étape
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => {
-                captureCalculatorAction(
-                  calculatorType,
-                  ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
-                );
-                setInitialDate(TWR_EXAMPLE.initialDate);
-                setInitialValue(TWR_EXAMPLE.initialValue);
-                setSteps(TWR_EXAMPLE.steps);
-              }}
-            >
-              <RotateCcw aria-hidden="true" /> Utiliser un exemple
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-              onClick={() => {
-                setInitialDate(EMPTY_TWR_STATE.initialDate);
-                setInitialValue(EMPTY_TWR_STATE.initialValue);
-                setSteps(EMPTY_TWR_STATE.steps);
-              }}
-            >
-              <RotateCcw aria-hidden="true" /> Réinitialiser
-            </Button>
+        }
+        result={
+          <div className="grid min-w-0 gap-4">
+            <Card className="px-5 py-5">
+              <CardTitle size="lg">Performance hors effet des flux</CardTitle>
+              <p className="mt-2 text-sm font-medium text-accent">
+                TWR calculable avec les valorisations nécessaires
+              </p>
+              <ResultValue
+                status={result?.status}
+                value={result?.status === 'available' ? result.value : null}
+              />
+              <CardDescription className="mt-3">
+                Le calcul chaîne uniquement les rendements entre valorisations
+                fournies. Il ne remplace pas les valeurs manquantes par une
+                estimation.
+              </CardDescription>
+              {result?.status === 'available' ? (
+                <TwrReturnBreakdown periodReturns={result.periodReturns} />
+              ) : null}
+            </Card>
+            {result?.status === 'available' ? (
+              <TwrPeriodReturnChart periodReturns={result.periodReturns} />
+            ) : null}
           </div>
-        </CalculatorFormShell>
-      </div>
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
-        {result?.status === 'available' ? (
-          <TwrPeriodReturnChart periodReturns={result.periodReturns} />
-        ) : null}
-        <Card className="px-5 py-5">
-          <CardTitle size="lg">Performance hors effet des flux</CardTitle>
-          <p className="mt-2 text-sm font-medium text-accent">
-            TWR calculable avec les valorisations nécessaires
-          </p>
-          <ResultValue
-            status={result?.status}
-            value={result?.status === 'available' ? result.value : null}
-          />
-          <CardDescription className="mt-3">
-            Le calcul chaîne uniquement les rendements entre valorisations
-            fournies. Il ne remplace pas les valeurs manquantes par une
-            estimation.
-          </CardDescription>
-          {result?.status === 'available' ? (
-            <TwrReturnBreakdown periodReturns={result.periodReturns} />
-          ) : null}
-        </Card>
-      </div>
+        }
+      />
       <div className="grid min-w-0 gap-6">
         <CalculatorScenarioActions
           calculator="twr"
@@ -1846,7 +1835,7 @@ function ShortPeriodXirrWarning({
   }
 
   return (
-    <p className="mt-3 rounded-lg border border-app-divider-accent-soft bg-app-accent-muted/60 px-3 py-2 text-xs leading-5 text-zinc-200">
+    <p className="mt-3 rounded-lg border border-app-divider-accent-soft bg-app-accent-muted/60 px-3 py-2 text-xs leading-5 text-foreground dark:text-zinc-200">
       Période courte : le taux annualisé peut amplifier le résultat observé.
     </p>
   );
@@ -2219,9 +2208,9 @@ function CalculatorFormShell({
 
 function SharedScenarioNotice({ onReset }: { onReset: () => void }) {
   return (
-    <Card className="border-app-divider-accent-soft bg-app-accent-muted px-5 py-5 text-zinc-100">
+    <Card className="border-app-divider-accent-soft bg-app-accent-muted px-5 py-5 text-foreground dark:text-zinc-100">
       <CardTitle size="lg">Scénario chargé depuis un lien partagé</CardTitle>
-      <p className="mt-3 text-sm leading-6 text-zinc-200">
+      <p className="mt-3 text-sm leading-6 text-foreground dark:text-zinc-200">
         Les montants et les dates proviennent de l’URL. Le résultat est
         recalculé localement par Patriviz à partir des champs affichés.
       </p>

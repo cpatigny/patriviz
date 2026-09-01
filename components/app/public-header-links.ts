@@ -32,16 +32,16 @@ const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
     label: 'Fonctionnalités',
   },
   {
-    href: `${APP_ROUTES.home}#tarifs`,
-    label: 'Tarifs',
-  },
-  {
     href: APP_ROUTES.demo,
     label: 'Démo',
   },
   {
     href: APP_ROUTES.wealthTracking,
     label: 'Guides',
+  },
+  {
+    href: `${APP_ROUTES.home}#tarifs`,
+    label: 'Tarifs',
   },
   {
     href: APP_ROUTES.stockPortfolioTracking,

@@ -507,11 +507,15 @@ test('authenticated users can delete a transaction from an account detail page',
   });
 
   await row.getByRole('button', { name: /Ouvrir les actions/ }).click();
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Supprimer cette opération ?' }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Confirmer' }).click();
+  const deleteMenuItem = page.getByRole('menuitem', { name: 'Supprimer' });
+  await expect(deleteMenuItem).toBeVisible();
+  await deleteMenuItem.click();
+
+  const deleteDialog = page.getByRole('alertdialog', {
+    name: 'Supprimer cette opération ?',
+  });
+  await expect(deleteDialog).toBeVisible({ timeout: 10_000 });
+  await deleteDialog.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(page.getByText('Opération supprimée : Versement')).toBeVisible();
   await page.reload();

@@ -68,3 +68,13 @@ Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler 
 - Mobile montre d’abord valeur, variation, fraîcheur et alertes prioritaires.
 - Les analyses détaillées utilisent onglets, accordéons ou navigation dédiée plutôt qu’un empilement intégral.
 - Les thèmes clair et sombre sont contrôlés sur desktop et mobile.
+
+## Pages publiques d’acquisition
+
+- La landing juxtapose promesse et synthèse fictive, puis explique la variation par les apports externes et les gains, détaille un PEA et propose un démarrage progressif. Les tarifs conservent leurs intervalles et destinations existants.
+- Les pages de compte présentent des positions et des explications adjacentes ; consolidation, méthode manuelle, comparaison et documentation utilisent leurs propres compositions. La procédure CSV est numérotée, les listes informatives ne le sont pas.
+- La comparaison conserve ses en-têtes de tableau et une césure discrétionnaire française pour « Personnalisation ». Les sections FAQ et liens utiles portent directement leur titre, sans surtitre décoratif.
+- Les calculateurs séparent les régions « Vos données » et « Vos résultats », côte à côte sur grand écran et en lecture verticale sur téléphone. Ils conservent les fonctions de calcul, les états non calculables et l’enregistrement explicite des scénarios.
+- Le header public conserve le logo, le choix de thème et l’accès au compte ; l’ordre Fonctionnalités, Démo, Guides, Tarifs est commun aux pages. Les liens Guides gardent leur destination contextuelle.
+
+Ces faits décrivent l’implémentation, pas une validation visuelle finale. La comparaison aux compositions approuvées et la vérification visuelle interactive après les dernières corrections restent à confirmer.

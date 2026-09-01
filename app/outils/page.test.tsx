@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
 
@@ -44,7 +44,6 @@ describe('ToolsPage', () => {
     const xirrIndex = text.indexOf('Calculateur TRI portefeuille');
     const twrIndex = text.indexOf('Calculateur TWR');
 
-    expect(screen.getByText('Recommandé pour commencer')).toBeVisible();
     expect(globalIndex).toBeGreaterThan(-1);
     expect(modifiedDietzIndex).toBeGreaterThan(globalIndex);
     expect(xirrIndex).toBeGreaterThan(globalIndex);
@@ -77,18 +76,37 @@ describe('ToolsPage', () => {
         name: 'De quelles données disposez-vous ?',
       }),
     ).toBeVisible();
+    const choices = screen.getByRole('list', {
+      name: 'Choisir selon mes données',
+    });
+    const rows = within(choices).getAllByRole('listitem');
+    expect(rows).toHaveLength(3);
+    for (const [index, href] of [
+      APP_ROUTES.modifiedDietzCalculator,
+      APP_ROUTES.xirrPortfolioCalculator,
+      APP_ROUTES.twrCalculator,
+    ].entries()) {
+      expect(within(rows[index]!).getByRole('link')).toHaveAttribute(
+        'href',
+        href,
+      );
+      expect(within(rows[index]!).getByText(/Limite/u)).toBeVisible();
+    }
     expect(
-      screen.getByRole('heading', {
-        level: 2,
-        name: 'Quelle question voulez-vous résoudre ?',
+      within(rows[0]!).getByRole('heading', {
+        name: /Valeur de départ, valeur finale et flux datés/u,
       }),
     ).toBeVisible();
-    expect(screen.getAllByText('Votre question').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Méthode').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Données nécessaires').length).toBeGreaterThan(
-      0,
-    );
-    expect(screen.getAllByText('Niveau').length).toBeGreaterThan(0);
+    expect(
+      within(rows[1]!).getByRole('heading', {
+        name: /Investissements et montants récupérés/u,
+      }),
+    ).toBeVisible();
+    expect(
+      within(rows[2]!).getByRole('heading', {
+        name: /Valorisation du portefeuille autour/u,
+      }),
+    ).toBeVisible();
     expect(
       screen.getByText(/Ces méthodes répondent à des questions différentes/u),
     ).toBeVisible();

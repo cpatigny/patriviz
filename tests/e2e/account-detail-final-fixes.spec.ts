@@ -183,7 +183,7 @@ test('support help and onboarding glossary remain reachable in compact layouts',
         .getByTestId('account-onboarding');
       await expect(
         onboarding.getByRole('button', {
-          name: 'Ajouter une position initiale',
+          name: 'Ajouter ma première position',
         }),
       ).toBeVisible();
       const glossary = onboarding

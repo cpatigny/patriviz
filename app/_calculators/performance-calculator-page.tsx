@@ -8,7 +8,6 @@ import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
-import { PublicHeroBadge } from '@/components/app/public-hero-badge';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
 import {
@@ -19,12 +18,16 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
-import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
+import { Card, CardDescription } from '@/components/ui/card';
+import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import {
+  ANALYTICS_PUBLIC_ACTIONS,
+  ANALYTICS_SOURCES,
+} from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { PerformanceCalculatorClient } from './performance-calculator-client';
+import { CalculatorEducation } from './calculator-education';
 
 const SITE_URL = 'https://patriviz.com';
 
@@ -306,57 +309,59 @@ export async function PerformanceCalculatorPage({
       <main className="min-h-screen bg-background text-foreground dark:text-white">
         <JsonLdScript data={buildCalculatorJsonLd(config)} />
         <CalculatorBreadcrumbs config={config} />
-        <section className="border-b border-border">
-          <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(18rem,0.42fr)] lg:px-10 lg:py-16">
-            <div>
-              <PublicHeroBadge>Outil gratuit</PublicHeroBadge>
-              <h1 className="mt-6 max-w-4xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-                {config.h1}
-              </h1>
-              <p className="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">
-                {config.intro}
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ActionLink href="#calculateur" variant="primary">
-                  {config.primaryCta}
-                </ActionLink>
-                <ActionLink href={APP_ROUTES.demo} variant="surface">
-                  {config.secondaryCta}
-                </ActionLink>
-              </div>
-            </div>
-            <Card className="h-fit px-6 py-6">
-              <CardLabel>Exemple</CardLabel>
-              <CardTitle className="mt-3" size="lg">
-                {config.example.title}
-              </CardTitle>
-              <CardDescription className="mt-3">
-                {config.example.body}
-              </CardDescription>
-            </Card>
+        <section>
+          <div className="mx-auto w-full max-w-7xl px-6 pt-8 pb-6 lg:px-10">
+            <h1 className="max-w-5xl text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
+              {config.h1}
+            </h1>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+              Un calcul ponctuel, sans compte. Vos montants restent dans votre
+              navigateur.
+            </p>
           </div>
         </section>
 
         <section id="calculateur" className="border-b border-border">
-          <div className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10 lg:py-16">
+          <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
             <PerformanceCalculatorClient mode={config.calculatorMode} />
           </div>
         </section>
 
-        <CalculatorEducationSection pageKey={pageKey} />
+        <CalculatorEducation pageKey={pageKey} />
 
         <section className="border-b border-border">
+          <div className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {config.example.title}
+            </h2>
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
+              Exemple fictif. {config.example.body}
+            </p>
+            <div className="mt-6">
+              <ActionLink href={APP_ROUTES.demo} variant="surface">
+                {config.secondaryCta}
+              </ActionLink>
+            </div>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="calculator-faq-title"
+          className="border-b border-border"
+        >
           <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
             <div>
-              <CardLabel>Questions fréquentes</CardLabel>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
+              <h2
+                id="calculator-faq-title"
+                className="text-2xl font-semibold tracking-tight sm:text-3xl"
+              >
                 Comprendre le résultat
               </h2>
             </div>
             <div className="grid gap-4">
               {config.faq.map(({ answer, question }) => (
                 <Card key={question} className="px-6 py-6">
-                  <CardTitle size="lg">{question}</CardTitle>
+                  <h3 className="text-lg font-semibold">{question}</h3>
                   <CardDescription className="mt-3">{answer}</CardDescription>
                 </Card>
               ))}
@@ -367,7 +372,6 @@ export async function PerformanceCalculatorPage({
         <section>
           <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
             <div>
-              <CardLabel>À lire ensuite</CardLabel>
               <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
                 Choisir la bonne méthode
               </h2>
@@ -393,6 +397,29 @@ export async function PerformanceCalculatorPage({
                 </Link>
               ))}
             </div>
+          </div>
+        </section>
+        <section className="border-t border-border">
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-6 px-6 py-10 lg:px-10">
+            <div className="max-w-prose">
+              <h2 className="text-xl font-semibold">
+                Suivre ces informations dans le temps
+              </h2>
+              <p className="mt-3 text-base leading-7 text-muted-foreground">
+                Ajoutez vos comptes et leurs données dans Patriviz. Ce calcul
+                ponctuel n’est pas enregistré automatiquement dans votre suivi.
+              </p>
+            </div>
+            <AnalyticsActionLink
+              href={APP_ROUTES.login}
+              action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
+              destinationPathname={APP_ROUTES.login}
+              pathname={config.canonicalPath}
+              source={ANALYTICS_SOURCES.public}
+              className="rounded-lg py-3 font-semibold underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              Commencer mon suivi dans Patriviz
+            </AnalyticsActionLink>
           </div>
         </section>
       </main>
@@ -434,207 +461,6 @@ function CalculatorBreadcrumbs({ config }: { config: CalculatorPageConfig }) {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  );
-}
-
-function CalculatorEducationSection({
-  pageKey,
-}: {
-  pageKey: CalculatorPageKey;
-}) {
-  if (pageKey === 'global') {
-    return <GlobalMethodComparisonSection />;
-  }
-
-  if (pageKey === 'modifiedDietz') {
-    return <ModifiedDietzEducationSection />;
-  }
-
-  if (pageKey === 'tri') {
-    return <TriEducationSection />;
-  }
-
-  return <TwrEducationSection />;
-}
-
-function GlobalMethodComparisonSection() {
-  const rows = [
-    {
-      advantage: 'Lisible avec peu de données.',
-      limit: 'Reste une estimation si les mouvements sont très importants.',
-      method: 'Modified Dietz',
-      need: 'Mesurer la performance du portefeuille sur une période.',
-      requiredData: 'Valeur initiale, valeur finale, flux datés.',
-    },
-    {
-      advantage: 'Tient compte du moment où l’argent est investi.',
-      limit: 'Peut devenir ambigu si les flux changent plusieurs fois de sens.',
-      method: 'TRI/XIRR',
-      need: 'Lire le rendement annualisé personnel.',
-      requiredData: 'Investissements, retraits, revenus, valeur finale.',
-    },
-    {
-      advantage:
-        'Isole la performance du portefeuille des apports et retraits.',
-      limit: 'Demande des valorisations autour des flux.',
-      method: 'TWR',
-      need: 'Neutraliser l’effet des apports et retraits.',
-      requiredData: 'Valeurs avant/après flux et fins de sous-périodes.',
-    },
-  ];
-
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10 lg:py-16">
-        <CardLabel>Orientation</CardLabel>
-        <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-          Quelle méthode utiliser ?
-        </h2>
-        <div className="mt-6 grid gap-4 lg:grid-cols-3">
-          {rows.map((row) => (
-            <Card key={row.method} className="px-5 py-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <CardTitle size="lg">{row.method}</CardTitle>
-                <span className="rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
-                  Méthode
-                </span>
-              </div>
-              <p className="mt-4 text-sm font-medium leading-6 text-foreground dark:text-white">
-                {row.need}
-              </p>
-              <dl className="mt-5 grid gap-4 text-sm leading-6">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                    Données nécessaires
-                  </dt>
-                  <dd className="mt-1 text-muted-foreground">
-                    {row.requiredData}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                    Avantage
-                  </dt>
-                  <dd className="mt-1 text-muted-foreground">
-                    {row.advantage}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                    Limite
-                  </dt>
-                  <dd className="mt-1 text-muted-foreground">{row.limit}</dd>
-                </div>
-              </dl>
-            </Card>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ModifiedDietzEducationSection() {
-  return (
-    <StaticEducationShell
-      eyebrow="Formule"
-      title="Comprendre Modified Dietz"
-      items={[
-        'Modified Dietz estime la performance du portefeuille entre deux dates.',
-        'Le calcul retire l’effet mécanique des apports et retraits du gain observé.',
-        'Chaque mouvement est pondéré selon le temps passé dans la période.',
-        'Un apport en début de période pèse plus qu’un apport arrivé juste avant la fin.',
-        'Le résultat reste une performance sur la période, pas une annualisation automatique.',
-        'Le TRI répond à une autre question : le rendement annualisé de votre argent.',
-      ]}
-    />
-  );
-}
-
-function TriEducationSection() {
-  return (
-    <StaticEducationShell
-      eyebrow="Annualisation"
-      title="Comprendre le TRI/XIRR"
-      items={[
-        'Le TRI/XIRR mesure le rendement annualisé de l’argent investi.',
-        'Le calcul tient compte de la date exacte de chaque investissement, retrait, revenu et valeur finale.',
-        'Les investissements sont traités comme de l’argent qui sort de votre poche.',
-        'Les retraits, revenus et la valeur finale sont traités comme de l’argent récupéré.',
-        'Sur une période courte, le taux annualisé peut amplifier fortement le résultat observé.',
-        'Avec plusieurs changements de signe, plusieurs TRI peuvent exister.',
-        'Dans Excel, la logique correspond à TRI.PAIEMENTS avec des montants datés.',
-      ]}
-    />
-  );
-}
-
-function TwrEducationSection() {
-  return (
-    <StaticEducationShell
-      eyebrow="Chaînage"
-      title="Comprendre le TWR"
-      items={[
-        'Le TWR mesure la performance du portefeuille en neutralisant les apports et retraits.',
-        'La période est découpée à chaque mouvement d’argent externe.',
-        'Chaque étape mesure une variation entre deux valorisations réellement connues.',
-        'Les rendements des étapes sont ensuite chaînés pour obtenir la performance totale.',
-        'Les valeurs autour des flux évitent de confondre marché, frais, arrondis et mouvement d’argent.',
-        'Sans ces valorisations, il vaut mieux afficher Modified Dietz plutôt qu’un TWR approximatif.',
-      ]}
-    />
-  );
-}
-
-function StaticEducationShell({
-  eyebrow,
-  items,
-  title,
-}: {
-  eyebrow: string;
-  items: readonly string[];
-  title: string;
-}) {
-  const [leadItem, ...supportingItems] = items;
-
-  return (
-    <section className="border-b border-border">
-      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-12 lg:grid-cols-[minmax(0,0.38fr)_minmax(0,1fr)] lg:px-10 lg:py-16">
-        <div>
-          <CardLabel>{eyebrow}</CardLabel>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">
-            {title}
-          </h2>
-        </div>
-        <div className="grid gap-4 lg:items-start">
-          {leadItem ? (
-            <div className="self-start rounded-2xl border border-app-divider-accent-soft bg-app-accent-muted/25 px-6 py-6">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">
-                À retenir
-              </p>
-              <p className="mt-4 text-lg font-semibold leading-8 text-foreground dark:text-white">
-                {leadItem}
-              </p>
-            </div>
-          ) : null}
-          <div className="grid gap-3">
-            {supportingItems.map((item, index) => (
-              <div
-                key={item}
-                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-2xl border border-border bg-card px-5 py-4"
-              >
-                <span className="flex size-7 items-center justify-center self-center rounded-full border border-app-divider-accent-soft bg-app-accent-muted text-xs font-semibold text-accent">
-                  {index + 1}
-                </span>
-                <p className="self-center text-sm leading-6 text-muted-foreground">
-                  {item}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
 
