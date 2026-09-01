@@ -13,7 +13,10 @@ import {
   findUsablePrismaPortfolioAccountAnalyticsAggregate,
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
-import { listUsablePrismaPortfolioAccountTimelineAggregate } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
+import {
+  listUsablePrismaPortfolioAccountTimelineAggregate,
+  type PortfolioAnalyticsTimelineAggregatePoint,
+} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
 import {
   deserializeAccountWealthTimelineAggregatePoints,
   type SerializedPortfolioAccountValuationTimelinePoint,
@@ -791,6 +794,7 @@ async function loadCompleteAccountAggregateAnalysis({
 
   if (
     realizedGainLoss === undefined ||
+    !isCoherentAccountAnalysisTimelineGeneration(aggregate, rows) ||
     !isCoherentAccountAnalysisTimeline(aggregate, accountValuationTimeline)
   ) {
     return null;
@@ -804,6 +808,37 @@ async function loadCompleteAccountAggregateAnalysis({
     positions: positionShells.filter((position) => !position.isArchived),
     realizedGainLoss,
   };
+}
+
+/**
+ * Verifies that every materialized timeline row belongs to one generation that
+ * is at least as recent as the summary aggregate generation.
+ *
+ * @param aggregate Fresh account summary aggregate.
+ * @param rows Fresh materialized timeline rows with persistence metadata.
+ * @returns True when rows are empty or their generation is complete and current.
+ */
+function isCoherentAccountAnalysisTimelineGeneration(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+  rows: readonly PortfolioAnalyticsTimelineAggregatePoint[],
+) {
+  if (rows.length === 0) {
+    return true;
+  }
+
+  const aggregateComputedAt = aggregate.computedAt;
+  const timelineComputedAt = rows[0]?.computedAt;
+
+  if (!aggregateComputedAt || !timelineComputedAt) {
+    return false;
+  }
+
+  const timelineGeneration = timelineComputedAt.getTime();
+
+  return (
+    timelineGeneration >= aggregateComputedAt.getTime() &&
+    rows.every((row) => row.computedAt?.getTime() === timelineGeneration)
+  );
 }
 
 /**
