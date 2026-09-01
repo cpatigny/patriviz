@@ -210,78 +210,38 @@ test('support help and onboarding glossary remain reachable in compact layouts',
         .toBe(0);
       // Observe the browser's transition lifecycle, not sampled frames: a busy
       // CI worker can miss every intermediate frame of a valid 200 ms transition.
-      const closingTransition = await panel.evaluate(
+      const closingTransitionElapsed = await panel.evaluate(
         (element) =>
-          new Promise<{ started: boolean; elapsed: number }>(
-            (resolve, reject) => {
-              let started = false;
-              const timer = setTimeout(() => {
-                cleanup();
-                reject(
-                  new Error(
-                    `No completed height closing transition; started=${started}; style=${element.getAttribute('style')}; hidden=${element.hasAttribute('hidden')}`,
-                  ),
-                );
-              }, 2000);
-              function cleanup() {
-                clearTimeout(timer);
-                element.removeEventListener('transitionrun', onRun);
-                element.removeEventListener('transitionend', onEnd);
-              }
-              function onRun(event: Event) {
-                if (
-                  event.target === element &&
-                  (event as TransitionEvent).propertyName === 'height'
-                )
-                  started = true;
-                const animation = element
-                  .getAnimations()
-                  .find(
-                    (entry) =>
-                      entry instanceof CSSTransition &&
-                      entry.transitionProperty === 'height',
-                  );
-                if (animation) {
-                  const duration = Number(
-                    animation.effect?.getTiming().duration,
-                  );
-                  void animation.finished.then(
-                    () => {
-                      cleanup();
-                      resolve({ started, elapsed: duration / 1000 });
-                    },
-                    () => {
-                      cleanup();
-                      reject(
-                        new Error('Height closing transition was cancelled'),
-                      );
-                    },
-                  );
-                }
-              }
-              function onEnd(event: Event) {
-                if (
-                  event.target !== element ||
-                  (event as TransitionEvent).propertyName !== 'height'
-                )
-                  return;
-                cleanup();
-                resolve({
-                  started,
-                  elapsed: (event as TransitionEvent).elapsedTime,
-                });
-              }
-              element.addEventListener('transitionrun', onRun);
-              element.addEventListener('transitionend', onEnd);
-              const trigger = document.getElementById(
-                element.getAttribute('aria-labelledby')!,
+          new Promise<number>((resolve, reject) => {
+            const timer = setTimeout(() => {
+              cleanup();
+              reject(
+                new Error(
+                  `No completed height closing transition; style=${element.getAttribute('style')}; hidden=${element.hasAttribute('hidden')}`,
+                ),
               );
-              trigger!.click();
-            },
-          ),
+            }, 2000);
+            function cleanup() {
+              clearTimeout(timer);
+              element.removeEventListener('transitionend', onEnd);
+            }
+            function onEnd(event: Event) {
+              if (
+                event.target !== element ||
+                (event as TransitionEvent).propertyName !== 'height'
+              )
+                return;
+              cleanup();
+              resolve((event as TransitionEvent).elapsedTime);
+            }
+            element.addEventListener('transitionend', onEnd);
+            const trigger = document.getElementById(
+              element.getAttribute('aria-labelledby')!,
+            );
+            trigger!.click();
+          }),
       );
-      expect(closingTransition.started).toBe(true);
-      expect(closingTransition.elapsed).toBeCloseTo(0.2);
+      expect(closingTransitionElapsed).toBeCloseTo(0.2);
       await expect(glossary.locator('dd').first()).not.toBeVisible();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await glossaryTrigger.press('Enter');
