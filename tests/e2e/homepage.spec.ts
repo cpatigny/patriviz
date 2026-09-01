@@ -124,7 +124,6 @@ for (const theme of ['light', 'dark']) {
         'footer',
       ]) {
         const section = page.locator(selector);
-        await section.scrollIntoViewIfNeeded();
         await expect(section).toBeVisible();
       }
       expect(
