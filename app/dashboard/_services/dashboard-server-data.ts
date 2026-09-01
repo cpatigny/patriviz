@@ -162,6 +162,7 @@ const dashboardAllocationCacheSchema =
   z.custom<DashboardAllocationCacheData>(isCacheObject);
 const dashboardSecondaryCacheSchema =
   z.custom<DashboardSecondaryCacheData>(isCacheObject);
+const DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD = 60;
 
 const listDashboardActiveAccounts = cache(
   listPrismaActivePortfolioAccountsByProfileId,
@@ -604,7 +605,7 @@ async function loadUncachedDashboardSecondaryServerData(
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
   const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline, {
-    threshold: 60,
+    threshold: DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD,
   });
   const transactions = getDashboardTransactions(accountAnalytics);
   const annualPerformanceRows = createDashboardAnnualPerformanceRows(
@@ -653,7 +654,12 @@ async function loadDashboardAggregateSecondaryServerData(
       profileAggregate.annualPerformance,
     ) ||
     wealthRows.length === 0 ||
-    investmentRows.length === 0
+    investmentRows.length === 0 ||
+    !hasCoherentDashboardAggregateGeneration({
+      investmentRows,
+      profileComputedAt: profileAggregate.computedAt,
+      wealthRows,
+    })
   ) {
     return null;
   }
@@ -671,12 +677,54 @@ async function loadDashboardAggregateSecondaryServerData(
   return {
     annualPerformanceRows: profileAggregate.annualPerformance.rows,
     capitalInvestmentTimeline: createDashboardCapitalInvestmentTimeline(
-      wealthTimeline,
+      downsamplePortfolioChartTimeline(wealthTimeline, {
+        threshold: DASHBOARD_WEALTH_CHART_DOWNSAMPLING_THRESHOLD,
+      }),
       capitalInvestmentAccounts,
     ),
     investmentValueTimeline,
     wealthTimeline: createDashboardWealthEvolutionTimeline(wealthTimeline),
   };
+}
+
+/**
+ * Accepts dashboard aggregates only after both timeline kinds were written in
+ * one generation and the profile aggregate was persisted afterward.
+ */
+function hasCoherentDashboardAggregateGeneration(input: {
+  investmentRows: readonly { computedAt: Date | null }[];
+  profileComputedAt: Date | null;
+  wealthRows: readonly { computedAt: Date | null }[];
+}) {
+  const investmentComputedAt = getTimelineAggregateComputedAt(
+    input.investmentRows,
+  );
+  const wealthComputedAt = getTimelineAggregateComputedAt(input.wealthRows);
+
+  return (
+    input.profileComputedAt !== null &&
+    investmentComputedAt !== null &&
+    wealthComputedAt !== null &&
+    investmentComputedAt.getTime() === wealthComputedAt.getTime() &&
+    input.profileComputedAt >= wealthComputedAt
+  );
+}
+
+/** Returns one shared timeline generation, or null for missing/mixed metadata. */
+function getTimelineAggregateComputedAt(
+  rows: readonly { computedAt: Date | null }[],
+) {
+  const computedAt = rows[0]?.computedAt ?? null;
+
+  if (!computedAt) {
+    return null;
+  }
+
+  const computedAtTimestamp = computedAt.getTime();
+
+  return rows.every((row) => row.computedAt?.getTime() === computedAtTimestamp)
+    ? computedAt
+    : null;
 }
 
 /**
