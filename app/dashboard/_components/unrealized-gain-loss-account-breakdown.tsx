@@ -5,6 +5,7 @@
  */
 
 import { ArrowRight, CircleQuestionMark } from 'lucide-react';
+import { useSyncExternalStore } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -63,6 +64,12 @@ export function UnrealizedGainLossAccountBreakdown({
   triggerLabel = UNREALIZED_GAIN_LOSS_ACCOUNT_BREAKDOWN_TITLE,
   triggerVariant = 'action',
 }: UnrealizedGainLossAccountBreakdownProps) {
+  const hydrated = useSyncExternalStore(
+    emptySubscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
+
   if (rows.length === 0) {
     return null;
   }
@@ -85,6 +92,7 @@ export function UnrealizedGainLossAccountBreakdown({
                 isIconTrigger ? `Voir le détail : ${triggerLabel}` : undefined
               }
               size={isIconTrigger ? 'icon-xs' : 'default'}
+              disabled={!hydrated}
               type="button"
               variant="ghost"
               className={
@@ -118,6 +126,18 @@ export function UnrealizedGainLossAccountBreakdown({
       </Dialog>
     </div>
   );
+}
+
+function emptySubscribe() {
+  return () => undefined;
+}
+
+function getClientSnapshot() {
+  return true;
+}
+
+function getServerSnapshot() {
+  return false;
 }
 
 function UnrealizedGainLossAccountBreakdownRows({

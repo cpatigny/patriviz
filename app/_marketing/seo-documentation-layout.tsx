@@ -1,7 +1,11 @@
 /** @fileoverview Answer-first reading surface with real anchors and nearby examples. */
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { SeoPageConfig } from './seo-page-content';
-import { SeoActions, SeoSectionBody } from './seo-shared-sections';
+import {
+  SeoActions,
+  SeoEditorialAttribution,
+  SeoSectionBody,
+} from './seo-shared-sections';
 
 /**
  * Keeps all subject content in a navigable article; signup follows the explanation.
@@ -22,6 +26,7 @@ export function SeoDocumentationLayout({ config }: { config: SeoPageConfig }) {
         <p className="mt-5 text-lg leading-8 text-muted-foreground">
           {config.hero.subtitle}
         </p>
+        <SeoEditorialAttribution config={config} />
       </header>
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">
         <nav

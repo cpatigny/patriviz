@@ -16,6 +16,8 @@ import {
   getCalculatorAnalyticsType,
   getPrimaryAction,
   getPublicActionForHref,
+  SeoEditorialAttribution,
+  SeoSectionBody,
 } from './seo-shared-sections';
 
 type AccountExample = {
@@ -143,6 +145,9 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
         <p className="mx-auto mt-5 max-w-4xl text-pretty text-lg leading-8 text-muted-foreground">
           {example.hero?.subtitle ?? config.hero.subtitle}
         </p>
+        <div className="flex justify-center">
+          <SeoEditorialAttribution config={config} />
+        </div>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <AnalyticsTrackedActionLink
             action={getPublicActionForHref(primaryAction.href)}
@@ -340,16 +345,7 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             {config.primarySections.map((section) => (
               <div key={section.title}>
                 <h3 className="text-xl font-semibold">{section.title}</h3>
-                <p className="mt-3 max-w-prose leading-7 text-muted-foreground">
-                  {section.body}
-                </p>
-                {section.items ? (
-                  <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-                    {section.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                ) : null}
+                <SeoSectionBody section={section} />
               </div>
             ))}
           </div>

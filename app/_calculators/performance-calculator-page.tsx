@@ -8,6 +8,8 @@ import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
+import { EditorialAttribution } from '@/components/seo/editorial-attribution';
+import type { EditorialSource } from '@/components/seo/editorial-sources';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { ActionLink } from '@/components/ui/action';
 import {
@@ -30,6 +32,15 @@ import { PerformanceCalculatorClient } from './performance-calculator-client';
 import { CalculatorEducation } from './calculator-education';
 
 const SITE_URL = 'https://patriviz.com';
+const CALCULATOR_LAST_REVIEWED = '2026-09-02';
+const GIPS_HANDBOOK_SOURCE = {
+  href: 'https://www.gipsstandards.org/standards/gips-standards-for-firms/gips-standards-handbook-for-firms/',
+  label: 'GIPS Standards — Handbook for Firms',
+} as const satisfies EditorialSource;
+const MICROSOFT_XIRR_SOURCE = {
+  href: 'https://support.microsoft.com/en-us/excel/functions/xirr-function',
+  label: 'Microsoft Support — Fonction XIRR',
+} as const satisfies EditorialSource;
 
 export type CalculatorPageKey = 'global' | 'modifiedDietz' | 'tri' | 'twr';
 
@@ -37,6 +48,10 @@ type CalculatorPageConfig = {
   calculatorMode: 'global' | 'modified-dietz' | 'tri' | 'twr';
   canonicalPath: string;
   description: string;
+  editorial: {
+    lastReviewed: string;
+    methodSources: readonly EditorialSource[];
+  };
   example: {
     body: string;
     title: string;
@@ -56,6 +71,10 @@ export const CALCULATOR_PAGES = {
     canonicalPath: APP_ROUTES.performancePortfolioCalculator,
     description:
       'Calculez la performance d’un portefeuille avec apports et retraits, puis comprenez quand utiliser Modified Dietz, TRI/XIRR ou TWR.',
+    editorial: {
+      lastReviewed: CALCULATOR_LAST_REVIEWED,
+      methodSources: [GIPS_HANDBOOK_SOURCE, MICROSOFT_XIRR_SOURCE],
+    },
     example: {
       body: 'Un portefeuille vaut 10 000 € au 1er janvier, reçoit 1 000 € en avril, subit un retrait de 500 € en septembre et vaut 12 350 € au 31 décembre. Le calculateur sépare performance de période et rendement personnel annualisé.',
       title: 'Exemple avec un versement et un retrait',
@@ -106,6 +125,10 @@ export const CALCULATOR_PAGES = {
     canonicalPath: APP_ROUTES.modifiedDietzCalculator,
     description:
       'Calculez une performance sur la période avec Modified Dietz lorsque votre portefeuille a reçu des apports ou subi des retraits.',
+    editorial: {
+      lastReviewed: CALCULATOR_LAST_REVIEWED,
+      methodSources: [GIPS_HANDBOOK_SOURCE],
+    },
     example: {
       body: 'Deux portefeuilles peuvent recevoir le même versement, mais pas à la même date. Plus le versement arrive tôt, plus il pèse dans le capital exposé et plus la performance Modified Dietz change.',
       title: 'Exemple : l’effet de la date du versement',
@@ -157,6 +180,10 @@ export const CALCULATOR_PAGES = {
     canonicalPath: APP_ROUTES.xirrPortfolioCalculator,
     description:
       'Calculez un TRI/XIRR à partir de flux datés : investissements, retraits, revenus et valeur finale du portefeuille.',
+    editorial: {
+      lastReviewed: CALCULATOR_LAST_REVIEWED,
+      methodSources: [MICROSOFT_XIRR_SOURCE],
+    },
     example: {
       body: 'Investir 4 000 € en janvier puis 1 500 € en octobre ne produit pas le même rendement personnel qu’un investissement total dès janvier. Le TRI tient compte du calendrier.',
       title: 'Exemple : le moment où l’argent est investi compte',
@@ -207,6 +234,10 @@ export const CALCULATOR_PAGES = {
     canonicalPath: APP_ROUTES.twrCalculator,
     description:
       'Calculez un TWR à partir de valorisations autour des apports et retraits, pour isoler la performance du portefeuille.',
+    editorial: {
+      lastReviewed: CALCULATOR_LAST_REVIEWED,
+      methodSources: [GIPS_HANDBOOK_SOURCE],
+    },
     example: {
       body: 'Un portefeuille progresse avant un versement, puis évolue encore après. Le TWR chaîne les rendements de chaque étape valorisée au lieu de transformer le versement en performance.',
       title: 'Exemple : chaîner plusieurs étapes valorisées',
@@ -318,16 +349,30 @@ export async function PerformanceCalculatorPage({
               Un calcul ponctuel, sans compte. Vos montants restent dans votre
               navigateur.
             </p>
+            <EditorialAttribution
+              lastReviewed={config.editorial.lastReviewed}
+            />
           </div>
         </section>
 
         <section id="calculateur" className="border-b border-border">
           <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
             <PerformanceCalculatorClient mode={config.calculatorMode} />
+            <p
+              className="mt-4 max-w-4xl text-xs leading-5 text-muted-foreground"
+              role="note"
+            >
+              Les résultats sont des calculs fournis à titre informatif, fondés
+              sur les données que vous saisissez ; ils ne constituent pas un
+              conseil financier individualisé.
+            </p>
           </div>
         </section>
 
-        <CalculatorEducation pageKey={pageKey} />
+        <CalculatorEducation
+          pageKey={pageKey}
+          sources={config.editorial.methodSources}
+        />
 
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">

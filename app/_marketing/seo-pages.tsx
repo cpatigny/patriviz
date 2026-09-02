@@ -37,7 +37,7 @@ const FAMILY_LAYOUTS = {
  * @returns A server-rendered public page for its search intent.
  */
 export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
-  const config = SEO_PAGES[pageKey];
+  const config: SeoPageConfig = SEO_PAGES[pageKey];
   const family = getSeoPageFamily(pageKey);
   const Layout = FAMILY_LAYOUTS[family];
   return (

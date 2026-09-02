@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
-import type { SeoPageConfig } from './seo-page-content';
+import type { SeoPageConfig, SeoPageSection } from './seo-page-content';
+import { SeoSectionBody } from './seo-shared-sections';
 
 import {
   buildSeoPageMetadata,
@@ -28,6 +29,65 @@ const knownSeoRoutes = new Set<string>([
 ]);
 
 describe('SeoLandingPage', () => {
+  it('keeps a material source inside its owning section', () => {
+    const sections: readonly SeoPageSection[] = [
+      {
+        body: 'Cette section présente les règles applicables aux matériaux.',
+        label: 'Règles',
+        sources: [
+          {
+            href: 'https://www.amf-france.org/fr/espace-epargnants',
+            label: 'AMF : informations pour les épargnants',
+          },
+        ],
+        title: 'Règles applicables aux matériaux',
+      },
+      {
+        body: 'Cette section voisine présente le comportement de Patriviz.',
+        label: 'Patriviz',
+        title: 'Comportement Patriviz',
+      },
+    ];
+
+    render(
+      <div>
+        {sections.map((section) => (
+          <section
+            key={section.title}
+            aria-labelledby={`heading-${section.label}`}
+          >
+            <h3 id={`heading-${section.label}`}>{section.title}</h3>
+            <SeoSectionBody section={section} />
+          </section>
+        ))}
+      </div>,
+    );
+
+    const materialHeading = screen.getByRole('heading', {
+      name: 'Règles applicables aux matériaux',
+    });
+    const materialSection = materialHeading.closest('section');
+    const neighboringSection = screen
+      .getByRole('heading', { name: 'Comportement Patriviz' })
+      .closest('section');
+
+    expect(materialSection).not.toBeNull();
+    expect(neighboringSection).not.toBeNull();
+    expect(
+      within(materialSection!).getByRole('link', {
+        name: 'AMF : informations pour les épargnants',
+      }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.amf-france.org/fr/espace-epargnants',
+    );
+    expect(
+      within(neighboringSection!).queryByRole('link', {
+        name: 'AMF : informations pour les épargnants',
+      }),
+    ).toBeNull();
+  });
+
   it('explains assurance-vie contracts and CTO operations next to their own examples', async () => {
     const av = render(
       await SeoLandingPage({ pageKey: 'assuranceVieTracking' }),
@@ -177,6 +237,13 @@ describe('SeoLandingPage', () => {
       screen.getByText(/Ajoutez votre compte existant dans Patriviz/u),
     ).toBeVisible();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const editorial = screen.getByRole('complementary', {
+      name: 'Informations éditoriales',
+    });
+    expect(editorial).toHaveTextContent('Publié et maintenu par Patriviz');
+    expect(
+      screen.getByRole('heading', { level: 1 }).parentElement,
+    ).toContainElement(editorial);
     for (const item of SEO_PAGES.peaTracking.faq) {
       expect(
         screen.getByRole('heading', { name: item.question }),
@@ -347,15 +414,31 @@ describe('SeoLandingPage', () => {
     );
   });
 
-  it('documents product-specific constraints without misleading CTO or cash wording', async () => {
+  it('distinguishes the official CTO cash account from the Patriviz cash model', async () => {
     render(await SeoLandingPage({ pageKey: 'ctoTracking' }));
+
+    const officialDefinition = screen.getByRole('heading', {
+      name: 'Un compte-titres à lire séparément puis globalement',
+    }).parentElement;
+    const patrivizCashModel = screen.getByRole('heading', {
+      name: 'Ne pas confondre liquidités et compte séparé',
+    }).parentElement;
 
     expect(
       screen.getByText(
         /Liquidités suivies comme position si vous les ajoutez/u,
       ),
     ).toBeVisible();
-    expect(screen.queryByText(/compte espèces/u)).toBeNull();
+    expect(officialDefinition).not.toBeNull();
+    expect(patrivizCashModel).not.toBeNull();
+    expect(
+      within(officialDefinition!).getByText(
+        /compte espèces associé pour les achats, les ventes et les revenus/u,
+      ),
+    ).toBeVisible();
+    expect(
+      within(patrivizCashModel!).getByText(/position de type Liquidités/u),
+    ).toBeVisible();
     expect(screen.queryByText(/CSV propre au CTO/u)).toBeNull();
     expect(screen.queryByText(/résultat réalisé propre au CTO/u)).toBeNull();
     expect(screen.getByText(/Ventes et résultat réalisé/u)).toBeVisible();
