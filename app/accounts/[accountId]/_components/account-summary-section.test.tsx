@@ -10,6 +10,10 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
+jest.mock('../_services/account-detail-server-data', () => ({
+  loadAccountSummaryServerData: jest.fn(),
+}));
+
 import { AccountSummarySection } from './account-summary-section';
 
 describe('AccountSummarySection', () => {
@@ -33,14 +37,16 @@ describe('AccountSummarySection', () => {
             principalAmount: '10000.00',
           },
         } as PortfolioAccountDetail,
-        accountDetailDataPromises: {
-          positionShells: Promise.resolve([]),
-          transactions: Promise.resolve([]),
-          valuationHistoryPresence: Promise.resolve({
-            hasAnyValuationSnapshots: false,
-          }),
-          valuationSnapshots: Promise.resolve([]),
+        accountDetailDataLoaders: {
+          positionShells: () => Promise.resolve([]),
+          transactions: () => Promise.resolve([]),
+          valuationHistoryPresence: () =>
+            Promise.resolve({
+              hasAnyValuationSnapshots: false,
+            }),
+          valuationSnapshots: () => Promise.resolve([]),
         } as never,
+        accountOnboardingDataPromise: createAccountOnboardingData(false),
         accountSummaryDataPromise: Promise.resolve({
           accountCashBalance: '0.00',
           accountUnrealizedGainLoss: null,
@@ -77,9 +83,10 @@ describe('AccountSummarySection', () => {
     render(
       await AccountSummarySection({
         account: createPeaAccount(),
-        accountDetailDataPromises: createAccountDetailDataPromises({
+        accountDetailDataLoaders: createAccountDetailDataLoaders({
           established: false,
         }),
+        accountOnboardingDataPromise: createAccountOnboardingData(false),
         accountSummaryDataPromise: createNegativeCashSummaryData(),
         profile: {} as never,
       }),
@@ -92,9 +99,10 @@ describe('AccountSummarySection', () => {
     render(
       await AccountSummarySection({
         account: createPeaAccount(),
-        accountDetailDataPromises: createAccountDetailDataPromises({
+        accountDetailDataLoaders: createAccountDetailDataLoaders({
           established: true,
         }),
+        accountOnboardingDataPromise: createAccountOnboardingData(true),
         accountSummaryDataPromise: createNegativeCashSummaryData(),
         profile: {} as never,
       }),
@@ -116,20 +124,21 @@ function createPeaAccount(): PortfolioAccountDetail {
   } as PortfolioAccountDetail;
 }
 
-function createAccountDetailDataPromises({
+function createAccountDetailDataLoaders({
   established,
 }: {
   established: boolean;
 }) {
   return {
-    positionShells: Promise.resolve(established ? [createPositionShell()] : []),
-    transactions: Promise.resolve(
-      established ? [createOpeningPositionTransaction()] : [],
-    ),
-    valuationHistoryPresence: Promise.resolve({
-      hasAnyValuationSnapshots: established,
-    }),
-    valuationSnapshots: Promise.resolve([]),
+    positionShells: () =>
+      Promise.resolve(established ? [createPositionShell()] : []),
+    transactions: () =>
+      Promise.resolve(established ? [createOpeningPositionTransaction()] : []),
+    valuationHistoryPresence: () =>
+      Promise.resolve({
+        hasAnyValuationSnapshots: established,
+      }),
+    valuationSnapshots: () => Promise.resolve([]),
   } as never;
 }
 
@@ -152,6 +161,25 @@ function createNegativeCashSummaryData() {
       },
       valuedAt: new Date('2026-05-02T00:00:00.000Z'),
     },
+  }) as never;
+}
+
+function createAccountOnboardingData(established: boolean) {
+  return Promise.resolve({
+    hasAnyValuationSnapshots: established,
+    hasFundingTransaction: false,
+    initialValuationValuesByPositionId: {},
+    positions: established
+      ? [
+          {
+            ...createPositionShell(),
+            hasHoldingHistory: true,
+            hasLinkedHistory: true,
+            holdingMetric: 'QUANTITY',
+            holdingValue: '1.00000000',
+          },
+        ]
+      : [],
   }) as never;
 }
 

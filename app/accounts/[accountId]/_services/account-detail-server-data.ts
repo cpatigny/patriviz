@@ -6,9 +6,21 @@ import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import {
+  PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES,
+  PORTFOLIO_ANALYTICS_TIMELINE_KINDS,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-constants';
+import {
   findUsablePrismaPortfolioAccountAnalyticsAggregate,
   type PortfolioAccountAnalyticsAggregateSummary,
 } from '@/lib/portfolio/portfolio-analytics-aggregate-repository';
+import {
+  listUsablePrismaPortfolioAccountTimelineAggregate,
+  type PortfolioAnalyticsTimelineAggregatePoint,
+} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
+import {
+  deserializeAccountWealthTimelineAggregatePoints,
+  type SerializedPortfolioAccountValuationTimelinePoint,
+} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { findPrismaEarliestPortfolioAccountHistoricalDataDate } from '@/lib/portfolio/portfolio-account-repository';
 import { isCompletePortfolioMaterializedAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
@@ -31,6 +43,7 @@ import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfol
 import {
   getPrismaPortfolioTransactionFreshnessByAccountIdForProfile,
   getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile,
+  listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfile,
   listPrismaPortfolioCalculationTransactionsByAccountIdForProfile,
   listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile,
@@ -148,42 +161,51 @@ export type AccountDetailContentServerData = {
   valuationPositionOptions?: AccountHistoryFilterOption[] | undefined;
 };
 
-export type AccountDetailServerDataPromises = {
-  corporateActions?: Promise<PortfolioCorporateActionSummary[]>;
+export type AccountDetailServerDataLoaders = {
+  accountAggregate: () => Promise<PortfolioAccountAnalyticsAggregateSummary | null>;
+  corporateActions: () => Promise<PortfolioCorporateActionSummary[]>;
   accountHistoryQuery: LoadAccountDetailServerDataInput['accountHistoryQuery'];
-  latestPositionValuations: Promise<PortfolioPositionLatestValuationSummary[]>;
-  positionShells: Promise<PortfolioPositionSummary[]>;
-  taxLots: Promise<PortfolioTaxLotSummary[]>;
-  earliestHistoricalDataDate?: Promise<Date | null>;
-  transactionHistoryPresence: Promise<{ hasAnyTransactions: boolean }>;
-  transactionKindFilterSummaries: Promise<
+  latestPositionValuations: () => Promise<
+    PortfolioPositionLatestValuationSummary[]
+  >;
+  onboardingTransactions: () => Promise<PortfolioTransactionSummary[]>;
+  positionFreshness: () => Promise<AccountChartFreshnessSummary>;
+  positionShells: () => Promise<PortfolioPositionSummary[]>;
+  taxLots: () => Promise<PortfolioTaxLotSummary[]>;
+  earliestHistoricalDataDate: () => Promise<Date | null>;
+  transactionHistoryPresence: () => Promise<{ hasAnyTransactions: boolean }>;
+  transactionKindFilterSummaries: () => Promise<
     Array<{
       assetType: PortfolioTransactionSummary['assetType'];
       kind: PortfolioTransactionKind;
     }>
   >;
-  transactionPage: Promise<{
+  transactionPage: () => Promise<{
     currentPage: number;
     items: PortfolioTransactionSummary[];
     pageCount: number;
     totalCount: number;
   }>;
-  transactions: Promise<PortfolioTransactionSummary[]>;
-  valuationHistoryPresence: Promise<{ hasAnyValuationSnapshots: boolean }>;
-  valuationPositionFilterSummaries: Promise<
+  transactionFreshness: () => Promise<AccountChartFreshnessSummary>;
+  transactions: () => Promise<PortfolioTransactionSummary[]>;
+  valuationHistoryPresence: () => Promise<{
+    hasAnyValuationSnapshots: boolean;
+  }>;
+  valuationPositionFilterSummaries: () => Promise<
     Array<{
       positionLabel: string;
       positionSymbol: string | null;
       value: string;
     }>
   >;
-  valuationSnapshotGroupPage: Promise<{
+  valuationSnapshotGroupPage: () => Promise<{
     currentPage: number;
     items: PortfolioValuationSnapshotSummary[];
     pageCount: number;
     totalCount: number;
   }>;
-  valuationSnapshots: Promise<PortfolioValuationSnapshotSummary[]>;
+  valuationFreshness: () => Promise<AccountChartFreshnessSummary>;
+  valuationSnapshots: () => Promise<PortfolioValuationSnapshotSummary[]>;
 };
 
 export type AccountSummaryServerData = Pick<
@@ -196,6 +218,13 @@ export type AccountSummaryServerData = Pick<
   | 'latestAccountValuation'
 > & {
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
+};
+
+export type AccountOnboardingServerData = {
+  hasAnyValuationSnapshots: boolean;
+  hasFundingTransaction: boolean;
+  initialValuationValuesByPositionId: Record<string, string>;
+  positions: PortfolioPositionHoldingSummary[];
 };
 
 export type AccountFiscalServerData = Pick<
@@ -211,7 +240,7 @@ export type AccountAnalysisServerData = {
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   chartDataVersion: string;
   hasAnyValuationSnapshots: boolean;
-  positions: PortfolioPositionHoldingSummary[];
+  positions: PortfolioPositionSummary[];
   realizedGainLoss: PortfolioRealizedGainLossSummary | null;
 };
 
@@ -237,86 +266,122 @@ type LoadAccountDetailServerDataInput = {
 };
 
 /**
- * Starts the independent account-detail queries needed by streamed page
- * sections.
+ * Creates lazy, request-scoped account-detail repository loaders.
  *
  * @param input Profile, account, and current history query state.
- * @returns Shared promises that route sections can await independently.
+ * @returns Shared loaders that route sections can invoke independently.
  */
-export function loadAccountDetailServerDataPromises({
+export function createAccountDetailServerDataLoaders({
   account,
   accountHistoryQuery,
   profile,
-}: LoadAccountDetailServerDataInput): AccountDetailServerDataPromises {
+}: LoadAccountDetailServerDataInput): AccountDetailServerDataLoaders {
   return {
-    accountHistoryQuery,
-    corporateActions: listPrismaPortfolioCorporateActionsByAccountIdForProfile(
-      profile.id,
-      account.id,
+    accountAggregate: memoizeRequestLoader(() =>
+      findUsablePrismaPortfolioAccountAnalyticsAggregate({
+        portfolioAccountId: account.id,
+        profileId: profile.id,
+      }),
     ),
-    latestPositionValuations:
+    accountHistoryQuery,
+    corporateActions: memoizeRequestLoader(() =>
+      listPrismaPortfolioCorporateActionsByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    ),
+    latestPositionValuations: memoizeRequestLoader(() =>
       listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
         profile.id,
         account.id,
       ),
-    positionShells: listPrismaPortfolioPositionsByAccountIdForProfile(
-      profile.id,
-      account.id,
     ),
-    taxLots: recoverPortfolioCalculationRows(
-      listPrismaPortfolioTaxLotsByAccountIdForProfile({
+    onboardingTransactions: memoizeRequestLoader(() =>
+      listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    ),
+    positionFreshness: memoizeRequestLoader(() =>
+      getPrismaPortfolioPositionFreshnessByAccountIdForProfile({
         accountId: account.id,
         profileId: profile.id,
       }),
-      'account-detail.taxLots',
     ),
-    earliestHistoricalDataDate:
+    positionShells: memoizeRequestLoader(() =>
+      listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
+    ),
+    taxLots: memoizeRequestLoader(() =>
+      recoverPortfolioCalculationRows(
+        listPrismaPortfolioTaxLotsByAccountIdForProfile({
+          accountId: account.id,
+          profileId: profile.id,
+        }),
+        'account-detail.taxLots',
+      ),
+    ),
+    earliestHistoricalDataDate: memoizeRequestLoader(() =>
       findPrismaEarliestPortfolioAccountHistoricalDataDate({
         accountId: account.id,
         profileId: profile.id,
       }),
-    transactionHistoryPresence:
+    ),
+    transactionHistoryPresence: memoizeRequestLoader(() =>
       getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
         profile.id,
         account.id,
       ),
-    transactionKindFilterSummaries:
+    ),
+    transactionKindFilterSummaries: memoizeRequestLoader(() =>
       listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile(
         profile.id,
         account.id,
       ),
-    transactionPage: listPrismaPortfolioTransactionsPageByAccountIdForProfile({
-      accountId: account.id,
-      currentPage: accountHistoryQuery.transactions.currentPage,
-      filters: {
-        endDate: accountHistoryQuery.transactions.filters.endDate,
-        kind: parsePortfolioTransactionKind(
-          accountHistoryQuery.transactions.filters.optionValue,
-        ),
-        query: accountHistoryQuery.transactions.filters.query,
-        startDate: accountHistoryQuery.transactions.filters.startDate,
-      },
-      pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
-      profileId: profile.id,
-    }),
-    transactions: recoverPortfolioCalculationRows(
-      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
-        profile.id,
-        account.id,
-      ),
-      'account-detail.transactions',
     ),
-    valuationHistoryPresence:
+    transactionPage: memoizeRequestLoader(() =>
+      listPrismaPortfolioTransactionsPageByAccountIdForProfile({
+        accountId: account.id,
+        currentPage: accountHistoryQuery.transactions.currentPage,
+        filters: {
+          endDate: accountHistoryQuery.transactions.filters.endDate,
+          kind: parsePortfolioTransactionKind(
+            accountHistoryQuery.transactions.filters.optionValue,
+          ),
+          query: accountHistoryQuery.transactions.filters.query,
+          startDate: accountHistoryQuery.transactions.filters.startDate,
+        },
+        pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
+        profileId: profile.id,
+      }),
+    ),
+    transactionFreshness: memoizeRequestLoader(() =>
+      getPrismaPortfolioTransactionFreshnessByAccountIdForProfile({
+        accountId: account.id,
+        profileId: profile.id,
+      }),
+    ),
+    transactions: memoizeRequestLoader(() =>
+      recoverPortfolioCalculationRows(
+        listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+          profile.id,
+          account.id,
+        ),
+        'account-detail.transactions',
+      ),
+    ),
+    valuationHistoryPresence: memoizeRequestLoader(() =>
       getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile(
         profile.id,
         account.id,
       ),
-    valuationPositionFilterSummaries:
+    ),
+    valuationPositionFilterSummaries: memoizeRequestLoader(() =>
       listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile(
         profile.id,
         account.id,
       ),
-    valuationSnapshotGroupPage:
+    ),
+    valuationSnapshotGroupPage: memoizeRequestLoader(() =>
       listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile({
         accountId: account.id,
         currentPage: accountHistoryQuery.valuations.currentPage,
@@ -333,13 +398,30 @@ export function loadAccountDetailServerDataPromises({
         pageSize: VALUATION_GROUPS_PAGE_SIZE,
         profileId: profile.id,
       }),
-    valuationSnapshots: recoverPortfolioCalculationRows(
-      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-        profile.id,
-        account.id,
-      ),
-      'account-detail.valuationSnapshots',
     ),
+    valuationFreshness: memoizeRequestLoader(() =>
+      getPrismaPortfolioValuationFreshnessByAccountIdForProfile({
+        accountId: account.id,
+        profileId: profile.id,
+      }),
+    ),
+    valuationSnapshots: memoizeRequestLoader(() =>
+      recoverPortfolioCalculationRows(
+        listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+          profile.id,
+          account.id,
+        ),
+        'account-detail.valuationSnapshots',
+      ),
+    ),
+  };
+}
+
+function memoizeRequestLoader<T>(load: () => Promise<T>) {
+  let promise: Promise<T> | undefined;
+  return () => {
+    promise ??= load();
+    return promise;
   };
 }
 
@@ -354,7 +436,7 @@ export async function loadAccountDetailServerData(
 ): Promise<AccountDetailContentServerData> {
   return loadAccountDetailContentServerData({
     account: input.account,
-    dataPromises: loadAccountDetailServerDataPromises(input),
+    dataLoaders: createAccountDetailServerDataLoaders(input),
     profile: input.profile,
   });
 }
@@ -362,13 +444,13 @@ export async function loadAccountDetailServerData(
 /**
  * Resolves the minimal data required by account header actions.
  *
- * @param input Shared account detail promises.
+ * @param input Shared account detail loaders.
  * @returns Linked-data flags used by account mutation controls.
  */
 export async function loadAccountHeaderActionsServerData({
-  dataPromises,
+  dataLoaders,
 }: {
-  dataPromises: AccountDetailServerDataPromises;
+  dataLoaders: AccountDetailServerDataLoaders;
 }): Promise<AccountHeaderActionsServerData> {
   const [
     positionShells,
@@ -376,10 +458,10 @@ export async function loadAccountHeaderActionsServerData({
     valuationHistoryPresence,
     earliestHistoricalDataDate,
   ] = await Promise.all([
-    dataPromises.positionShells,
-    dataPromises.transactionHistoryPresence,
-    dataPromises.valuationHistoryPresence,
-    dataPromises.earliestHistoricalDataDate ?? Promise.resolve(null),
+    dataLoaders.positionShells(),
+    dataLoaders.transactionHistoryPresence(),
+    dataLoaders.valuationHistoryPresence(),
+    dataLoaders.earliestHistoricalDataDate(),
   ]);
 
   return {
@@ -391,25 +473,75 @@ export async function loadAccountHeaderActionsServerData({
 }
 
 /**
+ * Resolves the minimal account setup state shared by summary and onboarding.
+ *
+ * @param input Account scope and shared request loaders.
+ * @returns Active holdings, valuation presence, and setup transaction facts.
+ */
+export async function loadAccountOnboardingServerData({
+  account,
+  dataLoaders,
+}: {
+  account: PortfolioAccountDetail;
+  dataLoaders: AccountDetailServerDataLoaders;
+}): Promise<AccountOnboardingServerData> {
+  const [positionShells, transactions, valuationPresence] = await Promise.all([
+    dataLoaders.positionShells(),
+    dataLoaders.onboardingTransactions(),
+    dataLoaders.valuationHistoryPresence(),
+  ]);
+
+  return {
+    hasAnyValuationSnapshots: valuationPresence.hasAnyValuationSnapshots,
+    hasFundingTransaction: transactions.some(
+      (transaction) =>
+        transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    ),
+    initialValuationValuesByPositionId:
+      getInitialValuationValuesByPositionId(transactions),
+    positions: calculatePortfolioPositionHoldings(
+      account.kind,
+      positionShells,
+      transactions,
+    ).filter((position) => !position.isArchived),
+  };
+}
+
+function getInitialValuationValuesByPositionId(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  return Object.fromEntries(
+    transactions.flatMap((transaction) => {
+      if (
+        transaction.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+        !transaction.portfolioPositionId ||
+        Number(transaction.amount) <= 0
+      ) {
+        return [];
+      }
+
+      return [[transaction.portfolioPositionId, transaction.amount]];
+    }),
+  );
+}
+
+/**
  * Resolves the account summary card data without waiting for paginated history
  * sections.
  *
- * @param input Account, profile, and shared account detail promises.
+ * @param input Account, profile, and shared account detail loaders.
  * @returns Account KPI and fiscal summary values.
  */
 export async function loadAccountSummaryServerData({
   account,
-  dataPromises,
+  dataLoaders,
   profile,
 }: {
   account: PortfolioAccountDetail;
-  dataPromises: AccountDetailServerDataPromises;
+  dataLoaders: AccountDetailServerDataLoaders;
   profile: ProfileSummary;
 }): Promise<AccountSummaryServerData> {
-  const aggregate = await findUsablePrismaPortfolioAccountAnalyticsAggregate({
-    portfolioAccountId: account.id,
-    profileId: profile.id,
-  });
+  const aggregate = await dataLoaders.accountAggregate();
 
   if (aggregate && isCoherentAccountSummaryAggregate(aggregate)) {
     return createAccountSummaryServerDataFromAggregate(account, aggregate);
@@ -422,11 +554,11 @@ export async function loadAccountSummaryServerData({
     valuationSnapshots,
     taxLots,
   ] = await Promise.all([
-    dataPromises.corporateActions ?? Promise.resolve([]),
-    dataPromises.positionShells,
-    dataPromises.transactions,
-    dataPromises.valuationSnapshots,
-    dataPromises.taxLots,
+    dataLoaders.corporateActions(),
+    dataLoaders.positionShells(),
+    dataLoaders.transactions(),
+    dataLoaders.valuationSnapshots(),
+    dataLoaders.taxLots(),
   ]);
   const estimatedAt = new Date();
   const calculationData = buildAccountCalculationData({
@@ -572,70 +704,81 @@ function createLatestAccountValuationFromAggregate(
 /**
  * Resolves fiscal card inputs independently from account history tabs.
  *
- * @param input Shared account detail promises.
+ * @param input Shared account detail loaders.
  * @returns Fiscal lots and position shells needed by the fiscal card.
  */
 export async function loadAccountFiscalServerData({
-  dataPromises,
+  dataLoaders,
 }: {
-  dataPromises: AccountDetailServerDataPromises;
+  dataLoaders: AccountDetailServerDataLoaders;
 }): Promise<AccountFiscalServerData> {
   const [positionShells, taxLots] = await Promise.all([
-    dataPromises.positionShells,
-    dataPromises.taxLots,
+    dataLoaders.positionShells(),
+    dataLoaders.taxLots(),
   ]);
 
   return { positionShells, taxLots };
 }
 
 /**
- * Resolves below-the-fold account analysis data from the same query promises
- * used by the detail tabs.
+ * Resolves below-the-fold account analysis data from the shared request-scoped
+ * loaders also available to the detail tabs.
  *
- * @param input Account and shared account detail promises.
+ * @param input Account and shared account detail loaders.
  * @returns Account chart timelines and annual performance rows.
  */
 export async function loadAccountAnalysisServerData({
   account,
-  dataPromises,
+  dataLoaders,
   profileId,
 }: {
   account: PortfolioAccountDetail;
-  dataPromises: AccountDetailServerDataPromises;
+  dataLoaders: AccountDetailServerDataLoaders;
   profileId: string;
 }): Promise<AccountAnalysisServerData> {
   const [
     aggregate,
-    corporateActions,
     positionFreshness,
-    positionShells,
     transactionFreshness,
-    transactions,
     valuationFreshness,
+  ] = await Promise.all([
+    dataLoaders.accountAggregate(),
+    dataLoaders.positionFreshness(),
+    dataLoaders.transactionFreshness(),
+    dataLoaders.valuationFreshness(),
+  ]);
+  const chartDataVersion = createAccountChartDataVersion({
+    positions: positionFreshness,
+    transactions: transactionFreshness,
+    valuations: valuationFreshness,
+  });
+  const aggregateAnalysis = await loadCompleteAccountAggregateAnalysis({
+    account,
+    aggregate,
+    dataLoaders,
+    profileId,
+  });
+
+  if (aggregateAnalysis) {
+    return {
+      ...aggregateAnalysis,
+      chartDataVersion,
+      hasAnyValuationSnapshots: valuationFreshness.count > 0,
+    };
+  }
+
+  const [
+    corporateActions,
+    positionShells,
+    transactions,
     valuationSnapshots,
     valuationHistoryPresence,
   ] = await Promise.all([
-    findUsablePrismaPortfolioAccountAnalyticsAggregate({
-      portfolioAccountId: account.id,
-      profileId,
-    }),
-    dataPromises.corporateActions ?? Promise.resolve([]),
-    getPrismaPortfolioPositionFreshnessByAccountIdForProfile({
-      accountId: account.id,
-      profileId,
-    }),
-    dataPromises.positionShells,
-    getPrismaPortfolioTransactionFreshnessByAccountIdForProfile({
-      accountId: account.id,
-      profileId,
-    }),
-    dataPromises.transactions,
-    getPrismaPortfolioValuationFreshnessByAccountIdForProfile({
-      accountId: account.id,
-      profileId,
-    }),
-    dataPromises.valuationSnapshots,
-    dataPromises.valuationHistoryPresence,
+    dataLoaders.corporateActions(),
+    dataLoaders.positionShells(),
+    dataLoaders.transactions(),
+    dataLoaders.valuationSnapshots(),
+    dataLoaders.valuationHistoryPresence(),
   ]);
   const performanceData = buildAccountDetailPerformanceData({
     accountKind: account.kind,
@@ -651,16 +794,8 @@ export async function loadAccountAnalysisServerData({
       valuationFreshness.count > valuationSnapshots.length
         ? undefined
         : performanceData.accountValuationTimeline,
-    annualPerformanceRows: isCompletePortfolioMaterializedAnnualPerformance(
-      aggregate?.annualPerformance,
-    )
-      ? aggregate.annualPerformance.rows
-      : performanceData.annualPerformanceRows,
-    chartDataVersion: createAccountChartDataVersion({
-      positions: positionFreshness,
-      transactions: transactionFreshness,
-      valuations: valuationFreshness,
-    }),
+    annualPerformanceRows: performanceData.annualPerformanceRows,
+    chartDataVersion,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     positions: calculatePortfolioPositionHoldings(
       account.kind,
@@ -678,6 +813,136 @@ export async function loadAccountAnalysisServerData({
       corporateActions,
     }),
   };
+}
+
+/**
+ * Resolves account analysis from complete, coherent materialized aggregates.
+ *
+ * @param input Account scope, summary aggregate, and shared bounded loaders.
+ * @returns Aggregate-backed analysis, or null when histories must be rebuilt.
+ */
+async function loadCompleteAccountAggregateAnalysis({
+  account,
+  aggregate,
+  dataLoaders,
+  profileId,
+}: {
+  account: PortfolioAccountDetail;
+  aggregate: PortfolioAccountAnalyticsAggregateSummary | null;
+  dataLoaders: AccountDetailServerDataLoaders;
+  profileId: string;
+}): Promise<Omit<
+  AccountAnalysisServerData,
+  'chartDataVersion' | 'hasAnyValuationSnapshots'
+> | null> {
+  if (
+    !aggregate ||
+    !isCoherentAccountSummaryAggregate(aggregate) ||
+    !isCompletePortfolioMaterializedAnnualPerformance(
+      aggregate.annualPerformance,
+    )
+  ) {
+    return null;
+  }
+
+  const rows =
+    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioAccountValuationTimelinePoint>(
+      {
+        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+        portfolioAccountId: account.id,
+        profileId,
+      },
+    );
+  const accountValuationTimeline =
+    deserializeAccountWealthTimelineAggregatePoints(
+      rows.map((row) => row.value),
+    );
+  const realizedGainLoss =
+    createAccountRealizedGainLossFromAggregate(aggregate);
+
+  if (
+    realizedGainLoss === undefined ||
+    !isCoherentAccountAnalysisTimelineGeneration(aggregate, rows) ||
+    !isCoherentAccountAnalysisTimeline(aggregate, accountValuationTimeline)
+  ) {
+    return null;
+  }
+
+  const positionShells = await dataLoaders.positionShells();
+
+  return {
+    accountValuationTimeline,
+    annualPerformanceRows: aggregate.annualPerformance.rows,
+    positions: positionShells.filter((position) => !position.isArchived),
+    realizedGainLoss,
+  };
+}
+
+/**
+ * Verifies that every materialized timeline row belongs to one generation that
+ * is at least as recent as the summary aggregate generation.
+ *
+ * @param aggregate Fresh account summary aggregate.
+ * @param rows Fresh materialized timeline rows with persistence metadata.
+ * @returns True when rows are empty or their generation is complete and current.
+ */
+function isCoherentAccountAnalysisTimelineGeneration(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+  rows: readonly PortfolioAnalyticsTimelineAggregatePoint[],
+) {
+  if (rows.length === 0) {
+    return true;
+  }
+
+  const aggregateComputedAt = aggregate.computedAt;
+  const timelineComputedAt = rows[0]?.computedAt;
+
+  if (!aggregateComputedAt || !timelineComputedAt) {
+    return false;
+  }
+
+  const timelineGeneration = timelineComputedAt.getTime();
+
+  return (
+    timelineGeneration >= aggregateComputedAt.getTime() &&
+    rows.every((row) => row.computedAt?.getTime() === timelineGeneration)
+  );
+}
+
+/**
+ * Verifies that the materialized timeline and current summary describe the
+ * same latest account valuation.
+ *
+ * @param aggregate Fresh account summary aggregate.
+ * @param timeline Fresh materialized account valuation timeline.
+ * @returns True when empty coverage or the latest point is coherent.
+ */
+function isCoherentAccountAnalysisTimeline(
+  aggregate: PortfolioAccountAnalyticsAggregateSummary,
+  timeline: readonly PortfolioAccountValuationTimelinePoint[],
+) {
+  if (!aggregate.latestTotalValue && !aggregate.latestValuedAt) {
+    return timeline.length === 0;
+  }
+
+  const latestPoint = timeline[0];
+
+  if (
+    !latestPoint ||
+    !aggregate.latestTotalValue ||
+    !aggregate.latestValuedAt
+  ) {
+    return false;
+  }
+
+  return (
+    latestPoint.totalValue === aggregate.latestTotalValue &&
+    latestPoint.cashBalance === (aggregate.latestCashBalance ?? '0.00') &&
+    latestPoint.positionValueTotal ===
+      (aggregate.latestPositionValue ?? '0.00') &&
+    latestPoint.valuedAt.getTime() === aggregate.latestValuedAt.getTime()
+  );
 }
 
 function createAccountRealizedGainLoss({
@@ -786,20 +1051,130 @@ function createAccountChartFreshnessSegment(
  * Resolves the full account detail content data for tabs, charts, and
  * position-level metrics.
  *
- * @param input Account, profile, and shared account detail promises.
+ * @param input Account, profile, and shared account detail loaders.
  * @returns Full account detail content payload.
  */
 export async function loadAccountDetailContentServerData({
   account,
-  dataPromises,
+  dataLoaders,
   initialTab = ACCOUNT_DETAIL_TAB_VALUES.positions,
   profile,
 }: {
   account: PortfolioAccountDetail;
-  dataPromises: AccountDetailServerDataPromises;
+  dataLoaders: AccountDetailServerDataLoaders;
   initialTab?: AccountDetailTabValue | undefined;
   profile: ProfileSummary;
 }): Promise<AccountDetailContentServerData> {
+  if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
+    const [
+      corporateActions,
+      positionShells,
+      transactions,
+      transactionHistoryPresence,
+      valuationHistoryPresence,
+      transactionPage,
+      transactionKindFilterSummaries,
+    ] = await Promise.all([
+      dataLoaders.corporateActions(),
+      dataLoaders.positionShells(),
+      dataLoaders.onboardingTransactions(),
+      dataLoaders.transactionHistoryPresence(),
+      dataLoaders.valuationHistoryPresence(),
+      dataLoaders.transactionPage(),
+      dataLoaders.transactionKindFilterSummaries(),
+    ]);
+
+    return {
+      corporateActions,
+      hasFundingTransaction: transactions.some(
+        (transaction) =>
+          transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+      ),
+      hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
+      hasAnyValuationSnapshots:
+        valuationHistoryPresence.hasAnyValuationSnapshots,
+      latestPositionValuations: [],
+      positionMetrics: [],
+      positions: calculatePortfolioPositionHoldings(
+        account.kind,
+        positionShells,
+        transactions,
+        [],
+        corporateActions,
+      ),
+      transactionHistory: {
+        currentPage: transactionPage.currentPage,
+        filters: dataLoaders.accountHistoryQuery.transactions.filters,
+        pageCount: transactionPage.pageCount,
+        totalCount: transactionPage.totalCount,
+        transactions: transactionPage.items,
+      },
+      transactionKindOptions: getTransactionKindFilterOptions(
+        account.kind,
+        transactionKindFilterSummaries,
+      ),
+    };
+  }
+
+  if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations) {
+    const [
+      corporateActions,
+      positionShells,
+      transactions,
+      valuationSnapshots,
+      valuationHistoryPresence,
+      latestPositionValuations,
+      valuationSnapshotGroupPage,
+      valuationPositionFilterSummaries,
+    ] = await Promise.all([
+      dataLoaders.corporateActions(),
+      dataLoaders.positionShells(),
+      dataLoaders.onboardingTransactions(),
+      dataLoaders.valuationSnapshots(),
+      dataLoaders.valuationHistoryPresence(),
+      dataLoaders.latestPositionValuations(),
+      dataLoaders.valuationSnapshotGroupPage(),
+      dataLoaders.valuationPositionFilterSummaries(),
+    ]);
+    const positions = calculatePortfolioPositionHoldings(
+      account.kind,
+      positionShells,
+      transactions,
+      valuationSnapshots,
+      corporateActions,
+    );
+
+    return {
+      corporateActions,
+      hasFundingTransaction: false,
+      hasAnyTransactions: false,
+      hasAnyValuationSnapshots:
+        valuationHistoryPresence.hasAnyValuationSnapshots,
+      latestPositionValuations,
+      positionMetrics: [],
+      positions,
+      valuationCoverageByDate: getValuationCoverageByDate({
+        accountKind: account.kind,
+        corporateActions,
+        positions,
+        transactions,
+        valuationSnapshots,
+        visibleSnapshots: valuationSnapshotGroupPage.items,
+      }),
+      valuationHistory: {
+        currentPage: valuationSnapshotGroupPage.currentPage,
+        filters: dataLoaders.accountHistoryQuery.valuations.filters,
+        pageCount: valuationSnapshotGroupPage.pageCount,
+        totalCount: valuationSnapshotGroupPage.totalCount,
+        valuationSnapshots: valuationSnapshotGroupPage.items,
+      },
+      valuationPositionOptions: getValuationPositionFilterOptions(
+        valuationPositionFilterSummaries,
+      ),
+    };
+  }
+
+  const taxLotsPromise = dataLoaders.taxLots();
   const [
     corporateActions,
     positionShells,
@@ -808,18 +1183,15 @@ export async function loadAccountDetailContentServerData({
     transactionHistoryPresence,
     valuationHistoryPresence,
     latestPositionValuations,
-    taxLots,
   ] = await Promise.all([
-    dataPromises.corporateActions ?? Promise.resolve([]),
-    dataPromises.positionShells,
-    dataPromises.transactions,
-    dataPromises.valuationSnapshots,
-    dataPromises.transactionHistoryPresence,
-    dataPromises.valuationHistoryPresence,
-    dataPromises.latestPositionValuations,
-    dataPromises.taxLots,
+    dataLoaders.corporateActions(),
+    dataLoaders.positionShells(),
+    dataLoaders.transactions(),
+    dataLoaders.valuationSnapshots(),
+    dataLoaders.transactionHistoryPresence(),
+    dataLoaders.valuationHistoryPresence(),
+    dataLoaders.latestPositionValuations(),
   ]);
-  const estimatedAt = new Date();
   const positions = calculatePortfolioPositionHoldings(
     account.kind,
     positionShells,
@@ -827,6 +1199,22 @@ export async function loadAccountDetailContentServerData({
     valuationSnapshots,
     corporateActions,
   );
+
+  const contentData: AccountDetailContentServerData = {
+    corporateActions,
+    hasFundingTransaction: transactions.some(
+      (transaction) =>
+        transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    ),
+    hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
+    hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
+    latestPositionValuations,
+    positionMetrics: [],
+    positions,
+  };
+
+  const taxLots = await taxLotsPromise;
+  const estimatedAt = new Date();
   const calculationData = buildAccountCalculationData({
     account,
     corporateActions,
@@ -838,15 +1226,8 @@ export async function loadAccountDetailContentServerData({
     valuationSnapshots,
   });
 
-  const contentData: AccountDetailContentServerData = {
-    corporateActions,
-    hasFundingTransaction: transactions.some(
-      (transaction) =>
-        transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-    ),
-    hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
-    hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
-    latestPositionValuations,
+  return {
+    ...contentData,
     positionMetrics: Array.from(
       calculatePortfolioPositionMetrics({
         accountId: account.id,
@@ -868,64 +1249,7 @@ export async function loadAccountDetailContentServerData({
         valuationSnapshots,
       }).values(),
     ),
-    positions,
   };
-
-  if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
-    const [transactionPage, transactionKindFilterSummaries] = await Promise.all(
-      [
-        dataPromises.transactionPage,
-        dataPromises.transactionKindFilterSummaries,
-      ],
-    );
-
-    return {
-      ...contentData,
-      transactionHistory: {
-        currentPage: transactionPage.currentPage,
-        filters: dataPromises.accountHistoryQuery.transactions.filters,
-        pageCount: transactionPage.pageCount,
-        totalCount: transactionPage.totalCount,
-        transactions: transactionPage.items,
-      },
-      transactionKindOptions: getTransactionKindFilterOptions(
-        account.kind,
-        transactionKindFilterSummaries,
-      ),
-    };
-  }
-
-  if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations) {
-    const [valuationSnapshotGroupPage, valuationPositionFilterSummaries] =
-      await Promise.all([
-        dataPromises.valuationSnapshotGroupPage,
-        dataPromises.valuationPositionFilterSummaries,
-      ]);
-
-    return {
-      ...contentData,
-      valuationCoverageByDate: getValuationCoverageByDate({
-        accountKind: account.kind,
-        corporateActions,
-        positions,
-        transactions,
-        valuationSnapshots,
-        visibleSnapshots: valuationSnapshotGroupPage.items,
-      }),
-      valuationHistory: {
-        currentPage: valuationSnapshotGroupPage.currentPage,
-        filters: dataPromises.accountHistoryQuery.valuations.filters,
-        pageCount: valuationSnapshotGroupPage.pageCount,
-        totalCount: valuationSnapshotGroupPage.totalCount,
-        valuationSnapshots: valuationSnapshotGroupPage.items,
-      },
-      valuationPositionOptions: getValuationPositionFilterOptions(
-        valuationPositionFilterSummaries,
-      ),
-    };
-  }
-
-  return contentData;
 }
 
 function calculateAccountTaxEstimateOrNull({

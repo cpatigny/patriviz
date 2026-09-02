@@ -10,6 +10,11 @@ import {
   DashboardUnrealizedGainsView,
 } from './dashboard-deferred-sections';
 
+jest.mock('../_services/dashboard-server-data', () => ({
+  loadDashboardKpiServerData: jest.fn(),
+  loadDashboardSecondaryServerData: jest.fn(),
+}));
+
 jest.mock('./dashboard-deferred-sections-charts', () => ({
   DashboardUnrealizedGainEvolutionChart: () => (
     <div>Courbe des plus-values</div>

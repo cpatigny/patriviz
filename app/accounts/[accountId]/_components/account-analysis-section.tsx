@@ -28,11 +28,16 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
+  PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
 
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
 import { AccountValuationChart } from './account-valuation-chart';
 import { useAccountDetailChartData } from '../_hooks/use-account-detail-chart-data';
+
+type AccountAnalysisPosition =
+  | PortfolioPositionHoldingSummary
+  | PortfolioPositionSummary;
 
 export type AccountAnalysisSectionProps = {
   initialAccountValuationTimeline?:
@@ -44,7 +49,7 @@ export type AccountAnalysisSectionProps = {
   chartDataVersion?: string | undefined;
   currency: string;
   hasAnyValuationSnapshots: boolean;
-  positions: PortfolioPositionHoldingSummary[];
+  positions: readonly AccountAnalysisPosition[];
   realizedGainLoss?: PortfolioRealizedGainLossSummary | null;
 };
 
@@ -187,7 +192,7 @@ function AccountDetailChartsSection({
   investmentValueTimelineError: string | null;
   investmentValueTimelineLoading: boolean;
   investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
-  positions: PortfolioPositionHoldingSummary[];
+  positions: readonly AccountAnalysisPosition[];
   realizedGainLoss: PortfolioRealizedGainLossSummary | null;
   annualPerformanceRows: AnnualPerformanceSectionRow[];
 }) {
@@ -342,7 +347,7 @@ function shouldShowAccountDetailCharts(input: {
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   hasAnyValuationSnapshots: boolean;
-  positions: PortfolioPositionHoldingSummary[];
+  positions: readonly AccountAnalysisPosition[];
 }) {
   const visibility = getAccountDetailChartsVisibility(input);
 
@@ -361,7 +366,7 @@ function getAccountDetailChartsVisibility({
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   hasAnyValuationSnapshots: boolean;
-  positions: PortfolioPositionHoldingSummary[];
+  positions: readonly AccountAnalysisPosition[];
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const hasValuationData =

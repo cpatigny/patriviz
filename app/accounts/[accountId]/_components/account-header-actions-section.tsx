@@ -16,17 +16,16 @@ import { RestorePortfolioAccountButton } from '../../restore-portfolio-account-b
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import {
   loadAccountHeaderActionsServerData,
-  type AccountDetailServerDataPromises,
+  type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
-import type { BillingPlan } from '@/lib/billing/billing-plans';
+import type { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 
 type AccountHeaderActionsSectionProps = {
   account: PortfolioAccountDetail;
   accountDeletionBlockingDataCountPromise: Promise<number>;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
-  canUsePortfolioImports: boolean;
-  currentPlan: BillingPlan;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
+  billingUsagePromise: ReturnType<typeof getProfileBillingUsage>;
 };
 
 /**
@@ -36,24 +35,14 @@ type AccountHeaderActionsSectionProps = {
 export async function AccountHeaderActionsSection({
   account,
   accountDeletionBlockingDataCountPromise,
-  accountDetailDataPromises,
-  canUsePortfolioImports,
-  currentPlan,
+  accountDetailDataLoaders,
+  billingUsagePromise,
 }: AccountHeaderActionsSectionProps) {
-  const [accountDetailData, accountDeletionBlockingDataCount] =
-    await Promise.all([
-      loadAccountHeaderActionsServerData({
-        dataPromises: accountDetailDataPromises,
-      }),
-      accountDeletionBlockingDataCountPromise,
-    ]);
-  const accountHasLinkedData =
-    accountDetailData.positionShells.length > 0 ||
-    accountDetailData.hasAnyTransactions ||
-    accountDetailData.hasAnyValuationSnapshots;
-  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
-
   if (account.isArchived) {
+    const accountDeletionBlockingDataCount =
+      await accountDeletionBlockingDataCountPromise;
+    const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
+
     return (
       <div className="flex flex-col items-start gap-3 sm:items-end">
         <div className="flex flex-row flex-wrap items-center justify-start gap-3 sm:justify-end">
@@ -72,6 +61,23 @@ export async function AccountHeaderActionsSection({
       </div>
     );
   }
+
+  const [accountDetailData, accountDeletionBlockingDataCount, billingUsage] =
+    await Promise.all([
+      loadAccountHeaderActionsServerData({
+        dataLoaders: accountDetailDataLoaders,
+      }),
+      accountDeletionBlockingDataCountPromise,
+      billingUsagePromise,
+    ]);
+  const currentPlan = billingUsage.entitlements.accessPlan;
+  const canUsePortfolioImports =
+    billingUsage.entitlements.portfolioImportsIncluded;
+  const accountHasLinkedData =
+    accountDetailData.positionShells.length > 0 ||
+    accountDetailData.hasAnyTransactions ||
+    accountDetailData.hasAnyValuationSnapshots;
+  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
 
   return (
     <div

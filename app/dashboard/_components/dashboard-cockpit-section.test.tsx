@@ -6,9 +6,38 @@ import {
   demoDashboardCockpitData,
   demoDashboardKpiData,
 } from '@/app/demo/demo-dashboard-data';
+import type { ProfileSummary } from '@/lib/auth/profile';
 import { mockResizeObserver } from '@/tests/support/dom';
+import type {
+  DashboardAllocationServerData,
+  DashboardCockpitServerData,
+  DashboardCompactAllocationServerData,
+  DashboardKpiServerData,
+} from '../_services/dashboard-server-data';
+import type * as DashboardCockpitSectionModule from './dashboard-cockpit-section';
 
-import { DashboardCockpitView } from './dashboard-cockpit-section';
+const loadDashboardAllocationServerDataMock =
+  jest.fn<(profileId: string) => Promise<DashboardAllocationServerData>>();
+const loadDashboardCompactAllocationServerDataMock =
+  jest.fn<
+    (profileId: string) => Promise<DashboardCompactAllocationServerData>
+  >();
+const loadDashboardCockpitServerDataMock =
+  jest.fn<(profile: ProfileSummary) => Promise<DashboardCockpitServerData>>();
+const loadDashboardKpiServerDataMock =
+  jest.fn<(profile: ProfileSummary) => Promise<DashboardKpiServerData>>();
+
+jest.mock('../_services/dashboard-server-data', () => ({
+  loadDashboardAllocationServerData: loadDashboardAllocationServerDataMock,
+  loadDashboardCompactAllocationServerData:
+    loadDashboardCompactAllocationServerDataMock,
+  loadDashboardCockpitServerData: loadDashboardCockpitServerDataMock,
+  loadDashboardKpiServerData: loadDashboardKpiServerDataMock,
+}));
+
+const { DashboardCockpitSection, DashboardCockpitView } = jest.requireActual<
+  typeof DashboardCockpitSectionModule
+>('./dashboard-cockpit-section');
 
 jest.mock('./dashboard-deferred-sections-charts', () => ({
   DashboardMainWealthChart: () => <section>Graphique patrimoine</section>,
@@ -29,6 +58,42 @@ describe('DashboardCockpitView', () => {
         removeListener: jest.fn(),
       })),
     });
+  });
+
+  it('loads the cockpit allocation card through the compact allocation loader', async () => {
+    mockResizeObserver();
+    loadDashboardAllocationServerDataMock.mockResolvedValue(
+      demoDashboardAllocationData,
+    );
+    loadDashboardCompactAllocationServerDataMock.mockResolvedValue(
+      demoDashboardAllocationData,
+    );
+    loadDashboardCockpitServerDataMock.mockResolvedValue(
+      demoDashboardCockpitData,
+    );
+    loadDashboardKpiServerDataMock.mockResolvedValue(demoDashboardKpiData);
+
+    const profile: ProfileSummary = {
+      displayName: null,
+      id: 'profile-1',
+      taxCapitalLossCarryforwardAmount: null,
+      taxCapitalLossCarryforwards: [],
+      taxCapitalLossCarryforwardTaxYear: null,
+      taxHouseholdStatus: null,
+      taxMarginalIncomeRate: null,
+    };
+
+    render(
+      await DashboardCockpitSection({
+        currency: 'EUR',
+        profile,
+      }),
+    );
+
+    expect(loadDashboardCompactAllocationServerDataMock).toHaveBeenCalledWith(
+      'profile-1',
+    );
+    expect(loadDashboardAllocationServerDataMock).not.toHaveBeenCalled();
   });
 
   it('renders a coherent YTD summary, allocation and data-quality state', () => {

@@ -107,6 +107,13 @@ export type PortfolioDashboardTransactionAggregateRow = {
   otherIncomeTotal: string;
 };
 
+export type PortfolioDashboardPeriodTransaction = Pick<
+  PortfolioTransactionSummary,
+  'amount' | 'assetType' | 'executedAt' | 'feeAmount' | 'kind'
+> & {
+  accountKind: PortfolioAccountKind;
+};
+
 /**
  * Lists transactions for one profile-owned account in reverse chronological
  * order.
@@ -131,6 +138,94 @@ export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
   });
 
   return transactions.map(mapPortfolioTransactionRecord);
+}
+
+/**
+ * Lists the narrow transaction subset needed to derive account onboarding.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose setup state is requested.
+ * @returns Funding and holding-changing rows with display-only fields omitted.
+ */
+export async function listPrismaPortfolioAccountOnboardingTransactionsByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioTransactionSummary[]> {
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where: {
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
+      kind: {
+        in: [
+          PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          PORTFOLIO_TRANSACTION_KINDS.buy,
+          PORTFOLIO_TRANSACTION_KINDS.sell,
+          PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+          PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+        ],
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      amount: true,
+      assetType: true,
+      corporateActionId: true,
+      createdAt: true,
+      executedAt: true,
+      id: true,
+      intradayOrder: true,
+      kind: true,
+      portfolioPositionId: true,
+      quantity: true,
+    },
+  });
+
+  return transactions.map(mapPortfolioOnboardingTransactionRecord);
+}
+
+/**
+ * Lists the bounded transaction projection needed by dashboard period metrics.
+ *
+ * @param input Profile ownership and inclusive execution-date interval.
+ * @returns Minimal dated rows with the account kind used by contribution rules.
+ */
+export async function listPrismaPortfolioDashboardPeriodTransactionsByProfileId(input: {
+  from: Date;
+  profileId: string;
+  to: Date;
+}): Promise<PortfolioDashboardPeriodTransaction[]> {
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where: {
+      executedAt: { gte: input.from, lte: input.to },
+      portfolioAccount: {
+        isArchived: false,
+        profileId: input.profileId,
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }],
+    select: {
+      amount: true,
+      assetType: true,
+      executedAt: true,
+      feeAmount: true,
+      kind: true,
+      portfolioAccount: {
+        select: { kind: true },
+      },
+    },
+  });
+
+  return transactions.map((transaction) => ({
+    accountKind: transaction.portfolioAccount.kind,
+    amount: transaction.amount.toString(),
+    assetType: transaction.assetType,
+    executedAt: transaction.executedAt,
+    feeAmount: transaction.feeAmount?.toString() ?? null,
+    kind: transaction.kind,
+  }));
 }
 
 /** Lists a calculation-only transaction ledger with corporate-action quantity adjustments. */
@@ -1539,6 +1634,41 @@ function mapPortfolioCalculationTransactionRecord(transaction: {
     feeAmount: transaction.feeAmount?.toString() ?? null,
     kind: transaction.kind,
     portfolioAccountId: transaction.portfolioAccountId,
+    portfolioPositionId: transaction.portfolioPositionId,
+    quantity: transaction.quantity?.toString() ?? null,
+    transactionGroupId: null,
+    unitPrice: null,
+    updatedAt: transaction.createdAt,
+  };
+}
+
+function mapPortfolioOnboardingTransactionRecord(transaction: {
+  amount: { toString(): string };
+  assetType: PortfolioTransactionSummary['assetType'];
+  corporateActionId: string | null;
+  createdAt: Date;
+  executedAt: Date;
+  id: string;
+  intradayOrder: number;
+  kind: PortfolioTransactionKind;
+  portfolioPositionId: string | null;
+  quantity: { toString(): string } | null;
+}): PortfolioTransactionSummary {
+  return {
+    amount: transaction.amount.toString(),
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: transaction.assetType,
+    corporateActionId: transaction.corporateActionId,
+    createdAt: transaction.createdAt,
+    currency: 'EUR',
+    description: null,
+    executedAt: transaction.executedAt,
+    feeAmount: null,
+    id: transaction.id,
+    intradayOrder: transaction.intradayOrder,
+    kind: transaction.kind,
     portfolioPositionId: transaction.portfolioPositionId,
     quantity: transaction.quantity?.toString() ?? null,
     transactionGroupId: null,

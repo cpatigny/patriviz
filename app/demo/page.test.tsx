@@ -5,6 +5,13 @@ import { mockResizeObserver } from '@/tests/support/dom';
 
 import DemoPage, { metadata } from './page';
 
+jest.mock('@/app/dashboard/_services/dashboard-server-data', () => ({
+  loadDashboardCockpitServerData: jest.fn(),
+  loadDashboardCompactAllocationServerData: jest.fn(),
+  loadDashboardKpiServerData: jest.fn(),
+  loadDashboardSecondaryServerData: jest.fn(),
+}));
+
 jest.mock('@/components/auth/sign-in-link-button', () => ({
   SignInLinkButton: ({
     className,

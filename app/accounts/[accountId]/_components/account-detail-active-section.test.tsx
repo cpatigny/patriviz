@@ -2,11 +2,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import type React from 'react';
 
-import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
-import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
+import type { AccountDetailServerDataLoaders } from '../_services/account-detail-server-data';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
 const accountDetailContentSectionMock = jest.fn<
@@ -33,26 +32,33 @@ describe('AccountDetailActiveSection', () => {
   it('renders the fiscal server section only for the resolved fiscal destination', async () => {
     const { AccountDetailActiveSection } =
       await import('./account-detail-active-section');
+    const props = createProps();
 
     render(
       await AccountDetailActiveSection({
-        ...createProps(),
+        ...props,
         activeTab: ACCOUNT_DETAIL_TAB_VALUES.fiscal,
       }),
     );
 
     expect(screen.getByText('Fiscalité')).toBeVisible();
     expect(accountFiscalSectionMock).toHaveBeenCalledTimes(1);
+    expect(accountFiscalSectionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountDetailDataLoaders: props.accountDetailDataLoaders,
+      }),
+    );
     expect(accountDetailContentSectionMock).not.toHaveBeenCalled();
   });
 
   it('delegates each register destination to the existing content owner', async () => {
     const { AccountDetailActiveSection } =
       await import('./account-detail-active-section');
+    const props = createProps();
 
     render(
       await AccountDetailActiveSection({
-        ...createProps(),
+        ...props,
         activeTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
       }),
     );
@@ -60,6 +66,7 @@ describe('AccountDetailActiveSection', () => {
     expect(screen.getByText('Registre')).toBeVisible();
     expect(accountDetailContentSectionMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        accountDetailDataLoaders: props.accountDetailDataLoaders,
         initialTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
       }),
     );
@@ -86,10 +93,8 @@ describe('AccountDetailActiveSection', () => {
 function createProps() {
   return {
     account: createAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
-    accountDetailDataPromises: {} as AccountDetailServerDataPromises,
-    canUsePortfolioImports: true,
-    currentPlan: BILLING_PLANS.free,
-    positionLimitReached: false,
+    accountDetailDataLoaders: {} as AccountDetailServerDataLoaders,
+    billingUsagePromise: Promise.resolve({}) as never,
     profile: {
       displayName: null,
       id: 'profile-1',
@@ -99,9 +104,6 @@ function createProps() {
       taxHouseholdStatus: null,
       taxMarginalIncomeRate: null,
     },
-    taxHistoryLimitReached: false,
-    transactionLimitReached: false,
-    valuationLimitReached: false,
   };
 }
 

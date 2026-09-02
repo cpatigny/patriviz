@@ -11,6 +11,7 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 export const DASHBOARD_CACHE_NAMES = {
   activity: 'activity',
   allocation: 'allocation',
+  compactAllocation: 'compact-allocation',
   kpi: 'kpi',
   secondary: 'secondary',
 } as const;

@@ -30,9 +30,10 @@ import { cn } from '@/lib/utils';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
-  loadDashboardAllocationServerData,
+  loadDashboardCompactAllocationServerData,
   loadDashboardCockpitServerData,
   loadDashboardKpiServerData,
+  type DashboardCockpitServerData,
 } from '../_services/dashboard-server-data';
 import { DashboardKpiSectionView } from './dashboard-kpi-section';
 import { DashboardMainWealthChart } from './dashboard-deferred-sections-charts';
@@ -41,6 +42,7 @@ import { DashboardCompactAllocationChart } from './dashboard-compact-allocation-
 type DashboardCockpitSectionProps = {
   currency: string;
   profile: ProfileSummary;
+  secondaryDataPromise?: Promise<DashboardCockpitServerData> | undefined;
 };
 
 const ASSET_FAMILY_COLORS: Record<string, string> = {
@@ -71,11 +73,12 @@ const PERFORMANCE_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 export async function DashboardCockpitSection({
   currency,
   profile,
+  secondaryDataPromise,
 }: DashboardCockpitSectionProps) {
   const [kpiData, allocationData, secondaryData] = await Promise.all([
     loadDashboardKpiServerData(profile),
-    loadDashboardAllocationServerData(profile.id),
-    loadDashboardCockpitServerData(profile),
+    loadDashboardCompactAllocationServerData(profile.id),
+    secondaryDataPromise ?? loadDashboardCockpitServerData(profile),
   ]);
 
   return (
@@ -95,7 +98,9 @@ export function DashboardCockpitView({
   kpiData,
   secondaryData,
 }: {
-  allocationData: Awaited<ReturnType<typeof loadDashboardAllocationServerData>>;
+  allocationData: Awaited<
+    ReturnType<typeof loadDashboardCompactAllocationServerData>
+  >;
   currency: string;
   kpiData: Awaited<ReturnType<typeof loadDashboardKpiServerData>>;
   secondaryData: Awaited<ReturnType<typeof loadDashboardCockpitServerData>>;
@@ -347,7 +352,7 @@ function DashboardCompactAllocationCard({
 }: {
   currency: string;
   data: Awaited<
-    ReturnType<typeof loadDashboardAllocationServerData>
+    ReturnType<typeof loadDashboardCompactAllocationServerData>
   >['assetTypeAllocation'];
 }) {
   const families = data.families.slice(0, 5);

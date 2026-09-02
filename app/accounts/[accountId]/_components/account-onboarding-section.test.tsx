@@ -21,6 +21,10 @@ jest.mock('./account-onboarding-card', () => ({
   AccountOnboardingCard: (props: unknown) => mockAccountOnboardingCard(props),
 }));
 
+jest.mock('../_services/account-detail-server-data', () => ({
+  loadAccountOnboardingServerData: jest.fn(),
+}));
+
 describe('AccountOnboardingSection', () => {
   it('renders priority onboarding with account setup state', async () => {
     const { AccountOnboardingSection } =
@@ -29,39 +33,22 @@ describe('AccountOnboardingSection', () => {
     render(
       await AccountOnboardingSection({
         account: createAccount(),
-        accountDetailDataPromises: {
-          accountHistoryQuery: {
-            transactions: createHistoryQueryState(),
-            valuations: createHistoryQueryState(),
+        accountDetailDataLoaders: createAccountDetailDataLoaders(),
+        accountOnboardingDataPromise: createOnboardingData(),
+        billingUsagePromise: Promise.resolve({
+          entitlements: {
+            accessPlan: 'PRO',
+            portfolioImportsIncluded: false,
+            positionLimit: 0,
+            transactionLimit: 0,
+            valuationLimit: 0,
           },
-          latestPositionValuations: Promise.resolve([]),
-          positionShells: Promise.resolve([]),
-          taxLots: Promise.resolve([]),
-          transactionHistoryPresence: Promise.resolve({
-            hasAnyTransactions: false,
-          }),
-          transactionKindFilterSummaries: Promise.resolve([]),
-          transactionPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          transactions: Promise.resolve([] as PortfolioTransactionSummary[]),
-          valuationHistoryPresence: Promise.resolve({
-            hasAnyValuationSnapshots: false,
-          }),
-          valuationPositionFilterSummaries: Promise.resolve([]),
-          valuationSnapshotGroupPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          valuationSnapshots: Promise.resolve(
-            [] as PortfolioValuationSnapshotSummary[],
-          ),
-        },
+          usage: {
+            portfolioPositionCount: 0,
+            portfolioTransactionCount: 0,
+            valuationCount: 0,
+          },
+        }) as never,
       }),
     );
 
@@ -70,9 +57,14 @@ describe('AccountOnboardingSection', () => {
         accountId: 'account-1',
         accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
         accountOpenedAt: '2021-04-12',
+        canUsePortfolioImports: false,
+        currentPlan: 'PRO',
         hasAnyValuationSnapshots: false,
+        positionLimitReached: true,
         positions: [],
         readOnly: false,
+        transactionLimitReached: true,
+        valuationLimitReached: true,
       }),
     );
   });
@@ -84,39 +76,12 @@ describe('AccountOnboardingSection', () => {
     render(
       await AccountOnboardingSection({
         account: createAccount(),
-        accountDetailDataPromises: {
-          accountHistoryQuery: {
-            transactions: createHistoryQueryState(),
-            valuations: createHistoryQueryState(),
-          },
-          latestPositionValuations: Promise.resolve([]),
-          positionShells: Promise.resolve([]),
-          taxLots: Promise.resolve([]),
-          transactionHistoryPresence: Promise.resolve({
-            hasAnyTransactions: true,
-          }),
-          transactionKindFilterSummaries: Promise.resolve([]),
-          transactionPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          transactions: Promise.resolve([createCashDepositTransaction()]),
-          valuationHistoryPresence: Promise.resolve({
-            hasAnyValuationSnapshots: false,
-          }),
-          valuationPositionFilterSummaries: Promise.resolve([]),
-          valuationSnapshotGroupPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          valuationSnapshots: Promise.resolve(
-            [] as PortfolioValuationSnapshotSummary[],
-          ),
-        },
+        accountDetailDataLoaders: createAccountDetailDataLoaders({
+          transactions: [createCashDepositTransaction()],
+        }),
+        accountOnboardingDataPromise: createOnboardingData({
+          hasFundingTransaction: true,
+        }),
       }),
     );
 
@@ -144,39 +109,8 @@ describe('AccountOnboardingSection', () => {
             principalAmount: '10000.00',
           },
         }),
-        accountDetailDataPromises: {
-          accountHistoryQuery: {
-            transactions: createHistoryQueryState(),
-            valuations: createHistoryQueryState(),
-          },
-          latestPositionValuations: Promise.resolve([]),
-          positionShells: Promise.resolve([]),
-          taxLots: Promise.resolve([]),
-          transactionHistoryPresence: Promise.resolve({
-            hasAnyTransactions: false,
-          }),
-          transactionKindFilterSummaries: Promise.resolve([]),
-          transactionPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          transactions: Promise.resolve([] as PortfolioTransactionSummary[]),
-          valuationHistoryPresence: Promise.resolve({
-            hasAnyValuationSnapshots: false,
-          }),
-          valuationPositionFilterSummaries: Promise.resolve([]),
-          valuationSnapshotGroupPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          valuationSnapshots: Promise.resolve(
-            [] as PortfolioValuationSnapshotSummary[],
-          ),
-        },
+        accountDetailDataLoaders: createAccountDetailDataLoaders(),
+        accountOnboardingDataPromise: createOnboardingData(),
       }),
     );
 
@@ -195,41 +129,24 @@ describe('AccountOnboardingSection', () => {
     render(
       await AccountOnboardingSection({
         account: createAccount(),
-        accountDetailDataPromises: {
-          accountHistoryQuery: {
-            transactions: createHistoryQueryState(),
-            valuations: createHistoryQueryState(),
+        accountDetailDataLoaders: createAccountDetailDataLoaders({
+          positionShells: [createPositionShell()],
+          transactions: [createOpeningPositionTransaction()],
+        }),
+        accountOnboardingDataPromise: createOnboardingData({
+          initialValuationValuesByPositionId: {
+            'position-1': '1024.60',
           },
-          latestPositionValuations: Promise.resolve([]),
-          positionShells: Promise.resolve([createPositionShell()]),
-          taxLots: Promise.resolve([]),
-          transactionHistoryPresence: Promise.resolve({
-            hasAnyTransactions: true,
-          }),
-          transactionKindFilterSummaries: Promise.resolve([]),
-          transactionPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          transactions: Promise.resolve([
-            createOpeningPositionTransaction(),
-          ] as PortfolioTransactionSummary[]),
-          valuationHistoryPresence: Promise.resolve({
-            hasAnyValuationSnapshots: false,
-          }),
-          valuationPositionFilterSummaries: Promise.resolve([]),
-          valuationSnapshotGroupPage: Promise.resolve({
-            currentPage: 1,
-            items: [],
-            pageCount: 1,
-            totalCount: 0,
-          }),
-          valuationSnapshots: Promise.resolve(
-            [] as PortfolioValuationSnapshotSummary[],
-          ),
-        },
+          positions: [
+            {
+              ...createPositionShell(),
+              hasHoldingHistory: true,
+              hasLinkedHistory: true,
+              holdingMetric: 'QUANTITY',
+              holdingValue: '2.00000000',
+            },
+          ],
+        }),
       }),
     );
 
@@ -266,16 +183,41 @@ function createAccount(
   };
 }
 
-function createHistoryQueryState() {
+function createAccountDetailDataLoaders({
+  positionShells = [],
+  transactions = [],
+  valuationSnapshots = [],
+}: {
+  positionShells?: PortfolioPositionSummary[];
+  transactions?: PortfolioTransactionSummary[];
+  valuationSnapshots?: PortfolioValuationSnapshotSummary[];
+} = {}) {
   return {
-    currentPage: 1,
-    filters: {
-      endDate: '',
-      optionValue: 'all',
-      query: '',
-      startDate: '',
-    },
-  };
+    positionShells: () => Promise.resolve(positionShells),
+    transactions: () => Promise.resolve(transactions),
+    valuationHistoryPresence: () =>
+      Promise.resolve({
+        hasAnyValuationSnapshots: valuationSnapshots.length > 0,
+      }),
+    valuationSnapshots: () => Promise.resolve(valuationSnapshots),
+  } as never;
+}
+
+function createOnboardingData(
+  overrides: Partial<{
+    hasAnyValuationSnapshots: boolean;
+    hasFundingTransaction: boolean;
+    initialValuationValuesByPositionId: Record<string, string>;
+    positions: unknown[];
+  }> = {},
+) {
+  return Promise.resolve({
+    hasAnyValuationSnapshots: false,
+    hasFundingTransaction: false,
+    initialValuationValuesByPositionId: {},
+    positions: [],
+    ...overrides,
+  }) as never;
 }
 
 function createCashDepositTransaction(): PortfolioTransactionSummary {
