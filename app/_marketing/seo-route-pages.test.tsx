@@ -300,16 +300,16 @@ describe('SEO route pages', () => {
     }
   });
 
-  it('shows the creator and review date for every reviewed route', async () => {
+  it('shows the publisher and review date for every reviewed route', async () => {
     for (const component of reviewedRouteComponents) {
       const { unmount } = render(await component());
       const attribution = screen.getByRole('complementary', {
         name: 'Informations éditoriales',
       });
 
-      expect(within(attribution).getByText(/Créé par/u)).toHaveTextContent(
-        'Créé par Clément Patigny, créateur de Patriviz.',
-      );
+      expect(
+        within(attribution).getByText('Publié et maintenu par Patriviz'),
+      ).toBeVisible();
       expect(attribution.querySelector('time')).toHaveAttribute(
         'dateTime',
         '2026-09-02',
