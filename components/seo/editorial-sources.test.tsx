@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { EditorialSources } from './editorial-sources';
 
 describe('EditorialSources', () => {
-  it('renders a descriptive HTTPS link under the section-specific source label', () => {
+  it('renders a descriptive HTTPS link as a compact official reference note', () => {
     render(
       <EditorialSources
         sectionTitle="Fiscalité des placements"
@@ -21,6 +21,7 @@ describe('EditorialSources', () => {
         name: 'Sources — Fiscalité des placements',
       }),
     ).toBeVisible();
+    expect(screen.getByText('Référence officielle')).toBeVisible();
     expect(
       screen.getByRole('link', {
         name: 'Impots.gouv.fr : fiscalité des particuliers',

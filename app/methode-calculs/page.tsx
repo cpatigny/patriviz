@@ -16,7 +16,6 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
 
 import { buildBreadcrumbList } from '../_marketing/seo-page-content';
 
@@ -230,10 +229,7 @@ export default async function CalculationMethodPage() {
               comme des montants fiscaux officiels.
             </p>
             <div className="mt-6 text-sm leading-6 text-muted-foreground">
-              <EditorialAttribution
-                author={EDITORIAL_AUTHOR}
-                lastReviewed={METHOD_LAST_REVIEWED}
-              />
+              <EditorialAttribution lastReviewed={METHOD_LAST_REVIEWED} />
             </div>
           </header>
           <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">

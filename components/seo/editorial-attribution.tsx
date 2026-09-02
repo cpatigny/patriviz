@@ -2,22 +2,10 @@
  * @fileoverview Visible editorial authorship and review information for SEO pages.
  */
 
-import Link from 'next/link';
-
 import { parseEditorialReviewDate } from '@/lib/seo/editorial-content';
 
 export type EditorialAttributionProps = {
-  author: {
-    name: string;
-    href: string;
-    role: string;
-  };
   lastReviewed: string;
-  reviewer?: {
-    name: string;
-    role: string;
-  };
-  disclaimer?: string;
 };
 
 const FRENCH_REVIEW_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
@@ -34,10 +22,7 @@ const FRENCH_REVIEW_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
  * @returns An editorial attribution landmark.
  */
 export function EditorialAttribution({
-  author,
   lastReviewed,
-  reviewer,
-  disclaimer,
 }: EditorialAttributionProps) {
   const validatedDate = parseEditorialReviewDate(lastReviewed);
   const formattedReviewDate = FRENCH_REVIEW_DATE_FORMATTER.format(
@@ -45,27 +30,18 @@ export function EditorialAttribution({
   );
 
   return (
-    <aside aria-label="Informations éditoriales">
-      <p>
-        Créé par{' '}
-        <Link
-          className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          href={author.href}
-        >
-          {author.name}
-        </Link>
-        , {author.role}.
-      </p>
-      <p>
-        Dernière révision :{' '}
-        <time dateTime={validatedDate}>{formattedReviewDate}</time>.
-      </p>
-      {reviewer ? (
-        <p>
-          Relu par {reviewer.name}, {reviewer.role}.
-        </p>
-      ) : null}
-      {disclaimer ? <p>{disclaimer}</p> : null}
-    </aside>
+    <div
+      role="complementary"
+      aria-label="Informations éditoriales"
+      className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-6 text-muted-foreground"
+    >
+      <span>Publié et maintenu par Patriviz</span>
+      <span aria-hidden="true" className="text-border">
+        ·
+      </span>
+      <span>
+        Vérifié le <time dateTime={validatedDate}>{formattedReviewDate}</time>
+      </span>
+    </div>
   );
 }

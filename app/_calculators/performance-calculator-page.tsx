@@ -27,7 +27,6 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
 
 import { PerformanceCalculatorClient } from './performance-calculator-client';
 import { CalculatorEducation } from './calculator-education';
@@ -350,12 +349,23 @@ export async function PerformanceCalculatorPage({
               Un calcul ponctuel, sans compte. Vos montants restent dans votre
               navigateur.
             </p>
+            <EditorialAttribution
+              lastReviewed={config.editorial.lastReviewed}
+            />
           </div>
         </section>
 
         <section id="calculateur" className="border-b border-border">
           <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
             <PerformanceCalculatorClient mode={config.calculatorMode} />
+            <p
+              className="mt-4 max-w-4xl text-xs leading-5 text-muted-foreground"
+              role="note"
+            >
+              Les résultats sont des calculs fournis à titre informatif, fondés
+              sur les données que vous saisissez ; ils ne constituent pas un
+              conseil financier individualisé.
+            </p>
           </div>
         </section>
 
@@ -363,16 +373,6 @@ export async function PerformanceCalculatorPage({
           pageKey={pageKey}
           sources={config.editorial.methodSources}
         />
-
-        <section className="border-b border-border">
-          <div className="mx-auto w-full max-w-7xl px-6 py-8 text-sm leading-6 text-muted-foreground lg:px-10">
-            <EditorialAttribution
-              author={EDITORIAL_AUTHOR}
-              disclaimer="Les résultats sont des calculs fournis à titre informatif, fondés sur les données que vous saisissez ; ils ne constituent pas un conseil financier individualisé."
-              lastReviewed={config.editorial.lastReviewed}
-            />
-          </div>
-        </section>
 
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">

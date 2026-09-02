@@ -16,6 +16,7 @@ import {
   getCalculatorAnalyticsType,
   getPrimaryAction,
   getPublicActionForHref,
+  SeoEditorialAttribution,
   SeoSectionBody,
 } from './seo-shared-sections';
 
@@ -144,6 +145,9 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
         <p className="mx-auto mt-5 max-w-4xl text-pretty text-lg leading-8 text-muted-foreground">
           {example.hero?.subtitle ?? config.hero.subtitle}
         </p>
+        <div className="flex justify-center">
+          <SeoEditorialAttribution config={config} />
+        </div>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <AnalyticsTrackedActionLink
             action={getPublicActionForHref(primaryAction.href)}

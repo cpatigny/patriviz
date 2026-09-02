@@ -75,8 +75,10 @@ describe.each(cases)(
         expect(within(guide).getByText(detail)).toBeVisible();
       }
       expect(
-        screen.getByRole('link', { name: 'Clément Patigny' }),
-      ).toHaveAttribute('href', '/a-propos');
+        screen.getByRole('complementary', {
+          name: 'Informations éditoriales',
+        }),
+      ).toHaveTextContent('Publié et maintenu par Patriviz');
       expect(screen.getByText('2 septembre 2026')).toHaveAttribute(
         'dateTime',
         '2026-09-02',

@@ -94,12 +94,14 @@ describe('CalculationMethodPage', () => {
     expect(container.textContent).not.toMatch(/dénominateur/u);
   });
 
-  it('identifies the creator and the explicit review date', async () => {
+  it('identifies Patriviz as publisher and shows the explicit review date', async () => {
     render(await CalculationMethodPage());
 
     expect(
-      screen.getByRole('link', { name: 'Clément Patigny' }),
-    ).toHaveAttribute('href', '/a-propos');
+      screen.getByRole('complementary', {
+        name: 'Informations éditoriales',
+      }),
+    ).toHaveTextContent('Publié et maintenu par Patriviz');
     expect(screen.getByText('2 septembre 2026')).toHaveAttribute(
       'dateTime',
       '2026-09-02',

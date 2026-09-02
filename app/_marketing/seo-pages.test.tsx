@@ -237,6 +237,13 @@ describe('SeoLandingPage', () => {
       screen.getByText(/Ajoutez votre compte existant dans Patriviz/u),
     ).toBeVisible();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const editorial = screen.getByRole('complementary', {
+      name: 'Informations éditoriales',
+    });
+    expect(editorial).toHaveTextContent('Publié et maintenu par Patriviz');
+    expect(
+      screen.getByRole('heading', { level: 1 }).parentElement,
+    ).toContainElement(editorial);
     for (const item of SEO_PAGES.peaTracking.faq) {
       expect(
         screen.getByRole('heading', { name: item.question }),
