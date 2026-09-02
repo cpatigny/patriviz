@@ -1,11 +1,31 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const mockSignIn = jest.fn();
 
 jest.mock('@/auth', () => ({
-  signIn: jest.fn(),
+  signIn: mockSignIn,
 }));
 
 describe('SignInButton', () => {
+  it('asks Google to show the account chooser', async () => {
+    const { SignInButton } = await import('./sign-in-button');
+
+    render(<SignInButton />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Continuer avec Google' }),
+    );
+
+    await waitFor(() => {
+      expect(mockSignIn).toHaveBeenCalledWith(
+        'google',
+        { redirectTo: '/dashboard' },
+        { prompt: 'select_account' },
+      );
+    });
+  });
+
   it('keeps the Google auth button readable on hover in light mode', async () => {
     const { SignInButton } = await import('./sign-in-button');
 
