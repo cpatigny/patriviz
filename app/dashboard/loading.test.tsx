@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 
-import DashboardLoading from './loading';
+import DashboardLoading, { DashboardCockpitLoading } from './loading';
 
 describe('DashboardLoading', () => {
   it('mirrors the current cockpit and renders only one analysis placeholder', () => {
@@ -46,5 +46,24 @@ describe('DashboardLoading', () => {
         '[data-slot="dashboard-loading-desktop-analyses"]',
       ),
     ).not.toBeNull();
+  });
+
+  it('reuses the complete cockpit silhouette for the streamed fallback', () => {
+    const { container } = render(<DashboardCockpitLoading />);
+
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-kpis"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-primary-row"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-insight-row"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(
+        '[data-slot="dashboard-loading-analysis-navigation"]',
+      ),
+    ).toBeNull();
   });
 });

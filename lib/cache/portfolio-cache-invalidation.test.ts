@@ -24,7 +24,7 @@ describe('portfolio cache invalidation', () => {
 
     await expect(
       invalidateDashboardCachesForProfile(createProfile()),
-    ).resolves.toBe(4);
+    ).resolves.toBe(5);
     expect(invalidateCacheMock).toHaveBeenCalledWith({
       name: 'kpi',
       parts: [
@@ -44,6 +44,11 @@ describe('portfolio cache invalidation', () => {
     });
     expect(invalidateCacheMock).toHaveBeenCalledWith({
       name: 'allocation',
+      parts: ['profile-1'],
+      scope: 'dashboard',
+    });
+    expect(invalidateCacheMock).toHaveBeenCalledWith({
+      name: 'compact-allocation',
       parts: ['profile-1'],
       scope: 'dashboard',
     });

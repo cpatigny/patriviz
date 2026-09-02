@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type React from 'react';
 import type * as DashboardKpiSectionModule from './_components/dashboard-kpi-section';
 
@@ -15,6 +15,7 @@ const countPrismaPortfolioTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
 const countPrismaActivePortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
+const loadDashboardCockpitServerDataMock = jest.fn<() => Promise<unknown>>();
 const mockDashboardKpiSection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>KPI section</section>,
 );
@@ -99,6 +100,11 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock,
 }));
 
+jest.mock('./_services/dashboard-server-data', () => ({
+  loadDashboardCockpitServerData: loadDashboardCockpitServerDataMock,
+  loadDashboardKpiServerData: jest.fn(),
+}));
+
 jest.mock('./_components/dashboard-kpi-section', () => ({
   ...jest.requireActual<typeof DashboardKpiSectionModule>(
     './_components/dashboard-kpi-section',
@@ -150,6 +156,9 @@ describe('DashboardPage', () => {
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
       1,
     );
+    loadDashboardCockpitServerDataMock.mockResolvedValue({
+      annualPerformanceRows: [],
+    });
   });
 
   it('renders the dashboard shell before section data resolves', async () => {
@@ -220,13 +229,18 @@ describe('DashboardPage', () => {
 
     render(await DashboardPage());
 
+    const sharedSecondaryDataPromise =
+      loadDashboardCockpitServerDataMock.mock.results[0]?.value;
+    expect(loadDashboardCockpitServerDataMock).toHaveBeenCalledTimes(1);
     expect(mockDashboardCockpitSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
       profile: { id: 'profile-1' },
+      secondaryDataPromise: sharedSecondaryDataPromise,
     });
     expect(mockDashboardAnnualPerformanceSection.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
       profile: { id: 'profile-1' },
+      secondaryDataPromise: sharedSecondaryDataPromise,
     });
     expect(mockDashboardActivitySection).not.toHaveBeenCalled();
     expect(mockDashboardUnrealizedGainsSection).not.toHaveBeenCalled();
@@ -281,5 +295,47 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Unrealized gains section')).toBeNull();
     expect(screen.queryByText('Investment capital section')).toBeNull();
     expect(screen.queryByText('KPI details section')).toBeNull();
+  });
+
+  it('keeps the cockpit rendered while a delayed selected analysis shows its local skeleton', async () => {
+    mockDashboardAllocationSection.mockImplementation(() => {
+      throw new Promise<never>(() => undefined);
+    });
+    const { default: DashboardPage } = await import('./page');
+
+    render(
+      await DashboardPage({
+        searchParams: Promise.resolve({ analysis: 'allocation' }),
+      }),
+    );
+
+    const allocationRegion = screen.getByRole('region', {
+      name: 'Allocation',
+    });
+
+    expect(screen.getByText('Cockpit section')).toBeVisible();
+    expect(
+      within(allocationRegion).getAllByTestId('skeleton').length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('Allocation section')).not.toBeInTheDocument();
+  });
+
+  it('keeps the full cockpit silhouette while its streamed data resolves', async () => {
+    mockDashboardCockpitSection.mockImplementation(() => {
+      throw new Promise<never>(() => undefined);
+    });
+    const { default: DashboardPage } = await import('./page');
+
+    const { container } = render(await DashboardPage());
+
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-kpis"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-primary-row"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector('[data-slot="dashboard-loading-insight-row"]'),
+    ).not.toBeNull();
   });
 });

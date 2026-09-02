@@ -1,11 +1,16 @@
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import type { ProfileSummary } from '@/lib/auth/profile';
-import type { BillingPlan } from '@/lib/billing/billing-plans';
+import {
+  canCreatePortfolioPositions,
+  canCreatePortfolioTransactions,
+  canCreateValuations,
+} from '@/lib/billing/billing-entitlements';
+import type { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { format } from 'date-fns';
 
 import {
   loadAccountDetailContentServerData,
-  type AccountDetailServerDataPromises,
+  type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
 import { AccountDetailContent } from './account-detail-content';
 import { isAccountOnboardingPending } from './account-onboarding-state';
@@ -13,14 +18,10 @@ import type { AccountDetailTabValue } from './account-detail-tab-values';
 
 type AccountDetailContentSectionProps = {
   account: PortfolioAccountDetail;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
-  canUsePortfolioImports: boolean;
-  currentPlan: BillingPlan;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
+  billingUsagePromise: ReturnType<typeof getProfileBillingUsage>;
   initialTab: AccountDetailTabValue;
-  positionLimitReached: boolean;
   profile: ProfileSummary;
-  transactionLimitReached: boolean;
-  valuationLimitReached: boolean;
 };
 
 /**
@@ -29,21 +30,38 @@ type AccountDetailContentSectionProps = {
  */
 export async function AccountDetailContentSection({
   account,
-  accountDetailDataPromises,
-  canUsePortfolioImports,
-  currentPlan,
+  accountDetailDataLoaders,
+  billingUsagePromise,
   initialTab,
-  positionLimitReached,
   profile,
-  transactionLimitReached,
-  valuationLimitReached,
 }: AccountDetailContentSectionProps) {
-  const accountDetailData = await loadAccountDetailContentServerData({
-    account,
-    dataPromises: accountDetailDataPromises,
-    initialTab,
-    profile,
-  });
+  const [accountDetailData, billingUsage] = await Promise.all([
+    loadAccountDetailContentServerData({
+      account,
+      dataLoaders: accountDetailDataLoaders,
+      initialTab,
+      profile,
+    }),
+    billingUsagePromise,
+  ]);
+  const currentPlan = billingUsage.entitlements.accessPlan;
+  const canUsePortfolioImports =
+    billingUsage.entitlements.portfolioImportsIncluded;
+  const positionLimitReached = !canCreatePortfolioPositions(
+    billingUsage.entitlements,
+    billingUsage.usage.portfolioPositionCount,
+    1,
+  );
+  const transactionLimitReached = !canCreatePortfolioTransactions(
+    billingUsage.entitlements,
+    billingUsage.usage.portfolioTransactionCount,
+    1,
+  );
+  const valuationLimitReached = !canCreateValuations(
+    billingUsage.entitlements,
+    billingUsage.usage.valuationCount,
+    1,
+  );
   const isAccountOnboarding = isAccountOnboardingPending({
     accountKind: account.kind,
     hasAnyValuationSnapshots: accountDetailData.hasAnyValuationSnapshots,

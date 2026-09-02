@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, jest } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import type { loadAccountHeaderActionsServerData } from '../_services/account-detail-server-data';
@@ -49,14 +49,20 @@ jest.mock('../../restore-portfolio-account-button', () => ({
 
 jest.mock('./portfolio-import-dialog', () => ({
   PortfolioImportDialog: ({
+    canUsePortfolioImports,
+    currentPlan,
     triggerClassName,
     triggerPresentation,
   }: {
+    canUsePortfolioImports: boolean;
+    currentPlan: string;
     triggerClassName?: string;
     triggerPresentation?: string;
   }) => (
     <button
       className={triggerClassName}
+      data-can-use-portfolio-imports={String(canUsePortfolioImports)}
+      data-current-plan={currentPlan}
       data-testid="account-header-import"
       data-trigger-presentation={triggerPresentation}
     >
@@ -66,6 +72,10 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 
 describe('AccountHeaderActionsSection', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('renders inline phone actions with reachable secondary commands', async () => {
     const {
       AccountHeaderActionsSection,
@@ -83,9 +93,8 @@ describe('AccountHeaderActionsSection', () => {
       await AccountHeaderActionsSection({
         account: createAccount({ isArchived: false }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -97,6 +106,11 @@ describe('AccountHeaderActionsSection', () => {
     expect(importTrigger).toHaveAttribute(
       'data-trigger-presentation',
       'primary',
+    );
+    expect(importTrigger).toHaveAttribute('data-current-plan', 'PRO');
+    expect(importTrigger).toHaveAttribute(
+      'data-can-use-portfolio-imports',
+      'false',
     );
     expect(screen.getAllByRole('button', { name: 'Importer' })).toHaveLength(1);
     const menuTrigger = screen.getByRole('button', {
@@ -133,9 +147,8 @@ describe('AccountHeaderActionsSection', () => {
       await AccountHeaderActionsSection({
         account: createAccount({ isArchived: true }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(0),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: new Promise(() => {}) as never,
       }),
     );
 
@@ -146,6 +159,7 @@ describe('AccountHeaderActionsSection', () => {
     expect(actions).toHaveClass('flex-row');
     expect(actions).toHaveClass('flex-wrap');
     expect(actions).not.toHaveClass('flex-col');
+    expect(mockLoadAccountHeaderActionsServerData).not.toHaveBeenCalled();
   });
 
   it('keeps Restore available while disabling deletion and explaining the linked-data block', async () => {
@@ -165,9 +179,8 @@ describe('AccountHeaderActionsSection', () => {
       await AccountHeaderActionsSection({
         account: createAccount({ isArchived: true }),
         accountDeletionBlockingDataCountPromise: Promise.resolve(1),
-        accountDetailDataPromises: {} as never,
-        canUsePortfolioImports: true,
-        currentPlan: 'FREE',
+        accountDetailDataLoaders: {} as never,
+        billingUsagePromise: createBillingUsagePromise(),
       }),
     );
 
@@ -206,4 +219,14 @@ function createAccount({
     name: 'PEA',
     openedAt: new Date('2026-01-01T00:00:00.000Z'),
   } as PortfolioAccountDetail;
+}
+
+function createBillingUsagePromise() {
+  return Promise.resolve({
+    entitlements: {
+      accessPlan: 'PRO',
+      portfolioImportsIncluded: false,
+    },
+    usage: {},
+  }) as never;
 }

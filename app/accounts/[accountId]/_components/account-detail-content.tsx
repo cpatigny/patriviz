@@ -125,6 +125,7 @@ export function AccountDetailContent({
   currency,
   hasFundingTransaction: hasServerFundingTransaction,
   hasAnyTransactions,
+  hasAnyValuationSnapshots: hasServerAnyValuationSnapshots,
   initialTab,
   isAccountOnboarding = false,
   latestPositionValuations,
@@ -175,6 +176,7 @@ export function AccountDetailContent({
     localHasAnyValuationSnapshots,
     localValuationSnapshots,
   } = useAccountDetailLocalValuations({
+    hasServerAnyValuationSnapshots,
     serverLatestPositionValuations: latestPositionValuations,
     serverValuationSnapshots,
   });
@@ -474,9 +476,11 @@ function getAccountDetailServerValuationSnapshots(
 }
 
 function useAccountDetailLocalValuations({
+  hasServerAnyValuationSnapshots,
   serverLatestPositionValuations,
   serverValuationSnapshots,
 }: {
+  hasServerAnyValuationSnapshots: boolean;
   serverLatestPositionValuations: readonly PortfolioPositionLatestValuationSummary[];
   serverValuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
 }) {
@@ -578,7 +582,8 @@ function useAccountDetailLocalValuations({
     localHasAnyValuationSnapshots:
       localValuationSnapshots.length > 0 ||
       (serverValuationSnapshots.length === 0 &&
-        serverLatestPositionValuations.length > 0),
+        (serverLatestPositionValuations.length > 0 ||
+          hasServerAnyValuationSnapshots)),
     localValuationSnapshots,
   };
 }

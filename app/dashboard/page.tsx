@@ -18,6 +18,7 @@ import { countPrismaActivePortfolioValuationSnapshotsByProfileId } from '@/lib/p
 import { DashboardActivitySection } from './_components/dashboard-activity-section';
 import { DashboardAllocationSection } from './_components/dashboard-allocation-section';
 import { DashboardCockpitSection } from './_components/dashboard-cockpit-section';
+import { DashboardCockpitLoading } from './_components/dashboard-cockpit-loading';
 import { DashboardAnalysisRegion } from './_components/dashboard-analysis-region';
 import {
   DashboardAnnualPerformanceSection,
@@ -34,6 +35,10 @@ import {
   resolveDashboardAnalysis,
   type DashboardAnalysis,
 } from './_components/dashboard-analysis';
+import {
+  loadDashboardCockpitServerData,
+  type DashboardCockpitServerData,
+} from './_services/dashboard-server-data';
 
 export const metadata: Metadata = {
   title: 'Tableau de bord',
@@ -83,6 +88,9 @@ export default async function DashboardPage({
     hasPosition: portfolioPositionCount > 0,
     hasValuation: valuationSnapshotCount > 0,
   };
+  const secondaryDataPromise = setupStatus.hasAccount
+    ? loadDashboardCockpitServerData(currentProfile.profile)
+    : undefined;
   return (
     <AppShell user={user}>
       <AppPage className="dashboard-cockpit gap-5 lg:gap-6">
@@ -98,10 +106,11 @@ export default async function DashboardPage({
           <>
             <DashboardSetupChecklistSection setupStatus={setupStatus} />
 
-            <Suspense fallback={<DashboardMainWealthChartSectionSkeleton />}>
+            <Suspense fallback={<DashboardCockpitLoading />}>
               <DashboardCockpitSection
                 currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
                 profile={currentProfile.profile}
+                secondaryDataPromise={secondaryDataPromise}
               />
             </Suspense>
 
@@ -109,6 +118,7 @@ export default async function DashboardPage({
               <DashboardAnalysisPanel
                 activeAnalysis={activeAnalysis}
                 profile={currentProfile.profile}
+                secondaryDataPromise={secondaryDataPromise}
               />
             </DashboardAnalysisRegion>
           </>
@@ -121,11 +131,13 @@ export default async function DashboardPage({
 function DashboardAnalysisPanel({
   activeAnalysis,
   profile,
+  secondaryDataPromise,
 }: {
   activeAnalysis: DashboardAnalysis;
   profile: NonNullable<
     Awaited<ReturnType<typeof getCurrentProfile>>
   >['profile'];
+  secondaryDataPromise?: Promise<DashboardCockpitServerData> | undefined;
 }) {
   if (activeAnalysis === DASHBOARD_ANALYSES.allocation) {
     return (
@@ -189,14 +201,11 @@ function DashboardAnalysisPanel({
         <DashboardAnnualPerformanceSection
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           profile={profile}
+          secondaryDataPromise={secondaryDataPromise}
         />
       </Suspense>
     </section>
   );
-}
-
-function DashboardMainWealthChartSectionSkeleton() {
-  return <DashboardChartCardSkeleton titleWidthClassName="w-44" />;
 }
 
 function DashboardAnnualPerformanceSectionSkeleton() {

@@ -2,27 +2,28 @@ import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import {
   loadAccountAnalysisServerData,
-  type AccountDetailServerDataPromises,
+  type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
 import { AccountAnalysisSectionDeferred } from './account-analysis-section-deferred';
 
 type AccountAnalysisSectionServerProps = {
   account: PortfolioAccountDetail;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
   profileId: string;
 };
 
 /**
- * Streams account analysis charts from shared account-detail query promises.
+ * Streams aggregate-first account analysis charts from shared account-detail
+ * loaders, retaining the service-owned historical fallback.
  */
 export async function AccountAnalysisSectionServer({
   account,
-  accountDetailDataPromises,
+  accountDetailDataLoaders,
   profileId,
 }: AccountAnalysisSectionServerProps) {
   const accountAnalysisData = await loadAccountAnalysisServerData({
     account,
-    dataPromises: accountDetailDataPromises,
+    dataLoaders: accountDetailDataLoaders,
     profileId,
   });
 

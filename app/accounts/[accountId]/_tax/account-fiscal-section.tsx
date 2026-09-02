@@ -1,9 +1,11 @@
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
-import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { BILLING_PLANS } from '@/lib/billing/billing-plans';
+import { canCreateTaxHistoryEntries } from '@/lib/billing/billing-entitlements';
+import type { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 
 import {
   loadAccountFiscalServerData,
-  type AccountDetailServerDataPromises,
+  type AccountDetailServerDataLoaders,
 } from '../_services/account-detail-server-data';
 import { AccountFiscalCardServer } from './account-fiscal-card-server';
 import { supportsAccountFiscalCard } from './account-fiscal-support';
@@ -12,27 +14,35 @@ import { ACCOUNT_FAQ_TOPICS } from '../_components/account-frequent-questions-to
 
 type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;
-  accountDetailDataPromises: AccountDetailServerDataPromises;
-  currentPlan?: BillingPlan;
-  taxHistoryLimitReached?: boolean;
+  accountDetailDataLoaders: AccountDetailServerDataLoaders;
+  billingUsagePromise?: ReturnType<typeof getProfileBillingUsage>;
 };
 
 /**
- * Renders fiscal account data from the shared account detail server payload.
+ * Renders fiscal account data from the shared request-scoped account loaders.
  */
 export async function AccountFiscalSection({
   account,
-  accountDetailDataPromises,
-  currentPlan = BILLING_PLANS.free,
-  taxHistoryLimitReached = false,
+  accountDetailDataLoaders,
+  billingUsagePromise,
 }: AccountFiscalSectionProps) {
   if (!supportsAccountFiscalCard(account.kind)) {
     return null;
   }
 
-  const accountDetailData = await loadAccountFiscalServerData({
-    dataPromises: accountDetailDataPromises,
-  });
+  const [accountDetailData, billingUsage] = await Promise.all([
+    loadAccountFiscalServerData({ dataLoaders: accountDetailDataLoaders }),
+    billingUsagePromise,
+  ]);
+  const currentPlan =
+    billingUsage?.entitlements.accessPlan ?? BILLING_PLANS.free;
+  const taxHistoryLimitReached = billingUsage
+    ? !canCreateTaxHistoryEntries(
+        billingUsage.entitlements,
+        billingUsage.usage.taxHistoryEntryCount,
+        1,
+      )
+    : false;
 
   return (
     <section className="space-y-4 pt-2">

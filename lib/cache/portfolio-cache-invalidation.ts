@@ -40,6 +40,11 @@ export async function invalidateDashboardCachesForProfile(
       scope: CACHE_SCOPES.dashboard,
     }),
     invalidateCache({
+      name: DASHBOARD_CACHE_NAMES.compactAllocation,
+      parts: createDashboardProfileCacheParts(profile.id),
+      scope: CACHE_SCOPES.dashboard,
+    }),
+    invalidateCache({
       name: DASHBOARD_CACHE_NAMES.secondary,
       parts: createDashboardProfileCacheParts(profile.id),
       scope: CACHE_SCOPES.dashboard,
