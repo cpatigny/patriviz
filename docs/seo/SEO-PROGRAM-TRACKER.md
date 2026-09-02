@@ -1,0 +1,83 @@
+# Patriviz SEO Improvement Program Tracker
+
+Authoritative delivery record for the six-lot SEO improvement program described in
+[`docs/superpowers/specs/2026-09-02-seo-improvement-program-design.md`](../superpowers/specs/2026-09-02-seo-improvement-program-design.md).
+
+## Status vocabulary
+
+The allowed lot states are: `not started`, `in progress`, `blocked`, `deployed`,
+and `measured`. A lot is `deployed` only after staging or production deployment
+is recorded; it is `measured` only after its observation window and results are
+documented.
+
+## Program baseline — 2 September 2026
+
+The production audit baseline recorded:
+
+- 19 sitemap URLs return HTTP 200 and are server-rendered, canonical and indexable.
+- Public pages have one H1, substantial content, explicit internal-link clusters,
+  parsable JSON-LD, and robots exclusions for authenticated/private areas.
+- Desktop Lighthouse performance: 100/100 in the sampled run.
+- Mobile Lighthouse performance: 75/100, LCP 4.3 seconds, TBT 410 ms (laboratory
+  data; TBT is not INP).
+- Anonymous public responses receive Auth.js cookies and `private, no-store`
+  cache directives.
+- Financial pages lack visible editorial attribution, review dates and primary
+  sources.
+- `/demo` is indexable and canonical but absent from the sitemap.
+- A real 404 response inherits `index, follow` and the homepage canonical.
+
+The worktree baseline produced 368 passing Jest suites and one unrelated timeout
+in `app/accounts/[accountId]/_components/positions-section.test.tsx`. This
+timeout predates the SEO program and must not be attributed to a lot.
+
+## Delivery tracker
+
+| Lot                                                             | Status      | Branch/PR                        | Acceptance                                                                                                                                                                                                                                                                                                   | Deployment   | Measurement                                                                                                                                                                    | Notes                                                                 |
+| --------------------------------------------------------------- | ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| Lot A — Indexation and Canonical Hygiene                        | in progress | `codex/seo-roadmap` / PR pending | `/demo` appears exactly once in the generated sitemap and remains self-canonical; unknown URLs return HTTP 404 with `noindex, follow` and no homepage canonical; private and legal utility pages remain outside the sitemap; metadata, sitemap, robots and public acquisition tests pass.                    | Not deployed | Search Console indexed-page status: unknown (Google Search Console required). Organic impressions, clicks, CTR and average position: unknown (Google Search Console required). | Tracker established before indexation changes.                        |
+| Lot B — Editorial Transparency Foundation                       | not started | —                                | Reusable server-rendered attribution is accessible; `/a-propos` identifies the creator, product origin, editorial method, corrections and contact path; no regulated-expertise claim; author-only, reviewer and absent-reviewer states are tested.                                                           | Not deployed | Organic impressions, clicks, CTR and average position: unknown (Google Search Console required).                                                                               | Depends on Lot A tracker.                                             |
+| Lot C — Priority Financial Content Sourcing                     | not started | —                                | `/methode-calculs`, `/suivi-plus-values`, performance/Modified Dietz/XIRR/TWR calculators, `/suivi-pea`, `/suivi-cto` and `/suivi-assurance-vie` show honest attribution and explicit review dates; material claims have nearby exact primary citations; calculations and limitations remain consistent.     | Not deployed | Organic impressions, clicks, CTR and average position: unknown (Google Search Console required).                                                                               | Depends on Lot B attribution contract and review-date policy.         |
+| Lot D — Public Performance and Caching                          | not started | —                                | 3–5 comparable mobile Lighthouse runs establish a baseline; public caching/auth-cookie work preserves authentication, authorization, navigation, consent and Sentry; median mobile lab LCP is below 2.5 seconds or residuals are documented; CLS ≤ 0.1; TBT remains laboratory-only and INP uses field data. | Not deployed | Mobile Lighthouse LCP/CLS/TBT: not yet measured after change. Field INP/Core Web Vitals: unknown (CrUX/Search Console required).                                               | Authentication and analytics risk require an isolated implementation. |
+| Lot E — Metadata and JSON-LD Consistency                        | not started | —                                | Every indexable public page has a unique title, description, H1 and canonical; intent matrix tests pass; JSON-LD parses with shared Organization, WebSite and SoftwareApplication identifiers and no fabricated ratings, reviews, credentials or profiles.                                                   | Not deployed | Organic impressions, clicks, CTR and average position: unknown (Google Search Console required).                                                                               | Follows Lots B and C for stable editorial/schema contracts.           |
+| Lot F — Search Console Measurement and Evidence-Based Expansion | not started | —                                | Domain and sitemap are verified in Google Search Console; baseline filters and source are recorded; query/page overlap reports use actual evidence; changes are observed for at least 28 days before consolidation or expansion decisions; branded/non-branded impact is separated where possible.           | Not deployed | Search Console baseline: unknown until user-controlled setup and export.                                                                                                       | No merge, redirect or noindex decision from intuition alone.          |
+
+## KPI register
+
+Values requiring Search Console, CrUX or a post-deployment observation window are
+`unknown` until that data is available. No guessed traffic targets are recorded.
+
+| KPI                             | Baseline (2 Sep 2026) | Source / condition                                    |
+| ------------------------------- | --------------------- | ----------------------------------------------------- |
+| Sitemap URLs returning HTTP 200 | 19                    | Production audit                                      |
+| Desktop Lighthouse performance  | 100/100 (sampled run) | Lighthouse laboratory measurement                     |
+| Mobile Lighthouse performance   | 75/100 (sampled run)  | Lighthouse laboratory measurement                     |
+| Mobile LCP                      | 4.3 s (sampled run)   | Lighthouse laboratory measurement                     |
+| Mobile TBT                      | 410 ms (sampled run)  | Lighthouse laboratory measurement; never label as INP |
+| Field INP / Core Web Vitals     | unknown               | CrUX or Google Search Console required                |
+| Organic impressions             | unknown               | Google Search Console required                        |
+| Organic clicks                  | unknown               | Google Search Console required                        |
+| Organic CTR                     | unknown               | Google Search Console required                        |
+| Average position                | unknown               | Google Search Console required                        |
+| Indexed-page status             | unknown               | Google Search Console required                        |
+
+## Decision log
+
+| Date       | Decision                                                                                     | Rationale / impact                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-09-02 | Establish one versioned tracker before indexation changes.                                   | Makes delivery, deployment and measurement state auditable across all six independently reviewable lots.                                          |
+| 2026-09-02 | Keep `/demo` as a public, indexable acquisition page and add it to the sitemap.              | It is a canonical public acquisition route, not an authenticated dashboard route.                                                                 |
+| 2026-09-02 | Keep private, legal and utility pages outside the sitemap.                                   | Sitemap inclusion is reserved for intended acquisition and public content; exclusion does not alter authenticated navigation.                     |
+| 2026-09-02 | Do not consolidate potentially overlapping acquisition pages before Search Console evidence. | Apparent query overlap is a hypothesis without Search Console, GA4, keyword-volume or backlink data.                                              |
+| 2026-09-02 | Preserve the unrelated Jest timeout as a known baseline limitation.                          | The timeout in `app/accounts/[accountId]/_components/positions-section.test.tsx` predates SEO work and must not be disguised as a lot regression. |
+
+## Known limitations and dependencies
+
+- Search Console, GA4, CrUX field data, keyword volume and complete backlink data
+  were unavailable for the baseline; KPI values depending on them remain unknown.
+- Laboratory Lighthouse values are not field Core Web Vitals and TBT must not be
+  reported as INP.
+- Deployment dates and PR identifiers remain blank until each lot reaches staging
+  or production.
+- All public copy must remain readable UTF-8 French and must not present Clément
+  Patigny as a financial expert, adviser or regulated professional.
