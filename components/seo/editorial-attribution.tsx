@@ -47,7 +47,14 @@ export function EditorialAttribution({
   return (
     <aside aria-label="Informations éditoriales">
       <p>
-        Créé par <Link href={author.href}>{author.name}</Link>, {author.role}.
+        Créé par{' '}
+        <Link
+          className="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          href={author.href}
+        >
+          {author.name}
+        </Link>
+        , {author.role}.
       </p>
       <p>
         Dernière révision :{' '}

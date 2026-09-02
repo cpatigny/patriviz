@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import { EditorialAttribution } from './editorial-attribution';
 
@@ -27,6 +28,27 @@ describe('EditorialAttribution', () => {
       '2026-09-02',
     );
     expect(screen.queryByText(/Relu par/)).not.toBeInTheDocument();
+  });
+
+  it('renders the editorial information in initial server HTML', () => {
+    const html = renderToStaticMarkup(
+      <EditorialAttribution
+        author={author}
+        lastReviewed="2026-09-02"
+        disclaimer="Ces informations sont fournies à titre éducatif."
+      />,
+    );
+
+    expect(html).toContain('<aside aria-label="Informations éditoriales">');
+    expect(html).toContain(
+      'class="font-medium text-foreground underline underline-offset-4 transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"',
+    );
+    expect(html).toContain('href="/a-propos">Clément Patigny</a>');
+    expect(html).toContain(
+      '<time dateTime="2026-09-02">2 septembre 2026</time>',
+    );
+    expect(html).toContain('Ces informations sont fournies à titre éducatif.');
+    expect(html).not.toContain('Relu par');
   });
 
   it('renders reviewer details only when supplied', () => {
