@@ -1,11 +1,16 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import CalculationMethodPage, { metadata } from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => <div data-testid="public-header" />,
 }));
+
+const IMPOTS_URL =
+  'https://www.impots.gouv.fr/particulier/les-cessions-mobilieres';
+const GIPS_URL =
+  'https://www.gipsstandards.org/standards/gips-standards-for-firms/gips-standards-handbook-for-firms/';
 
 describe('CalculationMethodPage', () => {
   it('offers a reading article with navigable formulas before signup actions', async () => {
@@ -89,6 +94,37 @@ describe('CalculationMethodPage', () => {
     expect(container.textContent).not.toMatch(/dénominateur/u);
   });
 
+  it('identifies the creator and the explicit review date', async () => {
+    render(await CalculationMethodPage());
+
+    expect(
+      screen.getByRole('link', { name: 'Clément Patigny' }),
+    ).toHaveAttribute('href', '/a-propos');
+    expect(screen.getByText('2 septembre 2026')).toHaveAttribute(
+      'dateTime',
+      '2026-09-02',
+    );
+  });
+
+  it.each([
+    { heading: 'Résultat réalisé', href: IMPOTS_URL },
+    {
+      heading: 'Performance annuelle avec la méthode Modified Dietz',
+      href: GIPS_URL,
+    },
+  ])(
+    'keeps the source for $heading inside its claim section',
+    async ({ heading, href }) => {
+      render(await CalculationMethodPage());
+
+      const title = screen.getByRole('heading', { level: 2, name: heading });
+      const section = title.closest('section');
+
+      expect(section).not.toBeNull();
+      expect(within(section!).getByRole('link')).toHaveAttribute('href', href);
+    },
+  );
+
   it('renders parsable breadcrumbs and FAQ JSON-LD without software duplication', async () => {
     render(await CalculationMethodPage());
 
@@ -106,5 +142,7 @@ describe('CalculationMethodPage', () => {
     expect(
       jsonLd['@graph'].some((node) => node['@type'] === 'SoftwareApplication'),
     ).toBe(false);
+    expect(script?.textContent).not.toContain(IMPOTS_URL);
+    expect(script?.textContent).not.toContain(GIPS_URL);
   });
 });

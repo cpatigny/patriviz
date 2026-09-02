@@ -11,15 +11,31 @@ jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => null,
 }));
 
+const GIPS_URL =
+  'https://www.gipsstandards.org/standards/gips-standards-for-firms/gips-standards-handbook-for-firms/';
+const MICROSOFT_XIRR_URL =
+  'https://support.microsoft.com/en-us/excel/functions/xirr-function';
+
 const cases = [
   [
     'global',
     '/calculateur-performance-portefeuille',
     'Quelle méthode utiliser ?',
+    [GIPS_URL, MICROSOFT_XIRR_URL],
   ],
-  ['modifiedDietz', '/calculateur-modified-dietz', 'Comprendre Modified Dietz'],
-  ['tri', '/calculateur-tri-portefeuille', 'Comprendre le TRI/XIRR'],
-  ['twr', '/calculateur-twr', 'Comprendre le TWR'],
+  [
+    'modifiedDietz',
+    '/calculateur-modified-dietz',
+    'Comprendre Modified Dietz',
+    [GIPS_URL],
+  ],
+  [
+    'tri',
+    '/calculateur-tri-portefeuille',
+    'Comprendre le TRI/XIRR',
+    [MICROSOFT_XIRR_URL],
+  ],
+  ['twr', '/calculateur-twr', 'Comprendre le TWR', [GIPS_URL]],
 ] as const;
 
 const methodDetails = {
@@ -40,7 +56,7 @@ const methodDetails = {
 
 describe.each(cases)(
   'Public calculator %s',
-  (pageKey, canonical, explanation) => {
+  (pageKey, canonical, explanation, expectedSources) => {
     it('renders an ungated calculator before its own method guide and optional signup', async () => {
       const { container } = render(
         await PerformanceCalculatorPage({ pageKey }),
@@ -57,6 +73,20 @@ describe.each(cases)(
       const guide = screen.getByRole('region', { name: explanation });
       for (const detail of methodDetails[pageKey]) {
         expect(within(guide).getByText(detail)).toBeVisible();
+      }
+      expect(
+        screen.getByRole('link', { name: 'Clément Patigny' }),
+      ).toHaveAttribute('href', '/a-propos');
+      expect(screen.getByText('2 septembre 2026')).toHaveAttribute(
+        'dateTime',
+        '2026-09-02',
+      );
+      const methodLinks = within(guide).getAllByRole('link');
+      expect(methodLinks).toHaveLength(expectedSources.length);
+      for (const href of expectedSources) {
+        expect(
+          methodLinks.some((link) => link.getAttribute('href') === href),
+        ).toBe(true);
       }
       expect(
         inputs.compareDocumentPosition(guide) &
@@ -117,6 +147,9 @@ describe.each(cases)(
       expect(data['@graph'][0].itemListElement[2].item).toBe(
         `https://patriviz.com${canonical}`,
       );
+      for (const href of expectedSources) {
+        expect(JSON.stringify(data)).not.toContain(href);
+      }
     });
   },
 );

@@ -4,6 +4,11 @@ import Link from 'next/link';
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
+import { EditorialAttribution } from '@/components/seo/editorial-attribution';
+import {
+  EditorialSources,
+  type EditorialSource,
+} from '@/components/seo/editorial-sources';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import {
   ANALYTICS_CALCULATOR_TYPES,
@@ -11,11 +16,24 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
 
 import { buildBreadcrumbList } from '../_marketing/seo-page-content';
 
 const METHOD_DESCRIPTION =
   'Méthode publique des calculs Patriviz : patrimoine brut, après fiscalité estimée, liquidités, plus-values, résultat réalisé et performance annuelle.';
+const METHOD_LAST_REVIEWED = '2026-09-02';
+
+type IndicatorSection = {
+  id: string;
+  title: string;
+  definition: string;
+  data: string;
+  formula: string;
+  example: string;
+  limits: string;
+  sources?: readonly EditorialSource[];
+};
 
 export const metadata: Metadata = {
   title: 'Méthode de calcul Patriviz : valeur, performance et plus-values',
@@ -38,7 +56,7 @@ export const metadata: Metadata = {
   },
 };
 
-const indicatorSections = [
+const indicatorSections: readonly IndicatorSection[] = [
   {
     id: 'patrimoine-brut',
     title: 'Patrimoine brut',
@@ -102,6 +120,12 @@ const indicatorSections = [
       'Une vente de 3 000 € dont le coût retiré est 2 400 € contribue à un résultat réalisé de 600 €.',
     limits:
       'Le statut peut être complet, partiel ou non calculable. Ce résultat est patrimonial, pas une déclaration fiscale.',
+    sources: [
+      {
+        href: 'https://www.impots.gouv.fr/particulier/les-cessions-mobilieres',
+        label: 'impots.gouv.fr — Les cessions mobilières',
+      },
+    ],
   },
   {
     id: 'performance-annuelle',
@@ -115,8 +139,14 @@ const indicatorSections = [
       'Si la valeur passe de 100 000 € à 110 000 € avec 4 000 € d’apports, la performance n’est pas simplement 10 % : les flux sont neutralisés.',
     limits:
       'La ligne devient non calculable si une valeur de départ, une valeur de fin ou des flux nécessaires au calcul manquent.',
+    sources: [
+      {
+        href: 'https://www.gipsstandards.org/standards/gips-standards-for-firms/gips-standards-handbook-for-firms/',
+        label: 'GIPS Standards — Handbook for Firms',
+      },
+    ],
   },
-] as const;
+];
 
 const methodFaq = [
   {
@@ -199,6 +229,12 @@ export default async function CalculationMethodPage() {
               préconditions, exemples et limites sans présenter ces chiffres
               comme des montants fiscaux officiels.
             </p>
+            <div className="mt-6 text-sm leading-6 text-muted-foreground">
+              <EditorialAttribution
+                author={EDITORIAL_AUTHOR}
+                lastReviewed={METHOD_LAST_REVIEWED}
+              />
+            </div>
           </header>
           <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">
             <nav
@@ -239,6 +275,12 @@ export default async function CalculationMethodPage() {
                   />
                   <MethodFact label="Exemple" value={section.example} />
                   <MethodFact label="Limites" value={section.limits} />
+                  {section.sources ? (
+                    <EditorialSources
+                      sectionTitle={section.title}
+                      sources={section.sources}
+                    />
+                  ) : null}
                 </section>
               ))}
               <section className="mt-10">
