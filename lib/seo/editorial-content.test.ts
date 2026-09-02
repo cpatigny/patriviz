@@ -16,7 +16,7 @@ describe('editorial content metadata', () => {
     'rejects invalid review date %s with an explicit error',
     (value) => {
       expect(() => parseEditorialReviewDate(value)).toThrow(
-        `Invalid editorial review date: ${value}`,
+        new Error(`Invalid editorial review date: ${value}`),
       );
     },
   );
