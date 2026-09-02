@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { LegalMarkdown } from '@/components/legal/legal-markdown';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { readCurrentArchivedLegalDocument } from '@/lib/legal/legal-documents';
 
 export const metadata: Metadata = {
   title: 'Conditions générales d’utilisation',
   description:
     'Conditions générales d’utilisation de Patriviz, outil de suivi et de visualisation patrimoniale.',
+  alternates: {
+    canonical: APP_ROUTES.terms,
+  },
   robots: {
     index: false,
     follow: true,

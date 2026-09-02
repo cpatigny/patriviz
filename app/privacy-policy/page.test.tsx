@@ -6,7 +6,7 @@ import {
   CURRENT_PRIVACY_ARCHIVE_PATH,
   CURRENT_PRIVACY_VERSION,
 } from '@/lib/legal/legal-documents';
-import PrivacyPolicyPage from './page';
+import PrivacyPolicyPage, { metadata } from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => {
@@ -17,6 +17,15 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('PrivacyPolicyPage', () => {
+  it('keeps the privacy policy out of search indexing with a self-canonical URL', () => {
+    expect(metadata.robots).toEqual({
+      index: false,
+      follow: true,
+    });
+    expect(metadata.alternates?.canonical).not.toBe('/');
+    expect(metadata.alternates?.canonical).toBe('/privacy-policy');
+  });
+
   it('renders the current archived privacy policy document', async () => {
     const archive = readFileSync(CURRENT_PRIVACY_ARCHIVE_PATH, 'utf8');
 

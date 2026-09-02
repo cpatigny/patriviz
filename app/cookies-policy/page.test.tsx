@@ -26,10 +26,12 @@ describe('CookiesPolicyPage', () => {
     ).toBeTruthy();
   });
 
-  it('keeps cookie policy pages out of search indexing', () => {
+  it('keeps cookie policy pages out of search indexing with a self-canonical URL', () => {
     expect(metadata.robots).toEqual({
       index: false,
       follow: true,
     });
+    expect(metadata.alternates?.canonical).not.toBe('/');
+    expect(metadata.alternates?.canonical).toBe('/cookies-policy');
   });
 });

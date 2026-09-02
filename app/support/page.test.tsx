@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import SupportPage from './page';
+import SupportPage, { metadata } from './page';
 
 jest.mock('./support-email-copy-button', () => ({
   SupportEmailCopyButton: ({ email }: { email: string }) => (
@@ -18,6 +18,15 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('SupportPage', () => {
+  it('keeps support out of search indexing with a self-canonical URL', () => {
+    expect(metadata.robots).toEqual({
+      index: false,
+      follow: true,
+    });
+    expect(metadata.alternates?.canonical).not.toBe('/');
+    expect(metadata.alternates?.canonical).toBe('/support');
+  });
+
   it('renders the support contact and safe email guidance', async () => {
     render(await SupportPage());
 

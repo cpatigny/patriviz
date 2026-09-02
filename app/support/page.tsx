@@ -50,6 +50,9 @@ export const metadata: Metadata = {
   title: 'Support',
   description:
     'Contacter le support Patriviz pour les questions produit, compte, confidentialité, sécurité et demandes RGPD.',
+  alternates: {
+    canonical: APP_ROUTES.support,
+  },
   robots: {
     index: false,
     follow: true,

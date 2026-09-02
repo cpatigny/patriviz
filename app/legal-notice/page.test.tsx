@@ -51,10 +51,12 @@ describe('LegalNoticePage', () => {
     ).toBeVisible();
   });
 
-  it('prevents search engine indexing of the legal notice', () => {
+  it('keeps the legal notice out of search indexing with a self-canonical URL', () => {
     expect(metadata.robots).toEqual({
-      follow: false,
+      follow: true,
       index: false,
     });
+    expect(metadata.alternates?.canonical).not.toBe('/');
+    expect(metadata.alternates?.canonical).toBe('/legal-notice');
   });
 });
