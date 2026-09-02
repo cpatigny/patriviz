@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 import AlternativeExcelPage, {
   metadata as alternativeExcelMetadata,
@@ -148,6 +148,56 @@ const routePages = [
   },
 ] as const;
 
+const reviewedRouteSources = [
+  {
+    component: PeaTrackingPage,
+    heading: 'Un suivi centré sur les positions détenues',
+    href: 'https://www.service-public.fr/particuliers/vosdroits/F2385',
+  },
+  {
+    component: PeaTrackingPage,
+    heading: 'Ne pas confondre plus-value, résultat et performance',
+    href: 'https://www.service-public.fr/particuliers/vosdroits/F22449',
+  },
+  {
+    component: CtoTrackingPage,
+    heading: 'Un compte-titres à lire séparément puis globalement',
+    href: 'https://www.amf-france.org/fr/espace-epargnants/comprendre-les-produits-financiers/supports-dinvestissement/compte-titres',
+  },
+  {
+    component: CtoTrackingPage,
+    heading: 'Ventes et résultat réalisé',
+    href: 'https://www.impots.gouv.fr/particulier/les-cessions-mobilieres',
+  },
+  {
+    component: AssuranceVieTrackingPage,
+    heading: 'Valoriser les supports du contrat',
+    href: 'https://www.service-public.fr/particuliers/vosdroits/F35395',
+  },
+  {
+    component: AssuranceVieTrackingPage,
+    heading: 'Distinguer valeur, rachat et fiscalité estimée',
+    href: 'https://www.economie.gouv.fr/particuliers/gerer-mon-argent/gerer-mon-budget-et-mon-epargne/quelle-est-la-fiscalite-de-lassurance-vie',
+  },
+  {
+    component: CapitalGainsPage,
+    heading: 'Ce qui a déjà été vendu',
+    href: 'https://www.impots.gouv.fr/particulier/les-cessions-mobilieres',
+  },
+  {
+    component: CapitalGainsPage,
+    heading: 'Une mesure de rendement, pas un gain fiscal',
+    href: 'https://www.gipsstandards.org/standards/gips-standards-for-firms/gips-standards-handbook-for-firms/',
+  },
+] as const;
+
+const reviewedRouteComponents = [
+  PeaTrackingPage,
+  CtoTrackingPage,
+  AssuranceVieTrackingPage,
+  CapitalGainsPage,
+] as const;
+
 describe('SEO route pages', () => {
   it('routes each search intent explicitly and reserves position examples for the account family', async () => {
     const expectedFamilies = [
@@ -190,6 +240,40 @@ describe('SEO route pages', () => {
         screen.getByRole('heading', { level: 1, name: route.h1 }),
       ).toBeVisible();
       expect(route.metadata.alternates?.canonical).toBe(route.path);
+
+      unmount();
+    }
+  });
+
+  it('keeps reviewed sources inside their named route sections', async () => {
+    for (const route of reviewedRouteSources) {
+      const { unmount } = render(await route.component());
+      const heading = screen.getByRole('heading', { name: route.heading });
+      const owningContainer = heading.parentElement;
+
+      expect(owningContainer).not.toBeNull();
+      expect(
+        within(owningContainer!).getByRole('link', { name: /.+/u }),
+      ).toHaveAttribute('href', route.href);
+
+      unmount();
+    }
+  });
+
+  it('shows the creator and review date for every reviewed route', async () => {
+    for (const component of reviewedRouteComponents) {
+      const { unmount } = render(await component());
+      const attribution = screen.getByRole('complementary', {
+        name: 'Informations éditoriales',
+      });
+
+      expect(within(attribution).getByText(/Créé par/u)).toHaveTextContent(
+        'Créé par Clément Patigny, créateur de Patriviz.',
+      );
+      expect(attribution.querySelector('time')).toHaveAttribute(
+        'dateTime',
+        '2026-09-02',
+      );
 
       unmount();
     }

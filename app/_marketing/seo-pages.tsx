@@ -1,7 +1,9 @@
 /** @fileoverview Server-rendered search-intent compositions sharing SEO and analytics contracts. */
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
+import { EditorialAttribution } from '@/components/seo/editorial-attribution';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
+import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
 import { SeoAccountLayout } from './seo-account-layout';
 import { SeoOverviewLayout } from './seo-overview-layout';
 import { SeoWorkflowLayout } from './seo-workflow-layout';
@@ -37,7 +39,7 @@ const FAMILY_LAYOUTS = {
  * @returns A server-rendered public page for its search intent.
  */
 export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
-  const config = SEO_PAGES[pageKey];
+  const config: SeoPageConfig = SEO_PAGES[pageKey];
   const family = getSeoPageFamily(pageKey);
   const Layout = FAMILY_LAYOUTS[family];
   return (
@@ -55,6 +57,16 @@ export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
         <JsonLdScript data={buildSeoPageJsonLd(config)} />
         <SeoBreadcrumbs config={config} />
         <Layout config={config} />
+        {config.editorial ? (
+          <section className="border-t border-border">
+            <div className="mx-auto w-full max-w-7xl px-6 py-8 lg:px-10">
+              <EditorialAttribution
+                author={EDITORIAL_AUTHOR}
+                lastReviewed={config.editorial.lastReviewed}
+              />
+            </div>
+          </section>
+        ) : null}
         <SeoFaqSection config={config} />
         <SeoRelatedLinks config={config} />
       </main>
