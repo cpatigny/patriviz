@@ -100,23 +100,31 @@ git commit -m "fix: include public demo in sitemap"
 
 - Modify: `app/not-found.test.tsx`
 - Modify: `app/not-found.tsx`
+- Modify: `tests/e2e/public-acquisition.spec.ts`
 
 **Interfaces:**
 
-- Produces: exported Next.js `metadata` with `robots.index=false`, `robots.follow=true`, and no homepage alternate canonical.
+- Produces: exported Next.js `metadata` with `robots.index=false`, `robots.follow=true`, and `alternates.canonical=null` so the root layout canonical is explicitly replaced during metadata resolution.
+- Produces: a production-HTTP regression check for the resolved 404 status and rendered `<head>`.
 
-- [ ] **Step 1: Add failing metadata assertions**
+- [ ] **Step 1: Add failing unit and production-HTTP assertions**
 
 ```ts
 expect(metadata.robots).toEqual({ index: false, follow: true });
-expect(metadata.alternates?.canonical).toBeUndefined();
+expect(metadata.alternates?.canonical).toBeNull();
 ```
 
-- [ ] **Step 2: Verify failure**
+In `tests/e2e/public-acquisition.spec.ts`, request one stable unknown path and assert all three consumer-visible outcomes: the navigation response has status `404`, the rendered head contains a `noindex` robots directive, and `link[rel="canonical"]` has count `0`. Do not infer the final result from the raw metadata export.
+
+- [ ] **Step 2: Verify both failures before implementation**
 
 Run: `npx jest --runInBand app/not-found.test.tsx`
 
-Expected: FAIL because `metadata` is not exported.
+Expected: FAIL because the route-level canonical override is absent (`undefined`, not `null`).
+
+Run: `npx playwright test tests/e2e/public-acquisition.spec.ts -g "unknown public URLs"`
+
+Expected: FAIL because the actual 404 HTML still contains the homepage canonical inherited from `app/layout.tsx`. The status and noindex assertions must already pass, isolating the regression to resolved canonical metadata.
 
 - [ ] **Step 3: Export route metadata**
 
@@ -125,20 +133,23 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Page non trouvée',
+  alternates: { canonical: null },
   robots: { index: false, follow: true },
 };
 ```
 
-- [ ] **Step 4: Verify component and metadata tests**
+- [ ] **Step 4: Verify the unit and production boundaries**
 
 Run: `npx jest --runInBand app/not-found.test.tsx app/layout.test.tsx`
 
-Expected: PASS.
+Then run: `npx playwright test tests/e2e/public-acquisition.spec.ts -g "unknown public URLs"`
+
+Expected: PASS. The browser-observed response is 404, every rendered robots directive contains `noindex`, the explicit route directive contains `noindex, follow`, and no canonical link is rendered.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/not-found.tsx app/not-found.test.tsx
+git add app/not-found.tsx app/not-found.test.tsx tests/e2e/public-acquisition.spec.ts
 git commit -m "fix: prevent indexing of not-found pages"
 ```
 
@@ -179,6 +190,8 @@ Prefer explicit self-canonicals because the pages are public trust resources eve
 - [ ] **Step 4: Run the full Lot A gate**
 
 Run: `npx jest --runInBand app/sitemap.test.ts app/robots.test.ts app/demo/page.test.tsx app/not-found.test.tsx app/privacy-policy/page.test.tsx app/cookies-policy/page.test.tsx app/legal-notice/page.test.tsx app/support/page.test.tsx`
+
+Then run: `npx playwright test tests/e2e/public-acquisition.spec.ts -g "unknown public URLs"`
 
 Then run: `npm run typecheck && npm run lint`
 

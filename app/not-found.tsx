@@ -5,6 +5,7 @@ import { StatusScreen } from '@/components/errors/status-screen';
 
 export const metadata: Metadata = {
   title: 'Page non trouvée',
+  alternates: { canonical: null },
   robots: { index: false, follow: true },
 };
 
