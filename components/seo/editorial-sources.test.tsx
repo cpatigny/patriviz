@@ -32,4 +32,12 @@ describe('EditorialSources', () => {
       }),
     ).not.toHaveAttribute('target', '_blank');
   });
+
+  it('does not render an empty sources landmark', () => {
+    render(
+      <EditorialSources sectionTitle="Section sans source" sources={[]} />,
+    );
+
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
 });

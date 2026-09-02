@@ -112,7 +112,7 @@ const indicatorSections: readonly IndicatorSection[] = [
     id: 'resultat-realise',
     title: 'Résultat réalisé',
     definition:
-      'Le résultat réalisé porte sur les ventes et arbitrages sortants dont le coût retiré peut être déterminé.',
+      'L’administration fiscale définit officiellement la plus ou moins-value de cession comme la différence entre le prix de cession net et le prix d’acquisition ou de souscription, selon les règles officielles propres à chacune de ces bases. Patriviz reconstruit pour son suivi patrimonial un coût moyen pondéré à partir des mouvements disponibles ; ce calcul n’est pas celui de la déclaration fiscale.',
     data: 'Le calcul utilise les mouvements de position et une base de coût moyenne pondérée lorsque les données sont suffisantes.',
     formula:
       'Résultat réalisé = produit de vente − coût moyen correspondant aux titres vendus, pour les ventes dont les données sont suffisantes.',

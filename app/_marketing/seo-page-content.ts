@@ -833,7 +833,7 @@ export const SEO_PAGES = {
     layout: 'process',
     primarySections: [
       {
-        body: 'Le cadre officiel du PEA est présenté par Service-Public. Dans Patriviz, le PEA est suivi comme une enveloppe de positions : les actions, ETF ou autres supports sont ajoutés avec les opérations et valorisations que vous renseignez.',
+        body: 'Service-Public présente le PEA comme un produit d’épargne réglementé permettant d’investir dans un portefeuille de titres et de placements éligibles. Dans Patriviz, le PEA est suivi comme une enveloppe de positions : les actions, ETF ou autres supports sont ajoutés avec les opérations et valorisations que vous renseignez.',
         label: 'Enveloppe',
         sources: [
           {
@@ -849,7 +849,7 @@ export const SEO_PAGES = {
         title: 'Respecter le modèle réel des espèces',
       },
       {
-        body: 'Les règles officielles applicables aux plus-values mobilières sont précisées par Service-Public. La vue PEA agit comme un tableau de suivi du PEA : elle regroupe portefeuille PEA, liquidités et valorisations. Patriviz peut estimer la plus-value latente, le résultat réalisé et la performance annuelle à partir des opérations, valorisations et mouvements que vous renseignez. La plus-value latente compare la valorisation du PEA au coût d’achat reconstitué à partir des opérations. Le résultat réalisé porte sur les ventes dont les données sont suffisantes. La performance annuelle neutralise les flux avec Modified Dietz quand les données le permettent. Ces estimations ne remplacent pas les documents du courtier, votre déclaration fiscale ni un conseil professionnel personnalisé.',
+        body: 'En l’absence de retrait, les gains réinvestis dans le PEA ne sont pas imposés. La fiscalité et les conséquences pour le plan dépendent ensuite des retraits, selon qu’ils interviennent avant ou après cinq ans, comme l’indique Service-Public. La vue PEA agit comme un tableau de suivi du PEA : elle regroupe portefeuille PEA, liquidités et valorisations. Patriviz peut estimer la plus-value latente, le résultat réalisé et la performance annuelle à partir des opérations, valorisations et mouvements que vous renseignez. La plus-value latente compare la valorisation du PEA au coût d’achat reconstitué à partir des opérations. Le résultat réalisé porte sur les ventes dont les données sont suffisantes. La performance annuelle neutralise les flux avec Modified Dietz quand les données le permettent. Ces estimations ne remplacent pas les documents du courtier, votre déclaration fiscale ni un conseil professionnel personnalisé.',
         label: 'Indicateurs',
         sources: [
           {
@@ -953,7 +953,7 @@ export const SEO_PAGES = {
         title: 'Séparer les contrats sans disperser la lecture',
       },
       {
-        body: 'Service-Public présente le fonctionnement général de l’assurance-vie. Dans Patriviz, les supports sont suivis en montants : vous pouvez ajouter des fonds euros, des unités de compte ou d’autres supports disponibles, puis renseigner leurs valorisations périodiques.',
+        body: 'Service-Public explique que l’épargne d’un contrat d’assurance-vie peut être investie dans un fonds en euros ou des supports en unités de compte. Dans Patriviz, les supports sont suivis en montants : vous pouvez ajouter des fonds euros, des unités de compte ou d’autres supports disponibles, puis renseigner leurs valorisations périodiques.',
         label: 'Supports',
         sources: [
           {
@@ -964,7 +964,7 @@ export const SEO_PAGES = {
         title: 'Valoriser les supports du contrat',
       },
       {
-        body: 'Les règles fiscales officielles de l’assurance-vie sont expliquées par economie.gouv.fr. Dans Patriviz, une fiscalité éventuelle reste une estimation fondée sur les données de contrat, de rachat et d’historique que vous fournissez ; elle ne remplace ni le calcul de l’assureur ni un conseil professionnel personnalisé.',
+        body: 'economie.gouv.fr indique que, lors d’un rachat partiel ou total, seuls les gains sont imposables et que la fiscalité dépend notamment de la date des versements et de la durée du contrat. Dans Patriviz, la fiscalité affichée reste une estimation fondée sur les données de contrat, de rachat et d’historique que vous fournissez ; elle ne remplace ni le calcul de l’assureur ni un conseil professionnel personnalisé.',
         label: 'Fiscalité',
         sources: [
           {
@@ -1069,7 +1069,7 @@ export const SEO_PAGES = {
     layout: 'process',
     primarySections: [
       {
-        body: 'L’AMF décrit le compte-titres comme un support d’investissement distinct. Patriviz vous aide à organiser les positions et opérations du portefeuille boursier dans un tableau de suivi CTO, puis à le replacer à côté des autres enveloppes.',
+        body: 'L’AMF explique qu’un compte-titres sert à détenir des titres et fonctionne avec un compte espèces associé pour les achats, les ventes et les revenus. Dans Patriviz, le tableau de suivi CTO organise les positions et opérations de votre portefeuille boursier, puis les replace dans le patrimoine global ; les liquidités n’y sont suivies que si vous les ajoutez comme position, selon le modèle Patriviz.',
         label: 'Enveloppe',
         sources: [
           {
@@ -1095,7 +1095,7 @@ export const SEO_PAGES = {
         title: 'Suivre plusieurs lignes et leurs opérations',
       },
       {
-        body: 'Les règles officielles concernant les cessions mobilières relèvent d’impots.gouv.fr. Quand les informations sont suffisantes, Patriviz peut estimer un résultat réalisé distinct des gains encore latents à partir des données que vous fournissez ; cet indicateur transversal ne remplace ni une déclaration ni un conseil fiscal professionnel.',
+        body: 'L’administration fiscale présente les règles officielles relatives aux cessions mobilières sur impots.gouv.fr. Elle définit la plus ou moins-value comme la différence entre le prix de cession net et le prix d’acquisition ou de souscription, les deux bases étant déterminées selon les règles officielles applicables. Quand les informations sont suffisantes, Patriviz peut estimer un résultat réalisé distinct des gains encore latents à partir des données que vous fournissez ; ce calcul patrimonial ne reproduit pas et ne remplace pas votre déclaration fiscale ni un conseil fiscal professionnel.',
         label: 'Ventes',
         sources: [
           {
@@ -1285,7 +1285,7 @@ export const SEO_PAGES = {
         title: 'Ce qui est encore détenu',
       },
       {
-        body: 'Les règles officielles des cessions mobilières sont publiées par impots.gouv.fr. Dans Patriviz, le résultat réalisé concerne les ventes et arbitrages sortants : il est estimé à partir des quantités et montants que vous fournissez, sans se substituer à votre déclaration ni à un conseil fiscal professionnel.',
+        body: 'L’administration fiscale présente les règles officielles relatives aux cessions mobilières sur impots.gouv.fr. Elle définit la plus ou moins-value comme la différence entre le prix de cession net et le prix d’acquisition ou de souscription, les deux bases étant déterminées selon les règles officielles applicables. Dans Patriviz, le résultat réalisé concerne les ventes et arbitrages sortants : il est estimé à partir des quantités et montants que vous fournissez, sans reproduire ni remplacer votre déclaration fiscale ou un conseil fiscal professionnel.',
         label: 'Réalisé',
         sources: [
           {

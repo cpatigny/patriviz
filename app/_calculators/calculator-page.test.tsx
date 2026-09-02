@@ -81,6 +81,11 @@ describe.each(cases)(
         'dateTime',
         '2026-09-02',
       );
+      expect(
+        screen.getByText(
+          'Les résultats sont des calculs fournis à titre informatif, fondés sur les données que vous saisissez ; ils ne constituent pas un conseil financier individualisé.',
+        ),
+      ).toBeVisible();
       const methodLinks = within(guide).getAllByRole('link');
       expect(methodLinks).toHaveLength(expectedSources.length);
       for (const href of expectedSources) {

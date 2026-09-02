@@ -368,6 +368,7 @@ export async function PerformanceCalculatorPage({
           <div className="mx-auto w-full max-w-7xl px-6 py-8 text-sm leading-6 text-muted-foreground lg:px-10">
             <EditorialAttribution
               author={EDITORIAL_AUTHOR}
+              disclaimer="Les résultats sont des calculs fournis à titre informatif, fondés sur les données que vous saisissez ; ils ne constituent pas un conseil financier individualisé."
               lastReviewed={config.editorial.lastReviewed}
             />
           </div>

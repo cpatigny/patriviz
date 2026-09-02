@@ -125,6 +125,33 @@ describe('CalculationMethodPage', () => {
     },
   );
 
+  it('contrasts the official disposal gain basis with the Patriviz reconstruction', async () => {
+    render(await CalculationMethodPage());
+
+    const title = screen.getByRole('heading', {
+      level: 2,
+      name: 'Résultat réalisé',
+    });
+    const section = title.closest('section');
+
+    expect(section).not.toBeNull();
+    expect(
+      within(section!).getByText(
+        /L’administration fiscale définit officiellement la plus ou moins-value de cession comme la différence entre le prix de cession net et le prix d’acquisition ou de souscription/u,
+      ),
+    ).toBeVisible();
+    expect(
+      within(section!).getByText(
+        /Patriviz reconstruit pour son suivi patrimonial un coût moyen pondéré.+ce calcul n’est pas celui de la déclaration fiscale/u,
+      ),
+    ).toBeVisible();
+    expect(
+      within(section!).getByRole('link', {
+        name: 'impots.gouv.fr — Les cessions mobilières',
+      }),
+    ).toHaveAttribute('href', IMPOTS_URL);
+  });
+
   it('renders parsable breadcrumbs and FAQ JSON-LD without software duplication', async () => {
     render(await CalculationMethodPage());
 

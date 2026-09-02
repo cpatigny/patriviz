@@ -407,15 +407,31 @@ describe('SeoLandingPage', () => {
     );
   });
 
-  it('documents product-specific constraints without misleading CTO or cash wording', async () => {
+  it('distinguishes the official CTO cash account from the Patriviz cash model', async () => {
     render(await SeoLandingPage({ pageKey: 'ctoTracking' }));
+
+    const officialDefinition = screen.getByRole('heading', {
+      name: 'Un compte-titres à lire séparément puis globalement',
+    }).parentElement;
+    const patrivizCashModel = screen.getByRole('heading', {
+      name: 'Ne pas confondre liquidités et compte séparé',
+    }).parentElement;
 
     expect(
       screen.getByText(
         /Liquidités suivies comme position si vous les ajoutez/u,
       ),
     ).toBeVisible();
-    expect(screen.queryByText(/compte espèces/u)).toBeNull();
+    expect(officialDefinition).not.toBeNull();
+    expect(patrivizCashModel).not.toBeNull();
+    expect(
+      within(officialDefinition!).getByText(
+        /compte espèces associé pour les achats, les ventes et les revenus/u,
+      ),
+    ).toBeVisible();
+    expect(
+      within(patrivizCashModel!).getByText(/position de type Liquidités/u),
+    ).toBeVisible();
     expect(screen.queryByText(/CSV propre au CTO/u)).toBeNull();
     expect(screen.queryByText(/résultat réalisé propre au CTO/u)).toBeNull();
     expect(screen.getByText(/Ventes et résultat réalisé/u)).toBeVisible();

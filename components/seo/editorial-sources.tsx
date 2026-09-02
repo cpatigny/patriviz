@@ -9,7 +9,7 @@ export type EditorialSource = {
 /**
  * Renders the external sources immediately following the claim they support.
  * @param props Section title and descriptive sources.
- * @returns An accessible complementary landmark containing external citations.
+ * @returns An accessible complementary landmark when sources are present.
  */
 export function EditorialSources({
   sectionTitle,
@@ -18,6 +18,10 @@ export function EditorialSources({
   sectionTitle: string;
   sources: readonly EditorialSource[];
 }) {
+  if (sources.length === 0) {
+    return null;
+  }
+
   return (
     <aside
       aria-label={`Sources — ${sectionTitle}`}
