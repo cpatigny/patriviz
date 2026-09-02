@@ -34,11 +34,13 @@ jest.mock('./portfolio-position-row-actions', () => ({
 jest.mock('./position-annual-performance-dialog-trigger', () => ({
   PositionAnnualPerformanceDialogTrigger: ({
     accountId,
+    currency,
     positionId,
     positionLabel,
     triggerVariant,
   }: {
     accountId: string;
+    currency: string;
     positionId: string;
     positionLabel: string;
     triggerVariant?: 'icon' | 'text';
@@ -46,10 +48,8 @@ jest.mock('./position-annual-performance-dialog-trigger', () => ({
     <button
       aria-label={`Analyse de ${positionLabel}`}
       data-account-id={accountId}
+      data-currency={currency}
       data-position-id={positionId}
-      onClick={(event) =>
-        event.currentTarget.setAttribute('aria-pressed', 'true')
-      }
     >
       {triggerVariant === 'text' ? "Voir l'analyse" : null}
     </button>
@@ -1224,18 +1224,22 @@ describe('PositionsSection', () => {
       />,
     );
 
-    const [performanceTrigger] = screen.getAllByRole('button', {
+    const performanceTriggers = screen.getAllByRole('button', {
       name: 'Analyse de Amundi MSCI World',
     });
 
-    expect(performanceTrigger).toBeDefined();
-    expect(performanceTrigger).toHaveAttribute('data-account-id', 'account-1');
-    expect(performanceTrigger).toHaveAttribute(
-      'data-position-id',
-      positionFixture.id,
-    );
-    fireEvent.click(performanceTrigger!);
-    expect(performanceTrigger).toHaveAttribute('aria-pressed', 'true');
+    expect(performanceTriggers.length).toBeGreaterThan(0);
+    for (const performanceTrigger of performanceTriggers) {
+      expect(performanceTrigger).toHaveAttribute(
+        'data-account-id',
+        'account-1',
+      );
+      expect(performanceTrigger).toHaveAttribute('data-currency', 'EUR');
+      expect(performanceTrigger).toHaveAttribute(
+        'data-position-id',
+        positionFixture.id,
+      );
+    }
   });
 
   it('opens detailed explanations for technical position indicators', async () => {

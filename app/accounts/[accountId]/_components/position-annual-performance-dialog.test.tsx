@@ -4,10 +4,15 @@ import type { ReactNode } from 'react';
 
 import { mockResizeObserver } from '@/tests/support/dom';
 
+import type { PortfolioPositionAnalysisActionResult } from '../_actions/position-analysis-actions';
 import type { PositionAnnualPerformanceDialog as PositionAnnualPerformanceDialogComponent } from './position-annual-performance-dialog';
 
 jest.mock('../_actions/position-analysis-actions', () => ({
   loadPortfolioPositionAnalysisAction: jest.fn(),
+}));
+jest.mock('react', () => ({
+  ...(jest.requireActual('react') as Record<string, unknown>),
+  useTransition: () => [false, (callback: () => void) => callback()],
 }));
 jest.mock('recharts', () => ({
   CartesianGrid: () => null,
@@ -22,7 +27,12 @@ jest.mock('recharts', () => ({
 }));
 
 const { loadPortfolioPositionAnalysisAction } = jest.requireMock<{
-  loadPortfolioPositionAnalysisAction: jest.Mock;
+  loadPortfolioPositionAnalysisAction: jest.MockedFunction<
+    (input: {
+      accountId: string;
+      positionId: string;
+    }) => Promise<PortfolioPositionAnalysisActionResult>
+  >;
 }>('../_actions/position-analysis-actions');
 
 let PositionAnnualPerformanceDialog: typeof PositionAnnualPerformanceDialogComponent;
@@ -72,45 +82,51 @@ describe('PositionAnnualPerformanceDialog', () => {
       transactions: [
         {
           amount: '1000.00',
+          assetIsin: null,
+          assetLabel: null,
+          assetSymbol: null,
+          assetType: null,
           createdAt: new Date('2025-06-30T00:00:00.000Z'),
+          currency: 'EUR',
           description: null,
           executedAt: new Date('2025-06-30T00:00:00.000Z'),
-          externalFlowAmount: null,
-          fees: null,
+          feeAmount: null,
           id: 'buy-1',
           kind: 'BUY',
           portfolioPositionId: 'position-1',
           quantity: null,
           unitPrice: null,
+          updatedAt: new Date('2025-06-30T00:00:00.000Z'),
         },
       ],
       valuationSnapshots: [
         {
           createdAt: new Date('2025-01-01T00:00:00.000Z'),
           id: 'snapshot-start',
-          note: null,
+          positionAssetType: 'ETF',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
           portfolioPositionId: 'position-1',
+          source: 'MANUAL',
+          updatedAt: new Date('2025-01-01T00:00:00.000Z'),
           value: '10000.00',
           valuedAt: new Date('2025-01-01T00:00:00.000Z'),
         },
         {
           createdAt: new Date('2025-12-31T00:00:00.000Z'),
           id: 'snapshot-end',
-          note: null,
+          positionAssetType: 'ETF',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
           portfolioPositionId: 'position-1',
+          source: 'MANUAL',
+          updatedAt: new Date('2025-12-31T00:00:00.000Z'),
           value: '12760.00',
           valuedAt: new Date('2025-12-31T00:00:00.000Z'),
         },
       ],
-    };
-    loadPortfolioPositionAnalysisAction.mockImplementation(
-      () =>
-        ({
-          then: (resolve: (value: typeof result) => void) => {
-            resolve(result);
-          },
-        }) as Promise<typeof result>,
-    );
+    } satisfies PortfolioPositionAnalysisActionResult;
+    loadPortfolioPositionAnalysisAction.mockResolvedValue(result);
 
     render(
       <PositionAnnualPerformanceDialog
