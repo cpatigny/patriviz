@@ -12,18 +12,20 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
 
+const ABOUT_TITLE = 'À propos de Patriviz : création et méthode éditoriale';
 const ABOUT_DESCRIPTION =
   'Découvrez Patriviz, un tableau de bord de patrimoine manuel conçu pour suivre ses comptes sans connexion bancaire.';
 
 export const metadata: Metadata = {
-  title: 'À propos',
+  title: ABOUT_TITLE,
   description: ABOUT_DESCRIPTION,
   alternates: {
     canonical: APP_ROUTES.about,
   },
   openGraph: {
-    title: 'À propos | Patriviz',
+    title: ABOUT_TITLE,
     description: ABOUT_DESCRIPTION,
     url: APP_ROUTES.about,
     siteName: 'Patriviz',
@@ -152,17 +154,57 @@ export default async function AboutPage() {
           </div>
         </section>
 
+        <section className="border-b border-border">
+          <div className="mx-auto grid w-full max-w-5xl gap-4 px-6 py-14 lg:grid-cols-3 lg:px-10 lg:py-16">
+            <Card className="px-6 py-6">
+              <CardLabel>Création</CardLabel>
+              <CardTitle className="mt-3" size="lg">
+                Qui construit Patriviz ?
+              </CardTitle>
+              <CardDescription className="mt-4">
+                Patriviz est conçu et développé par {EDITORIAL_AUTHOR.name},{' '}
+                {EDITORIAL_AUTHOR.role}. Son expérience de première main porte
+                sur la construction de Patriviz et la mise en œuvre de ses
+                calculs produit, pas sur une expertise financière
+                professionnelle.
+              </CardDescription>
+            </Card>
+            <Card className="px-6 py-6">
+              <CardLabel>Méthode éditoriale</CardLabel>
+              <CardTitle className="mt-3" size="lg">
+                Des sources à placer au bon endroit
+              </CardTitle>
+              <CardDescription className="mt-4">
+                Pour les contenus explicatifs, la méthode consiste à
+                sélectionner des sources officielles exactes et à les placer au
+                plus près des informations qu&apos;elles étayent.
+              </CardDescription>
+            </Card>
+            <Card className="px-6 py-6">
+              <CardLabel>Corrections</CardLabel>
+              <CardTitle className="mt-3" size="lg">
+                Une information à corriger ?
+              </CardTitle>
+              <CardDescription className="mt-4">
+                Signalez toute erreur, imprécision ou question sur le produit au
+                support Patriviz afin qu&apos;elle puisse être examinée.
+              </CardDescription>
+            </Card>
+          </div>
+        </section>
+
         <section>
           <div className="mx-auto grid w-full max-w-5xl gap-6 px-6 py-14 lg:grid-cols-[minmax(0,0.8fr)_minmax(16rem,0.45fr)] lg:px-10 lg:py-16">
             <div>
               <CardLabel>Édition</CardLabel>
               <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Un service édité en France.
+                Un produit construit et édité en France.
               </h2>
               <p className="mt-4 text-base leading-7 text-zinc-400">
-                Patriviz est édité par Clément Patigny. Les informations légales
-                complètes, le contact support et les limites du service sont
-                accessibles publiquement.
+                Les données utilisées par Patriviz viennent de vos saisies et
+                des fichiers que vous choisissez d&apos;importer. Le service
+                n&apos;est pas un conseil financier, fiscal, juridique ou
+                patrimonial personnalisé.
               </p>
             </div>
             <Card className="px-6 py-6">
@@ -182,7 +224,7 @@ export default async function AboutPage() {
                 pathname={APP_ROUTES.about}
                 source={ANALYTICS_SOURCES.public}
               >
-                Contacter le support
+                Signaler une correction ou contacter le support
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </AnalyticsActionLink>
             </Card>
