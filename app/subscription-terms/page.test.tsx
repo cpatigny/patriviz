@@ -6,7 +6,7 @@ import {
   CURRENT_SUBSCRIPTION_TERMS_ARCHIVE_PATH,
   CURRENT_SUBSCRIPTION_TERMS_VERSION,
 } from '@/lib/legal/legal-documents';
-import SubscriptionTermsPage from './page';
+import SubscriptionTermsPage, { metadata } from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => {
@@ -17,6 +17,15 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('SubscriptionTermsPage', () => {
+  it('keeps subscription terms out of search indexing with a self-canonical URL', () => {
+    expect(metadata.robots).toEqual({
+      index: false,
+      follow: true,
+    });
+    expect(metadata.alternates?.canonical).not.toBe('/');
+    expect(metadata.alternates?.canonical).toBe('/subscription-terms');
+  });
+
   it('renders the current archived subscription terms document', async () => {
     const archive = readFileSync(
       CURRENT_SUBSCRIPTION_TERMS_ARCHIVE_PATH,

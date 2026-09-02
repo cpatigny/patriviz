@@ -2,12 +2,16 @@ import type { Metadata } from 'next';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { LegalMarkdown } from '@/components/legal/legal-markdown';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { readCurrentArchivedLegalDocument } from '@/lib/legal/legal-documents';
 
 export const metadata: Metadata = {
   title: 'Conditions générales de vente',
   description:
     'Conditions générales de vente de Patriviz pour les offres payantes, les quotas, le paiement et la résiliation.',
+  alternates: {
+    canonical: APP_ROUTES.subscriptionTerms,
+  },
   robots: {
     index: false,
     follow: true,

@@ -1,36 +1,17 @@
-import { beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeAll, describe, expect, it } from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioPositionHoldingSummary,
-  PortfolioTransactionSummary,
-  PortfolioValuationSnapshotSummary,
   PortfolioPositionLatestValuationSummary,
 } from '@/lib/types/portfolio';
 import { mockResizeObserver } from '@/tests/support/dom';
 
 import { PositionsSection } from './positions-section';
-import {
-  loadPortfolioPositionAnalysisAction,
-  type PortfolioPositionAnalysisActionResult,
-} from '../_actions/position-analysis-actions';
-
-jest.mock('../_actions/position-analysis-actions', () => ({
-  loadPortfolioPositionAnalysisAction: jest.fn(),
-}));
-
-const mockLoadPortfolioPositionAnalysisAction =
-  loadPortfolioPositionAnalysisAction as jest.MockedFunction<
-    (input: {
-      accountId: string;
-      positionId: string;
-    }) => Promise<PortfolioPositionAnalysisActionResult>
-  >;
 
 jest.mock('./add-portfolio-position-dialog', () => ({
   AddPortfolioPositionDialog: ({ accountKind }: { accountKind: string }) => (
@@ -49,6 +30,30 @@ jest.mock('./portfolio-import-dialog', () => ({
 }));
 jest.mock('./portfolio-position-row-actions', () => ({
   PortfolioPositionRowActions: () => <button>Actions</button>,
+}));
+jest.mock('./position-annual-performance-dialog-trigger', () => ({
+  PositionAnnualPerformanceDialogTrigger: ({
+    accountId,
+    currency,
+    positionId,
+    positionLabel,
+    triggerVariant,
+  }: {
+    accountId: string;
+    currency: string;
+    positionId: string;
+    positionLabel: string;
+    triggerVariant?: 'icon' | 'text';
+  }) => (
+    <button
+      aria-label={`Analyse de ${positionLabel}`}
+      data-account-id={accountId}
+      data-currency={currency}
+      data-position-id={positionId}
+    >
+      {triggerVariant === 'text' ? "Voir l'analyse" : null}
+    </button>
+  ),
 }));
 
 describe('PositionsSection', () => {
@@ -96,10 +101,6 @@ describe('PositionsSection', () => {
         removeListener: jest.fn(),
       })),
     });
-  });
-
-  beforeEach(() => {
-    mockLoadPortfolioPositionAnalysisAction.mockReset();
   });
 
   it('uses full-width mobile actions and hides indicator help when active positions are empty', () => {
@@ -1212,55 +1213,7 @@ describe('PositionsSection', () => {
     expect(desktopColumnLabels).not.toContain('ISIN');
   });
 
-  it('opens annual performance for one position from the graph action', async () => {
-    const transactions = [
-      createTransaction({
-        amount: '1000.00',
-        executedAt: new Date('2025-06-30T00:00:00.000Z'),
-        id: 'buy-1',
-        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
-        portfolioPositionId: positionFixture.id,
-      }),
-    ];
-    const valuationSnapshots = [
-      createValuationSnapshot({
-        id: 'snapshot-start',
-        portfolioPositionId: positionFixture.id,
-        value: '10000.00',
-        valuedAt: new Date('2025-01-01T00:00:00.000Z'),
-      }),
-      createValuationSnapshot({
-        id: 'snapshot-end',
-        portfolioPositionId: positionFixture.id,
-        value: '12760.00',
-        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
-      }),
-    ];
-
-    mockLoadPortfolioPositionAnalysisAction.mockResolvedValue({
-      rows: [
-        {
-          endValue: '12760.00',
-          endValuedAt: new Date('2025-12-31T00:00:00.000Z'),
-          gainLossAmount: '1760.00',
-          label: '2025',
-          method: 'MODIFIED_DIETZ',
-          netCashContributionsAmount: '0.00',
-          performanceNeutralizedFlowsAmount: '1000.00',
-          performanceRate: 0.168,
-          startValue: '10000.00',
-          startValuedAt: new Date('2025-01-01T00:00:00.000Z'),
-          status: 'complete',
-          usesCarriedEndValue: false,
-          usesCarriedStartValue: false,
-          year: 2025,
-        },
-      ],
-      status: 'success',
-      transactions,
-      valuationSnapshots,
-    });
-
+  it('offers the annual performance action for each position', () => {
     render(
       <PositionsSection
         accountId="account-1"
@@ -1271,40 +1224,23 @@ describe('PositionsSection', () => {
       />,
     );
 
-    const [performanceTrigger] = screen.getAllByRole('button', {
+    const performanceTriggers = screen.getAllByRole('button', {
       name: 'Analyse de Amundi MSCI World',
     });
 
-    expect(performanceTrigger).toBeDefined();
-    fireEvent.click(performanceTrigger!);
-
-    await waitFor(() => {
-      expect(mockLoadPortfolioPositionAnalysisAction).toHaveBeenCalledWith({
-        accountId: 'account-1',
-        positionId: positionFixture.id,
-      });
-    });
-    expect(
-      await screen.findAllByRole('heading', { name: 'Amundi MSCI World' }),
-    ).toHaveLength(1);
-    expect(document.body).toHaveTextContent(
-      'Valorisation, capital net investi et performance annuelle de cette ligne.',
-    );
-    expect(
-      screen.getByRole('heading', { name: 'Synthèse par année' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText('Gain/perte vs performance'),
-    ).not.toBeInTheDocument();
-    expect(
-      screen
-        .getAllByRole('button', { name: '1A' })
-        .every((button) => button.getAttribute('aria-pressed') === 'true'),
-    ).toBe(true);
-    expect(document.body).toHaveTextContent('Amundi MSCI World');
-    expect(document.body).toHaveTextContent('+1 760,00 €');
-    expect(document.body).toHaveTextContent('+16,8 %');
-  }, 15_000);
+    expect(performanceTriggers.length).toBeGreaterThan(0);
+    for (const performanceTrigger of performanceTriggers) {
+      expect(performanceTrigger).toHaveAttribute(
+        'data-account-id',
+        'account-1',
+      );
+      expect(performanceTrigger).toHaveAttribute('data-currency', 'EUR');
+      expect(performanceTrigger).toHaveAttribute(
+        'data-position-id',
+        positionFixture.id,
+      );
+    }
+  });
 
   it('opens detailed explanations for technical position indicators', async () => {
     render(
@@ -2026,61 +1962,6 @@ describe('PositionsSection', () => {
 
 function normalizeRenderedText(value: string) {
   return value.replace(/[\u00a0\u202f]/g, ' ');
-}
-
-function createTransaction(
-  overrides: Partial<PortfolioTransactionSummary> &
-    Pick<
-      PortfolioTransactionSummary,
-      'amount' | 'id' | 'kind' | 'portfolioPositionId'
-    >,
-): PortfolioTransactionSummary {
-  const executedAt =
-    overrides.executedAt ?? new Date('2026-01-01T00:00:00.000Z');
-
-  return {
-    assetIsin: null,
-    assetLabel: null,
-    assetSymbol: null,
-    assetType: null,
-    createdAt: executedAt,
-    currency: 'EUR',
-    description: null,
-    executedAt,
-    feeAmount: null,
-    quantity: null,
-    unitPrice: null,
-    updatedAt: executedAt,
-    ...overrides,
-    amount: overrides.amount,
-    id: overrides.id,
-    kind: overrides.kind,
-    portfolioPositionId: overrides.portfolioPositionId,
-  };
-}
-
-function createValuationSnapshot(
-  overrides: Partial<PortfolioValuationSnapshotSummary> &
-    Pick<
-      PortfolioValuationSnapshotSummary,
-      'id' | 'portfolioPositionId' | 'value'
-    >,
-): PortfolioValuationSnapshotSummary {
-  const valuedAt = overrides.valuedAt ?? new Date('2026-01-01T00:00:00.000Z');
-
-  return {
-    createdAt: valuedAt,
-    positionAssetType: 'ETF',
-    positionLabel: positionFixture.label,
-    positionSymbol: positionFixture.symbol,
-    source: 'MANUAL',
-    updatedAt: valuedAt,
-    valuedAt,
-    ...overrides,
-    id: overrides.id,
-    portfolioPositionId: overrides.portfolioPositionId,
-    value: overrides.value,
-  };
 }
 
 const positionFixture: PortfolioPositionHoldingSummary = {

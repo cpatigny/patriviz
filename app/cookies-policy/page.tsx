@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { LegalMarkdown } from '@/components/legal/legal-markdown';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 const COOKIES_POLICY_CONTENT = `# Politique relative aux cookies et autres traceurs
 
@@ -34,6 +35,9 @@ export const metadata: Metadata = {
   title: 'Politique relative aux cookies et autres traceurs',
   description:
     'Politique relative aux cookies, autres traceurs et statistiques facultatives de Patriviz.',
+  alternates: {
+    canonical: APP_ROUTES.cookies,
+  },
   robots: {
     index: false,
     follow: true,

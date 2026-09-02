@@ -16,6 +16,11 @@ const indexableRoutes = [
   },
   {
     changeFrequency: 'monthly',
+    path: APP_ROUTES.demo,
+    priority: 0.85,
+  },
+  {
+    changeFrequency: 'monthly',
     path: APP_ROUTES.wealthTracking,
     priority: 0.9,
   },

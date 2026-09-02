@@ -3,13 +3,17 @@ import type { Metadata } from 'next';
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 export const metadata: Metadata = {
   title: 'Mentions légales',
   description: 'Mentions légales de Patriviz.',
+  alternates: {
+    canonical: APP_ROUTES.legalNotice,
+  },
   robots: {
     index: false,
-    follow: false,
+    follow: true,
   },
 };
 
