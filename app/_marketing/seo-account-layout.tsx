@@ -16,6 +16,7 @@ import {
   getCalculatorAnalyticsType,
   getPrimaryAction,
   getPublicActionForHref,
+  SeoSectionBody,
 } from './seo-shared-sections';
 
 type AccountExample = {
@@ -340,16 +341,7 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             {config.primarySections.map((section) => (
               <div key={section.title}>
                 <h3 className="text-xl font-semibold">{section.title}</h3>
-                <p className="mt-3 max-w-prose leading-7 text-muted-foreground">
-                  {section.body}
-                </p>
-                {section.items ? (
-                  <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
-                    {section.items.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                ) : null}
+                <SeoSectionBody section={section} />
               </div>
             ))}
           </div>

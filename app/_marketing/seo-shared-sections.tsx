@@ -14,6 +14,7 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { EditorialSources } from '@/components/seo/editorial-sources';
 import {
   ANALYTICS_CALCULATOR_TYPES,
   ANALYTICS_PUBLIC_ACTIONS,
@@ -65,6 +66,12 @@ export function SeoSectionBody({
             <li key={item}>{item}</li>
           ))}
         </List>
+      ) : null}
+      {section.sources && section.sources.length > 0 ? (
+        <EditorialSources
+          sectionTitle={section.title}
+          sources={section.sources}
+        />
       ) : null}
     </>
   );

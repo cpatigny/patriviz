@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { PORTFOLIO_IMPORT_LIMIT_HELP_TEXT } from '@/lib/portfolio/imports/portfolio-import-limits';
+import type { EditorialSource } from '@/components/seo/editorial-sources';
 
 const SITE_URL = 'https://patriviz.com';
 
@@ -34,6 +35,7 @@ export type SeoPageSection = {
   items?: readonly string[];
   ordered?: boolean;
   label: string;
+  sources?: readonly EditorialSource[];
   title: string;
 };
 
