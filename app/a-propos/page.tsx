@@ -162,11 +162,11 @@ export default async function AboutPage() {
                 Qui construit Patriviz ?
               </CardTitle>
               <CardDescription className="mt-4">
-                Patriviz est un projet indépendant créé et développé par{' '}
-                {EDITORIAL_AUTHOR.name}, {EDITORIAL_AUTHOR.role}. Son expérience
-                de première main porte sur la construction de Patriviz et la
-                mise en œuvre de ses calculs produit, pas sur une expertise
-                financière professionnelle.
+                Patriviz est créé et développé par {EDITORIAL_AUTHOR.name},{' '}
+                {EDITORIAL_AUTHOR.role}. Son expérience de première main porte
+                sur la construction de Patriviz et la mise en œuvre de ses
+                calculs produit, pas sur une expertise financière
+                professionnelle.
               </CardDescription>
             </Card>
             <Card className="px-6 py-6">
@@ -198,7 +198,7 @@ export default async function AboutPage() {
             <div>
               <CardLabel>Édition</CardLabel>
               <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Un projet indépendant.
+                Création et développement du produit.
               </h2>
               <p className="mt-4 text-base leading-7 text-zinc-400">
                 Les données utilisées par Patriviz viennent de vos saisies et

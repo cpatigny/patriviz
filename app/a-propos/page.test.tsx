@@ -38,14 +38,15 @@ describe('AboutPage', () => {
     ).toHaveTextContent('AboutPage');
   });
 
-  it('identifies Patriviz as an independent creator-owned project without a geographic claim', async () => {
+  it('identifies Patriviz through its creator without unsupported origin claims', async () => {
     render(await AboutPage());
 
     expect(
       screen.getByText(
-        /Patriviz est un projet indépendant créé et développé par Clément Patigny, créateur de Patriviz/u,
+        /Patriviz est créé et développé par Clément Patigny, créateur de Patriviz/u,
       ),
     ).toBeVisible();
     expect(document.body).not.toHaveTextContent('construit et édité en France');
+    expect(document.body).not.toHaveTextContent('indépendant');
   });
 });
