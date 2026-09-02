@@ -849,7 +849,7 @@ export const SEO_PAGES = {
         title: 'Respecter le modèle réel des espèces',
       },
       {
-        body: 'Les règles officielles applicables aux plus-values mobilières sont précisées par Service-Public. La vue PEA agit comme un tableau de suivi du PEA : elle regroupe portefeuille PEA, liquidités, valorisations et indicateurs calculés à partir de vos données. La plus-value latente compare la valorisation du PEA au coût d’achat reconstitué à partir des opérations. Le résultat réalisé porte sur les ventes dont les données sont suffisantes. La performance annuelle neutralise les flux avec Modified Dietz quand les données le permettent.',
+        body: 'Les règles officielles applicables aux plus-values mobilières sont précisées par Service-Public. La vue PEA agit comme un tableau de suivi du PEA : elle regroupe portefeuille PEA, liquidités et valorisations. Patriviz peut estimer la plus-value latente, le résultat réalisé et la performance annuelle à partir des opérations, valorisations et mouvements que vous renseignez. La plus-value latente compare la valorisation du PEA au coût d’achat reconstitué à partir des opérations. Le résultat réalisé porte sur les ventes dont les données sont suffisantes. La performance annuelle neutralise les flux avec Modified Dietz quand les données le permettent. Ces estimations ne remplacent pas les documents du courtier, votre déclaration fiscale ni un conseil professionnel personnalisé.',
         label: 'Indicateurs',
         sources: [
           {

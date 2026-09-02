@@ -279,6 +279,27 @@ describe('SEO route pages', () => {
     }
   });
 
+  it('presents PEA indicators as Patriviz estimates from entered data', async () => {
+    render(await PeaTrackingPage());
+
+    const indicatorHeading = screen.getByRole('heading', {
+      name: 'Ne pas confondre plus-value, résultat et performance',
+    });
+    const indicatorSection = indicatorHeading.parentElement;
+
+    expect(indicatorSection).not.toBeNull();
+    expect(
+      within(indicatorSection!).getByText(
+        /Patriviz peut estimer la plus-value latente, le résultat réalisé et la performance annuelle à partir des opérations, valorisations et mouvements que vous renseignez/u,
+      ),
+    ).toBeVisible();
+    expect(
+      within(indicatorSection!).getByText(
+        /Ces estimations ne remplacent pas les documents du courtier, votre déclaration fiscale ni un conseil professionnel personnalisé/u,
+      ),
+    ).toBeVisible();
+  });
+
   it('keeps long calculator breadcrumb titles desktop-only', async () => {
     const { container } = render(await XirrPortfolioCalculatorPage());
 
