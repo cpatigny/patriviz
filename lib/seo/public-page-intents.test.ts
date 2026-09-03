@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import type { Metadata } from 'next';
 
 import sitemap from '@/app/sitemap';
 import {
@@ -16,12 +17,17 @@ import {
   PUBLIC_PAGE_INTENT_TITLE_LENGTH_EXCEPTIONS,
   type PublicPageIntentPath,
 } from './public-page-intents';
+import type * as PublicPageIntentsModule from './public-page-intents';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => null,
 }));
 
 const SITE_URL = 'https://patriviz.com';
+
+type PublicPageMetadataModule = {
+  metadata: Metadata;
+};
 
 const standaloneMetadataModules = [
   { modulePath: '@/app/page', path: APP_ROUTES.home },
@@ -40,40 +46,45 @@ const standaloneMetadataModules = [
 function loadStandaloneMetadataWithOverriddenIntent(
   modulePath: string,
   path: PublicPageIntentPath,
-) {
+): Promise<{ description: string; metadata: Metadata; title: string }> {
   const title = `Titre de contrôle pour ${path}`;
   const description = `Description de contrôle pour ${path}`;
-  let metadata: import('next').Metadata | undefined;
+  let metadata: Metadata | undefined;
 
-  jest.isolateModules(() => {
-    jest.doMock('@/lib/seo/public-page-intents', () => {
-      const actual = jest.requireActual<typeof import('./public-page-intents')>(
-        './public-page-intents',
-      );
+  return (async () => {
+    try {
+      await jest.isolateModulesAsync(async () => {
+        jest.doMock('@/lib/seo/public-page-intents', () => {
+          const actual = jest.requireActual<typeof PublicPageIntentsModule>(
+            './public-page-intents',
+          );
 
-      return {
-        ...actual,
-        PUBLIC_PAGE_INTENTS: {
-          ...actual.PUBLIC_PAGE_INTENTS,
-          [path]: {
-            ...actual.PUBLIC_PAGE_INTENTS[path],
-            description,
-            title,
-          },
-        },
-      };
-    });
+          return {
+            ...actual,
+            PUBLIC_PAGE_INTENTS: {
+              ...actual.PUBLIC_PAGE_INTENTS,
+              [path]: {
+                ...actual.PUBLIC_PAGE_INTENTS[path],
+                description,
+                title,
+              },
+            },
+          };
+        });
 
-    metadata = (require(modulePath) as { metadata: import('next').Metadata })
-      .metadata;
-  });
-  jest.dontMock('@/lib/seo/public-page-intents');
+        const page = (await import(modulePath)) as PublicPageMetadataModule;
+        metadata = page.metadata;
+      });
+    } finally {
+      jest.dontMock('@/lib/seo/public-page-intents');
+    }
 
-  if (!metadata) {
-    throw new Error(`Les métadonnées de ${path} n’ont pas été chargées.`);
-  }
+    if (!metadata) {
+      throw new Error(`Les métadonnées de ${path} n’ont pas été chargées.`);
+    }
 
-  return { description, metadata, title };
+    return { description, metadata, title };
+  })();
 }
 
 describe('PUBLIC_PAGE_INTENTS', () => {
@@ -149,9 +160,9 @@ describe('PUBLIC_PAGE_INTENTS', () => {
 
   it.each(standaloneMetadataModules)(
     'uses the intent matrix at runtime for the standalone %s metadata',
-    ({ modulePath, path }) => {
+    async ({ modulePath, path }) => {
       const { description, metadata, title } =
-        loadStandaloneMetadataWithOverriddenIntent(modulePath, path);
+        await loadStandaloneMetadataWithOverriddenIntent(modulePath, path);
 
       expect(metadata).toMatchObject({ description, title });
       expect(metadata.openGraph).toEqual(
