@@ -7,6 +7,10 @@ import type { Metadata } from 'next';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { PORTFOLIO_IMPORT_LIMIT_HELP_TEXT } from '@/lib/portfolio/imports/portfolio-import-limits';
+import {
+  PUBLIC_PAGE_INTENTS,
+  type PublicPageIntentPath,
+} from '@/lib/seo/public-page-intents';
 import type { EditorialSource } from '@/components/seo/editorial-sources';
 
 const SITE_URL = 'https://patriviz.com';
@@ -40,8 +44,7 @@ export type SeoPageSection = {
 };
 
 export type SeoPageConfig = {
-  canonicalPath: string;
-  description: string;
+  canonicalPath: PublicPageIntentPath;
   editorial?: {
     lastReviewed: string;
   };
@@ -205,8 +208,6 @@ const relatedLinks = {
 export const SEO_PAGES = {
   wealthTracking: {
     canonicalPath: APP_ROUTES.wealthTracking,
-    description:
-      'Application de suivi de patrimoine manuel pour centraliser comptes, liquidités, allocation, historique, performance et tableau de bord consolidé.',
     faq: [
       {
         answer:
@@ -300,12 +301,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.demo,
       label: 'Explorer la démo',
     },
-    title: 'Suivi de patrimoine : application et tableau de bord',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.wealthTracking].title,
   },
   manualWealthTracking: {
     canonicalPath: APP_ROUTES.manualWealthTracking,
-    description:
-      'Méthode de suivi de patrimoine manuel : saisie initiale, mises à jour, corrections, imports CSV facultatifs et limites concrètes.',
     faq: [
       {
         answer:
@@ -401,12 +400,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.portfolioCsvImport,
       label: 'Voir les imports CSV',
     },
-    title: 'Suivi patrimoine manuel : méthode, CSV et limites',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.manualWealthTracking].title,
   },
   noBankConnectionWealthTracking: {
     canonicalPath: APP_ROUTES.noBankConnectionWealthTracking,
-    description:
-      'Patriviz permet un suivi de patrimoine sans connexion bancaire, sans accès courtier ou assureur, avec saisie et imports choisis par l’utilisateur.',
     faq: [
       {
         answer:
@@ -480,12 +477,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.manualWealthTracking,
       label: 'Voir la méthode manuelle',
     },
-    title: 'Application patrimoine sans connexion bancaire',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.noBankConnectionWealthTracking].title,
   },
   excelAlternativeWealthTracking: {
     canonicalPath: APP_ROUTES.excelAlternativeWealthTracking,
-    description:
-      'Comparatif entre Excel, Google Sheets et Patriviz pour suivre plusieurs comptes, opérations, valorisations, graphiques et historiques patrimoniaux.',
     faq: [
       {
         answer:
@@ -572,12 +567,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.demo,
       label: 'Voir la démo',
     },
-    title: 'Alternative Excel pour suivre son patrimoine',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.excelAlternativeWealthTracking].title,
   },
   wealthDashboard: {
     canonicalPath: APP_ROUTES.wealthDashboard,
-    description:
-      'Présentation du tableau de bord Patriviz : KPI, patrimoine brut, valeur après fiscalité estimée, liquidités, évolution, activité et allocations.',
     faq: [
       {
         answer:
@@ -661,12 +654,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.demo,
       label: 'Explorer la démo',
     },
-    title: 'Tableau de bord patrimoine : KPI, évolution et allocation',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.wealthDashboard].title,
   },
   stockPortfolioTracking: {
     canonicalPath: APP_ROUTES.stockPortfolioTracking,
-    description:
-      'Suivre un portefeuille boursier composé d’actions et d’ETF avec PEA, CTO, positions, liquidités, opérations, dividendes, plus-values, performance et CSV.',
     faq: [
       {
         answer:
@@ -781,12 +772,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.portfolioCsvImport,
       label: 'Voir les imports CSV',
     },
-    title: 'Suivi portefeuille bourse : actions, ETF, PEA et CTO',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.stockPortfolioTracking].title,
   },
   peaTracking: {
     canonicalPath: APP_ROUTES.peaTracking,
-    description:
-      'Suivre un PEA dans Patriviz avec positions, valorisations, opérations, liquidités suivies, plus-values latentes, résultat réalisé et performance.',
     editorial: {
       lastReviewed: '2026-09-02',
     },
@@ -896,12 +885,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.capitalGainsTracking,
       label: 'Comprendre les plus-values',
     },
-    title: 'Suivi PEA : positions, valorisations et plus-values',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.peaTracking].title,
   },
   assuranceVieTracking: {
     canonicalPath: APP_ROUTES.assuranceVieTracking,
-    description:
-      'Suivre plusieurs contrats d’assurance-vie avec supports, fonds euros, unités de compte, arbitrages supportés, valorisations et consolidation.',
     editorial: {
       lastReviewed: '2026-09-02',
     },
@@ -1015,12 +1002,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.demo,
       label: 'Voir la vue globale',
     },
-    title: 'Suivi assurance-vie : contrats, supports et valorisations',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.assuranceVieTracking].title,
   },
   ctoTracking: {
     canonicalPath: APP_ROUTES.ctoTracking,
-    description:
-      'Suivre un CTO ou compte-titres dans Patriviz avec portefeuille boursier, positions, liquidités, opérations de bourse, résultat des ventes et consolidation.',
     editorial: {
       lastReviewed: '2026-09-02',
     },
@@ -1137,12 +1122,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.wealthDashboard,
       label: 'Voir le tableau de bord',
     },
-    title: 'Suivi CTO : positions, opérations et patrimoine global',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.ctoTracking].title,
   },
   portfolioCsvImport: {
     canonicalPath: APP_ROUTES.portfolioCsvImport,
-    description:
-      'Importer des CSV Patriviz pour supports, opérations et valorisations avec dépôt de fichier, collage, prévisualisation, validations et limites techniques.',
     faq: [
       {
         answer:
@@ -1231,12 +1214,10 @@ export const SEO_PAGES = {
       href: APP_ROUTES.manualWealthTracking,
       label: 'Voir le suivi manuel',
     },
-    title: 'Import CSV portefeuille : formats Patriviz et validation',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.portfolioCsvImport].title,
   },
   capitalGainsTracking: {
     canonicalPath: APP_ROUTES.capitalGainsTracking,
-    description:
-      'Comprendre les plus-values dans Patriviz : valeur investie, valeur actuelle, plus-value latente, résultat réalisé, performance et fiscalité estimée.',
     editorial: {
       lastReviewed: '2026-09-02',
     },
@@ -1333,7 +1314,7 @@ export const SEO_PAGES = {
       href: APP_ROUTES.calculationMethod,
       label: 'Voir la méthode complète',
     },
-    title: 'Suivi des plus-values : latent, réalisé et performance',
+    title: PUBLIC_PAGE_INTENTS[APP_ROUTES.capitalGainsTracking].title,
   },
 } satisfies Record<SeoPageKey, SeoPageConfig>;
 
@@ -1344,16 +1325,18 @@ export const SEO_PAGES = {
  * @returns Next.js metadata for search and social previews.
  */
 export function buildSeoPageMetadata(config: SeoPageConfig): Metadata {
+  const intent = PUBLIC_PAGE_INTENTS[config.canonicalPath];
+
   return {
-    title: config.title,
-    description: config.description,
+    title: intent.title,
+    description: intent.description,
     alternates: {
       canonical: config.canonicalPath,
     },
     keywords: [...config.keywords],
     openGraph: {
-      title: `${config.title} | Patriviz`,
-      description: config.description,
+      title: `${intent.title} | Patriviz`,
+      description: intent.description,
       url: config.canonicalPath,
       siteName: 'Patriviz',
       locale: 'fr_FR',
@@ -1361,8 +1344,8 @@ export function buildSeoPageMetadata(config: SeoPageConfig): Metadata {
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${config.title} | Patriviz`,
-      description: config.description,
+      title: `${intent.title} | Patriviz`,
+      description: intent.description,
     },
   };
 }
