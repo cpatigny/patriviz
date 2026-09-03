@@ -76,6 +76,13 @@ France filter are comparable. CTR values marked “calculated” are clicks divi
 by impressions from the same captured pair. Pair-level average position was not
 visible in the supplied captures and remains unknown.
 
+The overall 28-day baseline is factual and complete for the exported totals,
+device split, visible query aggregates, visible page aggregates, index coverage
+and available field CWV status. The planned exhaustive query/page sub-deliverable
+is **incomplete**: three suspected groups have no comparable pair export, and
+the two available query views do not expose pair-level average position. This
+document records that gap rather than treating absent evidence as zero.
+
 ### Home, manual and no-bank group
 
 | Query | Page | Clicks | Impressions | CTR | Average position |
@@ -103,6 +110,14 @@ The user reports that the other queries inspected received zero clicks. No page
 or impression values are inferred from that statement. Captures covering three
 months or omitting the France filter are non-comparable and are excluded from
 the baseline tables.
+
+To complete this sub-deliverable, Search Console must be queried again with Web,
+France and the exact 4–31 August 2026 range. For each relevant visible query in
+the wealth/dashboard, portfolio/PEA/CTO and gains/method/calculator groups, open
+the **Pages** dimension and export clicks, impressions, CTR and average position.
+The same export is needed for `suivi patrimoine` and `excel suivi patrimoine` to
+fill their missing pair-level positions. Zero-click pairs remain useful when
+they have impressions; a zero-click statement alone is not a pair record.
 
 ## Index coverage
 
@@ -142,6 +157,9 @@ data and is not substituted for INP.
   this export; hidden queries must remain unclassified.
 - Pair-level positions were not captured, and only two query views meet the full
   comparison contract.
+- Exhaustive query/page coverage remains pending for three suspected groups;
+  Task 2's aggregate baseline is recorded, but that planned sub-deliverable is
+  not complete.
 - Low volumes make CTR and position volatile, particularly by device.
 - Index coverage was updated three days before the performance period ended.
 - Field CWV is unavailable because CrUX has insufficient traffic.

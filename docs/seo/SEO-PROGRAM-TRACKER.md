@@ -40,7 +40,7 @@ timeout predates the SEO program and must not be attributed to a lot.
 | Lot C — Priority Financial Content Sourcing                     | in progress | `codex/seo-lot-c` / PR #176 merged into `staging`   | `/methode-calculs`, `/suivi-plus-values`, performance/Modified Dietz/XIRR/TWR calculators, `/suivi-pea`, `/suivi-cto` and `/suivi-assurance-vie` show honest attribution and explicit review dates; material claims have nearby exact primary citations; calculations and limitations remain consistent; no FAQ rich-result promise or unsupported financial claim is introduced.                                                                                                         | Not deployed | Organic impressions, clicks, CTR and average position: unknown (Google Search Console required).                                                                                   | PR #176 is merged into `staging`; deployment is not evidenced and measurement remains unknown.                                                                                   |
 | Lot D — Public Performance and Caching                          | in progress | `codex/seo-lot-d` / PR #177 merged into `staging`   | 5 comparable mobile Lighthouse runs establish the local-production baseline and 5 comparable post-change runs measure the result; the consent notice is server-rendered from the versioned cookie status and PostHog is absent from the initial route until consent is granted; navigation, consent semantics, PostHog privacy settings and Sentry remain covered; CLS ≤ 0.1; TBT remains laboratory-only and INP uses field data.                                                        | Not deployed | Local lab median after optimization: LCP 4.29 s, CLS 0.000, TBT 276 ms, against 5.31 s / 0.000 / 426 ms before. Field INP/Core Web Vitals: unknown (CrUX/Search Console required). | PR #177 is merged into `staging`; no production deployment evidence is recorded. LCP improved 19.3% but missed the <2.5 s target. No CDN cache, CSP or Sentry change is claimed. |
 | Lot E — Metadata and JSON-LD Consistency                        | in progress | `codex/seo-lot-e` / PR #178 merged into `staging`   | Every indexable public page has a unique title, description, H1 and canonical; intent matrix tests pass; JSON-LD parses with shared Organization, WebSite and SoftwareApplication identifiers and no fabricated ratings, reviews, credentials or profiles; local representative rendering tests pass. Schema.org Validator and Google Rich Results Test remain pending against a deployment containing the merged changes.                                                                  | Not deployed | Organic impressions, clicks, CTR and average position: unknown (Google Search Console required).                                                                                   | PR #178 is merged into `staging`; production deployment and third-party validation are not evidenced. Sitemap `lastModified` remains absent because no maintained date source covers every emitted URL. |
-| Lot F — Search Console Measurement and Evidence-Based Expansion | in progress | `codex/seo-lot-f` / PR not opened                   | Domain and sitemap are verified in Google Search Console; baseline filters and source are recorded; query/page overlap reports use actual evidence; changes are observed for at least 28 days before consolidation or expansion decisions; branded/non-branded impact is separated where possible; Core Web Vitals conclusions use field data, not a single Lighthouse run.                                                                                                               | Not deployed | Baseline recorded for Web search in France, 4–31 August 2026: 10 clicks, 478 impressions, 2.09% CTR and average position 19.14. Post-deployment review remains pending. | Domain property and successful sitemap are observed. Query privacy thresholds and insufficient CrUX traffic limit segmentation; no merge, redirect or `noindex` decision is permitted from the baseline alone. |
+| Lot F — Search Console Measurement and Evidence-Based Expansion | in progress | `codex/seo-lot-f` / PR not opened                   | Domain and sitemap are verified in Google Search Console; baseline filters and source are recorded; query/page overlap reports use actual evidence; changes are observed for at least 28 days before consolidation or expansion decisions; branded/non-branded impact is separated where possible; Core Web Vitals conclusions use field data, not a single Lighthouse run.                                                                                                               | Not deployed | Aggregate baseline recorded for Web search in France, 4–31 August 2026: 10 clicks, 478 impressions, 2.09% CTR and average position 19.14. Exhaustive query/page coverage and the post-deployment review remain pending. | Domain property and successful sitemap are observed. Three suspected overlap groups lack comparable pair exports and all captured pairs lack average position; no merge, redirect or `noindex` decision is permitted from this partial overlap evidence. |
 
 ## Search Console setup evidence
 
@@ -54,10 +54,11 @@ DNS verification action and token are intentionally not retained.
 
 ## KPI register
 
-Values requiring Search Console, CrUX or a post-deployment observation window are
-`unknown` until that data is available. No guessed traffic targets are recorded.
+Unavailable values remain `unknown`; the table distinguishes the 2 September
+audit, the 3 September Search Console observations and future post-deployment
+measurement. No guessed traffic targets are recorded.
 
-| KPI                             | Baseline (2 Sep 2026)   | Source / condition                                    |
+| KPI                             | Baseline / observation | Source / condition                                    |
 | ------------------------------- | ----------------------- | ----------------------------------------------------- |
 | Sitemap URLs returning HTTP 200 | 19                      | Production audit                                      |
 | Desktop Lighthouse performance  | 100/100 (sampled run)   | Lighthouse laboratory measurement                     |
@@ -100,8 +101,9 @@ Values requiring Search Console, CrUX or a post-deployment observation window ar
 
 ## Known limitations and dependencies
 
-- Search Console, GA4, CrUX field data, keyword volume and complete backlink data
-  were unavailable for the baseline; KPI values depending on them remain unknown.
+- The Search Console aggregate baseline is now available. GA4, CrUX field data,
+  keyword volume and complete backlink data remain unavailable; only KPI values
+  depending on those missing sources remain unknown.
 - Laboratory Lighthouse values are not field Core Web Vitals and TBT must not be
   reported as INP.
 - The post-change local median LCP remains 4.29 s. Its text LCP, React/Sentry
@@ -119,5 +121,9 @@ Values requiring Search Console, CrUX or a post-deployment observation window ar
 - Search Console query thresholds hide 7 of 10 baseline clicks and 205 of 478
   impressions. Field Core Web Vitals and INP remain unknown because CrUX reports
   insufficient usage data for both mobile and desktop.
+- The query/page sub-deliverable is incomplete: three suspected overlap groups
+  lack comparable pair exports, and average position is absent from every
+  captured pair. Completing it requires exports with Web, France and 4–31 August
+  2026 filters that expose clicks, impressions, CTR and position by query/page.
 - All public copy must remain readable UTF-8 French and must not present Clément
   Patigny as a financial expert, adviser or regulated professional.
