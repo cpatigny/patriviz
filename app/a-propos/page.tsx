@@ -13,6 +13,7 @@ import {
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
+import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
 
 const ABOUT_TITLE = 'À propos de Patriviz : création et méthode éditoriale';
 const ABOUT_DESCRIPTION =
@@ -57,12 +58,14 @@ const aboutJsonLd = {
   '@graph': [
     {
       '@type': 'AboutPage',
+      about: { '@id': SCHEMA_ENTITY_IDS.organization },
       description: ABOUT_DESCRIPTION,
       inLanguage: 'fr-FR',
       name: 'À propos de Patriviz',
       url: 'https://patriviz.com/a-propos',
     },
     {
+      '@id': SCHEMA_ENTITY_IDS.organization,
       '@type': 'Organization',
       name: 'Patriviz',
       url: 'https://patriviz.com',

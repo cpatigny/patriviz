@@ -8,6 +8,7 @@ import {
   BILLING_PLANS,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
 import { LandingHero } from './_marketing/landing-hero';
 import { LandingProofSections } from './_marketing/landing-proof-sections';
 import { LandingGettingStarted } from './_marketing/landing-getting-started';
@@ -95,6 +96,7 @@ function buildHomeJsonLd() {
     '@context': 'https://schema.org',
     '@graph': [
       {
+        '@id': SCHEMA_ENTITY_IDS.organization,
         '@type': 'Organization',
         name: 'Patriviz',
         url: 'https://patriviz.com',
@@ -105,13 +107,16 @@ function buildHomeJsonLd() {
         },
       },
       {
+        '@id': SCHEMA_ENTITY_IDS.website,
         '@type': 'WebSite',
         description: HOME_DESCRIPTION,
         inLanguage: 'fr-FR',
         name: 'Patriviz',
+        publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
         url: 'https://patriviz.com',
       },
       {
+        '@id': SCHEMA_ENTITY_IDS.software,
         '@type': 'SoftwareApplication',
         applicationCategory: 'FinanceApplication',
         description: HOME_DESCRIPTION,
@@ -125,6 +130,7 @@ function buildHomeJsonLd() {
           priceCurrency: 'EUR',
         })),
         operatingSystem: 'Web',
+        publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
         url: 'https://patriviz.com',
       },
     ],
