@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 
 import {
   ANALYTICS_CONSENT_COOKIE,
@@ -80,6 +81,12 @@ describe('AnalyticsConsentManager', () => {
     expect(
       screen.getByText('Votre choix : aucun choix enregistré'),
     ).not.toBeNull();
+  });
+
+  it('includes a pending consent notice in the server-rendered HTML', () => {
+    expect(renderToString(<AnalyticsConsentManager />)).toContain(
+      'Patriviz utilise des cookies nécessaires au fonctionnement du service.',
+    );
   });
 
   it('grants consent from the banner', async () => {

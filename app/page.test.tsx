@@ -1,23 +1,17 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import HomePage, { metadata } from './page';
 import { LANDING_PREVIEW } from './_marketing/landing-preview-data';
 
-jest.mock('@/components/auth/sign-in-link-button', () => ({
-  SignInLinkButton: ({
-    className,
-    label = 'Connexion',
-  }: {
-    className?: string;
-    label?: string;
-  }) => (
-    <a className={className} href="/login">
-      {label}
-    </a>
-  ),
+const captureAnalyticsEventMock = jest.fn();
+
+jest.mock('@/lib/analytics/client', () => ({
+  ...jest.requireActual('@/lib/analytics/client'),
+  captureAnalyticsEvent: (...args: unknown[]) =>
+    captureAnalyticsEventMock(...args),
 }));
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -45,6 +39,10 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('HomePage', () => {
+  beforeEach(() => {
+    captureAnalyticsEventMock.mockClear();
+  });
+
   it('explains the same financial story and links to its guides and pricing', async () => {
     render(await HomePage());
     const proof = screen.getByRole('region', {
@@ -121,6 +119,44 @@ describe('HomePage', () => {
     expect(
       within(hero).getByRole('list', { name: 'Répartition par compte' }),
     ).toHaveTextContent(/79\s?600 €.*35\s?800 €.*13\s?000 €/u);
+  });
+
+  it('keeps the hero signup and demo analytics semantics', async () => {
+    render(await HomePage());
+    const hero = screen.getByRole('region', {
+      name: 'Votre patrimoine, enfin lisible.',
+    });
+
+    fireEvent.click(
+      within(hero).getByRole('link', { name: 'Commencer gratuitement' }),
+    );
+    fireEvent.click(
+      within(hero).getByRole('link', { name: 'Essayer la démo' }),
+    );
+
+    expect(captureAnalyticsEventMock.mock.calls).toEqual(
+      expect.arrayContaining([
+        ['signup_started', { pathname: '/login', source: 'landing' }],
+        [
+          'public_action_clicked',
+          {
+            action: 'signup_clicked',
+            destination_pathname: '/login',
+            pathname: '/login',
+            source: 'landing',
+          },
+        ],
+        [
+          'public_action_clicked',
+          {
+            action: 'cta_clicked',
+            destination_pathname: '/demo',
+            pathname: '/',
+            source: 'landing',
+          },
+        ],
+      ]),
+    );
   });
 
   it('declares a clear search title for the landing page', () => {

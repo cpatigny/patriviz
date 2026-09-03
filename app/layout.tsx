@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope } from 'next/font/google';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 import './globals.css';
 import { SiteFooter } from '@/components/app/site-footer';
@@ -8,6 +8,10 @@ import { AnalyticsConsentManager } from '@/components/analytics/analytics-consen
 import { ThemeProvider } from '@/components/app/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import {
+  ANALYTICS_CONSENT_COOKIE,
+  parseAnalyticsConsentStatus,
+} from '@/lib/analytics/consent';
 import { cn } from '@/lib/utils';
 
 const manrope = Manrope({
@@ -78,7 +82,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const nonce = headerStore.get('x-nonce') ?? undefined;
+  const analyticsConsentStatus = parseAnalyticsConsentStatus(
+    cookieStore.get(ANALYTICS_CONSENT_COOKIE)?.value,
+  );
 
   return (
     <html
@@ -90,7 +98,7 @@ export default async function RootLayout({
         <ThemeProvider nonce={nonce}>
           <TooltipProvider>{children}</TooltipProvider>
           <SiteFooter />
-          <AnalyticsConsentManager />
+          <AnalyticsConsentManager initialStatus={analyticsConsentStatus} />
           <Toaster />
         </ThemeProvider>
       </body>

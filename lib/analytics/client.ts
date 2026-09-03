@@ -4,28 +4,33 @@
  * @fileoverview Privacy-gated PostHog browser analytics for Patriviz.
  */
 
-import posthog, {
-  type BeforeSendFn,
-  type CaptureResult,
-  type JsonType,
+import type {
+  BeforeSendFn,
+  CaptureResult,
+  JsonType,
+  PostHog,
 } from 'posthog-js/dist/module.no-external';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_IMPORT_KINDS,
 } from '@/lib/constants/portfolio';
+import {
+  ANALYTICS_CONSENT_COOKIE,
+  ANALYTICS_CONSENT_VERSION,
+  type AnalyticsConsentStatus,
+  parseAnalyticsConsentStatus,
+} from './consent';
 
-export const ANALYTICS_CONSENT_COOKIE = 'patriviz_analytics_consent';
-export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v3';
+export {
+  ANALYTICS_CONSENT_COOKIE,
+  ANALYTICS_CONSENT_STATUSES,
+  ANALYTICS_CONSENT_VERSION,
+  type AnalyticsConsentStatus,
+} from './consent';
 export const ANALYTICS_CONSENT_CHANGED_EVENT =
   'patriviz:analytics-consent-changed';
 export const POSTHOG_EU_HOST = 'https://eu.i.posthog.com';
-
-export const ANALYTICS_CONSENT_STATUSES = {
-  denied: 'denied',
-  granted: 'granted',
-  pending: 'pending',
-} as const;
 
 export const ANALYTICS_EVENTS = {
   accountAdded: 'account_added',
@@ -122,8 +127,6 @@ export const ANALYTICS_ONBOARDING_STEPS = {
   valuation: 'valuation',
 } as const;
 
-export type AnalyticsConsentStatus =
-  (typeof ANALYTICS_CONSENT_STATUSES)[keyof typeof ANALYTICS_CONSENT_STATUSES];
 export type AnalyticsEvent =
   (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS];
 export type AnalyticsSource =
@@ -142,11 +145,6 @@ export type AnalyticsOnboardingStep =
   (typeof ANALYTICS_ONBOARDING_STEPS)[keyof typeof ANALYTICS_ONBOARDING_STEPS];
 export type AnalyticsAccountKind =
   (typeof PORTFOLIO_ACCOUNT_KINDS)[keyof typeof PORTFOLIO_ACCOUNT_KINDS];
-
-type AnalyticsConsentRecord = {
-  status: Exclude<AnalyticsConsentStatus, 'pending'>;
-  version: typeof ANALYTICS_CONSENT_VERSION;
-};
 
 type AnalyticsEventProps = Partial<{
   account_kind: AnalyticsAccountKind;
@@ -225,13 +223,17 @@ const ANALYTICS_PROP_SANITIZERS = {
 >;
 
 let initialized = false;
+let posthogClient: PostHogClient | null = null;
+let posthogLoadPromise: Promise<PostHogClient> | null = null;
+
+type PostHogClient = PostHog;
 
 /**
  * Initializes PostHog when the current browser has granted analytics consent.
  *
  * @returns True when PostHog is available for capture calls.
  */
-export function initAnalyticsIfConsented() {
+export async function initAnalyticsIfConsented() {
   if (!isBrowser() || getAnalyticsConsentStatus() !== 'granted') {
     return false;
   }
@@ -243,6 +245,18 @@ export function initAnalyticsIfConsented() {
   const postHogApiHost = getPostHogApiHost();
 
   if (!postHogApiHost) {
+    return false;
+  }
+
+  let posthog: PostHogClient;
+
+  try {
+    posthog = await loadPostHogClient();
+  } catch {
+    return false;
+  }
+
+  if (getAnalyticsConsentStatus() !== 'granted') {
     return false;
   }
 
@@ -279,11 +293,27 @@ export function captureAnalyticsEvent(
   event: AnalyticsEvent,
   props: AnalyticsEventProps = {},
 ) {
-  if (!ALLOWED_EVENTS.has(event) || !initAnalyticsIfConsented()) {
+  if (!ALLOWED_EVENTS.has(event)) {
+    return;
+  }
+
+  void captureAllowedAnalyticsEvent(event, props);
+}
+
+async function captureAllowedAnalyticsEvent(
+  event: AnalyticsEvent,
+  props: AnalyticsEventProps,
+) {
+  if (!(await initAnalyticsIfConsented())) {
     return;
   }
 
   const safeProps = sanitizeAnalyticsProps(props);
+  const posthog = posthogClient;
+
+  if (!posthog) {
+    return;
+  }
 
   posthog.capture(event, safeProps, {
     send_instantly: true,
@@ -296,8 +326,9 @@ export function captureAnalyticsEvent(
  */
 export function grantAnalyticsConsent() {
   setAnalyticsConsentCookie('granted');
-  initAnalyticsIfConsented();
+  const initialization = initAnalyticsIfConsented();
   notifyAnalyticsConsentChanged();
+  return initialization;
 }
 
 /**
@@ -305,9 +336,9 @@ export function grantAnalyticsConsent() {
  */
 export function denyAnalyticsConsent() {
   setAnalyticsConsentCookie('denied');
-  if (initialized) {
-    posthog.opt_out_capturing();
-    posthog.reset();
+  if (initialized && posthogClient) {
+    posthogClient.opt_out_capturing();
+    posthogClient.reset();
   }
   notifyAnalyticsConsentChanged();
 }
@@ -325,28 +356,7 @@ export function revokeAnalyticsConsent() {
  * @returns The current status or `pending` when missing, invalid, or outdated.
  */
 export function getAnalyticsConsentStatus(): AnalyticsConsentStatus {
-  const rawValue = getCookieValue(ANALYTICS_CONSENT_COOKIE);
-
-  if (!rawValue) {
-    return 'pending';
-  }
-
-  try {
-    const parsed = JSON.parse(decodeURIComponent(rawValue)) as Partial<
-      Record<keyof AnalyticsConsentRecord, unknown>
-    >;
-
-    if (
-      parsed.version !== ANALYTICS_CONSENT_VERSION ||
-      (parsed.status !== 'granted' && parsed.status !== 'denied')
-    ) {
-      return 'pending';
-    }
-
-    return parsed.status;
-  } catch {
-    return 'pending';
-  }
+  return parseAnalyticsConsentStatus(getCookieValue(ANALYTICS_CONSENT_COOKIE));
 }
 
 /**
@@ -561,8 +571,28 @@ function isBrowser() {
   return typeof window !== 'undefined' && typeof document !== 'undefined';
 }
 
+async function loadPostHogClient() {
+  if (posthogClient) {
+    return posthogClient;
+  }
+
+  posthogLoadPromise ??= import('posthog-js/dist/module.no-external')
+    .then((module) => {
+      posthogClient = module.default;
+      return module.default;
+    })
+    .catch((error: unknown) => {
+      posthogLoadPromise = null;
+      throw error;
+    });
+
+  return posthogLoadPromise;
+}
+
 function resetAnalyticsModuleState() {
   initialized = false;
+  posthogClient = null;
+  posthogLoadPromise = null;
 }
 
 export const __analyticsTestUtils = {
