@@ -57,7 +57,7 @@ Les composants marketing inspectés étaient déjà rendus côté serveur. Aucun
 
 ## Mesure après optimisation
 
-La comparaison reprend strictement le protocole de référence : même build locale de production, URL, Lighthouse 13.4.1, profil mobile 412 × 823 à DPR 1.75, user agent, throttling simulé et CPU ×4. Chaque ligne provient d'une navigation froide avec stockage navigateur réinitialisé. Les artefacts bruts ignorés par Git sont `artifacts/seo/lighthouse-mobile-task4-final-run-{1..5}.json`.
+La comparaison reprend strictement le protocole de référence : même build locale de production, URL, Lighthouse 13.4.1, profil mobile 412 × 823 à DPR 1.75, user agent, throttling simulé et CPU ×4. Chaque ligne provient d'une navigation froide avec stockage navigateur réinitialisé. Les cinq mesures ont été lancées le 3 septembre 2026 à 11:12:43, 11:13:06, 11:13:24, 11:13:40 et 11:13:59 UTC. Les artefacts bruts ignorés par Git sont `artifacts/seo/lighthouse-mobile-task4-final-run-{1..5}.json`.
 
 | Run         |  Score |        FCP |        LCP |        TBT |       CLS |               Transfert |
 | ----------- | -----: | ---------: | ---------: | ---------: | --------: | ----------------------: |
