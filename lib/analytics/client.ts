@@ -224,6 +224,7 @@ const ANALYTICS_PROP_SANITIZERS = {
 
 let initialized = false;
 let posthogClient: PostHogClient | null = null;
+let posthogInitializationPromise: Promise<boolean> | null = null;
 let posthogLoadPromise: Promise<PostHogClient> | null = null;
 
 type PostHogClient = PostHog;
@@ -238,7 +239,9 @@ export async function initAnalyticsIfConsented() {
     return false;
   }
 
-  if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) {
+  const posthogProjectKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
+
+  if (!posthogProjectKey) {
     return false;
   }
 
@@ -261,26 +264,44 @@ export async function initAnalyticsIfConsented() {
   }
 
   if (!initialized) {
-    posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
-      api_host: postHogApiHost,
-      autocapture: false,
-      before_send: filterAnalyticsCapture,
-      capture_pageview: false,
-      capture_pageleave: false,
-      capture_performance: false,
-      disable_session_recording: true,
-      opt_out_capturing_by_default: false,
-      opt_out_useragent_filter: process.env.NODE_ENV === 'development',
-      persistence: 'localStorage+cookie',
-      advanced_disable_feature_flags: true,
-      advanced_disable_toolbar_metrics: true,
+    posthogInitializationPromise ??= runPostHogOperation(() =>
+      posthog.init(posthogProjectKey, {
+        api_host: postHogApiHost,
+        autocapture: false,
+        before_send: filterAnalyticsCapture,
+        capture_pageview: false,
+        capture_pageleave: false,
+        capture_performance: false,
+        disable_session_recording: true,
+        opt_out_capturing_by_default: false,
+        opt_out_useragent_filter: process.env.NODE_ENV === 'development',
+        persistence: 'localStorage+cookie',
+        advanced_disable_feature_flags: true,
+        advanced_disable_toolbar_metrics: true,
+      }),
+    ).then((succeeded) => {
+      initialized = succeeded;
+
+      if (!succeeded) {
+        posthogInitializationPromise = null;
+      }
+
+      return succeeded;
     });
-    initialized = true;
+
+    if (!(await posthogInitializationPromise)) {
+      return false;
+    }
   }
 
-  posthog.opt_in_capturing({ captureEventName: false });
+  if (getAnalyticsConsentStatus() !== 'granted') {
+    await disablePostHogClient(posthog);
+    return false;
+  }
 
-  return true;
+  return runPostHogOperation(() =>
+    posthog.opt_in_capturing({ captureEventName: false }),
+  );
 }
 
 /**
@@ -315,19 +336,26 @@ async function captureAllowedAnalyticsEvent(
     return;
   }
 
-  posthog.capture(event, safeProps, {
-    send_instantly: true,
-    transport: 'fetch',
-  });
+  await runPostHogOperation(() =>
+    posthog.capture(event, safeProps, {
+      send_instantly: true,
+      transport: 'fetch',
+    }),
+  );
 }
 
 /**
  * Persists granted analytics consent for the current legal version.
  */
 export function grantAnalyticsConsent() {
+  const previousStatus = getAnalyticsConsentStatus();
   setAnalyticsConsentCookie('granted');
   const initialization = initAnalyticsIfConsented();
-  notifyAnalyticsConsentChanged();
+
+  if (previousStatus !== 'granted') {
+    notifyAnalyticsConsentChanged();
+  }
+
   return initialization;
 }
 
@@ -337,8 +365,7 @@ export function grantAnalyticsConsent() {
 export function denyAnalyticsConsent() {
   setAnalyticsConsentCookie('denied');
   if (initialized && posthogClient) {
-    posthogClient.opt_out_capturing();
-    posthogClient.reset();
+    void disablePostHogClient(posthogClient);
   }
   notifyAnalyticsConsentChanged();
 }
@@ -589,9 +616,28 @@ async function loadPostHogClient() {
   return posthogLoadPromise;
 }
 
+async function disablePostHogClient(posthog: PostHogClient) {
+  await Promise.all([
+    runPostHogOperation(() => posthog.opt_out_capturing()),
+    runPostHogOperation(() => posthog.reset()),
+  ]);
+}
+
+function runPostHogOperation(operation: () => unknown): Promise<boolean> {
+  try {
+    return Promise.resolve(operation()).then(
+      () => true,
+      () => false,
+    );
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 function resetAnalyticsModuleState() {
   initialized = false;
   posthogClient = null;
+  posthogInitializationPromise = null;
   posthogLoadPromise = null;
 }
 

@@ -16,6 +16,7 @@ jest.mock('posthog-js/dist/module.no-external', () => {
 
 import {
   ANALYTICS_CONSENT_COOKIE,
+  ANALYTICS_CONSENT_CHANGED_EVENT,
   ANALYTICS_CONSENT_VERSION,
   ANALYTICS_CALCULATOR_RESULT_STATUSES,
   ANALYTICS_CALCULATOR_TYPES,
@@ -284,6 +285,114 @@ describe('analytics client', () => {
     expect(getAnalyticsImportKind('raw-user-value')).toBeUndefined();
   });
 
+  it('fails closed when consent is denied during asynchronous PostHog initialization', async () => {
+    let resolveInitialization: () => void = () => undefined;
+    mockPosthog.init.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveInitialization = resolve;
+        }),
+    );
+
+    const initialization = grantAnalyticsConsent();
+    await flushAnalyticsOperations();
+
+    expect(mockPosthog.init).toHaveBeenCalledTimes(1);
+
+    denyAnalyticsConsent();
+    resolveInitialization();
+
+    await expect(initialization).resolves.toBe(false);
+    expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled();
+    expect(mockPosthog.opt_out_capturing).toHaveBeenCalledTimes(1);
+    expect(mockPosthog.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['throws', 'rejects'] as const)(
+    'fails closed when PostHog init %s',
+    async (failureMode) => {
+      failPostHogOperation(mockPosthog.init, failureMode, 'init failed');
+
+      await expect(grantAnalyticsConsent()).resolves.toBe(false);
+
+      expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled();
+
+      await expect(grantAnalyticsConsent()).resolves.toBe(true);
+      expect(mockPosthog.init).toHaveBeenCalledTimes(2);
+      expect(mockPosthog.opt_in_capturing).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['throws', 'rejects'] as const)(
+    'fails closed when PostHog opt-in %s',
+    async (failureMode) => {
+      failPostHogOperation(
+        mockPosthog.opt_in_capturing,
+        failureMode,
+        'opt-in failed',
+      );
+
+      await expect(grantAnalyticsConsent()).resolves.toBe(false);
+
+      expect(mockPosthog.init).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['throws', 'rejects'] as const)(
+    'contains PostHog capture when it %s',
+    async (failureMode) => {
+      await grantAnalyticsConsent();
+      failPostHogOperation(mockPosthog.capture, failureMode, 'capture failed');
+
+      expect(() =>
+        captureAnalyticsEvent(ANALYTICS_EVENTS.landingViewed, {
+          pathname: '/',
+          source: ANALYTICS_SOURCES.landing,
+        }),
+      ).not.toThrow();
+      await flushAnalyticsOperations();
+
+      expect(mockPosthog.capture).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ['opt-out', 'throws'],
+    ['opt-out', 'rejects'],
+    ['reset', 'throws'],
+    ['reset', 'rejects'],
+  ] as const)(
+    'contains PostHog %s when it %s and completes denial',
+    async (operation, failureMode) => {
+      await grantAnalyticsConsent();
+      const consentChangedListener = jest.fn();
+      window.addEventListener(
+        ANALYTICS_CONSENT_CHANGED_EVENT,
+        consentChangedListener,
+      );
+      const failingMock =
+        operation === 'opt-out'
+          ? mockPosthog.opt_out_capturing
+          : mockPosthog.reset;
+      failPostHogOperation(failingMock, failureMode, `${operation} failed`);
+
+      try {
+        expect(() => denyAnalyticsConsent()).not.toThrow();
+        await flushAnalyticsOperations();
+
+        expect(getAnalyticsConsentStatus()).toBe('denied');
+        expect(consentChangedListener).toHaveBeenCalledTimes(1);
+        expect(mockPosthog.opt_out_capturing).toHaveBeenCalledTimes(1);
+        expect(mockPosthog.reset).toHaveBeenCalledTimes(1);
+      } finally {
+        window.removeEventListener(
+          ANALYTICS_CONSENT_CHANGED_EVENT,
+          consentChangedListener,
+        );
+      }
+    },
+  );
+
   it('loads PostHog only after current-version consent is granted', async () => {
     jest.resetModules();
     const posthogModuleLoadMock = jest.fn();
@@ -345,6 +454,27 @@ describe('analytics client', () => {
     }
   });
 });
+
+function failPostHogOperation(
+  operation: jest.Mock,
+  failureMode: 'throws' | 'rejects',
+  message: string,
+) {
+  const error = new Error(message);
+
+  if (failureMode === 'throws') {
+    operation.mockImplementationOnce(() => {
+      throw error;
+    });
+    return;
+  }
+
+  operation.mockRejectedValueOnce(error);
+}
+
+async function flushAnalyticsOperations() {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 function getCookieValue(name: string) {
   const prefix = `${name}=`;

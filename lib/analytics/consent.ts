@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Shared versioned analytics-consent contract for server and browser runtimes.
+ */
+
 export const ANALYTICS_CONSENT_COOKIE = 'patriviz_analytics_consent';
 export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v3';
 
@@ -17,6 +21,9 @@ type AnalyticsConsentRecord = {
 
 /**
  * Parses the versioned analytics consent cookie without browser-only APIs.
+ *
+ * @param rawValue URI-encoded cookie value, or an absent value.
+ * @returns The stored current-version decision, otherwise `pending`.
  */
 export function parseAnalyticsConsentStatus(
   rawValue: string | null | undefined,
