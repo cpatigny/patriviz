@@ -23,15 +23,9 @@ describe('AuthenticatedPublicHeaderMenu', () => {
         user={{
           billingPlan: BILLING_PLANS.free,
           email: 'user@example.com',
-          id: 'user-id',
           isAdmin: false,
           name: 'Clement',
-          globalLegalAcceptanceMode: 'initial',
-          profileId: 'profile-1',
-          requiresGlobalLegalAcceptance: false,
-          requiresSubscriptionLegalAcceptance: false,
           role: USER_ROLES.user,
-          subscriptionLegalAcceptanceMode: 'initial',
         }}
       />,
     );

@@ -46,9 +46,7 @@ function withContentSecurityPolicy(response: NextResponse) {
   return response;
 }
 
-function nextWithContentSecurityPolicy(
-  request: Parameters<Parameters<typeof auth>[0]>[0],
-) {
+function nextWithContentSecurityPolicy(request: NextRequest) {
   const { csp, nonce } = createContentSecurityPolicyHeader();
   const requestHeaders = new Headers(request.headers);
 
@@ -67,12 +65,57 @@ function nextWithContentSecurityPolicy(
   return response;
 }
 
-function isPublicEntryPath(pathname: string) {
-  return pathname === APP_ROUTES.home;
-}
+const PUBLIC_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
+  APP_ROUTES.home,
+  APP_ROUTES.about,
+  APP_ROUTES.excelAlternativeWealthTracking,
+  APP_ROUTES.modifiedDietzCalculator,
+  APP_ROUTES.performancePortfolioCalculator,
+  APP_ROUTES.xirrPortfolioCalculator,
+  APP_ROUTES.twrCalculator,
+  APP_ROUTES.cookies,
+  APP_ROUTES.demo,
+  APP_ROUTES.portfolioCsvImport,
+  APP_ROUTES.legalNotice,
+  APP_ROUTES.calculationMethod,
+  APP_ROUTES.tools,
+  APP_ROUTES.privacy,
+  APP_ROUTES.subscriptionTerms,
+  APP_ROUTES.assuranceVieTracking,
+  APP_ROUTES.ctoTracking,
+  APP_ROUTES.wealthTracking,
+  APP_ROUTES.manualWealthTracking,
+  APP_ROUTES.noBankConnectionWealthTracking,
+  APP_ROUTES.peaTracking,
+  APP_ROUTES.capitalGainsTracking,
+  APP_ROUTES.stockPortfolioTracking,
+  APP_ROUTES.support,
+  APP_ROUTES.wealthDashboard,
+  APP_ROUTES.terms,
+]);
 
-function isPublicAnonymousPath(pathname: string) {
-  return pathname === APP_ROUTES.home || pathname === APP_ROUTES.authError;
+const SESSION_INDEPENDENT_PATHS: ReadonlySet<string> = new Set([
+  APP_ROUTES.authError,
+  APP_ROUTES.publicHeaderSession,
+  '/api/billing/checkout',
+  '/api/billing/portal',
+  '/api/billing/webhook',
+  '/api/cron/legal-acceptance-purge',
+  '/api/cron/portfolio-import-cleanup',
+  '/api/cron/session-cleanup',
+  '/api/health/live',
+  '/api/health/ready',
+  '/api/observability/valuation-client-slow',
+  '/icon.svg',
+  '/manifest.webmanifest',
+  '/opengraph-image.png',
+]);
+
+function isSessionIndependentPath(pathname: string) {
+  return (
+    PUBLIC_DOCUMENT_PATHS.has(pathname) ||
+    SESSION_INDEPENDENT_PATHS.has(pathname)
+  );
 }
 
 function isProtectedPath(pathname: string) {
@@ -82,6 +125,8 @@ function isProtectedPath(pathname: string) {
     pathname === APP_ROUTES.accounts ||
     pathname.startsWith(`${APP_ROUTES.accounts}/`) ||
     pathname === APP_ROUTES.settings ||
+    pathname.startsWith(`${APP_ROUTES.settings}/`) ||
+    pathname === APP_ROUTES.checkoutPlan ||
     pathname === APP_ROUTES.admin ||
     pathname.startsWith(`${APP_ROUTES.admin}/`)
   );
@@ -91,29 +136,18 @@ const authProxy = auth((request) => {
   const pathname = request.nextUrl.pathname;
   const isLoggedIn = Boolean(request.auth?.user);
 
-  if (isPublicEntryPath(pathname) && isLoggedIn) {
-    return withContentSecurityPolicy(
-      NextResponse.redirect(new URL(APP_ROUTES.dashboard, request.nextUrl)),
-    );
-  }
-
   if (isProtectedPath(pathname) && !isLoggedIn) {
     return withContentSecurityPolicy(
       NextResponse.redirect(new URL(APP_ROUTES.home, request.nextUrl)),
     );
   }
 
-  if (isPublicAnonymousPath(pathname)) {
-    return nextWithContentSecurityPolicy(request);
-  }
-
   return nextWithContentSecurityPolicy(request);
 });
 
-// Apply rate limiting before auth/session work, then apply the public-entry
-// redirect policy before rendering any matched page:
-// - signed-in users should not stay on `/`
-// - anonymous users should not access protected app surfaces
+// Apply host validation and rate limiting before choosing whether an explicitly
+// classified route can bypass Auth.js. All unclassified paths remain fail-closed
+// behind the authenticated proxy wrapper.
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const hostResponse = enforceAllowedHost(request);
 
@@ -125,6 +159,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   if (rateLimitResponse) {
     return rateLimitResponse;
+  }
+
+  if (isSessionIndependentPath(request.nextUrl.pathname)) {
+    return nextWithContentSecurityPolicy(request);
   }
 
   return authProxy(request, event as never);
