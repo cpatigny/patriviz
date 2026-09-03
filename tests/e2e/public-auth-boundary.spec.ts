@@ -90,6 +90,6 @@ test('protected navigation still redirects anonymous requests before rendering',
   if (!location) {
     throw new Error('Protected redirect did not include a Location header.');
   }
-  expect(new URL(location).pathname).toBe(APP_ROUTES.home);
+  expect(new URL(location, response.url()).pathname).toBe(APP_ROUTES.home);
   expect(response.headers()['cache-control'] ?? '').not.toContain('public');
 });
