@@ -16,11 +16,12 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
 
 import { buildBreadcrumbList } from '../_marketing/seo-page-content';
 
-const METHOD_DESCRIPTION =
-  'Méthode publique des calculs Patriviz : patrimoine brut, après fiscalité estimée, liquidités, plus-values, résultat réalisé et performance annuelle.';
+const METHOD_INTENT = PUBLIC_PAGE_INTENTS[APP_ROUTES.calculationMethod];
+const METHOD_DESCRIPTION = METHOD_INTENT.description;
 const METHOD_LAST_REVIEWED = '2026-09-02';
 
 type IndicatorSection = {
@@ -35,13 +36,13 @@ type IndicatorSection = {
 };
 
 export const metadata: Metadata = {
-  title: 'Méthode de calcul Patriviz : valeur, performance et plus-values',
+  title: METHOD_INTENT.title,
   description: METHOD_DESCRIPTION,
   alternates: {
     canonical: APP_ROUTES.calculationMethod,
   },
   openGraph: {
-    title: 'Méthode de calcul Patriviz : valeur, performance et plus-values',
+    title: METHOD_INTENT.title,
     description: METHOD_DESCRIPTION,
     url: APP_ROUTES.calculationMethod,
     siteName: 'Patriviz',
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Méthode de calcul Patriviz : valeur, performance et plus-values',
+    title: METHOD_INTENT.title,
     description: METHOD_DESCRIPTION,
   },
 };

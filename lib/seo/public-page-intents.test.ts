@@ -9,10 +9,12 @@ import {
   SEO_PAGES,
   buildSeoPageMetadata,
 } from '@/app/_marketing/seo-page-content';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
   PUBLIC_PAGE_INTENTS,
   PUBLIC_PAGE_INTENT_TITLE_LENGTH_EXCEPTIONS,
+  type PublicPageIntentPath,
 } from './public-page-intents';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -20,6 +22,59 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 const SITE_URL = 'https://patriviz.com';
+
+const standaloneMetadataModules = [
+  { modulePath: '@/app/page', path: APP_ROUTES.home },
+  { modulePath: '@/app/demo/page', path: APP_ROUTES.demo },
+  { modulePath: '@/app/a-propos/page', path: APP_ROUTES.about },
+  { modulePath: '@/app/outils/page', path: APP_ROUTES.tools },
+  {
+    modulePath: '@/app/methode-calculs/page',
+    path: APP_ROUTES.calculationMethod,
+  },
+] as const satisfies ReadonlyArray<{
+  modulePath: string;
+  path: PublicPageIntentPath;
+}>;
+
+function loadStandaloneMetadataWithOverriddenIntent(
+  modulePath: string,
+  path: PublicPageIntentPath,
+) {
+  const title = `Titre de contrôle pour ${path}`;
+  const description = `Description de contrôle pour ${path}`;
+  let metadata: import('next').Metadata | undefined;
+
+  jest.isolateModules(() => {
+    jest.doMock('@/lib/seo/public-page-intents', () => {
+      const actual = jest.requireActual<typeof import('./public-page-intents')>(
+        './public-page-intents',
+      );
+
+      return {
+        ...actual,
+        PUBLIC_PAGE_INTENTS: {
+          ...actual.PUBLIC_PAGE_INTENTS,
+          [path]: {
+            ...actual.PUBLIC_PAGE_INTENTS[path],
+            description,
+            title,
+          },
+        },
+      };
+    });
+
+    metadata = (require(modulePath) as { metadata: import('next').Metadata })
+      .metadata;
+  });
+  jest.dontMock('@/lib/seo/public-page-intents');
+
+  if (!metadata) {
+    throw new Error(`Les métadonnées de ${path} n’ont pas été chargées.`);
+  }
+
+  return { description, metadata, title };
+}
 
 describe('PUBLIC_PAGE_INTENTS', () => {
   it('covers every indexable acquisition route and no public noindex utility route', () => {
@@ -91,4 +146,18 @@ describe('PUBLIC_PAGE_INTENTS', () => {
 
     expect(sitemap().every(({ url }) => url.startsWith(SITE_URL))).toBe(true);
   });
+
+  it.each(standaloneMetadataModules)(
+    'uses the intent matrix at runtime for the standalone %s metadata',
+    ({ modulePath, path }) => {
+      const { description, metadata, title } =
+        loadStandaloneMetadataWithOverriddenIntent(modulePath, path);
+
+      expect(metadata).toMatchObject({ description, title });
+      expect(metadata.openGraph).toEqual(
+        expect.objectContaining({ description }),
+      );
+      expect(metadata.alternates?.canonical).toBe(path);
+    },
+  );
 });

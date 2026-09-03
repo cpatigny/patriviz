@@ -13,11 +13,12 @@ import {
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { EDITORIAL_AUTHOR } from '@/lib/seo/editorial-content';
+import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
 import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
 
-const ABOUT_TITLE = 'À propos de Patriviz : création et méthode éditoriale';
-const ABOUT_DESCRIPTION =
-  'Découvrez Patriviz, un tableau de bord de patrimoine manuel conçu pour suivre ses comptes sans connexion bancaire.';
+const ABOUT_INTENT = PUBLIC_PAGE_INTENTS[APP_ROUTES.about];
+const ABOUT_TITLE = ABOUT_INTENT.title;
+const ABOUT_DESCRIPTION = ABOUT_INTENT.description;
 
 export const metadata: Metadata = {
   title: ABOUT_TITLE,
