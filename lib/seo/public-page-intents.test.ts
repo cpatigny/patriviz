@@ -50,6 +50,12 @@ describe('PUBLIC_PAGE_INTENTS', () => {
       const exception = PUBLIC_PAGE_INTENT_TITLE_LENGTH_EXCEPTIONS[path];
 
       if (intent.title.length > 60) {
+        if (!exception) {
+          throw new Error(
+            `Le titre de ${path} dépasse 60 caractères sans justification documentée.`,
+          );
+        }
+
         expect(exception).toEqual(
           expect.objectContaining({
             rationale: expect.any(String),
