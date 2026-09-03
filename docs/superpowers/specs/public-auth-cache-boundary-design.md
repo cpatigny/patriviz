@@ -57,7 +57,7 @@ requête publique
   -> copie les Set-Cookie de la réponse session vers la réponse finale
 ```
 
-Le matcher actuel couvre tout sauf les assets Next, images, favicon et métadonnées SEO statiques. `proxy()` appelle ensuite systématiquement `authProxy`. Dans `next-auth/lib/index.js`, `handleAuth` lance une lecture de session puis recopie tous les cookies de cette réponse sur la réponse finale. Dans `@auth/core/lib/init.js`, l’initialisation crée le cookie CSRF et le cookie de callback lorsqu’ils sont absents. Cela explique les deux cookies d’une navigation froide, y compris sur `/api/health/live`.
+Le matcher actuel exclut exactement `/_next/static`, `/_next/image`, `/favicon.ico`, `/robots.txt` et `/sitemap.xml`. Il n’exclut pas `/icon.svg`, `/manifest.webmanifest` ni `/opengraph-image.png` : bien que ces trois ressources soient statiques dans le manifest de build, elles passent actuellement par `authProxy`. Pour toute route couverte, `proxy()` appelle systématiquement `authProxy`. Dans `next-auth/lib/index.js`, `handleAuth` lance une lecture de session puis recopie tous les cookies de cette réponse sur la réponse finale. Dans `@auth/core/lib/init.js`, l’initialisation crée le cookie CSRF et le cookie de callback lorsqu’ils sont absents. Cela explique les deux cookies d’une navigation froide, y compris sur `/api/health/live`.
 
 Avec la stratégie de session `database` configurée dans `auth.ts`, une requête connectée fait aussi une lecture `getSessionAndUser` et peut rafraîchir la session. Ce travail a lieu dans le proxy avant le rendu de la page.
 
@@ -90,7 +90,7 @@ Le chemin React Server Component de `auth()` lit `headers()` et retourne le JSON
 - les pages à nonce ne sont pas cacheables par CDN sans mécanisme additionnel ;
 - PPR est incompatible avec cette CSP, car le shell statique n’a pas accès au nonce.
 
-Le manifest de la build confirme qu’aucune page applicative publique n’est pré-rendue ; seuls `_global-error`, les icônes et les métadonnées statiques le sont. Next.js documente exactement `private, no-cache, no-store, max-age=0, must-revalidate` comme politique des pages dynamiques. Retirer uniquement Auth.js du proxy ou du header ne peut donc pas justifier un `Cache-Control: public` tant que le nonce par requête reste attaché au document.
+Le manifest de la build confirme qu’aucune page applicative publique n’est pré-rendue ; seuls `_global-error`, les icônes et les métadonnées statiques le sont. Ce statut pré-rendu n’empêche pas le proxy d’intercepter actuellement `/icon.svg`, `/manifest.webmanifest` et `/opengraph-image.png`. Next.js documente exactement `private, no-cache, no-store, max-age=0, must-revalidate` comme politique des pages dynamiques. Retirer uniquement Auth.js du proxy ou du header ne peut donc pas justifier un `Cache-Control: public` tant que le nonce par requête reste attaché au document.
 
 ## Groupes de routes décidés
 
@@ -125,7 +125,7 @@ Ces 26 routes doivent produire le même contenu et le même header applicatif in
 - `/tableau-de-bord-patrimoine`
 - `/terms`
 
-Le 404 rendu par `app/not-found.tsx` suit aussi le comportement anonyme, sans lookup de session. Sa réponse reste `no-store` afin d’éviter de partager ou de prolonger un résultat de chemin inconnu.
+Un chemin inconnu n’appartient pas à cette allowlist. Il conserve le chemin `authProxy` et une réponse privée avant de rendre `app/not-found.tsx` avec son statut 404. Ce choix maintient le fail-closed de la frontière session/cache : un futur chemin ne peut pas devenir public et sans lookup de session par simple omission. Le fallback `authProxy` ne remplace pas les contrôles d’autorisation requis dans les pages et handlers privés.
 
 ### Utilitaires publics dynamiques
 
@@ -148,9 +148,20 @@ Le proxy conserve son contrôle de navigation anticipé pour ces groupes, mais l
 
 ### Autres handlers et fichiers statiques
 
-Les handlers billing, webhook, cron, health et observabilité ne sont plus enveloppés par une lecture de session proxy par défaut. Leurs protections propres restent inchangées : session serveur pour checkout/portal, signature Stripe pour le webhook, secret bearer pour cron, validation/rate limit pour l’observabilité et exemption documentée pour health.
+Les handlers existants billing, webhook, cron, health et observabilité sont classés explicitement pour contourner la lecture de session proxy. Leurs protections propres restent inchangées : session serveur pour checkout/portal, signature Stripe pour le webhook, secret bearer pour cron, validation/rate limit pour l’observabilité et exemption documentée pour health. Il ne doit pas exister d’exemption générique telle que `/api/:path*` : un futur handler non classé reste dans `authProxy` et privé jusqu’à l’ajout d’une classification et de tests dédiés.
 
-`/_next/static`, `/_next/image`, `/favicon.ico`, `/icon.svg`, `/manifest.webmanifest`, `/opengraph-image.png`, `/robots.txt` et `/sitemap.xml` restent hors travail de session. La validation d’hôte et le rate limiting doivent rester en amont des branches qui les exigent ; retirer Auth.js ne doit pas retirer ces politiques.
+`/_next/static`, `/_next/image`, `/favicon.ico`, `/robots.txt` et `/sitemap.xml` restent hors travail de session comme aujourd’hui. Le comportement cible ajoute explicitement `/icon.svg`, `/manifest.webmanifest` et `/opengraph-image.png` à la liste sans session : aucune des trois réponses ne doit appeler `authProxy` ni recevoir de cookie Auth.js, et leur politique de cache publique Next.js doit être conservée. La validation d’hôte et le rate limiting doivent rester en amont des branches qui les exigent ; retirer Auth.js ne doit pas retirer ces politiques.
+
+### Règle fail-closed pour les routes futures
+
+Le contournement de `authProxy` repose sur des routes ou familles de routes connues et testées, jamais sur une règle négative large. L’ordre de décision est le suivant :
+
+1. appliquer la validation d’hôte et le rate limiting requis ;
+2. contourner le lookup de session uniquement pour une entrée de l’allowlist publique/sans-session ;
+3. appliquer les règles protégées explicites aux préfixes privés connus ;
+4. envoyer toute route restante dans `authProxy` et conserver une réponse privée.
+
+Pour rendre une future route publique et sans session, son ajout doit modifier l’allowlist explicite et ajouter au minimum un test prouvant que `authProxy` n’est pas appelé, que les politiques d’hôte/rate limit attendues subsistent et que la réponse n’ajoute aucun cookie Auth.js. Un test symétrique sur un chemin fictif non classé doit prouver que le fallback appelle encore `authProxy` et ne reçoit jamais une politique de cache publique.
 
 ## Comparaison des trois options
 
@@ -190,12 +201,12 @@ Cette conception promet « aucun travail de session dans la requête de document
 
 ### Tranche recommandée et compatible avec les contraintes actuelles
 
-| Réponse                                 | Politique                                                                                                                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Documents publics listés                | Aucun `Set-Cookie` Auth.js sur la réponse initiale ; CSP à nonce conservée ; politique dynamique `private, no-cache, no-store, max-age=0, must-revalidate` assumée et vérifiée |
-| `/api/public-header-session`            | `private, no-store`, jamais cacheable, `Vary: Cookie` si nécessaire pour les intermédiaires                                                                                    |
-| `/login`, `/auth/error`, routes privées | `private, no-store`                                                                                                                                                            |
-| Assets et métadonnées statiques         | Politique publique gérée par Next.js, inchangée                                                                                                                                |
+| Réponse                                 | Politique                                                                                                                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents publics listés                | Aucun `Set-Cookie` Auth.js sur la réponse initiale ; CSP à nonce conservée ; politique dynamique `private, no-cache, no-store, max-age=0, must-revalidate` assumée et vérifiée            |
+| `/api/public-header-session`            | `private, no-store`, jamais cacheable, `Vary: Cookie` si nécessaire pour les intermédiaires                                                                                               |
+| `/login`, `/auth/error`, routes privées | `private, no-store`                                                                                                                                                                       |
+| Assets et métadonnées statiques connus  | Aucun appel `authProxy` ; politique publique gérée par Next.js. Le bypass de `/icon.svg`, `/manifest.webmanifest` et `/opengraph-image.png` est une correction explicite de l’état actuel |
 
 Il ne faut pas forcer manuellement `public` ou `s-maxage` sur un document portant un nonce par requête. Un CDN réutiliserait alors le nonce avec le document mis en cache, ce qui contredirait le caractère « one-time » de la protection.
 
@@ -222,6 +233,8 @@ Si cette preuve est obtenue, la politique de cache doit venir du mode statique/I
 Avant toute revendication de réussite :
 
 - tests proxy paramétrés sur les 26 routes publiques : le wrapper Auth.js n’est pas appelé, mais host/rate policies le sont encore ;
+- tests proxy sur `/icon.svg`, `/manifest.webmanifest` et `/opengraph-image.png` : aucun appel Auth.js, aucun cookie Auth.js en production et cache public Next.js conservé ;
+- test d’un chemin futur fictif non classé : passage obligatoire par `authProxy`, sans politique de cache publique ;
 - tests sur chaque préfixe privé, `/checkout/plan` et les routes admin : redirections et rôles inchangés ;
 - tests du header : HTML initial anonyme, enrichissement connecté, réponse anonyme, erreur réseau, session expirée et redirection de `/` ;
 - tests de l’endpoint : DTO minimal, `private, no-store`, rate limit, aucune donnée pour un anonyme ;
