@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
 
 import HomePage, { metadata } from './page';
 import { LANDING_PREVIEW } from './_marketing/landing-preview-data';
@@ -166,6 +167,31 @@ describe('HomePage', () => {
     expect(metadata.description).toBe(
       'Suivez PEA, assurance-vie, CTO, crypto et autres comptes dans un tableau de bord clair, sans connecter vos comptes financiers.',
     );
+  });
+
+  it('links its website and application entities to the Patriviz organization', async () => {
+    render(await HomePage());
+
+    const jsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')
+        ?.textContent ?? '',
+    ) as { '@graph': Array<Record<string, unknown>> };
+    const graph = jsonLd['@graph'];
+    const website = graph.find((node) => node['@type'] === 'WebSite');
+    const software = graph.find(
+      (node) => node['@type'] === 'SoftwareApplication',
+    );
+
+    expect(website).toMatchObject({
+      '@id': SCHEMA_ENTITY_IDS.website,
+      publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
+    });
+    expect(software).toMatchObject({
+      '@id': SCHEMA_ENTITY_IDS.software,
+      publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
+    });
+    expect(software).not.toHaveProperty('aggregateRating');
+    expect(software).not.toHaveProperty('review');
   });
 
   it('renders the public landing page and primary sign-in CTA', async () => {

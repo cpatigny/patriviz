@@ -27,6 +27,10 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import {
+  PUBLIC_PAGE_INTENTS,
+  type PublicPageIntentPath,
+} from '@/lib/seo/public-page-intents';
 
 import { PerformanceCalculatorClient } from './performance-calculator-client';
 import { CalculatorEducation } from './calculator-education';
@@ -46,8 +50,7 @@ export type CalculatorPageKey = 'global' | 'modifiedDietz' | 'tri' | 'twr';
 
 type CalculatorPageConfig = {
   calculatorMode: 'global' | 'modified-dietz' | 'tri' | 'twr';
-  canonicalPath: string;
-  description: string;
+  canonicalPath: PublicPageIntentPath;
   editorial: {
     lastReviewed: string;
     methodSources: readonly EditorialSource[];
@@ -62,15 +65,12 @@ type CalculatorPageConfig = {
   primaryCta: string;
   related: ReadonlyArray<{ href: string; label: string; text: string }>;
   secondaryCta: string;
-  title: string;
 };
 
 export const CALCULATOR_PAGES = {
   global: {
     calculatorMode: 'global',
     canonicalPath: APP_ROUTES.performancePortfolioCalculator,
-    description:
-      'Calculez la performance d’un portefeuille avec apports et retraits, puis comprenez quand utiliser Modified Dietz, TRI/XIRR ou TWR.',
     editorial: {
       lastReviewed: CALCULATOR_LAST_REVIEWED,
       methodSources: [GIPS_HANDBOOK_SOURCE, MICROSOFT_XIRR_SOURCE],
@@ -118,13 +118,10 @@ export const CALCULATOR_PAGES = {
       },
     ],
     secondaryCta: 'Découvrir le suivi de portefeuille',
-    title: 'Calculateur performance portefeuille : apports, retraits et TRI',
   },
   modifiedDietz: {
     calculatorMode: 'modified-dietz',
     canonicalPath: APP_ROUTES.modifiedDietzCalculator,
-    description:
-      'Calculez une performance sur la période avec Modified Dietz lorsque votre portefeuille a reçu des apports ou subi des retraits.',
     editorial: {
       lastReviewed: CALCULATOR_LAST_REVIEWED,
       methodSources: [GIPS_HANDBOOK_SOURCE],
@@ -172,14 +169,10 @@ export const CALCULATOR_PAGES = {
       },
     ],
     secondaryCta: 'Suivre mes performances dans Patriviz',
-    title:
-      'Calculateur Modified Dietz : formule et performance de portefeuille',
   },
   tri: {
     calculatorMode: 'tri',
     canonicalPath: APP_ROUTES.xirrPortfolioCalculator,
-    description:
-      'Calculez un TRI/XIRR à partir de flux datés : investissements, retraits, revenus et valeur finale du portefeuille.',
     editorial: {
       lastReviewed: CALCULATOR_LAST_REVIEWED,
       methodSources: [MICROSOFT_XIRR_SOURCE],
@@ -227,13 +220,10 @@ export const CALCULATOR_PAGES = {
       },
     ],
     secondaryCta: 'Découvrir le suivi de portefeuille',
-    title: 'Calculateur TRI portefeuille : XIRR et flux datés',
   },
   twr: {
     calculatorMode: 'twr',
     canonicalPath: APP_ROUTES.twrCalculator,
-    description:
-      'Calculez un TWR à partir de valorisations autour des apports et retraits, pour isoler la performance du portefeuille.',
     editorial: {
       lastReviewed: CALCULATOR_LAST_REVIEWED,
       methodSources: [GIPS_HANDBOOK_SOURCE],
@@ -281,7 +271,6 @@ export const CALCULATOR_PAGES = {
       },
     ],
     secondaryCta: 'Suivre mes performances dans Patriviz',
-    title: 'Calculateur TWR : performance hors versements et retraits',
   },
 } as const satisfies Record<CalculatorPageKey, CalculatorPageConfig>;
 
@@ -294,15 +283,17 @@ export const CALCULATOR_PAGES = {
 export function buildCalculatorPageMetadata(
   config: CalculatorPageConfig,
 ): Metadata {
+  const intent = PUBLIC_PAGE_INTENTS[config.canonicalPath];
+
   return {
-    title: config.title,
-    description: config.description,
+    title: intent.title,
+    description: intent.description,
     alternates: {
       canonical: config.canonicalPath,
     },
     openGraph: {
-      title: `${config.title} | Patriviz`,
-      description: config.description,
+      title: `${intent.title} | Patriviz`,
+      description: intent.description,
       locale: 'fr_FR',
       siteName: 'Patriviz',
       type: 'website',
@@ -310,8 +301,8 @@ export function buildCalculatorPageMetadata(
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${config.title} | Patriviz`,
-      description: config.description,
+      title: `${intent.title} | Patriviz`,
+      description: intent.description,
     },
   };
 }

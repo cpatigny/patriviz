@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react';
 
 import AlternativeExcelPage, {
@@ -43,13 +43,51 @@ import XirrPortfolioCalculatorPage, {
 import TwrCalculatorPage, {
   metadata as twrCalculatorMetadata,
 } from '@/app/calculateur-twr/page';
+import AboutPage, { metadata as aboutMetadata } from '@/app/a-propos/page';
+import DemoPage, { metadata as demoMetadata } from '@/app/demo/page';
+import HomePage, { metadata as homeMetadata } from '@/app/page';
+import CalculationMethodPage, {
+  metadata as calculationMethodMetadata,
+} from '@/app/methode-calculs/page';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
+import sitemap from '@/app/sitemap';
+import { mockResizeObserver } from '@/tests/support/dom';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => <div data-testid="public-header" />,
 }));
 
+jest.mock('@/lib/analytics/client', () => ({
+  ...jest.requireActual('@/lib/analytics/client'),
+  captureAnalyticsEvent: jest.fn(),
+}));
+
 const routePages = [
+  {
+    component: HomePage,
+    h1: 'Votre patrimoine, enfin lisible.',
+    metadata: homeMetadata,
+    path: APP_ROUTES.home,
+  },
+  {
+    component: DemoPage,
+    h1: 'Voyez le tableau de bord avant d’ajouter vos propres données.',
+    metadata: demoMetadata,
+    path: APP_ROUTES.demo,
+  },
+  {
+    component: AboutPage,
+    h1: 'Patriviz aide à suivre son patrimoine sans connecter ses comptes.',
+    metadata: aboutMetadata,
+    path: APP_ROUTES.about,
+  },
+  {
+    component: CalculationMethodPage,
+    h1: 'Comment Patriviz calcule ses indicateurs',
+    metadata: calculationMethodMetadata,
+    path: APP_ROUTES.calculationMethod,
+  },
   {
     component: WealthTrackingPage,
     h1: 'Application de suivi de patrimoine : une vue consolidée de vos comptes',
@@ -223,6 +261,10 @@ const reviewedRouteComponents = [
 ] as const;
 
 describe('SEO route pages', () => {
+  beforeEach(() => {
+    mockResizeObserver();
+  });
+
   it('routes each search intent explicitly and reserves position examples for the account family', async () => {
     const expectedFamilies = [
       [WealthTrackingPage, 'overview'],
@@ -267,6 +309,41 @@ describe('SEO route pages', () => {
 
       unmount();
     }
+  });
+
+  it('keeps every indexable route unique in runtime metadata and its visible H1', async () => {
+    const sitemapPaths = sitemap()
+      .map(({ url }) => new URL(url).pathname)
+      .sort();
+    const routePaths = routePages.map((route) => route.path).sort();
+    const titles = routePages.map((route) => route.metadata.title);
+    const descriptions = routePages.map((route) => route.metadata.description);
+    const h1s: string[] = [];
+
+    expect(routePaths).toEqual(sitemapPaths);
+    expect(routePages).toHaveLength(Object.keys(PUBLIC_PAGE_INTENTS).length);
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(new Set(descriptions).size).toBe(descriptions.length);
+
+    for (const route of routePages) {
+      const intent = PUBLIC_PAGE_INTENTS[route.path];
+      const { container, unmount } = render(await route.component());
+      const heading = screen.getByRole('heading', {
+        level: 1,
+        name: route.h1,
+      });
+
+      expect(route.metadata).toMatchObject({
+        description: intent.description,
+        title: intent.title,
+      });
+      expect(route.metadata.alternates?.canonical).toBe(route.path);
+      expect(container.querySelectorAll('h1')).toHaveLength(1);
+      h1s.push(heading.textContent ?? '');
+      unmount();
+    }
+
+    expect(new Set(h1s).size).toBe(h1s.length);
   });
 
   it('keeps reviewed sources inside their named route sections', async () => {

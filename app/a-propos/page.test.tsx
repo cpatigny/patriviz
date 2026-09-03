@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
+import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
+
 import AboutPage, { metadata } from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -48,5 +50,26 @@ describe('AboutPage', () => {
     ).toBeVisible();
     expect(document.body).not.toHaveTextContent('construit et édité en France');
     expect(document.body).not.toHaveTextContent('indépendant');
+  });
+
+  it('describes the page as being about the Patriviz organization without ratings or reviews', async () => {
+    render(await AboutPage());
+
+    const jsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')
+        ?.textContent ?? '',
+    ) as { '@graph': Array<Record<string, unknown>> };
+    const graph = jsonLd['@graph'];
+    const aboutPage = graph.find((node) => node['@type'] === 'AboutPage');
+    const organization = graph.find((node) => node['@type'] === 'Organization');
+
+    expect(aboutPage).toMatchObject({
+      about: { '@id': SCHEMA_ENTITY_IDS.organization },
+    });
+    expect(organization).toMatchObject({
+      '@id': SCHEMA_ENTITY_IDS.organization,
+    });
+    expect(organization).not.toHaveProperty('aggregateRating');
+    expect(organization).not.toHaveProperty('review');
   });
 });
