@@ -1,8 +1,13 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const headersMock = jest.fn<() => Promise<Headers>>();
+const cookiesMock = jest.fn<
+  () => Promise<{
+    get: (name: string) => { value: string } | undefined;
+  }>
+>();
 const themeProviderMock = jest.fn(
   ({ children }: { children: ReactNode; nonce?: string }) => (
     <div data-testid="theme-provider">{children}</div>
@@ -10,6 +15,7 @@ const themeProviderMock = jest.fn(
 );
 
 jest.mock('next/headers', () => ({
+  cookies: cookiesMock,
   headers: headersMock,
 }));
 
@@ -22,7 +28,9 @@ jest.mock('@/components/app/site-footer', () => ({
 }));
 
 jest.mock('@/components/analytics/analytics-consent-manager', () => ({
-  AnalyticsConsentManager: () => <div>Analytics consent</div>,
+  AnalyticsConsentManager: ({ initialStatus }: { initialStatus?: string }) => (
+    <div>Analytics consent: {initialStatus}</div>
+  ),
 }));
 
 jest.mock('@/components/ui/sonner', () => ({
@@ -38,11 +46,14 @@ jest.mock('@/components/ui/tooltip', () => ({
 describe('RootLayout', () => {
   it('passes the CSP nonce header to the theme provider', async () => {
     headersMock.mockResolvedValue(new Headers({ 'x-nonce': 'nonce-value' }));
+    cookiesMock.mockResolvedValue({ get: () => undefined });
     const { default: RootLayout } = await import('./layout');
 
-    render(await RootLayout({ children: <main>Dashboard</main> }));
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: <main>Dashboard</main> }),
+    );
 
-    expect(screen.getByTestId('theme-provider')).toBeInTheDocument();
+    expect(html).toContain('data-testid="theme-provider"');
     expect(themeProviderMock.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ nonce: 'nonce-value' }),
     );
@@ -73,5 +84,26 @@ describe('RootLayout', () => {
       { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
       { media: '(prefers-color-scheme: dark)', color: '#0a151b' },
     ]);
+  });
+
+  it('passes the current analytics consent cookie status to the server render', async () => {
+    headersMock.mockResolvedValue(new Headers({ 'x-nonce': 'nonce-value' }));
+    cookiesMock.mockResolvedValue({
+      get: () => ({
+        value: encodeURIComponent(
+          JSON.stringify({
+            status: 'denied',
+            version: 'analytics-consent-v3',
+          }),
+        ),
+      }),
+    });
+    const { default: RootLayout } = await import('./layout');
+
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: <main>Dashboard</main> }),
+    );
+
+    expect(html).toContain('Analytics consent: denied');
   });
 });
