@@ -1,10 +1,12 @@
 # Frontière public / authentification / cache
 
-**Statut :** approuvé le 2026-09-03. L’approbation couvre l’option 2 et ses comportements décrits ci-dessous ; elle exclut le chantier CSP/cache CDN.
+**Statut :** approuvé le 2026-09-03, puis réapprouvé le même jour après clarification du fallback fail-closed. L’approbation couvre l’option 2 et ses comportements décrits ci-dessous : seules les routes publiques connues contournent Auth.js ; toute route non classée, y compris une URL qui rend un 404, reste dans `authProxy` avec une réponse privée. Elle exclut le chantier CSP/cache CDN.
 
 ## Décision approuvée
 
 Adopter l’option 2 : rendre les documents publics avec un header anonyme identique pour tous, puis enrichir uniquement le header dans le navigateur au moyen d’un endpoint de session privé et `no-store`.
+
+La décision approuvée repose sur une allowlist publique explicite et fail-closed. Seules les routes publiques connues et testées contournent Auth.js. Toute route non classée conserve le chemin `authProxy` et une réponse privée jusqu’à sa classification et à l’ajout des tests requis ; cette règle s’applique également aux URL inconnues qui finissent sur le rendu 404.
 
 Cette décision retire l’authentification et les cookies Auth.js de la **requête HTML publique initiale**. Elle ne prétend pas, à elle seule, rendre l’HTML partageable par un CDN : la CSP actuelle génère un nonce différent à chaque requête et impose encore un rendu dynamique. Le passage à un cache CDN demanderait un second design de sécurité explicitement approuvé, par exemple une CSP publique à hashes/SRI auditée, tandis que les surfaces privées conserveraient leur nonce. Ce changement de CSP n’est pas inclus dans la présente approbation.
 
@@ -245,5 +247,7 @@ Avant toute revendication de réussite :
 ## Approbation enregistrée
 
 Le 2026-09-03, l’utilisateur a approuvé l’option 2 et ses comportements précis ci-dessus, y compris le bref header anonyme visible par un utilisateur connecté et le changement intentionnel suivant : la redirection d’un utilisateur connecté depuis `/` devient post-hydratation, avec repli sur la page publique si la vérification client échoue.
+
+Après la clarification issue de la revue, l’utilisateur a réapprouvé explicitement le 2026-09-03 la règle fail-closed : seules les routes publiques connues contournent Auth.js ; toute route non classée, y compris une URL qui rend un 404, reste dans `authProxy` et privée jusqu’à sa classification et à ses tests.
 
 L’accord ne porte pas sur le remplacement de la CSP publique à nonce ni sur l’activation d’un cache CDN. Ces deux changements nécessitent un design et une preuve de sécurité séparés. L’implémentation de l’option approuvée relève de la tâche 3 et n’est pas incluse dans ce document de conception.
