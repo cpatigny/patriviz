@@ -43,6 +43,6 @@ Les principaux contributeurs du run médian sont :
 | Travail du thread principal | 2.27 s : évaluation de scripts 1.05 s, style/layout 645 ms, autres 277 ms, parsing/compilation de scripts 171 ms. |
 | Tâches longues              | 10 ; la plus longue dure 331 ms et provient de `/_next/static/chunks/0af03w8of88ud.js`.                           |
 | JavaScript inutilisé        | Estimation 148 Kio / 1.35 s LCP : `0af03w8of88ud.js` (84 307 o) et `21mn3u8idyqb-.js` (63 340 o).                 |
-| CSS bloquant le rendu       | `3wsh81hrv3a7_.css` (32 164 o, économie estimée 460 ms) et `3md0v_kjbvci.css` (1 444 o, 160 ms).                  |
+| CSS bloquant le rendu       | `3wsh81hrv3a7_.css` (32 164 o, économie estimée 460 ms) et `3md0v_kjbjvci.css` (1 444 o, 160 ms).                 |
 
 Ces noms de chunks sont propres à cette build et constituent des candidats à investiguer, non une attribution définitive à un composant. La prochaine étape doit vérifier le montage tardif du bandeau de consentement et réduire les scripts/CSS critiques sans changer les garanties de consentement, navigation, authentification ou observabilité.
