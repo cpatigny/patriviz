@@ -31,7 +31,6 @@ import {
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -41,21 +40,11 @@ import { cn } from '@/lib/utils';
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 
 const TOTAL_VALUE_CHART_COLOR = 'var(--accent)';
-const POSITION_VALUE_CHART_COLOR = '#1f8f70';
-const CASH_BALANCE_CHART_COLOR = 'var(--muted-foreground)';
 
 const accountValuationChartConfig = {
   totalValue: {
     label: 'Total du compte',
     color: TOTAL_VALUE_CHART_COLOR,
-  },
-  positionValueTotal: {
-    label: 'Supports',
-    color: POSITION_VALUE_CHART_COLOR,
-  },
-  cashBalance: {
-    label: 'Liquidités',
-    color: CASH_BALANCE_CHART_COLOR,
   },
 } satisfies ChartConfig;
 
@@ -94,7 +83,6 @@ export function AccountValuationChart({
   timelineError,
   timelineLoading = false,
 }: AccountValuationChartProps) {
-  const { getLineHoverProps } = useChartLineHover();
   const {
     customTimeRange,
     filteredTimeline,
@@ -158,7 +146,6 @@ export function AccountValuationChart({
         chartCopy={chartCopy}
         chartData={chartData}
         currency={currency}
-        getLineHoverProps={getLineHoverProps}
         latestPoint={latestPoint}
       />
       <AccountValuationChartLegend accountKind={accountKind} />
@@ -272,7 +259,6 @@ function AccountValuationChartBody({
   chartCopy,
   chartData,
   currency,
-  getLineHoverProps,
   latestPoint,
 }: {
   accountKind: PortfolioAccountKind;
@@ -280,7 +266,6 @@ function AccountValuationChartBody({
   chartCopy: AccountValuationChartCopy;
   chartData: AccountValuationChartPoint[];
   currency: string;
-  getLineHoverProps: ReturnType<typeof useChartLineHover>['getLineHoverProps'];
   latestPoint: AccountValuationChartPoint | undefined;
 }) {
   if (!latestPoint) {
@@ -311,32 +296,6 @@ function AccountValuationChartBody({
           />
         )}
       />
-      {chartCopy.showsBreakdown ? (
-        <>
-          <Line
-            activeDot={{ r: 5 }}
-            dataKey="positionValueTotal"
-            dot={false}
-            {...getLineHoverProps('positionValueTotal')}
-            {...MONEY_LINE_CHART_ANIMATION}
-            name={chartCopy.breakdownLabel}
-            stroke="var(--color-positionValueTotal)"
-            strokeDasharray="4 6"
-            type={MONEY_LINE_CHART_LINE_TYPE}
-          />
-          <Line
-            activeDot={{ r: 5 }}
-            dataKey="cashBalance"
-            dot={false}
-            {...getLineHoverProps('cashBalance')}
-            {...MONEY_LINE_CHART_ANIMATION}
-            name="Liquidités"
-            stroke="var(--color-cashBalance)"
-            strokeDasharray="2 6"
-            type={MONEY_LINE_CHART_LINE_TYPE}
-          />
-        </>
-      ) : null}
       <Line
         activeDot={{
           r: 6,
@@ -409,20 +368,6 @@ function AccountValuationChartLegend({
         color={TOTAL_VALUE_CHART_COLOR}
         label={chartCopy.totalLabel}
       />
-      {chartCopy.showsBreakdown ? (
-        <>
-          <MoneyChartLegendItem
-            color={POSITION_VALUE_CHART_COLOR}
-            label={chartCopy.breakdownLabel}
-            dashed
-          />
-          <MoneyChartLegendItem
-            color={CASH_BALANCE_CHART_COLOR}
-            label="Liquidités"
-            dashed
-          />
-        </>
-      ) : null}
     </MoneyChartLegend>
   );
 }
@@ -464,26 +409,6 @@ function AccountValuationTooltip({
             currency,
           )}
         />
-        {chartCopy.showsBreakdown ? (
-          <>
-            <TooltipMetric
-              color="var(--color-positionValueTotal)"
-              label={chartCopy.breakdownLabel}
-              value={formatMoneyChartCurrency(
-                point.positionValueTotal.toFixed(2),
-                currency,
-              )}
-            />
-            <TooltipMetric
-              color="var(--color-cashBalance)"
-              label="Liquidités"
-              value={formatMoneyChartCurrency(
-                point.cashBalance.toFixed(2),
-                currency,
-              )}
-            />
-          </>
-        ) : null}
       </dl>
     </div>
   );
@@ -562,12 +487,10 @@ function getAccountValuationChartData(
 }
 
 function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
-  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const valuationSubject = getAccountValuationSubject(accountKind);
 
   if (valuationSubject === 'solde') {
     return {
-      breakdownLabel: subjectCopy.capitalizedPlural,
       emptyChartDescription:
         'Le graphique apparaîtra dès qu’un premier solde sera disponible.',
       emptyDescription:
@@ -580,7 +503,6 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
   }
 
   return {
-    breakdownLabel: subjectCopy.capitalizedPlural,
     emptyChartDescription:
       'Le graphique apparaîtra dès qu’un premier point de valorisation sera disponible.',
     emptyDescription:
@@ -607,10 +529,6 @@ function getAccountValuationChartConfig(
     totalValue: {
       ...accountValuationChartConfig.totalValue,
       label: chartCopy.totalLabel,
-    },
-    positionValueTotal: {
-      ...accountValuationChartConfig.positionValueTotal,
-      label: chartCopy.breakdownLabel,
     },
   } satisfies ChartConfig;
 }
