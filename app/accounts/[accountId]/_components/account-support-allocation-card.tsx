@@ -55,7 +55,7 @@ export function AccountSupportAllocationCard({
   ) satisfies ChartConfig;
 
   return (
-    <Card className="px-5 py-5 sm:px-6">
+    <Card className="flex flex-col px-5 py-5 sm:px-6">
       <div className="space-y-2">
         <CardLabel size="md">Composition actuelle</CardLabel>
         <CardTitle size="lg">Répartition du compte</CardTitle>
@@ -64,7 +64,7 @@ export function AccountSupportAllocationCard({
         </CardDescription>
       </div>
 
-      <div className="mt-5 grid items-center gap-5 sm:grid-cols-[9rem_minmax(0,1fr)] xl:grid-cols-1 2xl:grid-cols-[9rem_minmax(0,1fr)]">
+      <div className="mt-5 grid flex-1 items-center gap-5 sm:grid-cols-[9rem_minmax(0,1fr)] xl:grid-cols-1 2xl:grid-cols-[9rem_minmax(0,1fr)]">
         <ChartContainer
           aria-label="Répartition des supports du compte"
           className="mx-auto aspect-square h-36 w-36"

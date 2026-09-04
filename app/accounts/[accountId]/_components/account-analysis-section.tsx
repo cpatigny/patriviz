@@ -355,7 +355,14 @@ function AccountAnalysisPrimaryGrid({
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]">
       {primary}
-      <div className="space-y-4">
+      <div
+        className={cn(
+          'space-y-4',
+          supportAllocation &&
+            !realizedGainLossCard &&
+            'h-full [&>[data-slot=card]]:h-full',
+        )}
+      >
         {supportAllocation}
         {realizedGainLossCard}
       </div>

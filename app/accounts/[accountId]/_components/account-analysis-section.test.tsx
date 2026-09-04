@@ -138,6 +138,9 @@ describe('AccountAnalysisSection', () => {
     ).toBeVisible();
     expect(screen.getByTestId('account-valuation-chart')).toBeVisible();
     expect(screen.getByTestId('account-support-allocation-card')).toBeVisible();
+    expect(
+      screen.getByTestId('account-support-allocation-card').parentElement,
+    ).toHaveClass('h-full', '[&>[data-slot=card]]:h-full');
     const details = screen.getByRole('button', {
       name: 'Voir les analyses détaillées',
     });

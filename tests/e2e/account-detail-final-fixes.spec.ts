@@ -503,9 +503,23 @@ test('keeps loaded essential analysis compact with all secondary analyses reacha
         name: 'Répartition des supports du compte',
       });
       await expect(allocationChart.locator('.recharts-sector')).toHaveCount(1);
-      const evolutionCard = analysis.locator('[data-slot="card"]').filter({
-        has: analysis.getByText('Évolution du compte', { exact: true }),
-      });
+      const evolutionCard = analysis
+        .locator('[data-slot="card"]')
+        .filter({ hasText: 'Évolution du compte' });
+      const allocationCard = analysis
+        .locator('[data-slot="card"]')
+        .filter({ hasText: 'Répartition du compte' });
+      if (width === 1440) {
+        const [evolutionHeight, allocationHeight] = await Promise.all([
+          evolutionCard.evaluate(
+            (element) => element.getBoundingClientRect().height,
+          ),
+          allocationCard.evaluate(
+            (element) => element.getBoundingClientRect().height,
+          ),
+        ]);
+        expect(Math.abs(evolutionHeight - allocationHeight)).toBeLessThan(2);
+      }
       await expect(
         evolutionCard.getByText('Supports', { exact: true }),
       ).toHaveCount(0);
