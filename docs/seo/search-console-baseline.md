@@ -19,8 +19,8 @@ export and user-provided captures remain outside Git.
 
 The period is a complete 28-day baseline, not a post-deployment comparison.
 Later reviews must reuse the same filters and exclude incomplete dates. Search
-Console privacy thresholds hide some query-level data, so query totals must not
-be treated as exhaustive.
+Console does not expose every total in the query rows, due to anonymization
+and/or result truncation, so query totals must not be treated as exhaustive.
 
 ## Overall performance
 
@@ -41,11 +41,12 @@ it to technical performance, rankings, intent or page experience.
 | --- | ---: | ---: | ---: | ---: |
 | Visible non-branded queries | 3 | 273 | 30.0% | 57.1% |
 | Visible branded queries | 0 | 0 | 0% | 0% |
-| Hidden by Search Console thresholds | 7 | 205 | 70.0% | 42.9% |
+| Not exposed in query rows (anonymization and/or truncation) | 7 | 205 | 70.0% | 42.9% |
 | Overall total | 10 | 478 | 100% | 100% |
 
-No visible query contains `patriviz` or `patri viz`. The hidden portion cannot be
-classified as branded or non-branded and is not estimated. Consequently, the
+No visible query contains `patriviz` or `patri viz`. The portion not exposed in
+the query rows cannot be classified as branded or non-branded and is not
+estimated. Consequently, the
 table does **not** prove that all baseline traffic is non-branded.
 
 The largest visible query aggregate is `suivi patrimoine`: 1 click, 188
@@ -153,8 +154,9 @@ data and is not substituted for INP.
 
 ## Limits and next comparison
 
-- Search Console hides 70% of clicks and 42.9% of impressions at query level in
-  this export; hidden queries must remain unclassified.
+- The query rows do not expose 70% of clicks and 42.9% of impressions in this
+  export because of anonymization and/or result truncation; that remainder must
+  stay unclassified.
 - Pair-level positions were not captured, and only two query views meet the full
   comparison contract.
 - Exhaustive query/page coverage remains pending for three suspected groups;

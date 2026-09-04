@@ -25,12 +25,14 @@ Search Console export.
    with the Google account that will own Patriviz search data.
 2. Add a **Domain** property with the value `patriviz.com` (not a URL-prefix
    property).
-3. Copy the TXT record supplied by Google into the DNS provider. The DNS change
-   occurs outside this repository and remains an explicit owner action.
+3. Copy the DNS verification record supplied by Google into the DNS provider.
+   It is generally a TXT record, but Google may offer a CNAME or an automated
+   provider integration. The DNS change occurs outside this repository and
+   remains an explicit owner action.
 4. Return to Search Console and select **Verify** after DNS propagation.
 5. In the tracker, record only the verification date and the observed status.
-   Do not record the TXT value, account email, property identifier or screenshots
-   containing account details.
+   Do not record the verification-record value, account email, property
+   identifier or screenshots containing account details.
 
 If DNS verification cannot be completed, leave the status pending and record the
 non-sensitive reason (for example, `DNS propagation pending`). Do not substitute
@@ -77,8 +79,9 @@ Normalize queries to lowercase and collapse whitespace. Classify a query as
 `branded` when it contains `patriviz` or `patri viz`; classify all other queries
 as `non-branded`. Add a spelling variant only when it is actually present in the
 export, and document that variant with the baseline so later comparisons use the
-same rule. Keep queries hidden by Search Console privacy thresholds out of both
-classes rather than estimating them.
+same rule. Keep totals not exposed in Search Console query rows because of
+anonymization and/or result truncation out of both classes rather than estimating
+them.
 
 ### Required baseline record
 

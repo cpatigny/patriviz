@@ -97,7 +97,7 @@ measurement. No guessed traffic targets are recorded.
 | 2026-09-03 | Validate Lot E JSON-LD locally first; defer third-party checks to a Preview/staging deployment containing `codex/seo-lot-e`. | At decision time, staging did not yet include Lot E. PR #178 has since been merged; the external validation targets remain the deployed Preview/staging URLs for `/`, `/a-propos`, `/methode-calculs` and `/calculateur-performance-portefeuille`, and no validator outcome is claimed yet. |
 | 2026-09-03 | Start Lot F with a credential-free, user-controlled Search Console procedure.                                             | Domain verification and DNS changes remain owner actions; KPI values stay `unknown` until observed exports exist, and consolidation decisions remain gated by 28 comparable days.                                                                                                             |
 | 2026-09-03 | Record the observed Search Console sitemap result without inferring property verification.                                | The supplied capture shows `https://patriviz.com/sitemap.xml` as successful, submitted and last read on 31 August 2026, with 19 pages and 0 videos discovered. It does not prove a Domain property or DNS verification.                                                                         |
-| 2026-09-03 | Record a 28-day Search Console baseline without making a consolidation decision.                                         | The owner-provided export covers Web search in France from 4–31 August 2026. Query thresholds hide 7 of 10 clicks and pair-level evidence is incomplete, so overlap remains a hypothesis pending a comparable post-deployment review.                                                         |
+| 2026-09-03 | Record a 28-day Search Console baseline without making a consolidation decision.                                         | The owner-provided export covers Web search in France from 4–31 August 2026. The query rows do not expose 7 of 10 clicks because of anonymization and/or result truncation, and pair-level evidence is incomplete, so overlap remains a hypothesis pending a comparable post-deployment review. |
 
 ## Known limitations and dependencies
 
@@ -118,9 +118,10 @@ measurement. No guessed traffic targets are recorded.
   and a successful sitemap. The underlying DNS verification operation was not
   independently observed; no token, raw export or account data is retained in
   the repository.
-- Search Console query thresholds hide 7 of 10 baseline clicks and 205 of 478
-  impressions. Field Core Web Vitals and INP remain unknown because CrUX reports
-  insufficient usage data for both mobile and desktop.
+- The Search Console query rows do not expose 7 of 10 baseline clicks and 205 of
+  478 impressions because of anonymization and/or result truncation. Field Core
+  Web Vitals and INP remain unknown because CrUX reports insufficient usage data
+  for both mobile and desktop.
 - The query/page sub-deliverable is incomplete: three suspected overlap groups
   lack comparable pair exports, and average position is absent from every
   captured pair. Completing it requires exports with Web, France and 4–31 August
