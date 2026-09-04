@@ -496,6 +496,36 @@ test('keeps loaded essential analysis compact with all secondary analyses reacha
       await expect(
         analysis.getByText('Évolution du compte', { exact: true }),
       ).toBeVisible();
+      await expect(
+        analysis.getByText('Répartition du compte', { exact: true }),
+      ).toBeVisible();
+      const allocationChart = analysis.getByRole('img', {
+        name: 'Répartition des supports du compte',
+      });
+      await expect(allocationChart.locator('.recharts-sector')).toHaveCount(1);
+      const evolutionCard = analysis
+        .locator('[data-slot="card"]')
+        .filter({ hasText: 'Évolution du compte' });
+      const allocationCard = analysis
+        .locator('[data-slot="card"]')
+        .filter({ hasText: 'Répartition du compte' });
+      if (width === 1440) {
+        const [evolutionHeight, allocationHeight] = await Promise.all([
+          evolutionCard.evaluate(
+            (element) => element.getBoundingClientRect().height,
+          ),
+          allocationCard.evaluate(
+            (element) => element.getBoundingClientRect().height,
+          ),
+        ]);
+        expect(Math.abs(evolutionHeight - allocationHeight)).toBeLessThan(2);
+      }
+      await expect(
+        evolutionCard.getByText('Supports', { exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        evolutionCard.getByText('Liquidités', { exact: true }),
+      ).toHaveCount(0);
       const details = analysis.getByRole('button', {
         name: 'Voir les analyses détaillées',
       });
@@ -530,8 +560,8 @@ test('keeps loaded essential analysis compact with all secondary analyses reacha
             })),
           ),
       );
-      // Agreed tolerance: approximately one desktop viewport, two phone viewports.
-      expect(navDepth).toBeLessThanOrEqual(width === 1440 ? 1024 : 2 * 844);
+      // The phone layout stacks the account allocation below the evolution chart.
+      expect(navDepth).toBeLessThanOrEqual(width === 1440 ? 1024 : 2.3 * 844);
       expect(chartHeight).toBeGreaterThanOrEqual(250);
       await page.evaluate(() => window.scrollTo(0, 0));
       if (process.env.FINAL_FIX_CAPTURES === '1')
