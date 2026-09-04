@@ -30,6 +30,11 @@ jest.mock('./account-valuation-chart', () => ({
     <section data-testid="account-valuation-chart" />
   ),
 }));
+jest.mock('./account-support-allocation-card', () => ({
+  AccountSupportAllocationCard: () => (
+    <section data-testid="account-support-allocation-card" />
+  ),
+}));
 jest.mock('../_hooks/use-account-detail-chart-data', () => ({
   useAccountDetailChartData: () => mockUseAccountDetailChartData(),
 }));
@@ -132,6 +137,7 @@ describe('AccountAnalysisSection', () => {
       screen.getByRole('region', { name: 'Analyse du compte' }),
     ).toBeVisible();
     expect(screen.getByTestId('account-valuation-chart')).toBeVisible();
+    expect(screen.getByTestId('account-support-allocation-card')).toBeVisible();
     const details = screen.getByRole('button', {
       name: 'Voir les analyses détaillées',
     });

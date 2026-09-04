@@ -38,6 +38,8 @@ describe('AccountValuationChart', () => {
     expect(screen.getByText('Total du compte')).toBeInTheDocument();
     expect(screen.getByText('Valorisations partielles')).toBeInTheDocument();
     expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
+    expect(screen.queryByText('Supports')).not.toBeInTheDocument();
+    expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
   });
 
   it('applies the selected date range to valuation coverage warnings', () => {
@@ -94,7 +96,8 @@ describe('AccountValuationChart', () => {
     expect(screen.getByText('Évolution du compte')).toBeInTheDocument();
     expect(screen.getByText('Total du compte')).toBeInTheDocument();
     expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
-    expect(screen.getAllByText('Supports').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Supports')).not.toBeInTheDocument();
+    expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
   });
 
   it('uses account copy for PEA wrappers and balance copy for PEL wrappers', () => {

@@ -32,6 +32,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
+import { AccountSupportAllocationCard } from './account-support-allocation-card';
 import { AccountValuationChart } from './account-valuation-chart';
 import { useAccountDetailChartData } from '../_hooks/use-account-detail-chart-data';
 
@@ -221,6 +222,15 @@ function AccountDetailChartsSection({
       timelineLoading={accountValuationTimelineLoading}
     />
   ) : null;
+  const supportAllocation =
+    !isSingleBalancePortfolioAccountKind(accountKind) &&
+    accountValuationTimeline[0] ? (
+      <AccountSupportAllocationCard
+        accountKind={accountKind}
+        currency={currency}
+        point={accountValuationTimeline[0]}
+      />
+    ) : null;
   const positionChart = shouldShowPositionValuationChart ? (
     <AccountPositionValuationChart
       accountKind={accountKind}
@@ -254,6 +264,7 @@ function AccountDetailChartsSection({
     <AccountAnalysisComposition
       onDetailsOpen={onDetailsOpen}
       accountChart={accountChart}
+      supportAllocation={supportAllocation}
       positionChart={positionChart}
       investmentChart={investmentChart}
       annualPerformance={annualPerformance}
@@ -265,6 +276,7 @@ function AccountDetailChartsSection({
 function AccountAnalysisComposition({
   onDetailsOpen,
   accountChart,
+  supportAllocation,
   positionChart,
   investmentChart,
   annualPerformance,
@@ -272,6 +284,7 @@ function AccountAnalysisComposition({
 }: {
   onDetailsOpen?: (() => void) | undefined;
   accountChart: ReactNode;
+  supportAllocation: ReactNode;
   positionChart: ReactNode;
   investmentChart: ReactNode;
   annualPerformance: ReactNode;
@@ -301,16 +314,12 @@ function AccountAnalysisComposition({
       }}
     >
       <AccordionItem value="details">
-        <div
-          className={
-            accountChart && realizedGainLossCard
-              ? 'grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]'
-              : undefined
-          }
-        >
-          {primary}
-          {accountChart ? realizedGainLossCard : null}
-        </div>
+        <AccountAnalysisPrimaryGrid
+          accountChart={accountChart}
+          primary={primary}
+          realizedGainLossCard={realizedGainLossCard}
+          supportAllocation={supportAllocation}
+        />
         {hasDetails ? (
           <>
             <div className="mt-3">
@@ -325,6 +334,32 @@ function AccountAnalysisComposition({
         ) : null}
       </AccordionItem>
     </Accordion>
+  );
+}
+
+function AccountAnalysisPrimaryGrid({
+  accountChart,
+  primary,
+  realizedGainLossCard,
+  supportAllocation,
+}: {
+  accountChart: ReactNode;
+  primary: ReactNode;
+  realizedGainLossCard: ReactNode;
+  supportAllocation: ReactNode;
+}) {
+  if (!accountChart || (!supportAllocation && !realizedGainLossCard)) {
+    return primary;
+  }
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,0.8fr)]">
+      {primary}
+      <div className="space-y-4">
+        {supportAllocation}
+        {realizedGainLossCard}
+      </div>
+    </div>
   );
 }
 

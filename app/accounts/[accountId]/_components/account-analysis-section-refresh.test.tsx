@@ -79,6 +79,9 @@ jest.mock('./account-valuation-chart', () => ({
     </section>
   ),
 }));
+jest.mock('./account-support-allocation-card', () => ({
+  AccountSupportAllocationCard: () => <section>Répartition du compte</section>,
+}));
 
 describe('AccountAnalysisSection chart refresh', () => {
   it('uses the server timeline immediately and replaces it on refresh without another primary request', async () => {
