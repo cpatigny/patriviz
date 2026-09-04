@@ -61,14 +61,14 @@ observed there.
 
 Use **Performance → Search results** with this filter contract:
 
-| Setting | Required value |
-| --- | --- |
-| Search type | Web |
-| Date range | At least 28 complete days; exclude partial or delayed dates and record the exact inclusive start/end dates |
-| Country | France |
-| Devices | Export `All devices`, then separate `Mobile`, `Desktop` and `Tablet` views |
-| Dimensions | Export the `Queries` view and the `Pages` view; preserve query-to-page pairs where the interface or approved API access permits |
-| Metrics | Clicks, impressions, CTR and average position |
+| Setting     | Required value                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Search type | Web                                                                                                                             |
+| Date range  | At least 28 complete days; exclude partial or delayed dates and record the exact inclusive start/end dates                      |
+| Country     | France                                                                                                                          |
+| Devices     | Export `All devices`, then separate `Mobile`, `Desktop` and `Tablet` views                                                      |
+| Dimensions  | Export the `Queries` view and the `Pages` view; preserve query-to-page pairs where the interface or approved API access permits |
+| Metrics     | Clicks, impressions, CTR and average position                                                                                   |
 
 If fewer than 28 complete days are available, label the baseline **provisional**
 and record its exact date range. Do not extrapolate missing days.
