@@ -1,10 +1,12 @@
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
   UnrealizedGainLossCard,
   UnrealizedGainLossTaxSummary,
 } from './unrealized-gain-loss-card';
+import { UnrealizedGainLossAccountBreakdown } from './unrealized-gain-loss-account-breakdown';
 
 describe('UnrealizedGainLossCard', () => {
   beforeAll(() => {
@@ -21,6 +23,26 @@ describe('UnrealizedGainLossCard', () => {
         removeListener: jest.fn(),
       })),
     });
+  });
+
+  it('keeps the account breakdown trigger disabled before hydration', () => {
+    const html = renderToStaticMarkup(
+      <UnrealizedGainLossAccountBreakdown
+        currency="EUR"
+        rows={[
+          {
+            accountId: 'account-1',
+            accountName: 'PEA',
+            afterTaxGainCents: 200000,
+            grossValue: '2500.00',
+            secondaryLabel: 'PEA',
+            status: 'estimated',
+          },
+        ]}
+      />,
+    );
+
+    expect(html).toMatch(/<button[^>]* disabled=""/u);
   });
 
   it('renders an unrealized gain with its cost basis rate', () => {

@@ -15,6 +15,7 @@ import {
   initAnalyticsIfConsented,
   revokeAnalyticsConsent,
 } from '@/lib/analytics/client';
+import type { AnalyticsConsentStatus } from '@/lib/analytics/consent';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
 
@@ -23,17 +24,21 @@ export const ANALYTICS_PREFERENCES_EVENT = 'patriviz:analytics-preferences';
 /**
  * Renders the analytics consent banner and handles preference changes.
  */
-export function AnalyticsConsentManager() {
+export function AnalyticsConsentManager({
+  initialStatus = ANALYTICS_CONSENT_STATUSES.pending,
+}: {
+  initialStatus?: AnalyticsConsentStatus;
+}) {
   const status = useSyncExternalStore(
     subscribeToAnalyticsConsentChanges,
     getAnalyticsConsentStatus,
-    getServerAnalyticsConsentStatus,
+    () => initialStatus,
   );
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
   useEffect(() => {
     if (status === ANALYTICS_CONSENT_STATUSES.granted) {
-      initAnalyticsIfConsented();
+      void initAnalyticsIfConsented();
     }
   }, [status]);
 
@@ -48,7 +53,7 @@ export function AnalyticsConsentManager() {
   }, []);
 
   const handleGrant = useCallback(() => {
-    grantAnalyticsConsent();
+    void grantAnalyticsConsent();
     setPreferencesOpen(false);
     toast.success('Préférences de confidentialité enregistrées.');
   }, []);
@@ -135,10 +140,6 @@ function subscribeToAnalyticsConsentChanges(onStoreChange: () => void) {
   return () => {
     window.removeEventListener(ANALYTICS_CONSENT_CHANGED_EVENT, onStoreChange);
   };
-}
-
-function getServerAnalyticsConsentStatus() {
-  return ANALYTICS_CONSENT_STATUSES.denied;
 }
 
 function getAnalyticsConsentStatusLabel(

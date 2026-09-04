@@ -14,6 +14,8 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { EditorialSources } from '@/components/seo/editorial-sources';
+import { EditorialAttribution } from '@/components/seo/editorial-attribution';
 import {
   ANALYTICS_CALCULATOR_TYPES,
   ANALYTICS_PUBLIC_ACTIONS,
@@ -21,6 +23,13 @@ import {
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { SeoPageConfig } from './seo-page-content';
+
+/** Places optional publication metadata in the page introduction it describes. */
+export function SeoEditorialAttribution({ config }: { config: SeoPageConfig }) {
+  if (!config.editorial) return null;
+
+  return <EditorialAttribution lastReviewed={config.editorial.lastReviewed} />;
+}
 
 /** Preserves contextual CTA destinations and analytics for every composition. */
 export function SeoActions({ config }: { config: SeoPageConfig }) {
@@ -65,6 +74,12 @@ export function SeoSectionBody({
             <li key={item}>{item}</li>
           ))}
         </List>
+      ) : null}
+      {section.sources && section.sources.length > 0 ? (
+        <EditorialSources
+          sectionTitle={section.title}
+          sources={section.sources}
+        />
       ) : null}
     </>
   );

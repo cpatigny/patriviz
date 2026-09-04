@@ -13,6 +13,7 @@ import {
 } from '@/lib/analytics/client';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
 import { DashboardActivitySectionView } from '@/app/dashboard/_components/dashboard-activity-section';
 import { DashboardAllocationSectionView } from '@/app/dashboard/_components/dashboard-allocation-section';
 import { DashboardCockpitView } from '@/app/dashboard/_components/dashboard-cockpit-section';
@@ -42,17 +43,17 @@ const demoNextSteps = [
   'Renseigner une première valorisation pour alimenter le tableau de bord.',
 ] as const;
 
+const DEMO_INTENT = PUBLIC_PAGE_INTENTS[APP_ROUTES.demo];
+
 export const metadata: Metadata = {
-  title: 'Démo tableau de bord patrimoine',
-  description:
-    'Explorez une démo Patriviz avec un portefeuille fictif pour voir le suivi de patrimoine, les allocations, les performances et les plus-values.',
+  title: DEMO_INTENT.title,
+  description: DEMO_INTENT.description,
   alternates: {
     canonical: APP_ROUTES.demo,
   },
   openGraph: {
-    title: 'Démo tableau de bord patrimoine | Patriviz',
-    description:
-      'Explorez Patriviz avec un portefeuille fictif avant de créer votre espace.',
+    title: `${DEMO_INTENT.title} | Patriviz`,
+    description: DEMO_INTENT.description,
     url: APP_ROUTES.demo,
     siteName: 'Patriviz',
     locale: 'fr_FR',

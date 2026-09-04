@@ -1,0 +1,95 @@
+import { expect, test } from '@playwright/test';
+
+import { APP_ROUTES } from '../../lib/constants/routes';
+
+const AUTH_COOKIE_PATTERN =
+  /authjs\.(?:callback-url|csrf-token|session-token)/u;
+const PRIVATE_DYNAMIC_CACHE_CONTROL =
+  'private, no-cache, no-store, max-age=0, must-revalidate';
+
+test('the initial home document stays anonymous while retaining nonce CSP', async ({
+  request,
+}) => {
+  const response = await request.get(APP_ROUTES.home);
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()['set-cookie'] ?? '').not.toMatch(
+    AUTH_COOKIE_PATTERN,
+  );
+  expect(response.headers()['cache-control']).toBe(
+    PRIVATE_DYNAMIC_CACHE_CONTROL,
+  );
+  expect(response.headers()['content-security-policy']).toContain(
+    "'strict-dynamic'",
+  );
+  expect(response.headers()['x-nonce']).toBeTruthy();
+});
+
+for (const pathname of [
+  '/icon.svg',
+  '/manifest.webmanifest',
+  '/opengraph-image.png',
+]) {
+  test(`static metadata ${pathname} bypasses Auth.js and remains publicly cacheable`, async ({
+    request,
+  }) => {
+    const response = await request.get(pathname);
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['set-cookie'] ?? '').not.toMatch(
+      AUTH_COOKIE_PATTERN,
+    );
+    expect(response.headers()['cache-control']).toContain('public');
+  });
+}
+
+test('an unclassified 404 stays on the private Auth.js fallback', async ({
+  request,
+}) => {
+  const response = await request.get('/future-unclassified-page');
+
+  expect(response.status()).toBe(404);
+  expect(response.headers()['set-cookie'] ?? '').toMatch(AUTH_COOKIE_PATTERN);
+  expect(response.headers()['cache-control']).toBe(
+    PRIVATE_DYNAMIC_CACHE_CONTROL,
+  );
+  expect(response.headers()['cache-control'] ?? '').not.toContain('public');
+});
+
+test('the public header session endpoint is anonymous and never cacheable', async ({
+  request,
+}) => {
+  const response = await request.get('/api/public-header-session');
+
+  expect(response.status()).toBe(200);
+  await expect(response.json()).resolves.toEqual({ authenticated: false });
+  expect(response.headers()['cache-control']).toBe('private, no-store');
+  expect(response.headers()['vary']).toContain('Cookie');
+});
+
+test('classified health handlers keep their own policy without Auth.js cookies', async ({
+  request,
+}) => {
+  const response = await request.get('/api/health/live');
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()['cache-control']).toBe('no-store');
+  expect(response.headers()['set-cookie'] ?? '').not.toMatch(
+    AUTH_COOKIE_PATTERN,
+  );
+});
+
+test('protected navigation still redirects anonymous requests before rendering', async ({
+  request,
+}) => {
+  const response = await request.get('/dashboard', { maxRedirects: 0 });
+  const location = response.headers()['location'];
+
+  expect(response.status()).toBe(307);
+  expect(location).toBeDefined();
+  if (!location) {
+    throw new Error('Protected redirect did not include a Location header.');
+  }
+  expect(new URL(location, response.url()).pathname).toBe(APP_ROUTES.home);
+  expect(response.headers()['cache-control'] ?? '').not.toContain('public');
+});

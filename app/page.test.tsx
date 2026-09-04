@@ -1,23 +1,18 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
 
 import HomePage, { metadata } from './page';
 import { LANDING_PREVIEW } from './_marketing/landing-preview-data';
 
-jest.mock('@/components/auth/sign-in-link-button', () => ({
-  SignInLinkButton: ({
-    className,
-    label = 'Connexion',
-  }: {
-    className?: string;
-    label?: string;
-  }) => (
-    <a className={className} href="/login">
-      {label}
-    </a>
-  ),
+const captureAnalyticsEventMock = jest.fn();
+
+jest.mock('@/lib/analytics/client', () => ({
+  ...jest.requireActual('@/lib/analytics/client'),
+  captureAnalyticsEvent: (...args: unknown[]) =>
+    captureAnalyticsEventMock(...args),
 }));
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -45,6 +40,10 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('HomePage', () => {
+  beforeEach(() => {
+    captureAnalyticsEventMock.mockClear();
+  });
+
   it('explains the same financial story and links to its guides and pricing', async () => {
     render(await HomePage());
     const proof = screen.getByRole('region', {
@@ -123,6 +122,44 @@ describe('HomePage', () => {
     ).toHaveTextContent(/79\s?600 €.*35\s?800 €.*13\s?000 €/u);
   });
 
+  it('keeps the hero signup and demo analytics semantics', async () => {
+    render(await HomePage());
+    const hero = screen.getByRole('region', {
+      name: 'Votre patrimoine, enfin lisible.',
+    });
+
+    fireEvent.click(
+      within(hero).getByRole('link', { name: 'Commencer gratuitement' }),
+    );
+    fireEvent.click(
+      within(hero).getByRole('link', { name: 'Essayer la démo' }),
+    );
+
+    expect(captureAnalyticsEventMock.mock.calls).toEqual(
+      expect.arrayContaining([
+        ['signup_started', { pathname: '/login', source: 'landing' }],
+        [
+          'public_action_clicked',
+          {
+            action: 'signup_clicked',
+            destination_pathname: '/login',
+            pathname: '/login',
+            source: 'landing',
+          },
+        ],
+        [
+          'public_action_clicked',
+          {
+            action: 'cta_clicked',
+            destination_pathname: '/demo',
+            pathname: '/',
+            source: 'landing',
+          },
+        ],
+      ]),
+    );
+  });
+
   it('declares a clear search title for the landing page', () => {
     expect(metadata.title).toBe(
       'Suivi de patrimoine manuel sans connexion bancaire',
@@ -130,6 +167,31 @@ describe('HomePage', () => {
     expect(metadata.description).toBe(
       'Suivez PEA, assurance-vie, CTO, crypto et autres comptes dans un tableau de bord clair, sans connecter vos comptes financiers.',
     );
+  });
+
+  it('links its website and application entities to the Patriviz organization', async () => {
+    render(await HomePage());
+
+    const jsonLd = JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')
+        ?.textContent ?? '',
+    ) as { '@graph': Array<Record<string, unknown>> };
+    const graph = jsonLd['@graph'];
+    const website = graph.find((node) => node['@type'] === 'WebSite');
+    const software = graph.find(
+      (node) => node['@type'] === 'SoftwareApplication',
+    );
+
+    expect(website).toMatchObject({
+      '@id': SCHEMA_ENTITY_IDS.website,
+      publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
+    });
+    expect(software).toMatchObject({
+      '@id': SCHEMA_ENTITY_IDS.software,
+      publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
+    });
+    expect(software).not.toHaveProperty('aggregateRating');
+    expect(software).not.toHaveProperty('review');
   });
 
   it('renders the public landing page and primary sign-in CTA', async () => {

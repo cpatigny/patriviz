@@ -1,29 +1,39 @@
 /** @fileoverview Server-rendered explanations for public performance methods. */
+import {
+  EditorialSources,
+  type EditorialSource,
+} from '@/components/seo/editorial-sources';
 import { Card, CardTitle } from '@/components/ui/card';
 import type { CalculatorPageKey } from './performance-calculator-page';
 
 /** Renders the explanation and limits for the selected public method. */
 export function CalculatorEducation({
   pageKey,
+  sources,
 }: {
   pageKey: CalculatorPageKey;
+  sources: readonly EditorialSource[];
 }) {
   if (pageKey === 'global') {
-    return <GlobalMethodComparisonSection />;
+    return <GlobalMethodComparisonSection sources={sources} />;
   }
 
   if (pageKey === 'modifiedDietz') {
-    return <ModifiedDietzEducationSection />;
+    return <ModifiedDietzEducationSection sources={sources} />;
   }
 
   if (pageKey === 'tri') {
-    return <TriEducationSection />;
+    return <TriEducationSection sources={sources} />;
   }
 
-  return <TwrEducationSection />;
+  return <TwrEducationSection sources={sources} />;
 }
 
-function GlobalMethodComparisonSection() {
+function GlobalMethodComparisonSection({
+  sources,
+}: {
+  sources: readonly EditorialSource[];
+}) {
   const rows = [
     {
       advantage: 'Lisible avec peu de données.',
@@ -100,12 +110,20 @@ function GlobalMethodComparisonSection() {
             </Card>
           ))}
         </div>
+        <EditorialSources
+          sectionTitle="Quelle méthode utiliser ?"
+          sources={sources}
+        />
       </div>
     </section>
   );
 }
 
-function ModifiedDietzEducationSection() {
+function ModifiedDietzEducationSection({
+  sources,
+}: {
+  sources: readonly EditorialSource[];
+}) {
   return (
     <StaticEducationShell
       title="Comprendre Modified Dietz"
@@ -117,11 +135,16 @@ function ModifiedDietzEducationSection() {
         'Le résultat reste une performance sur la période, pas une annualisation automatique.',
         'Le TRI répond à une autre question : le rendement annualisé de votre argent.',
       ]}
+      sources={sources}
     />
   );
 }
 
-function TriEducationSection() {
+function TriEducationSection({
+  sources,
+}: {
+  sources: readonly EditorialSource[];
+}) {
   return (
     <StaticEducationShell
       title="Comprendre le TRI/XIRR"
@@ -134,11 +157,16 @@ function TriEducationSection() {
         'Avec plusieurs changements de signe, plusieurs TRI peuvent exister.',
         'Dans Excel, la logique correspond à TRI.PAIEMENTS avec des montants datés.',
       ]}
+      sources={sources}
     />
   );
 }
 
-function TwrEducationSection() {
+function TwrEducationSection({
+  sources,
+}: {
+  sources: readonly EditorialSource[];
+}) {
   return (
     <StaticEducationShell
       title="Comprendre le TWR"
@@ -150,15 +178,18 @@ function TwrEducationSection() {
         'Les valeurs autour des flux évitent de confondre marché, frais, arrondis et mouvement d’argent.',
         'Sans ces valorisations, il vaut mieux afficher Modified Dietz plutôt qu’un TWR approximatif.',
       ]}
+      sources={sources}
     />
   );
 }
 
 function StaticEducationShell({
   items,
+  sources,
   title,
 }: {
   items: readonly string[];
+  sources: readonly EditorialSource[];
   title: string;
 }) {
   const [leadItem, ...supportingItems] = items;
@@ -177,15 +208,18 @@ function StaticEducationShell({
           </h2>
           <p className="mt-4 max-w-prose text-lg leading-8">{leadItem}</p>
         </div>
-        <ul className="divide-y divide-border">
-          {supportingItems.map((item) => (
-            <li key={item} className="py-4 first:pt-0 last:pb-0">
-              <p className="max-w-prose text-base leading-7 text-muted-foreground">
-                {item}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <ul className="divide-y divide-border">
+            {supportingItems.map((item) => (
+              <li key={item} className="py-4 first:pt-0 last:pb-0">
+                <p className="max-w-prose text-base leading-7 text-muted-foreground">
+                  {item}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <EditorialSources sectionTitle={title} sources={sources} />
+        </div>
       </div>
     </section>
   );

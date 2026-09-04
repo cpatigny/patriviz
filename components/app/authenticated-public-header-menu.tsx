@@ -3,11 +3,11 @@ import { AppUserMenu } from '@/components/app/app-user-menu';
 import { ThemeModeSelector } from '@/components/app/theme-mode-selector';
 import { SignOutClientButton } from '@/components/auth/sign-out-client-button';
 import { SignOutMenuItem } from '@/components/auth/sign-out-menu-item';
-import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
+import type { PublicHeaderSessionUser } from '@/lib/auth/public-header-session';
 import { APP_NAVIGATION_ITEMS } from '@/lib/constants/navigation';
 
 type AuthenticatedPublicHeaderMenuProps = {
-  user: AuthenticatedAppUser;
+  user: PublicHeaderSessionUser;
 };
 
 /**

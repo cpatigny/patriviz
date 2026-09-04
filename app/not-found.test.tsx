@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import NotFoundPage from './not-found';
+import NotFoundPage, { metadata } from './not-found';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => {
@@ -12,6 +12,11 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('app not-found page', () => {
+  it('declares noindex metadata without a homepage canonical', () => {
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    expect(metadata.alternates?.canonical).toBeNull();
+  });
+
   it('renders the shared 404 state', async () => {
     render(await NotFoundPage());
 

@@ -16,6 +16,7 @@ jest.mock('posthog-js/dist/module.no-external', () => {
 
 import {
   ANALYTICS_CONSENT_COOKIE,
+  ANALYTICS_CONSENT_CHANGED_EVENT,
   ANALYTICS_CONSENT_VERSION,
   ANALYTICS_CALCULATOR_RESULT_STATUSES,
   ANALYTICS_CALCULATOR_TYPES,
@@ -82,8 +83,8 @@ describe('analytics client', () => {
     expect(getAnalyticsConsentStatus()).toBe('pending');
   });
 
-  it('writes URI-encoded current-version consent records', () => {
-    grantAnalyticsConsent();
+  it('writes URI-encoded current-version consent records', async () => {
+    await grantAnalyticsConsent();
 
     const grantedCookie = getCookieValue(ANALYTICS_CONSENT_COOKIE);
     expect(grantedCookie).toBe(
@@ -114,19 +115,19 @@ describe('analytics client', () => {
     expect(mockPosthog.reset).toHaveBeenCalledTimes(1);
   });
 
-  it('does not initialize PostHog when the public host is explicitly non-EU', () => {
+  it('does not initialize PostHog when the public host is explicitly non-EU', async () => {
     process.env.NEXT_PUBLIC_POSTHOG_HOST = 'https://us.i.posthog.com';
 
-    grantAnalyticsConsent();
+    await grantAnalyticsConsent();
 
     expect(mockPosthog.init).not.toHaveBeenCalled();
     expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled();
   });
 
-  it('uses the EU PostHog host when the public host is omitted', () => {
+  it('uses the EU PostHog host when the public host is omitted', async () => {
     delete process.env.NEXT_PUBLIC_POSTHOG_HOST;
 
-    grantAnalyticsConsent();
+    await grantAnalyticsConsent();
 
     expect(mockPosthog.init).toHaveBeenCalledWith(
       'ph_project_key',
@@ -136,7 +137,7 @@ describe('analytics client', () => {
     );
   });
 
-  it('does not initialize PostHog when consent is denied', () => {
+  it('does not initialize PostHog when consent is denied', async () => {
     denyAnalyticsConsent();
     captureAnalyticsEvent(ANALYTICS_EVENTS.landingViewed, {
       pathname: '/',
@@ -147,13 +148,13 @@ describe('analytics client', () => {
     expect(mockPosthog.capture).not.toHaveBeenCalled();
   });
 
-  it('does not initialize PostHog for an outdated granted consent version', () => {
+  it('does not initialize PostHog for an outdated granted consent version', async () => {
     document.cookie = `${ANALYTICS_CONSENT_COOKIE}=${encodeURIComponent(
       JSON.stringify({ version: 'analytics-consent-v0', status: 'granted' }),
     )}; Path=/`;
 
     expect(getAnalyticsConsentStatus()).toBe('pending');
-    expect(initAnalyticsIfConsented()).toBe(false);
+    expect(await Promise.resolve(initAnalyticsIfConsented())).toBe(false);
 
     captureAnalyticsEvent(ANALYTICS_EVENTS.landingViewed, {
       pathname: '/',
@@ -164,8 +165,8 @@ describe('analytics client', () => {
     expect(mockPosthog.capture).not.toHaveBeenCalled();
   });
 
-  it('captures only allowlisted events and properties after consent', () => {
-    grantAnalyticsConsent();
+  it('captures only allowlisted events and properties after consent', async () => {
+    await grantAnalyticsConsent();
     captureAnalyticsEvent(ANALYTICS_EVENTS.landingViewed, {
       action: ANALYTICS_PUBLIC_ACTIONS.ctaClicked,
       calculator_type: ANALYTICS_CALCULATOR_TYPES.portfolioPerformance,
@@ -177,6 +178,7 @@ describe('analytics client', () => {
       onboarding_step: ANALYTICS_ONBOARDING_STEPS.account,
       email: 'person@example.com',
     } as never);
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(mockPosthog.capture).toHaveBeenCalledWith(
       'landing_viewed',
@@ -282,7 +284,197 @@ describe('analytics client', () => {
     );
     expect(getAnalyticsImportKind('raw-user-value')).toBeUndefined();
   });
+
+  it('fails closed when consent is denied during asynchronous PostHog initialization', async () => {
+    let resolveInitialization: () => void = () => undefined;
+    mockPosthog.init.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveInitialization = resolve;
+        }),
+    );
+
+    const initialization = grantAnalyticsConsent();
+    await flushAnalyticsOperations();
+
+    expect(mockPosthog.init).toHaveBeenCalledTimes(1);
+
+    denyAnalyticsConsent();
+    resolveInitialization();
+
+    await expect(initialization).resolves.toBe(false);
+    expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled();
+    expect(mockPosthog.opt_out_capturing).toHaveBeenCalledTimes(1);
+    expect(mockPosthog.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['throws', 'rejects'] as const)(
+    'fails closed when PostHog init %s',
+    async (failureMode) => {
+      failPostHogOperation(mockPosthog.init, failureMode, 'init failed');
+
+      await expect(grantAnalyticsConsent()).resolves.toBe(false);
+
+      expect(mockPosthog.opt_in_capturing).not.toHaveBeenCalled();
+
+      await expect(grantAnalyticsConsent()).resolves.toBe(true);
+      expect(mockPosthog.init).toHaveBeenCalledTimes(2);
+      expect(mockPosthog.opt_in_capturing).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['throws', 'rejects'] as const)(
+    'fails closed when PostHog opt-in %s',
+    async (failureMode) => {
+      failPostHogOperation(
+        mockPosthog.opt_in_capturing,
+        failureMode,
+        'opt-in failed',
+      );
+
+      await expect(grantAnalyticsConsent()).resolves.toBe(false);
+
+      expect(mockPosthog.init).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['throws', 'rejects'] as const)(
+    'contains PostHog capture when it %s',
+    async (failureMode) => {
+      await grantAnalyticsConsent();
+      failPostHogOperation(mockPosthog.capture, failureMode, 'capture failed');
+
+      expect(() =>
+        captureAnalyticsEvent(ANALYTICS_EVENTS.landingViewed, {
+          pathname: '/',
+          source: ANALYTICS_SOURCES.landing,
+        }),
+      ).not.toThrow();
+      await flushAnalyticsOperations();
+
+      expect(mockPosthog.capture).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ['opt-out', 'throws'],
+    ['opt-out', 'rejects'],
+    ['reset', 'throws'],
+    ['reset', 'rejects'],
+  ] as const)(
+    'contains PostHog %s when it %s and completes denial',
+    async (operation, failureMode) => {
+      await grantAnalyticsConsent();
+      const consentChangedListener = jest.fn();
+      window.addEventListener(
+        ANALYTICS_CONSENT_CHANGED_EVENT,
+        consentChangedListener,
+      );
+      const failingMock =
+        operation === 'opt-out'
+          ? mockPosthog.opt_out_capturing
+          : mockPosthog.reset;
+      failPostHogOperation(failingMock, failureMode, `${operation} failed`);
+
+      try {
+        expect(() => denyAnalyticsConsent()).not.toThrow();
+        await flushAnalyticsOperations();
+
+        expect(getAnalyticsConsentStatus()).toBe('denied');
+        expect(consentChangedListener).toHaveBeenCalledTimes(1);
+        expect(mockPosthog.opt_out_capturing).toHaveBeenCalledTimes(1);
+        expect(mockPosthog.reset).toHaveBeenCalledTimes(1);
+      } finally {
+        window.removeEventListener(
+          ANALYTICS_CONSENT_CHANGED_EVENT,
+          consentChangedListener,
+        );
+      }
+    },
+  );
+
+  it('loads PostHog only after current-version consent is granted', async () => {
+    jest.resetModules();
+    const posthogModuleLoadMock = jest.fn();
+    const isolatedPosthog = {
+      capture: jest.fn(),
+      init: jest.fn(),
+      opt_in_capturing: jest.fn(),
+      opt_out_capturing: jest.fn(),
+      reset: jest.fn(),
+    };
+    jest.doMock('posthog-js/dist/module.no-external', () => {
+      posthogModuleLoadMock();
+      return { __esModule: true, default: isolatedPosthog };
+    });
+    document.cookie = `${ANALYTICS_CONSENT_COOKIE}=; Max-Age=0; Path=/`;
+
+    const isolatedClient = await import('./client');
+
+    expect(posthogModuleLoadMock).not.toHaveBeenCalled();
+    await expect(isolatedClient.initAnalyticsIfConsented()).resolves.toBe(
+      false,
+    );
+    expect(posthogModuleLoadMock).not.toHaveBeenCalled();
+
+    await isolatedClient.grantAnalyticsConsent();
+
+    expect(posthogModuleLoadMock).toHaveBeenCalledTimes(1);
+    expect(isolatedPosthog.init).toHaveBeenCalledTimes(1);
+    jest.dontMock('posthog-js/dist/module.no-external');
+  });
+
+  it('fails closed when the deferred PostHog chunk cannot load', async () => {
+    jest.resetModules();
+    jest.doMock('posthog-js/dist/module.no-external', () => {
+      throw new Error('PostHog chunk unavailable');
+    });
+    document.cookie = `${ANALYTICS_CONSENT_COOKIE}=${encodeURIComponent(
+      JSON.stringify({
+        status: 'granted',
+        version: ANALYTICS_CONSENT_VERSION,
+      }),
+    )}; Path=/`;
+
+    try {
+      const isolatedClient = await import('./client');
+
+      await expect(isolatedClient.initAnalyticsIfConsented()).resolves.toBe(
+        false,
+      );
+      expect(() =>
+        isolatedClient.captureAnalyticsEvent(
+          isolatedClient.ANALYTICS_EVENTS.landingViewed,
+          { pathname: '/', source: isolatedClient.ANALYTICS_SOURCES.landing },
+        ),
+      ).not.toThrow();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      jest.dontMock('posthog-js/dist/module.no-external');
+    }
+  });
 });
+
+function failPostHogOperation(
+  operation: jest.Mock,
+  failureMode: 'throws' | 'rejects',
+  message: string,
+) {
+  const error = new Error(message);
+
+  if (failureMode === 'throws') {
+    operation.mockImplementationOnce(() => {
+      throw error;
+    });
+    return;
+  }
+
+  operation.mockRejectedValueOnce(error);
+}
+
+async function flushAnalyticsOperations() {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 function getCookieValue(name: string) {
   const prefix = `${name}=`;

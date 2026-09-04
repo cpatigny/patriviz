@@ -13,10 +13,68 @@ type ProxyRequest = {
 };
 
 const mockEnforceRateLimit = jest.fn();
-const authWrapperMock =
-  jest.fn<
-    (request: ProxyRequest) => Response | Promise<Response | void> | void
-  >();
+let mockAuthHandler:
+  | ((request: ProxyRequest) => Response | Promise<Response | void> | void)
+  | undefined;
+const mockAuthProxy = jest.fn<
+  (
+    request: ProxyRequest,
+    event?: unknown,
+  ) => Response | Promise<Response | void> | void
+>((request) => mockAuthHandler?.(request));
+
+const PUBLIC_DOCUMENT_PATHS = [
+  '/',
+  '/a-propos',
+  '/alternative-excel-suivi-patrimoine',
+  '/calculateur-modified-dietz',
+  '/calculateur-performance-portefeuille',
+  '/calculateur-tri-portefeuille',
+  '/calculateur-twr',
+  '/cookies-policy',
+  '/demo',
+  '/import-csv-portefeuille',
+  '/legal-notice',
+  '/methode-calculs',
+  '/outils',
+  '/privacy-policy',
+  '/subscription-terms',
+  '/suivi-assurance-vie',
+  '/suivi-cto',
+  '/suivi-patrimoine',
+  '/suivi-patrimoine-manuel',
+  '/suivi-patrimoine-sans-connexion-bancaire',
+  '/suivi-pea',
+  '/suivi-plus-values',
+  '/suivi-portefeuille-bourse',
+  '/support',
+  '/tableau-de-bord-patrimoine',
+  '/terms',
+] as const;
+
+const SESSION_INDEPENDENT_HANDLER_PATHS = [
+  '/api/billing/checkout',
+  '/api/billing/portal',
+  '/api/billing/webhook',
+  '/api/cron/legal-acceptance-purge',
+  '/api/cron/portfolio-import-cleanup',
+  '/api/cron/session-cleanup',
+  '/api/observability/valuation-client-slow',
+  '/api/public-header-session',
+] as const;
+
+const PROTECTED_PATHS = [
+  '/dashboard',
+  '/dashboard/activity',
+  '/accounts',
+  '/accounts/account-1',
+  '/settings',
+  '/settings/billing',
+  '/settings/export',
+  '/checkout/plan',
+  '/admin',
+  '/admin/accounts',
+] as const;
 
 jest.mock('@/auth', () => ({
   auth: (
@@ -24,9 +82,9 @@ jest.mock('@/auth', () => ({
       request: ProxyRequest,
     ) => Response | Promise<Response | void> | void,
   ) => {
-    authWrapperMock.mockImplementation(handler);
+    mockAuthHandler = handler;
 
-    return handler;
+    return mockAuthProxy;
   },
 }));
 
@@ -44,7 +102,7 @@ describe('proxy', () => {
   beforeEach(() => {
     delete process.env.APP_ALLOWED_HOSTS;
     delete process.env.VERCEL_ENV;
-    authWrapperMock.mockReset();
+    mockAuthProxy.mockClear();
     mockEnforceRateLimit.mockReset();
     mockEnforceRateLimit.mockResolvedValue({
       actorHash: 'actor-hash',
@@ -70,7 +128,7 @@ describe('proxy', () => {
 
     expect(response.status).toBe(421);
     expect(mockEnforceRateLimit).not.toHaveBeenCalled();
-    expect(authWrapperMock).not.toHaveBeenCalled();
+    expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
   it('fails closed in production when no host allowlist is configured', async () => {
@@ -87,7 +145,7 @@ describe('proxy', () => {
 
     expect(response.status).toBe(503);
     expect(mockEnforceRateLimit).not.toHaveBeenCalled();
-    expect(authWrapperMock).not.toHaveBeenCalled();
+    expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
   it('accepts requests for configured forwarded hosts', async () => {
@@ -107,39 +165,150 @@ describe('proxy', () => {
     expect(mockEnforceRateLimit).toHaveBeenCalled();
   });
 
-  it('redirects signed-in users away from the public entry page', async () => {
+  it('leaves the initial public entry response anonymous for signed-in browsers', async () => {
     const response = await runProxy({
       auth: { user: { email: 'owner@example.com' } },
       headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/'),
     });
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe(
-      'https://patriviz.test/dashboard',
-    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('location')).toBeNull();
+    expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
-  it('redirects anonymous users away from protected routes', async () => {
+  it.each(PROTECTED_PATHS)(
+    'redirects anonymous users away from protected path %s',
+    async (pathname) => {
+      const response = await runProxy({
+        auth: null,
+        headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+        nextUrl: new URL(`https://patriviz.test${pathname}`),
+      });
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe('https://patriviz.test/');
+      expect(mockAuthProxy).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(PUBLIC_DOCUMENT_PATHS)(
+    'bypasses Auth.js for the approved public document %s after global policies',
+    async (pathname) => {
+      const response = await runProxy({
+        auth: { user: { email: 'owner@example.com' } },
+        headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+        nextUrl: new URL(`https://patriviz.test${pathname}`),
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(response.headers.get('x-nonce')).toBeTruthy();
+      expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actor: '203.0.113.10',
+          actorType: 'ip',
+          policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+        }),
+      );
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+
+      mockAuthProxy.mockClear();
+      mockEnforceRateLimit.mockClear();
+      process.env.APP_ALLOWED_HOSTS = 'patriviz.test';
+
+      const rejectedHostResponse = await runProxy({
+        auth: null,
+        headers: new Headers({
+          host: 'evil.example',
+          'x-forwarded-for': '203.0.113.10',
+        }),
+        nextUrl: new URL(`https://evil.example${pathname}`),
+      });
+
+      expect(rejectedHostResponse.status).toBe(421);
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(SESSION_INDEPENDENT_HANDLER_PATHS)(
+    'bypasses Auth.js for the explicitly classified handler %s',
+    async (pathname) => {
+      const response = await runProxy({
+        auth: null,
+        headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+        nextUrl: new URL(`https://patriviz.test${pathname}`),
+      });
+
+      expect(response.status).toBe(200);
+      expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+        }),
+      );
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+
+      mockAuthProxy.mockClear();
+      mockEnforceRateLimit.mockClear();
+      process.env.APP_ALLOWED_HOSTS = 'patriviz.test';
+
+      const rejectedHostResponse = await runProxy({
+        auth: null,
+        headers: new Headers({ host: 'evil.example' }),
+        nextUrl: new URL(`https://evil.example${pathname}`),
+      });
+
+      expect(rejectedHostResponse.status).toBe(421);
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['/icon.svg', '/manifest.webmanifest', '/opengraph-image.png'])(
+    'bypasses Auth.js for static metadata %s without weakening global policies',
+    async (pathname) => {
+      const response = await runProxy({
+        auth: null,
+        headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+        nextUrl: new URL(`https://patriviz.test${pathname}`),
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+        }),
+      );
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+
+      mockAuthProxy.mockClear();
+      mockEnforceRateLimit.mockClear();
+      process.env.APP_ALLOWED_HOSTS = 'patriviz.test';
+
+      const rejectedHostResponse = await runProxy({
+        auth: null,
+        headers: new Headers({ host: 'evil.example' }),
+        nextUrl: new URL(`https://evil.example${pathname}`),
+      });
+
+      expect(rejectedHostResponse.status).toBe(421);
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('keeps unknown future paths fail-closed behind Auth.js', async () => {
     const response = await runProxy({
       auth: null,
       headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
-      nextUrl: new URL('https://patriviz.test/accounts/account-1'),
+      nextUrl: new URL('https://patriviz.test/future-unclassified-page'),
     });
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('https://patriviz.test/');
-  });
-
-  it('redirects anonymous users away from settings', async () => {
-    const response = await runProxy({
-      auth: null,
-      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
-      nextUrl: new URL('https://patriviz.test/settings'),
-    });
-
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('https://patriviz.test/');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control') ?? '').not.toContain('public');
+    expect(mockAuthProxy).toHaveBeenCalledTimes(1);
   });
 
   it('allows public anonymous routes through unchanged', async () => {
@@ -150,6 +319,7 @@ describe('proxy', () => {
     });
 
     expect(response.status).toBe(200);
+    expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
   it('allows signed-in users through protected top-level routes', async () => {
@@ -160,6 +330,7 @@ describe('proxy', () => {
     });
 
     expect(response.status).toBe(200);
+    expect(mockAuthProxy).toHaveBeenCalledTimes(1);
   });
 
   it('sets a nonce-backed content security policy on rendered responses', async () => {
@@ -188,6 +359,7 @@ describe('proxy', () => {
 
     expect(response.status).toBe(200);
     expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
   it('applies the global request budget without segmenting it by route', async () => {
@@ -265,6 +437,7 @@ describe('proxy', () => {
     expect(response.status).toBe(429);
     expect(response.headers.get('content-type')).toContain('text/html');
     expect(response.headers.get('retry-after')).toBe('60');
+    expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
   it('keeps API rate-limit responses JSON', async () => {

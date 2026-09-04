@@ -29,7 +29,7 @@ export function AnalyticsPageView({
 }: AnalyticsPageViewProps) {
   useEffect(() => {
     const capturePageView = () => {
-      captureAnalyticsEvent(event, {
+      void captureAnalyticsEvent(event, {
         pathname: normalizeAnalyticsPathname(pathname),
         source,
       });

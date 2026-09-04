@@ -20,9 +20,10 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
 
-const TOOLS_DESCRIPTION =
-  'Outils publics Patriviz pour choisir et calculer un rendement de portefeuille avec Modified Dietz, TRI/XIRR et TWR selon les données disponibles.';
+const TOOLS_INTENT = PUBLIC_PAGE_INTENTS[APP_ROUTES.tools];
+const TOOLS_DESCRIPTION = TOOLS_INTENT.description;
 
 const methods = [
   {
@@ -58,13 +59,13 @@ const methods = [
 ] as const;
 
 export const metadata: Metadata = {
-  title: 'Outils Patriviz : calculateurs de performance portefeuille',
+  title: TOOLS_INTENT.title,
   description: TOOLS_DESCRIPTION,
   alternates: {
     canonical: APP_ROUTES.tools,
   },
   openGraph: {
-    title: 'Outils Patriviz : calculateurs de performance portefeuille',
+    title: TOOLS_INTENT.title,
     description: TOOLS_DESCRIPTION,
     locale: 'fr_FR',
     siteName: 'Patriviz',
@@ -73,7 +74,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Outils Patriviz : calculateurs de performance portefeuille',
+    title: TOOLS_INTENT.title,
     description: TOOLS_DESCRIPTION,
   },
 };

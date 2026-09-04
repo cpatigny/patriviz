@@ -71,6 +71,10 @@ const routeRateLimitCoverage: Record<string, RouteRateLimitCoverage> = {
     kind: 'direct-policy',
     policyName: 'mutationDefault',
   },
+  'app/api/public-header-session/route.ts': {
+    kind: 'direct-policy',
+    policyName: 'authRead',
+  },
   'app/settings/account-deletion/verified/route.ts': {
     kind: 'direct-policy',
     policyName: 'sensitiveMutation',

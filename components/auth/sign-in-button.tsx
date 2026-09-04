@@ -67,9 +67,15 @@ export function SignInButton({
     <form
       action={async () => {
         'use server';
-        await signIn(AUTH_PROVIDER_IDS.google, {
-          redirectTo,
-        });
+        await signIn(
+          AUTH_PROVIDER_IDS.google,
+          {
+            redirectTo,
+          },
+          {
+            prompt: 'select_account',
+          },
+        );
       }}
       className={cn('w-full', isCompact ? 'md:w-auto' : null, className)}
     >

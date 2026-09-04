@@ -6,7 +6,7 @@ import {
   CURRENT_TERMS_ARCHIVE_PATH,
   CURRENT_TERMS_VERSION,
 } from '@/lib/legal/legal-documents';
-import TermsPage from './page';
+import TermsPage, { metadata } from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => {
@@ -17,6 +17,15 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('TermsPage', () => {
+  it('keeps the terms out of search indexing with a self-canonical URL', () => {
+    expect(metadata.robots).toEqual({
+      index: false,
+      follow: true,
+    });
+    expect(metadata.alternates?.canonical).not.toBe('/');
+    expect(metadata.alternates?.canonical).toBe('/terms');
+  });
+
   it('renders the current archived terms document', async () => {
     const archive = readFileSync(CURRENT_TERMS_ARCHIVE_PATH, 'utf8');
 

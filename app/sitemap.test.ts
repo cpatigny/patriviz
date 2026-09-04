@@ -14,6 +14,11 @@ describe('sitemap', () => {
       },
       {
         changeFrequency: 'monthly',
+        priority: 0.85,
+        url: 'https://patriviz.com/demo',
+      },
+      {
+        changeFrequency: 'monthly',
         priority: 0.9,
         url: 'https://patriviz.com/suivi-patrimoine',
       },

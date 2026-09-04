@@ -1,5 +1,13 @@
+import type { Metadata } from 'next';
+
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { StatusScreen } from '@/components/errors/status-screen';
+
+export const metadata: Metadata = {
+  title: 'Page non trouvée',
+  alternates: { canonical: null },
+  robots: { index: false, follow: true },
+};
 
 const NOT_FOUND_CONTENT = {
   code: '404',

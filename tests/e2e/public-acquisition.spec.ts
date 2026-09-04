@@ -15,6 +15,25 @@ async function chooseTheme(page: Page, theme: 'Clair' | 'Sombre') {
   );
 }
 
+test('unknown public URLs return a noindex 404 without a canonical link', async ({
+  page,
+}) => {
+  const response = await page.goto('/page-publique-inconnue');
+
+  expect(response?.status()).toBe(404);
+  const robotsDirectives = await page
+    .locator('meta[name="robots"]')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute('content')),
+    );
+  expect(robotsDirectives).not.toHaveLength(0);
+  expect(robotsDirectives).toContain('noindex, follow');
+  expect(
+    robotsDirectives.every((content) => content?.includes('noindex')),
+  ).toBe(true);
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+});
+
 for (const width of [390, 1536]) {
   test(`public discovery keeps navigation, consent and results usable at ${width}px`, async ({
     page,

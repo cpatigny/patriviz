@@ -8,6 +8,8 @@ import {
   BILLING_PLANS,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
+import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
 import { LandingHero } from './_marketing/landing-hero';
 import { LandingProofSections } from './_marketing/landing-proof-sections';
 import { LandingGettingStarted } from './_marketing/landing-getting-started';
@@ -16,17 +18,17 @@ import {
   pricingPlans,
 } from './_marketing/landing-pricing-section';
 
-const HOME_DESCRIPTION =
-  'Suivez PEA, assurance-vie, CTO, crypto et autres comptes dans un tableau de bord clair, sans connecter vos comptes financiers.';
+const HOME_INTENT = PUBLIC_PAGE_INTENTS[APP_ROUTES.home];
+const HOME_DESCRIPTION = HOME_INTENT.description;
 
 export const metadata: Metadata = {
-  title: 'Suivi de patrimoine manuel sans connexion bancaire',
+  title: HOME_INTENT.title,
   description: HOME_DESCRIPTION,
   alternates: {
     canonical: APP_ROUTES.home,
   },
   openGraph: {
-    title: 'Suivi de patrimoine manuel sans connexion bancaire | Patriviz',
+    title: `${HOME_INTENT.title} | Patriviz`,
     description: HOME_DESCRIPTION,
     url: APP_ROUTES.home,
     siteName: 'Patriviz',
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Suivi de patrimoine manuel sans connexion bancaire | Patriviz',
+    title: `${HOME_INTENT.title} | Patriviz`,
     description: HOME_DESCRIPTION,
   },
 };
@@ -95,6 +97,7 @@ function buildHomeJsonLd() {
     '@context': 'https://schema.org',
     '@graph': [
       {
+        '@id': SCHEMA_ENTITY_IDS.organization,
         '@type': 'Organization',
         name: 'Patriviz',
         url: 'https://patriviz.com',
@@ -105,13 +108,16 @@ function buildHomeJsonLd() {
         },
       },
       {
+        '@id': SCHEMA_ENTITY_IDS.website,
         '@type': 'WebSite',
         description: HOME_DESCRIPTION,
         inLanguage: 'fr-FR',
         name: 'Patriviz',
+        publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
         url: 'https://patriviz.com',
       },
       {
+        '@id': SCHEMA_ENTITY_IDS.software,
         '@type': 'SoftwareApplication',
         applicationCategory: 'FinanceApplication',
         description: HOME_DESCRIPTION,
@@ -125,6 +131,7 @@ function buildHomeJsonLd() {
           priceCurrency: 'EUR',
         })),
         operatingSystem: 'Web',
+        publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
         url: 'https://patriviz.com',
       },
     ],
