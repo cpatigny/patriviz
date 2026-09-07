@@ -28,6 +28,7 @@
 *.pem
 /.impeccable/
 /.superpowers/
+/.seo-cache/
 /.worktrees/
 
 # debug
