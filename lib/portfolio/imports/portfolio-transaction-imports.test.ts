@@ -121,6 +121,33 @@ jest.mock('./portfolio-import-repository', () => ({
 }));
 
 describe('portfolio transaction imports', () => {
+  it('stages the downloadable deposit example without requiring an existing position', async () => {
+    const { importKindCopy } =
+      await import('@/app/accounts/[accountId]/_components/portfolio-import-copy');
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+    listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
+    await expect(
+      stagePortfolioTransactionsCsv({
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        text: importKindCopy[PORTFOLIO_IMPORT_KINDS.transactionsCsv].template,
+      }),
+    ).resolves.toMatchObject({ rowCount: 1 });
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            status: 'READY',
+            normalizedData: expect.objectContaining({
+              amount: '1000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+            }),
+          }),
+        ],
+      }),
+    );
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(

@@ -30,7 +30,10 @@ import {
   getPortfolioImportCsvLimitError,
   PORTFOLIO_IMPORT_MAX_CSV_BYTES,
 } from '@/lib/portfolio/imports/portfolio-import-limits';
-import type { PortfolioImportKind } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioImportKind,
+} from '@/lib/types/portfolio';
 
 import {
   applyPortfolioImportBatchAction,
@@ -39,7 +42,7 @@ import {
   type PortfolioImportActionState,
   type PortfolioImportBatchPreview,
 } from '../_actions/portfolio-import-actions';
-import { importKindCopy } from '../_components/portfolio-import-copy';
+import { getPortfolioImportCopy } from '../_components/portfolio-import-copy';
 import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 const INITIAL_IMPORT_STATE: PortfolioImportActionState = {
@@ -55,12 +58,14 @@ type PortfolioImportActionSource = 'apply' | 'reject' | 'stage';
  * Coordinates import dialog draft state, CSV file loading, Server Actions, and
  * staged batch visibility.
  *
- * @param kind Optional locked import kind supplied by the caller.
+ * @param props Account envelope and optional locked import kind supplied by the caller.
  * @returns State and handlers needed by the import dialog presentation.
  */
 export function usePortfolioImportWizard({
+  accountKind,
   kind,
 }: {
+  accountKind: PortfolioAccountKind;
   kind?: PortfolioImportKind | undefined;
 }) {
   const [open, setOpen] = useState(false);
@@ -77,7 +82,7 @@ export function usePortfolioImportWizard({
     resetImportDraftFields: draftState.resetImportDraftFields,
   });
 
-  const copy = importKindCopy[draftState.selectedKind];
+  const copy = getPortfolioImportCopy(draftState.selectedKind, accountKind);
   const detectedCsvKind = useMemo(
     () => detectPortfolioImportKindFromCsvHeader(draftState.csvText),
     [draftState.csvText],
@@ -542,7 +547,7 @@ function getVisiblePortfolioImportBatch(input: {
 }
 
 function getPortfolioImportDialogHeaderCopy(input: {
-  copy: (typeof importKindCopy)[PortfolioImportKind];
+  copy: ReturnType<typeof getPortfolioImportCopy>;
   isResultBatch: boolean;
 }) {
   if (input.isResultBatch) {

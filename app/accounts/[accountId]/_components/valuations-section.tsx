@@ -613,6 +613,7 @@ function getValuationCreationAction({
     >
       <PortfolioImportDialog
         accountId={accountId}
+        accountKind={accountKind}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         triggerClassName="w-full sm:w-auto"

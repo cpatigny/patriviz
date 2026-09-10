@@ -463,6 +463,7 @@ function TransactionCreationActions({
     >
       <PortfolioImportDialog
         accountId={accountId}
+        accountKind={accountKind}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}

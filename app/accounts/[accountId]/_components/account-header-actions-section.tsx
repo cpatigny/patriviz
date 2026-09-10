@@ -86,6 +86,7 @@ export async function AccountHeaderActionsSection({
     >
       <PortfolioImportDialog
         accountId={account.id}
+        accountKind={account.kind}
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         triggerPresentation="primary"

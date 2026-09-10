@@ -14,6 +14,7 @@ import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
+import { IMPORT_CSV_PLAN_NOTICE } from '@/lib/billing/billing-acquisition-copy';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 const ONBOARDING_STEPS = [
@@ -24,18 +25,13 @@ const ONBOARDING_STEPS = [
   },
   {
     description:
-      'Ajoutez les lignes suivies dans ce compte : titres, supports, liquidités ou solde selon le type.',
-    title: 'Ajouter les supports',
+      'Ajoutez un support ou un solde. Pour les titres et les cryptos, renseignez aussi la quantité détenue avec une position initiale ou un achat.',
+    title: 'Indiquer ce que vous détenez',
   },
   {
     description:
-      'Renseignez un achat, un versement ou une position initiale pour suivre ce qui est réellement détenu.',
-    title: 'Compléter les opérations',
-  },
-  {
-    description:
-      'Renseignez une première valeur pour voir ce compte dans votre tableau de bord.',
-    title: 'Valoriser le compte',
+      'Vérifiez la date et la valeur actuelle, puis confirmez la première valorisation pour afficher ce compte dans le patrimoine.',
+    title: 'Confirmer la valeur actuelle',
   },
 ] as const;
 
@@ -43,12 +39,14 @@ const STARTER_PATHS = [
   {
     description:
       'Créez un compte puis ajoutez les lignes et valorisations depuis les formulaires guidés.',
+    notice: null,
     Icon: PencilLine,
     title: 'Saisie manuelle',
   },
   {
     description:
       'Créez le compte, puis utilisez les modèles CSV Patriviz pour importer supports, opérations ou valorisations.',
+    notice: IMPORT_CSV_PLAN_NOTICE,
     Icon: FileSpreadsheet,
     title: 'Import CSV',
   },
@@ -73,9 +71,8 @@ export function DashboardOnboardingSection() {
       <div className="rounded-[1.5rem] border border-app-accent/45 bg-card px-6 py-7 shadow-lg shadow-black/10 sm:px-8">
         <div className="max-w-3xl space-y-5">
           <div className="space-y-3">
-            <CardLabel size="md">Démarrage</CardLabel>
             <h2 className="text-balance text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              Commencez votre suivi
+              Affichez la valeur de votre premier compte
             </h2>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               Ajoutez votre premier compte, puis indiquez ce qu’il contient et
@@ -97,7 +94,7 @@ export function DashboardOnboardingSection() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {STARTER_PATHS.map(({ description, Icon, title }) => (
+        {STARTER_PATHS.map(({ description, Icon, notice, title }) => (
           <Card key={title} className="px-5 py-5">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-app-accent/30 bg-app-accent-muted text-accent">
@@ -106,13 +103,18 @@ export function DashboardOnboardingSection() {
               <div className="space-y-1.5">
                 <CardTitle size="lg">{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
+                {notice ? (
+                  <p className="text-sm font-medium text-foreground">
+                    {notice}
+                  </p>
+                ) : null}
               </div>
             </div>
           </Card>
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         {ONBOARDING_STEPS.map(({ description, title }, index) => (
           <Card key={title} className="px-5 py-5">
             <div className="space-y-2">
@@ -127,6 +129,11 @@ export function DashboardOnboardingSection() {
           </Card>
         ))}
       </div>
+      <p className="text-sm leading-6 text-muted-foreground">
+        L’historique des mouvements peut être complété ensuite. Les étapes
+        s’adaptent au type de compte ; la position initiale permet de renseigner
+        vos titres ou cryptos sans recréer tous les achats passés.
+      </p>
     </section>
   );
 }
@@ -164,7 +171,7 @@ export function DashboardSetupChecklistSection({
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">
           {setupStatus.hasAccount ? (
             <ActionArrowLink href={APP_ROUTES.accounts}>
-              Continuer le démarrage
+              Choisir le compte à compléter
             </ActionArrowLink>
           ) : (
             <AddPortfolioAccountDialog
@@ -175,7 +182,7 @@ export function DashboardSetupChecklistSection({
         </div>
       </div>
 
-      <ol className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <ol className="mt-5 grid gap-3 md:grid-cols-3">
         <DashboardSetupChecklistItem
           complete={setupStatus.hasAccount}
           title="Compte créé"

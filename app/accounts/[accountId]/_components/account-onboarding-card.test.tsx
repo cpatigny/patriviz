@@ -498,7 +498,9 @@ describe('AccountOnboardingCard', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Ajoutez plusieurs positions/u)).toBeVisible();
     expect(
-      screen.getByText(/Indiquez ce que vous détenez aujourd’hui/u),
+      screen.getByText(
+        /Vous confirmerez ensuite cette valeur comme première valorisation/u,
+      ),
     ).toBeVisible();
     expect(
       screen.getByRole('heading', {

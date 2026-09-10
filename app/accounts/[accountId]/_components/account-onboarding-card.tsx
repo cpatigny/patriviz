@@ -8,6 +8,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { IMPORT_CSV_PLAN_NOTICE } from '@/lib/billing/billing-acquisition-copy';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -41,7 +42,10 @@ import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { formatDateInputValue } from './portfolio-date-field';
-import { PortfolioImportDialog } from './portfolio-import-dialog';
+import {
+  PortfolioImportDialog,
+  type PortfolioImportDialogProps,
+} from './portfolio-import-dialog';
 
 const ONBOARDING_PATH_QUICK = 'quick';
 const ONBOARDING_PATH_HISTORICAL = 'historical';
@@ -930,8 +934,9 @@ function AccountOnboardingActions({
     return (
       <OnboardingNextStep
         alternateActions={
-          <PortfolioImportDialog
+          <OnboardingImportDialog
             accountId={accountId}
+            accountKind={accountKind}
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
             kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
@@ -1649,8 +1654,9 @@ function renderAccountOnboardingSecondaryActions({
   if (hasAnyValuationSnapshots) {
     return (
       <div className="pt-1">
-        <PortfolioImportDialog
+        <OnboardingImportDialog
           accountId={accountId}
+          accountKind={accountKind}
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
           triggerClassName="border border-border bg-transparent"
@@ -1675,8 +1681,9 @@ function renderAccountOnboardingSecondaryActions({
         </p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <PortfolioImportDialog
+        <OnboardingImportDialog
           accountId={accountId}
+          accountKind={accountKind}
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
           triggerClassName="border border-border bg-transparent"
@@ -1724,8 +1731,9 @@ function renderInitialOptionsImportMethod({
         </p>
       </div>
       <div className="mt-auto">
-        <PortfolioImportDialog
+        <OnboardingImportDialog
           accountId={accountId}
+          accountKind={accountKind}
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
           triggerClassName="border border-border bg-transparent"
@@ -1918,7 +1926,7 @@ function getQuickStartDescription(accountKind: PortfolioAccountKind) {
     return 'Indiquez la valeur actuelle du support, sans reconstituer tous les mouvements passés.';
   }
 
-  return 'Indiquez ce que vous détenez aujourd’hui, sans reconstituer tous les mouvements passés.';
+  return 'Indiquez la quantité détenue et sa valeur actuelle. Vous confirmerez ensuite cette valeur comme première valorisation, sans reconstituer les mouvements passés.';
 }
 
 function getQuickStartTitle(accountKind: PortfolioAccountKind) {
@@ -1960,7 +1968,7 @@ function getQuickStartOutcome(accountKind: PortfolioAccountKind) {
     return 'le support apparaît dans votre patrimoine avec sa valeur actuelle.';
   }
 
-  return 'votre patrimoine actuel sera suivi immédiatement. L’historique antérieur ne sera pas reconstitué.';
+  return 'votre patrimoine actuel sera suivi après confirmation de la première valorisation. La valeur saisie sera préremplie à cette étape. L’historique antérieur ne sera pas reconstitué.';
 }
 
 function getHistoricalOutcome(accountKind: PortfolioAccountKind) {
@@ -2371,4 +2379,14 @@ function getTermDepositInitialOperationPrefill({
     description: 'Capital placé à l’ouverture',
     executedAt: accountOpenedAt,
   };
+}
+
+/** Shows import eligibility beside each onboarding import action. */
+function OnboardingImportDialog(props: PortfolioImportDialogProps) {
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">{IMPORT_CSV_PLAN_NOTICE}</p>
+      <PortfolioImportDialog {...props} />
+    </div>
+  );
 }

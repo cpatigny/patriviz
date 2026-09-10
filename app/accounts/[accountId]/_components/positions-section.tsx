@@ -504,6 +504,7 @@ function PositionImportAndCreateActions({
     >
       <PortfolioImportDialog
         accountId={accountId}
+        accountKind={accountKind}
         canUsePortfolioImports={canUsePortfolioImports}
         triggerClassName="w-full sm:w-auto"
         currentPlan={currentPlan}
