@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import { AUTH_ERROR_CODES } from '../../lib/constants/auth-errors';
+import {
+  AUTH_ERROR_CODES,
+  AUTH_ERROR_CONTENT,
+} from '../../lib/constants/auth-errors';
 import { APP_ROUTES } from '../../lib/constants/routes';
 
 const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
 const PUBLIC_REASSURANCE_COPY =
-  'Sans carte bancaire · Saisie manuelle ou import CSV';
+  '1 compte gratuit, sans carte bancaire. Saisie manuelle incluse. Imports CSV avec Essentiel ou Pro.';
 
 test('unauthenticated users can land directly on the public entry page', async ({
   page,
@@ -148,12 +151,15 @@ test('unauthenticated users can access the custom auth error page', async ({
   ).toBeVisible();
   await expect(
     page.getByText(
-      'La connexion Google n’a pas pu être finalisée. Vous pouvez revenir à l’accueil puis relancer la tentative.',
+      AUTH_ERROR_CONTENT[AUTH_ERROR_CODES.configuration].description,
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Retour à l’accueil' }),
-  ).toBeVisible();
+    page.getByRole('link', { name: 'Réessayer avec Google' }),
+  ).toHaveAttribute('href', APP_ROUTES.login);
+  await expect(
+    page.getByRole('link', { name: 'Contacter le support' }),
+  ).toHaveAttribute('href', APP_ROUTES.support);
   await expect(page.getByText('Code d’erreur')).toHaveCount(0);
 });
 

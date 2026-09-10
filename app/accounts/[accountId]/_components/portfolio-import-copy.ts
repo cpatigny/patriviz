@@ -1,9 +1,18 @@
 /**
- * @fileoverview Static copy and CSV templates for account import flows.
+ * @fileoverview Import copy and CSV examples adapted to the account envelope.
  */
 
-import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioImportKind } from '@/lib/types/portfolio';
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+} from '@/lib/constants/portfolio';
+import { getDefaultPortfolioPositionAssetTypeForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+  PortfolioImportKind,
+} from '@/lib/types/portfolio';
 
 export type ImportTemplateColumnHelp = {
   column: string;
@@ -144,8 +153,7 @@ export const importKindCopy = {
     description:
       'Collez un CSV Patriviz de supports. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les doublons par libellé ou ISIN sont bloqués avant création.',
     fileName: 'patriviz-supports-template.csv',
-    template:
-      'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+    template: createPositionImportTemplate(PORTFOLIO_POSITION_ASSET_TYPES.etf),
     title: 'Importer des supports',
   },
   [PORTFOLIO_IMPORT_KINDS.transactionsCsv]: {
@@ -248,8 +256,28 @@ export const importKindCopy = {
     description:
       'Collez un CSV Patriviz d’opérations. Les transactions, fractionnements et regroupements sont vérifiés et rejoués chronologiquement avant création.',
     fileName: 'patriviz-operations-template.csv',
-    template:
+    template: [
       'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id;ratio_numerator;ratio_denominator;resulting_quantity;cash_in_lieu_amount;intraday_order',
+      [
+        '2026-05-12',
+        'VERSEMENT',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '1000,00',
+        '',
+        'EUR',
+        'Exemple fictif à remplacer',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ].join(';'),
+    ].join('\n'),
     title: 'Importer des opérations',
   },
 } as const satisfies Record<
@@ -262,3 +290,47 @@ export const importKindCopy = {
     columns: readonly ImportTemplateColumnHelp[];
   }
 >;
+
+/**
+ * Returns import copy with a position example accepted by the account's capabilities.
+ * @param kind Selected import workflow.
+ * @param accountKind Account envelope used to select a permitted asset type.
+ * @returns Copy shared by the visible template, clipboard and download.
+ */
+export function getPortfolioImportCopy(
+  kind: PortfolioImportKind,
+  accountKind: PortfolioAccountKind,
+) {
+  const copy = importKindCopy[kind];
+  if (kind !== PORTFOLIO_IMPORT_KINDS.positionsCsv) return copy;
+  return {
+    ...copy,
+    template: createPositionImportTemplate(
+      getDefaultPortfolioPositionAssetTypeForAccountKind(accountKind),
+    ),
+  };
+}
+
+/** Builds one fictional row using the same strict headers for every envelope. */
+function createPositionImportTemplate(assetType: PortfolioPositionAssetType) {
+  return [
+    'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+    [
+      `${PORTFOLIO_POSITION_ASSET_TYPE_LABELS[assetType]} exemple à remplacer`,
+      assetType,
+      '',
+      '',
+      '',
+      '',
+      'Exemple fictif à remplacer',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+    ].join(';'),
+  ].join('\n');
+}

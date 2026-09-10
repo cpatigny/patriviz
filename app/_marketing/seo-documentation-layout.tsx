@@ -1,5 +1,6 @@
 /** @fileoverview Answer-first reading surface with real anchors and nearby examples. */
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { IMPORT_CSV_PLAN_NOTICE } from '@/lib/billing/billing-acquisition-copy';
 import type { SeoPageConfig } from './seo-page-content';
 import {
   SeoActions,
@@ -26,6 +27,15 @@ export function SeoDocumentationLayout({ config }: { config: SeoPageConfig }) {
         <p className="mt-5 text-lg leading-8 text-muted-foreground">
           {config.hero.subtitle}
         </p>
+        {csv ? (
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            <strong className="font-semibold text-foreground">
+              {IMPORT_CSV_PLAN_NOTICE}
+            </strong>{' '}
+            Le plan Gratuit permet de commencer avec un compte en saisie
+            manuelle.
+          </p>
+        ) : null}
         <SeoEditorialAttribution config={config} />
       </header>
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">

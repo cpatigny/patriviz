@@ -26,6 +26,28 @@ function StatefulDatePickerField({
 }
 
 describe('DatePickerField', () => {
+  it('reports pending or invalid drafts separately from committed dates', () => {
+    const onChange = jest.fn();
+    const onDraftValidityChange = jest.fn();
+    render(
+      <DatePickerField
+        label="Date"
+        value="2026-04-01"
+        onChange={onChange}
+        onDraftValidityChange={onDraftValidityChange}
+      />,
+    );
+    const input = screen.getByRole('textbox', { name: 'Date' });
+    fireEvent.change(input, { target: { value: '31/02/2026' } });
+    expect(onDraftValidityChange).toHaveBeenLastCalledWith(false);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '01/04/2026' } });
+    fireEvent.blur(input);
+    expect(onDraftValidityChange).toHaveBeenLastCalledWith(true);
+    expect(onChange).toHaveBeenLastCalledWith('2026-04-01');
+  });
+
   it('formats typed French dates and stores the normalized form value', () => {
     const onValueChange = jest.fn();
 

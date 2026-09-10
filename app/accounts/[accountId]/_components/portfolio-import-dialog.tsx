@@ -68,7 +68,10 @@ import {
   PORTFOLIO_IMPORT_ROW_STATUSES,
   PORTFOLIO_IMPORT_ROW_STATUS_LABELS,
 } from '@/lib/constants/portfolio';
-import type { PortfolioImportKind } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioImportKind,
+} from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
@@ -94,6 +97,7 @@ type PortfolioImportDisplayCopy = {
 
 export type PortfolioImportDialogProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
   kind?: PortfolioImportKind;
@@ -113,6 +117,7 @@ export type PortfolioImportDialogProps = {
  */
 export function PortfolioImportDialog({
   accountId,
+  accountKind,
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
   kind,
@@ -137,6 +142,7 @@ export function PortfolioImportDialog({
   return (
     <PortfolioImportWizardDialog
       accountId={accountId}
+      accountKind={accountKind}
       currentPlan={currentPlan}
       kind={kind}
       positionImportSubjectPlural={positionImportSubjectPlural}
@@ -150,6 +156,7 @@ export function PortfolioImportDialog({
 
 function PortfolioImportWizardDialog({
   accountId,
+  accountKind,
   kind,
   positionImportSubjectPlural,
   triggerClassName,
@@ -164,6 +171,7 @@ function PortfolioImportWizardDialog({
   >
 > & {
   currentPlan: BillingPlan;
+  accountKind: PortfolioAccountKind;
   kind: PortfolioImportKind | undefined;
   positionImportSubjectPlural: string | undefined;
   triggerClassName: string | undefined;
@@ -203,7 +211,7 @@ function PortfolioImportWizardDialog({
     updateSelectedKind,
     upgradeDialogOpen,
     upgradeReasonKey,
-  } = usePortfolioImportWizard({ kind });
+  } = usePortfolioImportWizard({ accountKind, kind });
   const dialogScrollRef = useRef<HTMLDivElement>(null);
   const displayCopy = getDisplayPortfolioImportCopy({
     copy,
@@ -943,8 +951,8 @@ function TemplatePanel({
                 </h3>
                 <p className="text-sm leading-6 text-muted-foreground">
                   Utilisez le modèle Patriviz pour conserver les colonnes dans
-                  le bon ordre, puis déposez le fichier rempli à l’étape
-                  suivante.
+                  le bon ordre. Remplacez les lignes fictives d’exemple par vos
+                  données, puis déposez le fichier rempli à l’étape suivante.
                 </p>
               </div>
             </div>
@@ -957,7 +965,7 @@ function TemplatePanel({
                 onClick={onCopyTemplate}
               >
                 <Clipboard data-icon="inline-start" className="size-3.5" />
-                Copier les en-têtes
+                Copier le modèle
               </Button>
               <Button
                 nativeButton={false}

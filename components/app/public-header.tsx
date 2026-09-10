@@ -46,7 +46,7 @@ export function PublicHeader({
 
   return (
     <header className="border-b border-border bg-background text-white">
-      <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 lg:px-10 2xl:grid-cols-[auto_minmax(0,1fr)_auto] 2xl:gap-4">
+      <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-10 2xl:grid-cols-[auto_minmax(0,1fr)_auto] 2xl:gap-4">
         {authenticatedMenu ? null : (
           <div className="flex items-center justify-start 2xl:hidden">
             <PublicHeaderMobileMenu
@@ -62,43 +62,39 @@ export function PublicHeader({
           <PatrivizLogo size="sm" wordmarkClassName="leading-none" />
         </Link>
 
-        {authenticatedMenu ? null : (
-          <div className="col-start-3 row-start-1 flex items-center justify-end 2xl:hidden">
-            <ThemeModeSelector />
-          </div>
-        )}
-
         {authenticatedMenu ?? (
           <>
             <div className="hidden justify-self-center 2xl:block">
               <PublicHeaderDesktopNavigation links={publicNavigationLinks} />
             </div>
-            <nav
-              aria-label="Navigation publique secondaire"
-              className="hidden items-center justify-end gap-4 text-sm text-zinc-300 2xl:flex"
-            >
-              {supportLink ? (
-                <div>
-                  <Link
-                    href={supportLink.href}
-                    className="inline-flex items-center gap-2 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-                  >
-                    <MessageCircleQuestionMark
-                      aria-hidden="true"
-                      className="h-4 w-4 opacity-80"
-                    />
-                    {supportLink.label}
-                  </Link>
-                </div>
-              ) : null}
-              <ThemeModeSelector />
-              <Link
-                href={APP_ROUTES.login}
-                className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+            <div className="col-start-3 row-start-1 flex items-center justify-end gap-3 text-sm text-zinc-300 2xl:col-auto 2xl:row-auto 2xl:gap-4">
+              <nav
+                aria-label="Navigation publique secondaire"
+                className="hidden items-center gap-4 2xl:flex"
               >
-                Se connecter
-              </Link>
-              <div>
+                {supportLink ? (
+                  <div>
+                    <Link
+                      href={supportLink.href}
+                      className="inline-flex items-center gap-2 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                    >
+                      <MessageCircleQuestionMark
+                        aria-hidden="true"
+                        className="h-4 w-4 opacity-80"
+                      />
+                      {supportLink.label}
+                    </Link>
+                  </div>
+                ) : null}
+                <Link
+                  href={APP_ROUTES.login}
+                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                >
+                  Se connecter
+                </Link>
+              </nav>
+              <ThemeModeSelector />
+              <div className="hidden shrink-0 sm:block">
                 {authCta ?? (
                   <Link
                     href={APP_ROUTES.login}
@@ -108,7 +104,7 @@ export function PublicHeader({
                   </Link>
                 )}
               </div>
-            </nav>
+            </div>
           </>
         )}
       </div>

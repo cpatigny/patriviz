@@ -11,6 +11,149 @@ import { PerformanceCalculatorClient } from './performance-calculator-client';
 import { encodeScenarioHash } from './scenarios/scenario-serialization';
 
 describe('PerformanceCalculatorClient', () => {
+  describe.each(['global', 'modified-dietz'] as const)(
+    '%s period validation',
+    (mode) => {
+      it.each(['abc', '-500', ''])(
+        'blocks results for an invalid started flow amount %s and recovers',
+        (amount) => {
+          render(<PerformanceCalculatorClient mode={mode} />);
+          fireEvent.click(
+            screen.getByRole('button', { name: 'Utiliser un exemple' }),
+          );
+          const results = screen.getByRole('region', { name: 'Vos résultats' });
+          const originalResults = results.textContent;
+          const field = screen.getAllByRole('textbox', { name: 'Montant' })[0]!;
+          fireEvent.change(field, { target: { value: amount } });
+          expect(results).not.toHaveTextContent(/\d+,\d+\s*%/u);
+          expect(field).toHaveAttribute('aria-invalid', 'true');
+          expect(field).toHaveAccessibleDescription(/montant.*positif ou nul/u);
+          fireEvent.change(field, {
+            target: { value: mode === 'global' ? '1000' : '2000' },
+          });
+          expect(results.textContent).toBe(originalResults);
+          expect(field).not.toHaveAttribute('aria-invalid', 'true');
+        },
+      );
+
+      it('blocks stale results while an existing flow date is invalid', () => {
+        render(<PerformanceCalculatorClient mode={mode} />);
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Utiliser un exemple' }),
+        );
+        const field = screen.getAllByRole('textbox', {
+          name: 'Date',
+        })[0]!;
+        fireEvent.change(field, { target: { value: '31/02/2026' } });
+        fireEvent.blur(field);
+        expect(
+          screen.getByRole('region', { name: 'Vos résultats' }),
+        ).not.toHaveTextContent(/\d+,\d+\s*%/u);
+        expect(field).toHaveAttribute('aria-invalid', 'true');
+        expect(field).toHaveAccessibleDescription(/date.*jj\/mm\/aaaa/u);
+        fireEvent.change(field, {
+          target: { value: mode === 'global' ? '01/04/2026' : '01/02/2026' },
+        });
+        fireEvent.blur(field);
+        expect(
+          screen.getByRole('region', { name: 'Vos résultats' }),
+        ).toHaveTextContent(/\d+,\d+\s*%/u);
+      });
+
+      it('ignores blank rows but blocks a date-only partial row', () => {
+        render(<PerformanceCalculatorClient mode={mode} />);
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Utiliser un exemple' }),
+        );
+        const results = screen.getByRole('region', { name: 'Vos résultats' });
+        const originalResults = results.textContent;
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Ajouter une ligne' }),
+        );
+        expect(results.textContent).toBe(originalResults);
+        const field = screen.getAllByRole('textbox', { name: 'Date' }).at(-1)!;
+        fireEvent.change(field, { target: { value: '31/02/2026' } });
+        fireEvent.blur(field);
+        expect(results).not.toHaveTextContent(/\d+,\d+\s*%/u);
+        fireEvent.click(
+          screen.getAllByRole('button', { name: 'Supprimer la ligne' }).at(-1)!,
+        );
+        expect(results.textContent).toBe(originalResults);
+      });
+
+      it('replaces invalid date drafts when the example is reapplied', () => {
+        render(<PerformanceCalculatorClient mode={mode} />);
+        const example = screen.getByRole('button', {
+          name: 'Utiliser un exemple',
+        });
+        fireEvent.click(example);
+        const field = screen.getAllByRole('textbox', { name: 'Date' })[0]!;
+        fireEvent.change(field, { target: { value: '31/02/2026' } });
+        fireEvent.blur(field);
+        fireEvent.click(example);
+        expect(screen.getAllByRole('textbox', { name: 'Date' })[0]).toHaveValue(
+          mode === 'global' ? '01/04/2026' : '01/02/2026',
+        );
+        expect(
+          screen.getByRole('region', { name: 'Vos résultats' }),
+        ).toHaveTextContent(/\d+,\d+\s*%/u);
+      });
+
+      it.each(['Valeur initiale', 'Valeur finale'])(
+        'explains negative %s',
+        (label) => {
+          render(<PerformanceCalculatorClient mode={mode} />);
+          fireEvent.click(
+            screen.getByRole('button', { name: 'Utiliser un exemple' }),
+          );
+          const field = screen.getByRole('textbox', { name: label });
+          fireEvent.change(field, { target: { value: '-100' } });
+          expect(field).toHaveAttribute('aria-invalid', 'true');
+          expect(field).toHaveAccessibleDescription(/montant.*positif ou nul/u);
+          expect(
+            screen.getByRole('region', { name: 'Vos résultats' }),
+          ).not.toHaveTextContent(/\d+,\d+\s*%/u);
+        },
+      );
+    },
+  );
+
+  it('places the example action before the period fields and removes orphan steps', () => {
+    render(<PerformanceCalculatorClient mode="global" />);
+    const example = screen.getByRole('button', { name: 'Utiliser un exemple' });
+    const firstField = screen.getByRole('textbox', { name: 'Date de début' });
+    expect(
+      example.compareDocumentPosition(firstField) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByText('Étape 3')).not.toBeInTheDocument();
+  });
+
+  it('prevents saving or sharing committed values while a date draft is invalid', () => {
+    render(<PerformanceCalculatorClient mode="global" />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Utiliser un exemple' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /Enregistrer ou partager/u }),
+    );
+    const getShare = () =>
+      screen.getByRole('button', {
+        name: 'Partager ce scénario avec ses données',
+      });
+    expect(getShare()).toBeEnabled();
+    const field = screen.getByRole('textbox', { name: 'Date de début' });
+    fireEvent.change(field, { target: { value: '31/02/2026' } });
+    fireEvent.blur(field);
+    expect(getShare()).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /Enregistrer une copie/u }),
+    ).toBeDisabled();
+    fireEvent.change(field, { target: { value: '15/01/2026' } });
+    fireEvent.blur(field);
+    expect(getShare()).toBeEnabled();
+  });
+
   it.each(['global', 'modified-dietz', 'tri', 'twr'] as const)(
     'exposes separately labelled input and result regions for %s',
     (mode) => {

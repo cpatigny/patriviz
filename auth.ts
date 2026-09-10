@@ -7,6 +7,7 @@ import NextAuth, { type NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
 
 import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
+import { recordConsentedNewUserSignup } from '@/lib/analytics/journey-runtime';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { normalizeEmail } from '@/lib/auth/email';
 import { getServerEnv } from '@/lib/config/server-env';
@@ -18,6 +19,7 @@ import type { UserRole } from '@/lib/types/auth';
 const serverEnv = getServerEnv();
 
 const authPolicyDependencies = {
+  recordNewUserSignup: recordConsentedNewUserSignup,
   async hasActiveOwner(excludingEmail: string) {
     const ownerCount = await prisma.user.count({
       where: {

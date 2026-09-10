@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const createStripeWebhookEventInTransactionMock = jest.fn();
+const recordBillingFirstPaymentInTransactionMock = jest.fn();
 const findBillingSubscriptionsByStripeReferencesInTransactionMock = jest.fn();
 const updateBillingSubscriptionFromStripeEventInTransactionMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
@@ -30,6 +31,8 @@ jest.mock('@/lib/observability/server-logger', () => ({
 }));
 
 jest.mock('./billing-repository', () => ({
+  recordBillingFirstPaymentInTransaction:
+    recordBillingFirstPaymentInTransactionMock,
   createStripeWebhookEventInTransaction:
     createStripeWebhookEventInTransactionMock,
   findBillingSubscriptionsByStripeReferencesInTransaction:
@@ -49,6 +52,8 @@ describe('stripe webhook sync', () => {
   };
 
   beforeEach(() => {
+    recordBillingFirstPaymentInTransactionMock.mockReset();
+    recordBillingFirstPaymentInTransactionMock.mockResolvedValue(true as never);
     createStripeWebhookEventInTransactionMock.mockReset();
     findBillingSubscriptionsByStripeReferencesInTransactionMock.mockReset();
     updateBillingSubscriptionFromStripeEventInTransactionMock.mockReset();
@@ -73,6 +78,53 @@ describe('stripe webhook sync', () => {
       } as never,
     );
   });
+
+  it.each([
+    {
+      amountPaid: 1000,
+      type: 'invoice.payment_succeeded' as const,
+      paid: true,
+    },
+    { amountPaid: 0, type: 'invoice.payment_succeeded' as const, paid: false },
+    { amountPaid: 1000, type: 'invoice.payment_failed' as const, paid: false },
+  ])(
+    'records a durable payment only for positive succeeded invoices: $type/$amountPaid',
+    async ({ amountPaid, type, paid }) => {
+      const { processStripeWebhookEvent } = await import('./stripe-sync');
+      stripeMock.subscriptions.retrieve.mockResolvedValue(
+        createSubscriptionEvent({
+          eventId: 'evt_state',
+          metadataProfileId: 'profile-paid',
+          priceId: 'price_pro',
+          status: 'active',
+        }).data.object as never,
+      );
+      // A newer subscription event already exists; payment history must survive
+      // independently from the subscription state ordering guard.
+      upsertBillingSubscriptionFromStripeEventInTransactionMock.mockResolvedValue(
+        { applied: false } as never,
+      );
+      await processStripeWebhookEvent(
+        stripeMock as never,
+        createInvoiceEvent({
+          eventId: 'evt_invoice_paid',
+          subscriptionId: 'sub_123',
+          type,
+          amountPaid,
+        }) as never,
+      );
+      if (paid) {
+        expect(recordBillingFirstPaymentInTransactionMock).toHaveBeenCalledWith(
+          expect.anything(),
+          { profileId: 'profile-paid', paidAt: new Date(1_780_000_000 * 1000) },
+        );
+      } else {
+        expect(
+          recordBillingFirstPaymentInTransactionMock,
+        ).not.toHaveBeenCalled();
+      }
+    },
+  );
 
   it('ignores duplicate webhook events cleanly', async () => {
     createStripeWebhookEventInTransactionMock.mockResolvedValue(false as never);
@@ -564,6 +616,7 @@ function createStripeSubscription(input: {
 }
 
 function createInvoiceEvent(input: {
+  amountPaid?: number;
   eventId: string;
   subscriptionId: string;
   type: 'invoice.payment_failed' | 'invoice.payment_succeeded';
@@ -573,6 +626,7 @@ function createInvoiceEvent(input: {
     data: {
       object: {
         object: 'invoice',
+        amount_paid: input.amountPaid ?? 0,
         customer: 'cus_123',
         id: 'in_123',
         parent: {

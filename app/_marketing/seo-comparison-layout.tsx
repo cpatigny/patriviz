@@ -1,4 +1,8 @@
 /** @fileoverview Task-by-task comparison preserving tableur flexibility and migration tradeoffs. */
+import {
+  FREE_START_NOTICE,
+  IMPORT_CSV_PLAN_NOTICE,
+} from '@/lib/billing/billing-acquisition-copy';
 import type { SeoPageConfig } from './seo-page-content';
 import { SeoActions, SeoSectionBody } from './seo-shared-sections';
 
@@ -11,7 +15,7 @@ const COMPARISON = [
   [
     'Import CSV',
     'À adapter à votre fichier',
-    'Modèles Patriviz et contrôle des lignes',
+    `Modèles Patriviz et contrôle des lignes. ${IMPORT_CSV_PLAN_NOTICE}`,
   ],
   ['Coût', 'Selon le tableur et la licence', 'Gratuit puis plans payants'],
 ] as const;
@@ -31,6 +35,13 @@ export function SeoComparisonLayout({ config }: { config: SeoPageConfig }) {
         <p className="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">
           {config.hero.subtitle}
         </p>
+        <div className="mt-6">
+          <SeoActions config={config} />
+          <p className="mt-3 max-w-prose text-sm leading-6 text-muted-foreground">
+            {FREE_START_NOTICE} Démarrez en saisie manuelle.{' '}
+            {IMPORT_CSV_PLAN_NOTICE}
+          </p>
+        </div>
         <div className="mt-8 overflow-hidden rounded-2xl border border-border">
           <table className="w-full table-fixed border-collapse text-sm sm:text-base">
             <caption className="sr-only">

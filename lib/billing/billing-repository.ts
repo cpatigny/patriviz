@@ -42,6 +42,26 @@ export type OrderedBillingSubscriptionUpsertResult =
   | { applied: false };
 
 /**
+ * Retains the earliest verified positive invoice, independent of state ordering.
+ * @param transaction Transaction already holding Stripe webhook idempotence.
+ * @param input Resolved profile and trusted payment event timestamp.
+ * @returns Whether durable payment history was created or moved earlier.
+ */
+export async function recordBillingFirstPaymentInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: { profileId: string; paidAt: Date },
+): Promise<boolean> {
+  const result = await transaction.billingSubscription.updateMany({
+    where: {
+      profileId: input.profileId,
+      OR: [{ firstPaidAt: null }, { firstPaidAt: { gt: input.paidAt } }],
+    },
+    data: { firstPaidAt: input.paidAt },
+  });
+  return result.count > 0;
+}
+
+/**
  * Reads the billing subscription row for one profile.
  *
  * @param profileId Profile identifier.

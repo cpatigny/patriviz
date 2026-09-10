@@ -9,6 +9,7 @@ import {
 import { toast } from 'sonner';
 
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_IMPORT_ROW_STATUSES,
 } from '@/lib/constants/portfolio';
@@ -103,6 +104,40 @@ jest.mock('@/lib/analytics/client', () => ({
 }));
 
 describe('PortfolioImportDialog', () => {
+  it('uses the same crypto example in the preview, clipboard and download', async () => {
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+    const writeText = jest
+      .fn<(text: string) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    render(
+      <PortfolioImportDialog
+        accountId="crypto-account"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.crypto}
+        kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Importer' }));
+    const download = screen.getByRole('button', {
+      name: 'Télécharger le modèle',
+    });
+    const csv = decodeURIComponent(
+      download.getAttribute('href')!.split(',').slice(1).join(','),
+    );
+    expect(csv).toContain(';CRYPTO;');
+    expect(csv).not.toContain(';ETF;');
+    expect(
+      screen.getByText(
+        (_, node) => node?.tagName === 'PRE' && node.textContent === csv,
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Copier le modèle' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(csv));
+  });
+
   const successToastSpy = jest.spyOn(toast, 'success');
 
   beforeEach(() => {
@@ -117,6 +152,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         triggerLabel="Importer"
         triggerPresentation="primary"
       />,
@@ -190,6 +226,7 @@ describe('PortfolioImportDialog', () => {
       render(
         <PortfolioImportDialog
           accountId="account-1"
+          accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
           kind={kind}
           triggerLabel={triggerLabel}
         />,
@@ -253,6 +290,7 @@ describe('PortfolioImportDialog', () => {
     const { unmount } = render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des supports"
       />,
@@ -276,6 +314,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         positionImportSubjectPlural="actifs"
         triggerLabel="Importer des actifs"
@@ -303,6 +342,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
         triggerLabel="Importer des opérations"
       />,
@@ -323,6 +363,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         canUsePortfolioImports={false}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
@@ -361,6 +402,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -429,6 +471,7 @@ describe('PortfolioImportDialog', () => {
       render(
         <PortfolioImportDialog
           accountId="account-1"
+          accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
           kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
           triggerLabel="Importer des supports"
         />,
@@ -475,6 +518,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -526,6 +570,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -567,6 +612,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des supports"
       />,
@@ -603,6 +649,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
         triggerLabel="Importer des opérations"
       />,
@@ -645,6 +692,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des supports"
       />,
@@ -685,6 +733,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -724,6 +773,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -771,6 +821,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -861,6 +912,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,
@@ -946,6 +998,7 @@ describe('PortfolioImportDialog', () => {
     render(
       <PortfolioImportDialog
         accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
         triggerLabel="Importer des valorisations"
       />,

@@ -20,6 +20,7 @@ import type { Session, User } from 'next-auth';
  * generated Prisma client everywhere.
  */
 type AuthPolicyDependencies = {
+  recordNewUserSignup?: (userId: string) => Promise<void>;
   hasActiveOwner?: HasActiveOwner;
   isUserBannedByEmail?: IsUserBannedByEmail;
   updateUserRoleByEmail?: UpdateUserRoleByEmail;
@@ -73,13 +74,26 @@ export function createAuthEvents(
   options: AuthPolicyOptions = {},
 ) {
   return {
-    async signIn({ user }: { user: { email?: string | null } }) {
+    async signIn({
+      user,
+      isNewUser,
+    }: {
+      user: { id?: string; email?: string | null };
+      isNewUser?: boolean;
+    }) {
       await syncBootstrapAdminRole(
         dependencies.updateUserRoleByEmail,
         user.email,
         options.adminEmail,
         dependencies.hasActiveOwner,
       );
+      if (isNewUser && user.id && dependencies.recordNewUserSignup) {
+        try {
+          await dependencies.recordNewUserSignup(user.id);
+        } catch {
+          // Optional acquisition analytics must never interrupt authentication.
+        }
+      }
     },
   };
 }

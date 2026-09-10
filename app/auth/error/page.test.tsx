@@ -10,10 +10,12 @@ jest.mock('@/components/app/public-header-server', () => ({
 
 jest.mock('@/components/errors/status-screen', () => ({
   StatusScreen: ({
+    actions,
     description,
     header,
     title,
   }: {
+    actions?: React.ReactNode;
     description: string;
     header: React.ReactNode;
     title: string;
@@ -22,11 +24,27 @@ jest.mock('@/components/errors/status-screen', () => ({
       {header}
       <h1>{title}</h1>
       <p>{description}</p>
+      {actions}
     </main>
   ),
 }));
 
 describe('AuthErrorPage', () => {
+  it('offers login retry and support after an OAuth failure', async () => {
+    const { default: AuthErrorPage } = await import('./page');
+    render(
+      await AuthErrorPage({
+        searchParams: Promise.resolve({ error: 'OAuthCallbackError' }),
+      }),
+    );
+    expect(
+      screen.getByRole('link', { name: 'Réessayer avec Google' }),
+    ).toHaveAttribute('href', '/login');
+    expect(
+      screen.getByRole('link', { name: 'Contacter le support' }),
+    ).toHaveAttribute('href', '/support');
+  });
+
   it('shows the public ban reason when one is provided', async () => {
     const { default: AuthErrorPage } = await import('./page');
 

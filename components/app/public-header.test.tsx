@@ -83,6 +83,9 @@ describe('PublicHeader', () => {
     expect(
       within(dialog).getByRole('link', { name: 'Support' }),
     ).toHaveAttribute('href', '/support');
+    expect(
+      within(dialog).getByRole('link', { name: 'Commencer gratuitement' }),
+    ).toHaveAttribute('href', '/login');
   });
 
   it('renders landing navigation links when requested', () => {
