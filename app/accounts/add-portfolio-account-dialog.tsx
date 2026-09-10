@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 
@@ -36,6 +36,9 @@ const AddPortfolioAccountForm = dynamic(
   },
 );
 
+// Hydration snapshots need no external subscription; keep this callback stable.
+const subscribeToHydration = () => () => {};
+
 /**
  * Client-side dialog trigger and container for the portfolio account form.
  */
@@ -53,6 +56,11 @@ export function AddPortfolioAccountDialog({
   trackPortfolioCreated?: boolean;
 }) {
   const router = useRouter();
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -68,7 +76,7 @@ export function AddPortfolioAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <PrimaryDialogTrigger>
+      <PrimaryDialogTrigger disabled={!hydrated}>
         <Plus aria-hidden="true" className="h-4 w-4" />
         <span>Ajouter un compte</span>
       </PrimaryDialogTrigger>

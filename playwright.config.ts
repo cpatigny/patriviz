@@ -21,7 +21,8 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL,
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
   webServer: {
     command: e2eStartCommand,
