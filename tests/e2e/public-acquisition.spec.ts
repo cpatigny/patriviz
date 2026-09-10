@@ -1,5 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Opens scenario actions and waits until the expanding panel stops clipping them. */
+async function openScenarioActions(page: Page) {
+  await page.getByRole('button', { name: /Enregistrer ou partager/ }).click();
+  const panel = page.getByRole('region', {
+    name: /^Enregistrer ou partager/,
+  });
+  await expect(panel).toBeVisible();
+  // Scrolling to a button inside an expanding overflow-hidden panel can move
+  // its content between pointer-down and pointer-up, losing the click.
+  await expect
+    .poll(() =>
+      panel.evaluate((element) => element.clientHeight >= element.scrollHeight),
+    )
+    .toBe(true);
+}
+
 async function chooseTheme(page: Page, theme: 'Clair' | 'Sombre') {
   const control = page
     .getByRole('button', { name: "Changer l'apparence" })
@@ -125,19 +141,27 @@ for (const width of [390, 1536]) {
       .getByRole('textbox', { name: 'Valeur finale', exact: true })
       .fill('11000');
     await expect(result.getByText(/10,00/).first()).toBeVisible();
-    await page.getByRole('button', { name: /Enregistrer ou partager/ }).click();
+    await openScenarioActions(page);
     await page.getByRole('button', { name: /Enregistrer une copie/ }).click();
     await page.getByLabel('Nom du scénario').fill('Mon test public');
     await page
       .getByRole('button', { name: 'Enregistrer', exact: true })
       .click();
-    await page.reload();
-    await page.getByRole('button', { name: /Enregistrer ou partager/ }).click();
-    await page.getByRole('button', { name: /Ouvrir mes scénarios/ }).click();
     await expect(
-      page.getByRole('heading', { name: 'Mon test public' }),
+      page.getByText('Enregistré sur cet appareil.', { exact: true }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Charger ce scénario' }).click();
+    await page.reload();
+    await openScenarioActions(page);
+    await page.getByRole('button', { name: /Ouvrir mes scénarios/ }).click();
+    const drawer = page.getByRole('dialog', {
+      name: 'Mes scénarios',
+      exact: true,
+    });
+    await expect(drawer).toBeVisible();
+    await expect(
+      drawer.getByRole('heading', { name: 'Mon test public' }),
+    ).toBeVisible();
+    await drawer.getByRole('button', { name: 'Charger ce scénario' }).click();
     await expect(result.getByText(/10,00/).first()).toBeVisible();
     await page.getByRole('button', { name: 'Réinitialiser' }).click();
     await expect(result.getByText(/10,00/)).toHaveCount(0);
