@@ -33,6 +33,8 @@ type DatePickerFieldProps = {
   max?: string | undefined;
   min?: string | undefined;
   onChange: (nextValue: string) => void;
+  /** Reports whether the displayed draft is committed and valid (blank is allowed). */
+  onDraftValidityChange?: ((valid: boolean) => void) | undefined;
   placeholder?: string;
   readOnly?: boolean;
   reserveDescriptionSpace?: boolean;
@@ -61,6 +63,7 @@ export function DatePickerField({
   max,
   min,
   onChange,
+  onDraftValidityChange,
   placeholder = 'jj/mm/aaaa',
   readOnly = false,
   reserveDescriptionSpace = false,
@@ -101,6 +104,7 @@ export function DatePickerField({
         max={max}
         min={min}
         onChange={onChange}
+        onDraftValidityChange={onDraftValidityChange}
         placeholder={placeholder}
         readOnly={readOnly}
         required={required}
@@ -209,6 +213,7 @@ function DatePickerControl({
   max,
   min,
   onChange,
+  onDraftValidityChange,
   placeholder,
   readOnly,
   required,
@@ -224,6 +229,8 @@ function DatePickerControl({
   max: string | undefined;
   min: string | undefined;
   onChange: (nextValue: string) => void;
+  /** Reports whether the displayed draft is committed and valid (blank is allowed). */
+  onDraftValidityChange?: ((valid: boolean) => void) | undefined;
   placeholder: string;
   readOnly: boolean;
   required: boolean;
@@ -254,6 +261,7 @@ function DatePickerControl({
       max={max}
       min={min}
       onChange={onChange}
+      onDraftValidityChange={onDraftValidityChange}
       placeholder={placeholder}
       required={required}
       selectedDate={selectedDate}
@@ -309,6 +317,7 @@ function EditableDatePickerValue({
   max,
   min,
   onChange,
+  onDraftValidityChange,
   placeholder,
   required,
   selectedDate,
@@ -323,6 +332,8 @@ function EditableDatePickerValue({
   max: string | undefined;
   min: string | undefined;
   onChange: (nextValue: string) => void;
+  /** Reports whether the displayed draft is committed and valid (blank is allowed). */
+  onDraftValidityChange?: ((valid: boolean) => void) | undefined;
   placeholder: string;
   required: boolean;
   selectedDate: Date | null;
@@ -340,7 +351,7 @@ function EditableDatePickerValue({
   const disabledMatchers = getDatePickerDisabledMatchers(min, max);
   const combinedDescribedBy = [
     ariaDescribedBy,
-    draftError ? `${inputId}-error` : undefined,
+    draftError ? `${inputId}-draft-error` : undefined,
   ]
     .filter(Boolean)
     .join(' ');
@@ -350,16 +361,19 @@ function EditableDatePickerValue({
 
     if (result.status === 'empty') {
       onChange('');
+      onDraftValidityChange?.(true);
       setDraftError(null);
       return;
     }
 
     if (result.status === 'invalid') {
+      onDraftValidityChange?.(false);
       setDraftError('Saisissez une date au format jj/mm/aaaa.');
       return;
     }
 
     onChange(formatDateInputValue(result.date));
+    onDraftValidityChange?.(true);
     setDisplayMonth(result.date);
     setDraftValue(formatDatePickerDraftValue(result.date));
     setDraftError(null);
@@ -387,6 +401,15 @@ function EditableDatePickerValue({
           onBlur={commitDraftValue}
           onValueChange={(nextValue) => {
             setDraftValue(nextValue);
+            const parsedDraft = parseFrenchDateInputText(nextValue);
+            const isCommitted =
+              parsedDraft.status === 'empty'
+                ? selectedDate === null
+                : parsedDraft.status === 'valid' &&
+                  selectedDate !== null &&
+                  formatDateInputValue(parsedDraft.date) ===
+                    formatDateInputValue(selectedDate);
+            onDraftValidityChange?.(isCommitted);
             setDraftError(null);
           }}
           onKeyDown={(event) => {
@@ -428,6 +451,7 @@ function EditableDatePickerValue({
                 }
 
                 onChange(formatDateInputValue(date));
+                onDraftValidityChange?.(true);
                 setDraftValue(formatDatePickerDraftValue(date));
                 setDraftError(null);
                 setDisplayMonth(date);
@@ -440,7 +464,7 @@ function EditableDatePickerValue({
       </div>
       {draftError ? (
         <span
-          id={`${inputId}-error`}
+          id={`${inputId}-draft-error`}
           className="text-xs leading-5 text-destructive"
         >
           {draftError}

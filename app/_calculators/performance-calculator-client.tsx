@@ -11,7 +11,14 @@ import {
   SlidersHorizontal,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import {
   Accordion,
@@ -24,6 +31,10 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import { Input } from '@/components/ui/input';
 import { CalculatorWorkspace } from './calculator-workspace';
+import {
+  validatePeriodInput,
+  type PeriodInputErrors,
+} from './period-input-validation';
 import {
   Select,
   SelectContent,
@@ -339,10 +350,24 @@ function PeriodPerformanceForm({
   >(null);
   const calculatorStartRef = useRef<HTMLDivElement | null>(null);
   const twrSectionRef = useRef<HTMLDivElement | null>(null);
-  const parsedInput = useMemo(
-    () => parsePeriodInput({ endDate, endValue, flows, startDate, startValue }),
+  const [dateInputRevision, setDateInputRevision] = useState(0);
+  const [invalidDateDrafts, setInvalidDateDrafts] = useState<
+    Record<string, boolean>
+  >({});
+  const validation = useMemo(
+    () =>
+      validatePeriodInput({ endDate, endValue, flows, startDate, startValue }),
     [endDate, endValue, flows, startDate, startValue],
   );
+  const hasInvalidDateDraft = Object.values(invalidDateDrafts).some(Boolean);
+  const parsedInput = hasInvalidDateDraft ? null : validation.parsedInput;
+
+  function handleDateDraftValidityChange(key: string, valid: boolean) {
+    setInvalidDateDrafts((current) =>
+      current[key] === !valid ? current : { ...current, [key]: !valid },
+    );
+  }
+
   const scenarioInput = useMemo(
     () => ({ endDate, endValue, flows, startDate, startValue }),
     [endDate, endValue, flows, startDate, startValue],
@@ -356,6 +381,8 @@ function PeriodPerformanceForm({
   );
 
   function resetForm() {
+    setDateInputRevision((revision) => revision + 1);
+    setInvalidDateDrafts({});
     setStartDate(EMPTY_PERIOD_STATE.startDate);
     setEndDate(EMPTY_PERIOD_STATE.endDate);
     setStartValue(EMPTY_PERIOD_STATE.startValue);
@@ -371,6 +398,8 @@ function PeriodPerformanceForm({
       calculatorType,
       ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
     );
+    setDateInputRevision((revision) => revision + 1);
+    setInvalidDateDrafts({});
     setStartDate(example.startDate);
     setEndDate(example.endDate);
     setStartValue(example.startValue);
@@ -408,6 +437,8 @@ function PeriodPerformanceForm({
       return;
     }
 
+    setDateInputRevision((revision) => revision + 1);
+    setInvalidDateDrafts({});
     setStartDate(input.startDate);
     setEndDate(input.endDate);
     setStartValue(input.startValue);
@@ -429,6 +460,9 @@ function PeriodPerformanceForm({
       ) : null}
       <PeriodFormFields
         compactHelp={focus === 'global'}
+        dateInputRevision={dateInputRevision}
+        errors={validation.errors}
+        onDateDraftValidityChange={handleDateDraftValidityChange}
         endDate={endDate}
         endValue={endValue}
         flows={flows}
@@ -454,6 +488,7 @@ function PeriodPerformanceForm({
         onChangeStartValue={setStartValue}
         onExample={useExample}
         onRemoveFlow={(flowId) => {
+          handleDateDraftValidityChange(`flow:${flowId}`, true);
           captureCalculatorAction(
             calculatorType,
             ANALYTICS_PUBLIC_ACTIONS.calculatorLineRemoved,
@@ -485,6 +520,7 @@ function PeriodPerformanceForm({
       defaultName={getPeriodScenarioDefaultName(focus, startDate, endDate)}
       getResultSummary={(input) => getPeriodScenarioResultSummary(focus, input)}
       initialSource={scenarioSource}
+      inputReady={!hasInvalidDateDraft}
       onApplyInput={applyScenarioInput}
       onScenarioApplied={handleScenarioApplied}
     />
@@ -612,6 +648,9 @@ function PeriodResultsHeader({ visible }: { visible: boolean }) {
 
 function PeriodFormFields({
   compactHelp = false,
+  dateInputRevision,
+  errors,
+  onDateDraftValidityChange,
   endDate,
   endValue,
   flows,
@@ -628,6 +667,9 @@ function PeriodFormFields({
   startValue,
 }: {
   compactHelp?: boolean;
+  dateInputRevision: number;
+  errors: PeriodInputErrors;
+  onDateDraftValidityChange: (key: string, valid: boolean) => void;
   endDate: string;
   endValue: string;
   flows: PeriodFlowRow[];
@@ -648,14 +690,21 @@ function PeriodFormFields({
       description="Indiquez la valeur du portefeuille au début et à la fin, puis les apports et retraits intervenus entre les deux dates. Les montants restent dans votre navigateur."
       title="Données de la période"
     >
+      <FormActions onExample={onExample} onReset={onReset} />
       <div className="grid gap-4 md:grid-cols-2">
         <DatePickerField
+          key={`start-${dateInputRevision}`}
+          error={errors.startDate}
+          onDraftValidityChange={(valid) =>
+            onDateDraftValidityChange('startDate', valid)
+          }
           label="Date de début"
           reserveDescriptionSpace
           value={startDate}
           onChange={onChangeStartDate}
         />
         <TextField
+          error={errors.startValue}
           label="Valeur initiale"
           reserveDescriptionSpace
           description={
@@ -667,12 +716,18 @@ function PeriodFormFields({
           onChange={onChangeStartValue}
         />
         <DatePickerField
+          key={`end-${dateInputRevision}`}
+          error={errors.endDate}
+          onDraftValidityChange={(valid) =>
+            onDateDraftValidityChange('endDate', valid)
+          }
           label="Date de fin"
           reserveDescriptionSpace
           value={endDate}
           onChange={onChangeEndDate}
         />
         <TextField
+          error={errors.endValue}
           label="Valeur finale"
           reserveDescriptionSpace
           description={
@@ -700,14 +755,17 @@ function PeriodFormFields({
         </div>
         {flows.map((flow) => (
           <PeriodFlowFields
-            key={flow.id}
+            key={`${dateInputRevision}-${flow.id}`}
             flow={flow}
+            errors={errors.flows[flow.id]}
+            onDraftValidityChange={(valid) =>
+              onDateDraftValidityChange(`flow:${flow.id}`, valid)
+            }
             onChange={onChangeFlow}
             onRemove={() => onRemoveFlow(flow.id)}
           />
         ))}
       </div>
-      <FormActions onExample={onExample} onReset={onReset} />
     </CalculatorFormShell>
   );
 }
@@ -753,9 +811,6 @@ function GlobalSecondarySections({
   return (
     <section className="grid gap-4">
       <div>
-        <p className="text-xs font-medium uppercase tracking-[0.14em] text-accent">
-          Étape 3
-        </p>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground dark:text-white">
           Scénarios et partage
         </h2>
@@ -1867,16 +1922,22 @@ function ResultValue({
 
 function PeriodFlowFields({
   flow,
+  errors,
+  onDraftValidityChange,
   onChange,
   onRemove,
 }: {
   flow: PeriodFlowRow;
+  errors?: PeriodInputErrors['flows'][string] | undefined;
+  onDraftValidityChange: (valid: boolean) => void;
   onChange: (flow: PeriodFlowRow) => void;
   onRemove: () => void;
 }) {
   return (
     <div className="grid min-w-0 items-end gap-3 rounded-xl border border-border bg-background/65 p-3 dark:bg-white/[0.03] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
       <DatePickerField
+        error={errors?.date}
+        onDraftValidityChange={onDraftValidityChange}
         label="Date"
         value={flow.date}
         onChange={(date) => onChange({ ...flow, date })}
@@ -1893,6 +1954,7 @@ function PeriodFlowFields({
         }
       />
       <TextField
+        error={errors?.amount}
         label="Montant"
         value={flow.amount}
         onChange={(amount) => onChange({ ...flow, amount })}
@@ -2259,6 +2321,7 @@ function AppliedScenarioNotice({
 
 function TextField({
   description,
+  error,
   label,
   onChange,
   readOnly = false,
@@ -2266,21 +2329,26 @@ function TextField({
   value,
 }: {
   description?: string | undefined;
+  error?: string | undefined;
   label: string;
   onChange: (value: string) => void;
   readOnly?: boolean;
   reserveDescriptionSpace?: boolean;
   value: string;
 }) {
-  const descriptionId = description
-    ? `${label.toLowerCase().replace(/[^a-z0-9]+/gu, '-')}-help`
-    : undefined;
+  const fieldId = useId();
+  const descriptionId = description ? `${fieldId}-help` : undefined;
+  const errorId = error ? `${fieldId}-error` : undefined;
 
   return (
     <label className="grid min-w-0 self-start gap-1.5 text-sm font-medium text-foreground dark:text-white">
       {label}
       <Input
-        aria-describedby={descriptionId}
+        aria-label={label}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={
+          [descriptionId, errorId].filter(Boolean).join(' ') || undefined
+        }
         autoComplete="off"
         className="h-11 min-h-0 w-full"
         inputMode="decimal"
@@ -2299,6 +2367,11 @@ function TextField({
       ) : reserveDescriptionSpace ? (
         <span aria-hidden="true" className="text-xs leading-5 opacity-0">
           Alignement du champ
+        </span>
+      ) : null}
+      {error ? (
+        <span id={errorId} className="text-xs leading-5 text-destructive">
+          {error}
         </span>
       ) : null}
     </label>
@@ -2376,7 +2449,7 @@ function FormActions({
   onReset: () => void;
 }) {
   return (
-    <div className="mt-6 flex flex-wrap gap-3">
+    <div className="mb-6 flex flex-wrap gap-3">
       <Button
         type="button"
         variant="secondary"
@@ -2449,23 +2522,7 @@ function parsePeriodInput(input: {
   startDate: string;
   startValue: string;
 }) {
-  const startDate = parsePublicDate(input.startDate);
-  const endDate = parsePublicDate(input.endDate);
-  const startValue = parsePublicAmount(input.startValue);
-  const endValue = parsePublicAmount(input.endValue);
-
-  if (!startDate || !endDate || startValue === null || endValue === null) {
-    return null;
-  }
-
-  const flows = input.flows.flatMap((flow): PublicPeriodFlow[] => {
-    const date = parsePublicDate(flow.date);
-    const amount = parsePublicAmount(flow.amount);
-
-    return date && amount !== null ? [{ amount, date, kind: flow.kind }] : [];
-  });
-
-  return { endDate, endValue, flows, startDate, startValue };
+  return validatePeriodInput(input).parsedInput;
 }
 
 function getPeriodExample(focus: 'global' | 'modified-dietz') {

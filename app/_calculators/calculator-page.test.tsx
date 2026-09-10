@@ -115,6 +115,12 @@ describe.each(cases)(
       ).toBeVisible();
       if (pageKey === 'global') {
         expect(screen.getByText('Scénarios et partage')).toBeVisible();
+        expect(screen.getByText(/Exemple fictif\./u)).toHaveTextContent(
+          'au 15 janvier 2026',
+        );
+        expect(screen.getByText(/Exemple fictif\./u)).toHaveTextContent(
+          'au 15 décembre 2026',
+        );
       } else {
         expect(
           screen.getByRole('button', { name: 'Ouvrir mes scénarios' }),

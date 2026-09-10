@@ -19,4 +19,7 @@ it('keeps supplied controls and results in separately navigable regions', () => 
   expect(
     form.compareDocumentPosition(result) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+  const jump = screen.getByRole('link', { name: 'Voir les résultats' });
+  expect(jump).toHaveAttribute('href', `#${result.id}`);
+  expect(result).toHaveAttribute('tabindex', '-1');
 });
