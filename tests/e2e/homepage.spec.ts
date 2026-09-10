@@ -5,7 +5,7 @@ import { APP_ROUTES } from '../../lib/constants/routes';
 
 const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
 const PUBLIC_REASSURANCE_COPY =
-  'Sans carte bancaire · Saisie manuelle ou import CSV';
+  '1 compte gratuit, sans carte bancaire. Saisie manuelle incluse. Imports CSV avec Essentiel ou Pro.';
 
 test('unauthenticated users can land directly on the public entry page', async ({
   page,

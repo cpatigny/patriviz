@@ -43,7 +43,9 @@ describe('LoginPage', () => {
     render(await LoginPage({ searchParams: Promise.resolve({}) }));
 
     expect(
-      screen.getByRole('heading', { name: 'Connexion à Patriviz' }),
+      screen.getByRole('heading', {
+        name: 'Créer votre espace ou vous connecter',
+      }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Continuer avec Google' }),
@@ -64,6 +66,16 @@ describe('LoginPage', () => {
     expect(termsLink).toHaveClass('underline', 'hover:no-underline');
     expect(privacyLink).toHaveAttribute('href', '/privacy-policy');
     expect(privacyLink).toHaveClass('underline', 'hover:no-underline');
+    expect(
+      screen.getByText('1 compte gratuit, sans carte bancaire.'),
+    ).toBeVisible();
+    expect(screen.getByText(/Lors de votre première connexion/u)).toBeVisible();
+    expect(
+      screen.getByText(/Après Google, une étape de confirmation/u),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(/En continuant avec Google, vous acceptez/u),
+    ).toBeNull();
   });
 
   it('shows the access denied message returned by the auth policy', async () => {

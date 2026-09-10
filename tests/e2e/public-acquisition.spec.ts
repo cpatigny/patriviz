@@ -104,6 +104,7 @@ for (const width of [390, 1536]) {
     );
     await page
       .getByRole('link', { name: 'Essayer une alternative à Excel' })
+      .first()
       .click();
     await expect(page).toHaveURL(/\/login$/);
   });
@@ -145,5 +146,40 @@ for (const width of [390, 1536]) {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+  });
+}
+
+for (const width of [640, 1280]) {
+  test(`public header exposes signup without overflow at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/demo');
+    await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
+    const signup = page
+      .locator('header')
+      .getByRole('link', { name: 'Commencer gratuitement' });
+    for (const theme of ['Clair', 'Sombre'] as const) {
+      await chooseTheme(page, theme);
+      await expect(signup).toBeVisible();
+      await expect(signup).toHaveAttribute('href', '/login');
+      await signup.focus();
+      await expect(signup).toBeFocused();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      const signupBounds = await signup.boundingBox();
+      const logoBounds = await page
+        .locator('header')
+        .getByRole('link', { name: /Patriviz/u })
+        .boundingBox();
+      expect(signupBounds).not.toBeNull();
+      expect(logoBounds).not.toBeNull();
+      expect(logoBounds!.x + logoBounds!.width).toBeLessThan(signupBounds!.x);
+    }
+    await signup.click();
+    await expect(page).toHaveURL(/\/login$/);
   });
 }
