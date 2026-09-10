@@ -29,6 +29,46 @@ const knownSeoRoutes = new Set<string>([
 ]);
 
 describe('SeoLandingPage', () => {
+  it('puts Excel signup and demo actions before the comparison with plan eligibility', async () => {
+    render(await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' }));
+    const signupLinks = screen.getAllByRole('link', {
+      name: 'Essayer une alternative à Excel',
+    });
+    expect(signupLinks).toHaveLength(2);
+    expect(signupLinks[0]).toHaveAttribute('href', APP_ROUTES.login);
+    const table = screen.getByRole('table');
+    expect(
+      signupLinks[0]!.compareDocumentPosition(table) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText(/Imports CSV avec Essentiel ou Pro\./u).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/1 compte gratuit, sans carte bancaire\./u).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('gives the dashboard guide distinct demo and signup actions', async () => {
+    render(await SeoLandingPage({ pageKey: 'wealthDashboard' }));
+    expect(
+      screen.getByRole('link', { name: 'Explorer le tableau de bord' }),
+    ).toHaveAttribute('href', APP_ROUTES.demo);
+    expect(
+      screen.getByRole('link', { name: 'Créer mon tableau de bord' }),
+    ).toHaveAttribute('href', APP_ROUTES.login);
+  });
+
+  it('shows CSV eligibility in the introduction before the import instructions', async () => {
+    render(await SeoLandingPage({ pageKey: 'portfolioCsvImport' }));
+    const notice = screen.getByText('Imports CSV avec Essentiel ou Pro.');
+    expect(
+      notice.compareDocumentPosition(
+        screen.getByRole('navigation', { name: 'Dans ce guide' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('keeps a material source inside its owning section', () => {
     const sections: readonly SeoPageSection[] = [
       {
@@ -352,7 +392,7 @@ describe('SeoLandingPage', () => {
     render(await SeoLandingPage({ pageKey: 'portfolioCsvImport' }));
 
     expect(
-      screen.getByRole('link', { name: 'Voir le fonctionnement des imports' }),
+      screen.getByRole('link', { name: 'Voir le tableau de bord démo' }),
     ).toHaveAttribute('href', APP_ROUTES.demo);
   });
 

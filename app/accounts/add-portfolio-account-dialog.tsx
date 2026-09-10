@@ -123,7 +123,7 @@ function PortfolioAccountCreateDialogContent({
       <DialogFormHeader
         label="Ajout"
         title="Ajouter un compte"
-        description="Créez un premier conteneur patrimonial pour organiser votre PEA, assurance-vie, CTO ou exposition crypto."
+        description="Nommez le compte que vous souhaitez suivre et choisissez son enveloppe. Vous pourrez ensuite renseigner ce qu’il contient et sa valeur actuelle."
       />
 
       {hasOpened ? (

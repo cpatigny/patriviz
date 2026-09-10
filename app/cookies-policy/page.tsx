@@ -24,7 +24,9 @@ Ces traceurs facultatifs ne sont pas utilisés tant que vous n’avez pas donné
 
 Vous pouvez modifier votre choix à tout moment depuis le lien « Gérer mes préférences de confidentialité » en bas de page.
 
-Les événements envoyés sont limités à des informations génériques comme le type de page, la source d’acquisition, le type d’action réalisée, le type de compte, le type d’import ou l’étape d’onboarding, ainsi qu’aux identifiants techniques pseudonymes générés par PostHog nécessaires aux statistiques. Patriviz n’envoie pas de montants, noms de comptes, contenus d’import, ISIN, tickers, emails, identifiants utilisateur Patriviz bruts, referrers bruts, paramètres de requête ou messages d’erreur bruts.
+Les événements envoyés sont limités à des informations génériques comme le type de page, la source d’acquisition, le type d’action réalisée, le type de compte, le type d’import ou l’étape d’onboarding, ainsi qu’aux identifiants techniques pseudonymes générés par PostHog nécessaires aux statistiques. Patriviz n’envoie pas de montants, noms de comptes, contenus d’import, ISIN, tickers, emails, identifiants utilisateur Patriviz bruts, referrers bruts, paramètres de requête bruts ou messages d’erreur bruts.
+
+Avec votre accord, Patriviz mesure également la création effective du compte, la première valorisation enregistrée et le premier paiement d’abonnement confirmé. Des repères internes par profil évitent les doublons et restent dans la base Patriviz jusqu’à la suppression du compte ; aucun identifiant de profil ni montant n’est transmis à PostHog. La première campagne reconnue est conservée dans le cookie facultatif patriviz_acquisition pendant 30 jours au maximum. Seuls des libellés prédéfinis de source, de canal et de campagne sont extraits des paramètres UTM ; les autres valeurs, identifiants publicitaires et URL sources brutes sont exclus. Le refus ou le retrait du consentement arrête la mesure et supprime ce cookie.
 
 ## Fonctionnalités non utilisées
 
@@ -55,7 +57,7 @@ export default async function CookiesPolicyPage() {
         <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
           <LegalMarkdown
             content={COOKIES_POLICY_CONTENT}
-            version="2026-07-17"
+            version="2026-09-10"
           />
         </div>
       </main>

@@ -93,7 +93,7 @@ describe('RootLayout', () => {
         value: encodeURIComponent(
           JSON.stringify({
             status: 'denied',
-            version: 'analytics-consent-v3',
+            version: 'analytics-consent-v4',
           }),
         ),
       }),

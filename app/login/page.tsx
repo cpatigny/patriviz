@@ -10,6 +10,7 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
+import { FREE_START_NOTICE } from '@/lib/billing/billing-acquisition-copy';
 import { getOptionalAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
@@ -66,11 +67,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <Card className="w-full max-w-xl px-6 py-6 sm:px-8 sm:py-8">
             <CardLabel>Connexion</CardLabel>
             <CardTitle className="mt-3" size="xl">
-              Connexion à Patriviz
+              {LOGIN_COPY.pageHeading}
             </CardTitle>
             <CardDescription className="mt-3" size="lg">
-              Utilisez le même compte Google pour retrouver votre espace
-              Patriviz et poursuivre votre suivi patrimonial.
+              {LOGIN_COPY.pageIntro}
             </CardDescription>
 
             {showAccessDenied ? (
@@ -84,23 +84,27 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <div className="mt-6">
               <SignInButton redirectTo={redirectTo} />
             </div>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {FREE_START_NOTICE}
+            </p>
 
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              En continuant avec Google, vous acceptez les{' '}
+              Après Google, une étape de confirmation vous demandera d’accepter
+              les{' '}
               <Link
                 href={APP_ROUTES.terms}
-                className="font-medium text-zinc-200 underline underline-offset-4 hover:text-white hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                className="font-medium text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Conditions d’utilisation
               </Link>{' '}
               et la{' '}
               <Link
                 href={APP_ROUTES.privacy}
-                className="font-medium text-zinc-200 underline underline-offset-4 hover:text-white hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                className="font-medium text-foreground underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Politique de confidentialité
               </Link>
-              .
+              , si vous ne l’avez pas déjà fait.
             </p>
           </Card>
         </div>

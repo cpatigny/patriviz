@@ -7,6 +7,10 @@ import {
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import {
+  FREE_START_NOTICE,
+  IMPORT_CSV_PLAN_NOTICE,
+} from '@/lib/billing/billing-acquisition-copy';
 
 import { LandingProductPreview } from './landing-product-preview';
 
@@ -47,7 +51,8 @@ export function LandingHero(): React.JSX.Element {
             </AnalyticsActionLink>
           </div>
           <p className="mt-5 text-sm leading-6 text-muted-foreground">
-            Sans carte bancaire · Saisie manuelle ou import CSV
+            {FREE_START_NOTICE} Saisie manuelle incluse.{' '}
+            {IMPORT_CSV_PLAN_NOTICE}
           </p>
         </div>
         <LandingProductPreview />

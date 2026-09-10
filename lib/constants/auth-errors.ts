@@ -20,12 +20,12 @@ export const AUTH_ERROR_CONTENT = {
   },
   [AUTH_ERROR_CODES.configuration]: {
     description:
-      'La connexion Google n’a pas pu être finalisée. Vous pouvez revenir à l’accueil puis relancer la tentative.',
+      'La connexion Google n’a pas pu être finalisée. Réessayez ou contactez le support si le problème persiste.',
     title: 'Connexion indisponible',
   },
   [AUTH_ERROR_CODES.default]: {
     description:
-      'La connexion n’a pas pu aboutir. Revenez à l’accueil pour réessayer ou contactez l’administrateur si le problème persiste.',
+      'La connexion n’a pas pu aboutir. Réessayez avec Google ou contactez le support si le problème persiste.',
     title: 'Connexion interrompue',
   },
 } as const;

@@ -22,6 +22,9 @@ const eraseStripeCustomerForProfileMock = jest.fn() as jest.MockedFunction<
   (profileId: string) => Promise<{ ok: boolean; status: string }>
 >;
 const transactionMock = {
+  analyticsJourney: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
   account: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
   billingSubscription: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
@@ -200,6 +203,14 @@ describe('account deletion repository', () => {
         taxHouseholdStatus: null,
       }),
     });
+    expect(transactionMock.analyticsJourney.deleteMany).toHaveBeenCalledWith({
+      where: { profileId: 'profile-1' },
+    });
+    expect(
+      transactionMock.profile.update.mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      transactionMock.analyticsJourney.deleteMany.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('does not delete data when the active user is missing', async () => {

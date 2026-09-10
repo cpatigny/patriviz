@@ -834,8 +834,9 @@ function PortfolioAccountOpeningDateField({
         onChange={onValueChange}
       />
       <p className="text-sm leading-6 text-muted-foreground">
-        Utile pour les règles fiscales propres au PEA, à l’assurance-vie et aux
-        enveloppes soumises à une durée de détention.
+        Date requise : retrouvez la date d’ouverture sur votre contrat, votre
+        premier relevé ou dans les détails du compte chez votre établissement.
+        Elle sert notamment aux règles fiscales liées à la durée de détention.
       </p>
     </div>
   );

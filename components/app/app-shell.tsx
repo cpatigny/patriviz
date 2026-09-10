@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { AnalyticsJourney } from '@/components/analytics/analytics-journey';
 
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { AppShellDesktopNav } from '@/components/app/app-shell-desktop-nav';
@@ -31,6 +32,7 @@ export function AppShell({ children, user }: AppShellProps) {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <AnalyticsJourney />
       <header className="border-b border-border bg-background/85 backdrop-blur min-[56rem]:hidden">
         <div className="mx-auto grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6">
           <div className="col-start-1 row-start-1 flex items-center justify-start min-[56rem]:hidden">

@@ -83,7 +83,7 @@ counts, portfolio values, or database error details.
 
 Patriviz may use PostHog EU Cloud for optional analytics only after explicit
 opt-in consent. Analytics are limited to public-page audience measurement and
-early onboarding and activation milestones. The browser consent value is versioned; missing,
+signup, first persisted valuation and verified first subscription-payment milestones. The browser consent value is versioned; missing,
 invalid, outdated, or denied consent keeps PostHog disabled until a new
 acceptance is recorded.
 
@@ -106,6 +106,18 @@ import kind, generic error category, and onboarding step. PostHog Session
 Replay, surveys, toolbar, heatmaps, web vitals, logs, error tracking, feature
 flags, autocapture, and enrichment plugins must remain disabled unless a
 separate privacy review changes this policy.
+
+After consent, the optional `patriviz_acquisition` cookie retains the first
+recognized campaign for at most 30 days. Only predefined source, medium and
+campaign labels are extracted from UTM parameters; arbitrary values and click
+identifiers are discarded. Refusal clears this cookie. Internal per-profile
+`AnalyticsJourney` claims prevent duplicate conversions and are deleted during
+account deletion; their profile identifiers never enter PostHog payloads.
+Milestones are claimed before browser delivery, so interrupted requests or
+blocked telemetry can undercount conversions. Existing valuations and
+subscriptions establish a baseline instead of creating historical conversions.
+See [the journey verification guide](user-journey-qa.md) for the campaign
+allowlist and staging scenarios.
 
 ## Retention And Access
 

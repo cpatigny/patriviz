@@ -1,5 +1,7 @@
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { StatusScreen } from '@/components/errors/status-screen';
+import { ActionLink } from '@/components/ui/action';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   AUTH_ERROR_CODES,
   AUTH_ERROR_CONTENT,
@@ -52,6 +54,18 @@ export default async function AuthErrorPage({
       title={content.title}
       description={content.description}
       header={<PublicHeaderServer />}
+      actions={
+        <>
+          {errorCode !== AUTH_ERROR_CODES.accountBanned ? (
+            <ActionLink href={APP_ROUTES.login} variant="primary">
+              Réessayer avec Google
+            </ActionLink>
+          ) : null}
+          <ActionLink href={APP_ROUTES.support} variant="surface">
+            Contacter le support
+          </ActionLink>
+        </>
+      }
     />
   );
 }

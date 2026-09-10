@@ -19,5 +19,8 @@ export const LOGIN_COPY = {
   signedInFallback: 'utilisateur inconnu',
   signInButton: 'Continuer avec Google',
   signInLink: 'Connexion',
+  pageHeading: 'Créer votre espace ou vous connecter',
+  pageIntro:
+    'Lors de votre première connexion, Google crée votre espace Patriviz. Vous avez déjà un espace ? Utilisez le même compte Google pour le retrouver.',
   supportedUniverse: 'Patrimoine consolidé',
 } as const;

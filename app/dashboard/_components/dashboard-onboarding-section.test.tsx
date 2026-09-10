@@ -15,7 +15,13 @@ describe('DashboardOnboardingSection', () => {
     expect(screen.getByText('Saisie manuelle')).toBeVisible();
     expect(screen.getByText('Import CSV')).toBeVisible();
     expect(screen.getByText(/modèles CSV Patriviz/u)).toBeVisible();
-    expect(screen.getByText('Compléter les opérations')).toBeVisible();
+    expect(
+      screen.getByText('Imports CSV avec Essentiel ou Pro.'),
+    ).toBeVisible();
+    expect(screen.getByText('Confirmer la valeur actuelle')).toBeVisible();
+    expect(
+      screen.queryByText('Compléter les opérations'),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Affiner la fiscalité')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Ajouter un compte' }),
@@ -61,6 +67,9 @@ describe('DashboardSetupChecklistSection', () => {
       screen.getByText(/une ligne suivie et une première valeur/u),
     ).toBeVisible();
     expect(screen.queryByText('Opération de départ')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Choisir le compte à compléter' }),
+    ).toHaveAttribute('href', '/accounts');
   });
 
   it('does not show the fiscal reminder once dashboard onboarding is complete', async () => {

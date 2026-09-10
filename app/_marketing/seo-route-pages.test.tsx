@@ -72,7 +72,7 @@ const routePages = [
   },
   {
     component: DemoPage,
-    h1: 'Voyez le tableau de bord avant d’ajouter vos propres données.',
+    h1: 'Explorez un patrimoine fictif.',
     metadata: demoMetadata,
     path: APP_ROUTES.demo,
   },

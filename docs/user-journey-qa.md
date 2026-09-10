@@ -1,0 +1,57 @@
+# Vérification du parcours avant publicité
+
+Version du 10 septembre 2026. Effectuer les essais sur staging avec des données fictives. Les changements ne sont pas déployés en production par cette tâche.
+
+## Parcours public — 5 minutes
+
+- Ouvrir `/alternative-excel-suivi-patrimoine` à 375, 640 et 1280 pixels, en thèmes clair et sombre. Les deux boutons suivent directement l’introduction ; l’action principale mène à `/login`, la démo à `/demo`. Aucun débordement horizontal global. À 640 et 1280 pixels, « Commencer gratuitement » reste visible dans le header.
+- Sur `/tableau-de-bord-patrimoine`, vérifier que les actions démo et création de compte ont des destinations différentes.
+- Sur `/import-csv-portefeuille` et l’accueil, vérifier la distinction : un compte gratuit en saisie manuelle, imports avec Essentiel ou Pro. Le lien de démo décrit un tableau de bord et ne promet pas un import interactif.
+- Sur `/demo` en mobile, les premiers chiffres fictifs précèdent les explications « Commencer avec vos données ». Tester les périodes et analyses existantes.
+
+## Calculateurs — 5 minutes
+
+- Sur `/calculateur-performance-portefeuille`, utiliser l’exemple : **17,43 %** sur la période et **19,20 %** annualisés, du 15/01/2026 au 15/12/2026.
+- Remplacer le premier apport par `abc`, puis par un montant négatif : le résultat disparaît et une erreur identifie le champ. Refaire avec une date invalide (`31/02/2026`) et une date hors période.
+- Vérifier aussi une valeur initiale/finale invalide et une fin antérieure au début. Une ligne entièrement vide est facultative ; une ligne commencée doit être complétée ou supprimée.
+- Réappliquer l’exemple après une date invalide : les dates affichées et les résultats reviennent ensemble. Une date en cours de correction ne peut pas être enregistrée ou partagée comme un scénario valide.
+- Sur mobile, « Voir les résultats » mène aux résultats. Refaire un calcul valide dans Modified Dietz, TRI et TWR ; enregistrer, recharger et supprimer un scénario local de test.
+
+## Inscription et premier compte — 10 minutes
+
+- Avec un nouveau compte Google de test, suivre inscription → confirmation des documents → dashboard vide. Aucune carte bancaire n’est demandée pour commencer gratuitement. Reconnexion : retrouver les mêmes données.
+- Annuler une connexion Google puis reprendre depuis la page d’erreur. Vérifier le lien support. Les restrictions des comptes bannis restent appliquées.
+- Créer un compte avec sa date d’ouverture réelle. La date reste obligatoire et son aide explique où la retrouver.
+- Pour un PEA/CTO/crypto, saisir une détention initiale puis confirmer explicitement la valorisation proposée. Vérifier que la valorisation n’est pas enregistrée avant confirmation et que l’opération initiale n’est pas dupliquée.
+- Pour un livret, renseigner le solde et sa valorisation. Le dashboard doit afficher cette valeur après actualisation.
+- Quitter au milieu de l’onboarding, revenir au dashboard puis choisir le compte à compléter. Les étapes déjà réalisées restent acquises.
+- Modifier une valorisation existante et vérifier compte, dashboard et graphique. Ajouter un deuxième compte autorisé par l’offre ne doit pas créer une nouvelle conversion d’inscription/activation.
+
+## Imports — 5 minutes
+
+- Avec Gratuit, vérifier la mention de l’offre nécessaire et le blocage effectif de l’import.
+- Avec Essentiel/Pro, copier ou télécharger le modèle de supports dans un PEA puis un compte crypto. L’exemple correspond au compte (`ETF` / `CRYPTO`). Les livrets utilisent `CASH`.
+- Remplacer ou supprimer les données fictives avant un véritable import. Prévisualiser les modèles : une ligne valide, en-têtes inchangés. Importer un petit fichier de test et vérifier supports/opérations/valorisations.
+- Rejouer un import déjà appliqué : la protection contre les doublons reste active. Un fichier invalide doit donner les erreurs habituelles sans écriture partielle.
+
+## Mesure et services externes — contrôle avant lancement
+
+Ces contrôles nécessitent le projet PostHog de staging, Google OAuth et Stripe en mode test ; les tests locaux simulés ne prouvent pas leur configuration distante.
+
+1. Dans une session neuve, ouvrir `/alternative-excel-suivi-patrimoine?utm_source=google&utm_medium=cpc&utm_campaign=excel`. Avant consentement puis après refus : aucun événement PostHog, aucun cookie d’acquisition.
+2. Autoriser l’analyse : vérifier les événements publics dans PostHog EU avec `campaign_source=google`, `campaign_medium=cpc`, `campaign_name=excel`. Les montants, emails, identifiants Patriviz, URLs brutes et paramètres arbitraires ne doivent pas être présents.
+3. Créer réellement un nouvel utilisateur Google après consentement : `signup_completed` une seule fois. Une reconnexion ne produit pas cet événement. `signup_started` reste une intention au clic, pas une inscription confirmée.
+4. Ajouter puis confirmer une première valorisation : `portfolio_activated` une seule fois pour le profil, même après rechargement ou dans deux onglets. `onboarding_completed` reste un indicateur local au compte et ne doit pas servir de conversion globale.
+5. Réaliser un paiement Stripe de test : après la facture positive confirmée par webhook et le retour/rechargement de la page facturation, `subscription_paid` apparaît une fois. Un essai gratuit, une simple ouverture du checkout, un échec de paiement ou une offre attribuée manuellement ne suffisent pas. Un renouvellement ne crée pas une nouvelle acquisition.
+6. Retirer le consentement via le footer : arrêt de la collecte et suppression de `patriviz_acquisition`. Un ancien cookie `analytics-consent-v3` doit demander un nouvel accord et ne pas initialiser PostHog.
+
+Attribution : première campagne reconnue après consentement, conservée au maximum 30 jours ; aucune attribution entre appareils. Sources autorisées : `google`, `meta`, `reddit`, `youtube`, `newsletter`. Canaux : `cpc`, `paid_social`, `sponsor`, `email`, `organic`. Campagnes : `excel`, `patrimoine`, `tableau-de-bord`, `calculateur`, `manuel`, `pea`, `cto`. Les autres libellés sont volontairement ignorés.
+
+Les jalons sont dédupliqués en base avant envoi : une réponse réseau perdue ou un bloqueur peut entraîner un événement manquant. Ce sont des conversions observées parmi les utilisateurs consentants, pas un décompte comptable exhaustif. Les situations antérieures au début de l’observation sont utilisées comme référence et ne sont pas reconstruites en nouvelles conversions.
+
+## Livraison et retour arrière
+
+- Appliquer la migration Prisma `20260910170000_analytics_journey` avant de servir la nouvelle version sur staging, puis relancer les vérifications ci-dessus.
+- La nouvelle politique de confidentialité datée du 10/09/2026 entraîne la confirmation de sa version courante. Le consentement analytics v4 est séparé et reste facultatif.
+- Les changements de schéma sont additifs. Pour revenir au code précédent, conserver la migration et ses colonnes ; ne pas supprimer les données pour annuler une modification d’interface.
+- Les corrections sont réparties en commits calculateurs, parcours public, onboarding/imports, mesure consentie et documentation de vérification.

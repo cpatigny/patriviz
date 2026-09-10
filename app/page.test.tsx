@@ -259,7 +259,11 @@ describe('HomePage', () => {
       'href',
       '/login?next=%2Fcheckout%2Fplan&interval=annual&plan=PRO',
     );
-    expect(screen.getByText(/Saisie manuelle ou import CSV/u)).toBeVisible();
+    expect(
+      screen.getByText(
+        /Saisie manuelle incluse\. Imports CSV avec Essentiel ou Pro\./u,
+      ),
+    ).toBeVisible();
     expect(screen.getByText('Avant de commencer')).toBeVisible();
     expect(
       screen.getByText('Je ne veux pas connecter mes comptes financiers.'),

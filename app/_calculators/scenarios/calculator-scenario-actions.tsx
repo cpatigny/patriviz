@@ -84,6 +84,8 @@ type CalculatorScenarioActionsProps = {
   defaultName: string;
   getResultSummary: (input: CalculatorScenarioInput) => ScenarioResultSummary;
   initialSource: CalculatorScenarioSource;
+  /** Prevents persisting committed values while a displayed field draft is pending. */
+  inputReady?: boolean;
   onApplyInput: (input: CalculatorScenarioInput) => void;
   onScenarioApplied?: (label: string) => void;
 };
@@ -160,6 +162,7 @@ export function CalculatorScenarioActions({
   defaultName,
   getResultSummary,
   initialSource,
+  inputReady = true,
   onApplyInput,
   onScenarioApplied = noop,
 }: CalculatorScenarioActionsProps) {
@@ -191,8 +194,15 @@ export function CalculatorScenarioActions({
     variants: scenarios.variants,
   });
   const scenarioReadiness = useMemo(
-    () => getScenarioReadiness(calculator, currentInput),
-    [calculator, currentInput],
+    () =>
+      inputReady
+        ? getScenarioReadiness(calculator, currentInput)
+        : {
+            canPersist: false,
+            description:
+              'Corrigez ou validez les dates saisies avant d’enregistrer ou de partager ce calcul.',
+          },
+    [calculator, currentInput, inputReady],
   );
 
   async function copyText(value: string) {

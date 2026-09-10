@@ -651,8 +651,8 @@ export const SEO_PAGES = {
       body: 'Passez du tableau de bord aux méthodes de suivi, aux plus-values et aux comptes comme le PEA pour comprendre l’origine des chiffres.',
     },
     secondaryAction: {
-      href: APP_ROUTES.demo,
-      label: 'Explorer la démo',
+      href: APP_ROUTES.login,
+      label: 'Créer mon tableau de bord',
     },
     title: PUBLIC_PAGE_INTENTS[APP_ROUTES.wealthDashboard].title,
   },

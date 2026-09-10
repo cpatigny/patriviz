@@ -77,6 +77,57 @@ jest.mock('./portfolio-import-repository', () => ({
 }));
 
 describe('portfolio position imports', () => {
+  it.each(Object.values(PORTFOLIO_ACCOUNT_KINDS))(
+    'stages the contextual example as ready for %s',
+    async (kind) => {
+      const { getPortfolioImportCopy } =
+        await import('@/app/accounts/[accountId]/_components/portfolio-import-copy');
+      const { stagePortfolioPositionsCsv } =
+        await import('./portfolio-position-imports');
+      findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(
+        createAccount({ kind }),
+      );
+      listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue(
+        [],
+      );
+      await stagePortfolioPositionsCsv({
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        text: getPortfolioImportCopy(PORTFOLIO_IMPORT_KINDS.positionsCsv, kind)
+          .template,
+      });
+      expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          rows: [expect.objectContaining({ status: 'READY' })],
+        }),
+      );
+    },
+  );
+
+  it('stages the downloadable example as one valid position on an empty account', async () => {
+    const { importKindCopy } =
+      await import('@/app/accounts/[accountId]/_components/portfolio-import-copy');
+    const { stagePortfolioPositionsCsv } =
+      await import('./portfolio-position-imports');
+    listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
+    await expect(
+      stagePortfolioPositionsCsv({
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        text: importKindCopy[PORTFOLIO_IMPORT_KINDS.positionsCsv].template,
+      }),
+    ).resolves.toMatchObject({ rowCount: 1 });
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            status: 'READY',
+            normalizedData: expect.objectContaining({ assetType: 'ETF' }),
+          }),
+        ],
+      }),
+    );
+  });
   beforeEach(() => {
     jest.clearAllMocks();
     findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(

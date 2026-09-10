@@ -76,7 +76,7 @@ export const CALCULATOR_PAGES = {
       methodSources: [GIPS_HANDBOOK_SOURCE, MICROSOFT_XIRR_SOURCE],
     },
     example: {
-      body: 'Un portefeuille vaut 10 000 € au 1er janvier, reçoit 1 000 € en avril, subit un retrait de 500 € en septembre et vaut 12 350 € au 31 décembre. Le calculateur sépare performance de période et rendement personnel annualisé.',
+      body: 'Un portefeuille vaut 10 000 € au 15 janvier 2026, reçoit 1 000 € le 1er avril, subit un retrait de 500 € le 1er septembre et vaut 12 350 € au 15 décembre 2026. Le calculateur sépare performance de période et rendement personnel annualisé.',
       title: 'Exemple avec un versement et un retrait',
     },
     faq: [

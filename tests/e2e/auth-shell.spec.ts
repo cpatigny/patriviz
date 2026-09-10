@@ -131,7 +131,7 @@ test('public login page shows the access denied state', async ({ page }) => {
   await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
   await expect(
     page.getByRole('heading', {
-      name: 'Connexion à Patriviz',
+      name: LOGIN_COPY.pageHeading,
     }),
   ).toBeVisible();
   await expect(page.getByText(LOGIN_COPY.accessDenied)).toBeVisible();

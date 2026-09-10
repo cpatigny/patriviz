@@ -76,10 +76,17 @@ describe('DemoPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Voyez le tableau de bord avant d’ajouter vos propres données.',
+        name: 'Explorez un patrimoine fictif.',
       }),
     ).toBeVisible();
     expect(screen.getByText('Démo avec données fictives')).toBeVisible();
+    expect(
+      screen
+        .getByText('KPI démo')
+        .compareDocumentPosition(
+          screen.getByText('Passer du fictif à votre patrimoine'),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       screen.getByText('Passer du fictif à votre patrimoine'),
     ).toBeVisible();

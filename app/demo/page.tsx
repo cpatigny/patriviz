@@ -83,7 +83,7 @@ export default async function DemoPage({
       <PublicHeaderServer />
       <main className="min-h-screen bg-background text-foreground">
         <section className="border-b border-border">
-          <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.42fr)] lg:px-10 lg:py-12">
+          <div className="mx-auto w-full max-w-7xl px-6 py-6 lg:px-10 lg:py-10">
             <div className="space-y-5">
               <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1.5 text-sm font-medium text-accent">
                 <span
@@ -94,13 +94,12 @@ export default async function DemoPage({
               </div>
               <div className="max-w-3xl space-y-4">
                 <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-5xl">
-                  Voyez le tableau de bord avant d’ajouter vos propres données.
+                  Explorez un patrimoine fictif.
                 </h1>
                 <p className="max-w-2xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
-                  Cette démo présente un patrimoine fictif avec PEA,
-                  assurance-vie, CTO, livrets, PER et crypto. Elle montre ce que
-                  Patriviz construit à partir des comptes, supports, opérations
-                  et valorisations que vous choisissez de renseigner.
+                  PEA, assurance-vie, CTO, livrets, PER et crypto : explorez les
+                  indicateurs et les analyses du tableau de bord en lecture
+                  seule.
                 </p>
               </div>
               <div className="flex max-w-lg flex-col gap-3 sm:flex-row">
@@ -123,31 +122,6 @@ export default async function DemoPage({
                 </AnalyticsActionLink>
               </div>
             </div>
-
-            <Card className="px-6 py-6">
-              <div className="space-y-2">
-                <CardLabel>Prochaine étape</CardLabel>
-                <CardTitle size="lg">
-                  Passer du fictif à votre patrimoine
-                </CardTitle>
-                <CardDescription>
-                  Les montants, comptes et performances de cette page sont
-                  inventés. Après inscription, le chemin le plus court consiste
-                  à renseigner un premier compte et sa valeur actuelle.
-                </CardDescription>
-              </div>
-              <ul className="mt-5 grid gap-3">
-                {demoNextSteps.map((step) => (
-                  <li key={step} className="flex items-start gap-3 text-sm">
-                    <CircleCheck
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                    />
-                    <span className="text-muted-foreground">{step}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
           </div>
         </section>
 
@@ -201,6 +175,35 @@ export default async function DemoPage({
               />
             ) : null}
           </DashboardAnalysisRegion>
+        </section>
+        <section
+          aria-label="Commencer avec vos données"
+          className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10"
+        >
+          <Card className="px-6 py-6">
+            <div className="space-y-2">
+              <CardLabel>Prochaine étape</CardLabel>
+              <CardTitle size="lg">
+                Passer du fictif à votre patrimoine
+              </CardTitle>
+              <CardDescription>
+                Les montants, comptes et performances de cette page sont
+                inventés. Après inscription, le chemin le plus court consiste à
+                renseigner un premier compte et sa valeur actuelle.
+              </CardDescription>
+            </div>
+            <ul className="mt-5 grid gap-3">
+              {demoNextSteps.map((step) => (
+                <li key={step} className="flex items-start gap-3 text-sm">
+                  <CircleCheck
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                  />
+                  <span className="text-muted-foreground">{step}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </section>
       </main>
     </>

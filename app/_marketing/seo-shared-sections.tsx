@@ -233,7 +233,7 @@ export function getPrimaryAction(path: string) {
   if (path === APP_ROUTES.portfolioCsvImport) {
     return {
       href: APP_ROUTES.demo,
-      label: 'Voir le fonctionnement des imports',
+      label: 'Voir le tableau de bord démo',
     };
   }
 

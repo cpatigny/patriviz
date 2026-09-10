@@ -31,6 +31,10 @@ const routeRateLimitCoverage: Record<string, RouteRateLimitCoverage> = {
     kind: 'direct-policy',
     policyName: 'sensitiveMutation',
   },
+  'app/api/analytics/journey/route.ts': {
+    kind: 'direct-policy',
+    policyName: 'mutationDefault',
+  },
   'app/api/auth/[...nextauth]/route.ts': {
     kind: 'proxy-policy',
     marker: "pathname.startsWith('/api/auth/')",
