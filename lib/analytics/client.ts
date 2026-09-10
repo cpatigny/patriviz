@@ -16,6 +16,13 @@ import {
   PORTFOLIO_IMPORT_KINDS,
 } from '@/lib/constants/portfolio';
 import {
+  ACQUISITION_COOKIE,
+  ACQUISITION_VALUES,
+  parseAcquisition,
+  parseAcquisitionCookie,
+  type Acquisition,
+} from './acquisition';
+import {
   ANALYTICS_CONSENT_COOKIE,
   ANALYTICS_CONSENT_VERSION,
   type AnalyticsConsentStatus,
@@ -30,6 +37,8 @@ export {
 } from './consent';
 export const ANALYTICS_CONSENT_CHANGED_EVENT =
   'patriviz:analytics-consent-changed';
+export const ANALYTICS_JOURNEY_CHANGED_EVENT =
+  'patriviz:analytics-journey-changed';
 export const POSTHOG_EU_HOST = 'https://eu.i.posthog.com';
 
 export const ANALYTICS_EVENTS = {
@@ -43,6 +52,8 @@ export const ANALYTICS_EVENTS = {
   onboardingStarted: 'onboarding_started',
   onboardingStepCompleted: 'onboarding_step_completed',
   portfolioCreated: 'portfolio_created',
+  portfolioActivated: 'portfolio_activated',
+  subscriptionPaid: 'subscription_paid',
   publicActionClicked: 'public_action_clicked',
   publicCalculatorUsed: 'public_calculator_used',
   publicPageViewed: 'public_page_viewed',
@@ -146,23 +157,27 @@ export type AnalyticsOnboardingStep =
 export type AnalyticsAccountKind =
   (typeof PORTFOLIO_ACCOUNT_KINDS)[keyof typeof PORTFOLIO_ACCOUNT_KINDS];
 
-type AnalyticsEventProps = Partial<{
-  account_kind: AnalyticsAccountKind;
-  action: AnalyticsPublicAction;
-  calculator_type: AnalyticsCalculatorType;
-  destination_pathname: string;
-  error_category: AnalyticsErrorCategory;
-  import_kind: AnalyticsImportKind;
-  onboarding_step: AnalyticsOnboardingStep;
-  pathname: string;
-  result_status: AnalyticsCalculatorResultStatus;
-  source: AnalyticsSource;
-}>;
+type AnalyticsEventProps = Acquisition &
+  Partial<{
+    account_kind: AnalyticsAccountKind;
+    action: AnalyticsPublicAction;
+    calculator_type: AnalyticsCalculatorType;
+    destination_pathname: string;
+    error_category: AnalyticsErrorCategory;
+    import_kind: AnalyticsImportKind;
+    onboarding_step: AnalyticsOnboardingStep;
+    pathname: string;
+    result_status: AnalyticsCalculatorResultStatus;
+    source: AnalyticsSource;
+  }>;
 type AnalyticsPropKey = keyof AnalyticsEventProps;
 
 const CONSENT_MAX_AGE_SECONDS = 60 * 60 * 24 * 183;
 const ALLOWED_EVENTS = new Set<AnalyticsEvent>(Object.values(ANALYTICS_EVENTS));
 const ALLOWED_PROP_KEYS = new Set<AnalyticsPropKey>([
+  'campaign_source',
+  'campaign_medium',
+  'campaign_name',
   'account_kind',
   'action',
   'calculator_type',
@@ -205,6 +220,9 @@ const ONBOARDING_STEP_VALUES = new Set<string>(
 const ALLOWED_POSTHOG_HOSTS = new Set([POSTHOG_EU_HOST]);
 const SOURCE_VALUES = new Set<string>(Object.values(ANALYTICS_SOURCES));
 const ANALYTICS_PROP_SANITIZERS = {
+  campaign_source: sanitizeEnumProp(ACQUISITION_VALUES.campaign_source),
+  campaign_medium: sanitizeEnumProp(ACQUISITION_VALUES.campaign_medium),
+  campaign_name: sanitizeEnumProp(ACQUISITION_VALUES.campaign_name),
   account_kind: sanitizeEnumProp(ACCOUNT_KIND_VALUES),
   action: sanitizeEnumProp(ACTION_VALUES),
   calculator_type: sanitizeEnumProp(CALCULATOR_TYPE_VALUES),
@@ -236,8 +254,11 @@ type PostHogClient = PostHog;
  */
 export async function initAnalyticsIfConsented() {
   if (!isBrowser() || getAnalyticsConsentStatus() !== 'granted') {
+    clearAcquisitionCookie();
     return false;
   }
+
+  rememberAcquisition();
 
   const posthogProjectKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 
@@ -319,6 +340,20 @@ export function captureAnalyticsEvent(
   }
 
   void captureAllowedAnalyticsEvent(event, props);
+  if (
+    isBrowser() &&
+    getAnalyticsConsentStatus() === 'granted' &&
+    (
+      [
+        ANALYTICS_EVENTS.accountAdded,
+        ANALYTICS_EVENTS.onboardingStepCompleted,
+        ANALYTICS_EVENTS.onboardingCompleted,
+        ANALYTICS_EVENTS.importCompleted,
+      ] as AnalyticsEvent[]
+    ).includes(event)
+  ) {
+    window.dispatchEvent(new Event(ANALYTICS_JOURNEY_CHANGED_EVENT));
+  }
 }
 
 async function captureAllowedAnalyticsEvent(
@@ -329,7 +364,10 @@ async function captureAllowedAnalyticsEvent(
     return;
   }
 
-  const safeProps = sanitizeAnalyticsProps(props);
+  const safeProps = sanitizeAnalyticsProps({
+    ...parseAcquisitionCookie(getCookieValue(ACQUISITION_COOKIE)),
+    ...props,
+  });
   const posthog = posthogClient;
 
   if (!posthog) {
@@ -364,6 +402,7 @@ export function grantAnalyticsConsent() {
  */
 export function denyAnalyticsConsent() {
   setAnalyticsConsentCookie('denied');
+  clearAcquisitionCookie();
   if (initialized && posthogClient) {
     void disablePostHogClient(posthogClient);
   }
@@ -509,8 +548,12 @@ function setAnalyticsConsentCookie(
     return;
   }
 
+  // Reconfirming a grant keeps its observation baseline. A fresh agreement
+  // gets a distinct cycle so actions during refusal are not replayed later.
+  const observationId =
+    status === 'granted' ? getGrantedObservationId() : undefined;
   document.cookie = [
-    `${ANALYTICS_CONSENT_COOKIE}=${getAnalyticsConsentCookieValue(status)}`,
+    `${ANALYTICS_CONSENT_COOKIE}=${getAnalyticsConsentCookieValue(status, observationId)}`,
     'Path=/',
     `Max-Age=${CONSENT_MAX_AGE_SECONDS}`,
     'SameSite=Lax',
@@ -522,13 +565,33 @@ function setAnalyticsConsentCookie(
 
 function getAnalyticsConsentCookieValue(
   status: Exclude<AnalyticsConsentStatus, 'pending'>,
+  observationId?: string,
 ) {
   return encodeURIComponent(
     JSON.stringify({
       version: ANALYTICS_CONSENT_VERSION,
       status,
+      ...(observationId ? { observationId } : {}),
     }),
   );
+}
+
+function getGrantedObservationId(): string {
+  if (getAnalyticsConsentStatus() === 'granted') {
+    try {
+      const record = JSON.parse(
+        decodeURIComponent(getCookieValue(ANALYTICS_CONSENT_COOKIE) ?? '{}'),
+      ) as { observationId?: unknown };
+      if (
+        typeof record.observationId === 'string' &&
+        /^[0-9a-f-]{36}$/u.test(record.observationId)
+      )
+        return record.observationId;
+    } catch {
+      // Invalid records start a new observation cycle below.
+    }
+  }
+  return window.crypto.randomUUID();
 }
 
 function notifyAnalyticsConsentChanged() {
@@ -551,6 +614,24 @@ function getCookieValue(name: string) {
     .find((cookie) => cookie.startsWith(prefix));
 
   return match ? match.slice(prefix.length) : null;
+}
+
+function clearAcquisitionCookie() {
+  if (isBrowser())
+    document.cookie = `${ACQUISITION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+}
+
+function rememberAcquisition() {
+  const stored = parseAcquisitionCookie(getCookieValue(ACQUISITION_COOKIE));
+  if (Object.keys(stored).length) return;
+  const attribution = parseAcquisition(
+    new URLSearchParams(window.location.search),
+  );
+  if (!Object.keys(attribution).length) return;
+  const value = encodeURIComponent(
+    JSON.stringify({ version: ANALYTICS_CONSENT_VERSION, attribution }),
+  );
+  document.cookie = `${ACQUISITION_COOKIE}=${value}; Path=/; Max-Age=2592000; SameSite=Lax${window.location.protocol === 'https:' ? '; Secure' : ''}`;
 }
 
 function extractPathname(input: string) {

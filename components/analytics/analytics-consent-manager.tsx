@@ -91,7 +91,8 @@ export function AnalyticsConsentManager({
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
               Patriviz utilise des cookies nécessaires au fonctionnement du
               service. Avec votre accord, nous utilisons aussi PostHog pour
-              analyser l’utilisation de Patriviz et améliorer le produit.
+              analyser l’utilisation de Patriviz, améliorer le produit et
+              mesurer les inscriptions et activations issues de nos campagnes.
               PostHog peut alors utiliser des cookies ou le stockage local de
               votre navigateur.
             </p>

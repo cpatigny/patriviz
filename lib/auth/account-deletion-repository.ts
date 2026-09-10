@@ -160,5 +160,11 @@ export async function deleteUserAccountInTransaction(
     },
   });
 
+  // Delete after the profile update holds its row lock: concurrent journey
+  // claims either finish before this erasure or observe the deleted profile.
+  await transaction.analyticsJourney.deleteMany({
+    where: { profileId: user.profileId },
+  });
+
   return { ok: true } as const;
 }

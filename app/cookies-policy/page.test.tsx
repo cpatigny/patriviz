@@ -15,7 +15,7 @@ describe('CookiesPolicyPage', () => {
         name: 'Politique relative aux cookies et autres traceurs',
       }),
     ).toBeTruthy();
-    expect(screen.getByText('Version du 17 juillet 2026')).toBeTruthy();
+    expect(screen.getByText('Version du 10 septembre 2026')).toBeTruthy();
     expect(screen.getByText(/PostHog Cloud EU/u)).toBeTruthy();
     expect(
       screen.getByText(/stockage local de votre navigateur/u),

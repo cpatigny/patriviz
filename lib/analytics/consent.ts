@@ -3,7 +3,7 @@
  */
 
 export const ANALYTICS_CONSENT_COOKIE = 'patriviz_analytics_consent';
-export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v3';
+export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v4';
 
 export const ANALYTICS_CONSENT_STATUSES = {
   denied: 'denied',
@@ -49,4 +49,27 @@ export function parseAnalyticsConsentStatus(
   } catch {
     return ANALYTICS_CONSENT_STATUSES.pending;
   }
+}
+
+/**
+ * Identifies the current granted observation cycle for durable baselines.
+ * @param rawValue URI-encoded consent cookie, including its optional UUID.
+ * @returns Current version and valid observation UUID, a legacy version, or null without consent.
+ */
+export function getAnalyticsObservationVersion(
+  rawValue: string | null | undefined,
+): string | null {
+  if (parseAnalyticsConsentStatus(rawValue) !== 'granted') return null;
+  const record = JSON.parse(decodeURIComponent(rawValue!)) as {
+    observationId?: unknown;
+  };
+  if (
+    typeof record.observationId === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+      record.observationId,
+    )
+  ) {
+    return `${ANALYTICS_CONSENT_VERSION}:${record.observationId.toLowerCase()}`;
+  }
+  return ANALYTICS_CONSENT_VERSION;
 }

@@ -42,7 +42,7 @@ describe('PrivacyPolicyPage', () => {
       screen.queryByRole('link', { name: 'Retour à l’accueil' }),
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
-    expect(screen.getByText('Version du 17 juillet 2026')).toBeVisible();
+    expect(screen.getByText('Version du 10 septembre 2026')).toBeVisible();
     expect(
       screen.getByText(/Clément Patigny, entrepreneur individuel/u),
     ).toBeVisible();
@@ -79,6 +79,6 @@ describe('PrivacyPolicyPage', () => {
     expect(archive).toContain('le respect d’obligations légales');
     expect(archive).toContain('clauses contractuelles types');
     expect(archive).not.toContain('à configurer en production');
-    expect(CURRENT_PRIVACY_VERSION).toBe('2026-07-17');
+    expect(CURRENT_PRIVACY_VERSION).toBe('2026-09-10');
   });
 });

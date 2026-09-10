@@ -18,6 +18,7 @@ import { prisma } from '@/lib/prisma';
 import { getPlanForStripePriceId } from './billing-plans';
 import {
   createStripeWebhookEventInTransaction,
+  recordBillingFirstPaymentInTransaction,
   findBillingSubscriptionsByStripeReferencesInTransaction,
   upsertBillingSubscription,
   upsertBillingSubscriptionFromStripeEventInTransaction,
@@ -77,7 +78,11 @@ type StripeBillingSyncOperation =
       kind: 'detachDeletedCustomer';
       subscription: NormalizedStripeSubscription;
     }
-  | { kind: 'upsertSubscription'; subscription: NormalizedStripeSubscription };
+  | {
+      kind: 'upsertSubscription';
+      subscription: NormalizedStripeSubscription;
+      paidAt?: Date;
+    };
 
 /**
  * Processes one Stripe event with local idempotence.
@@ -126,7 +131,13 @@ export async function processStripeWebhookEvent(
           },
         );
 
-      if (!upsertResult.applied) {
+      const recordedPayment = operation.paidAt
+        ? await recordBillingFirstPaymentInTransaction(transaction, {
+            profileId: operation.subscription.profileId,
+            paidAt: operation.paidAt,
+          })
+        : false;
+      if (!upsertResult.applied && !recordedPayment) {
         return { ignored: true, processed: false };
       }
     }
@@ -275,7 +286,19 @@ async function getInvoiceSyncOperation(
   }
 
   const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-  return getUpsertSubscriptionOperation(transaction, subscription);
+  const operation = await getUpsertSubscriptionOperation(
+    transaction,
+    subscription,
+  );
+  if (
+    operation?.kind === 'upsertSubscription' &&
+    event.type === 'invoice.payment_succeeded' &&
+    Number.isFinite(invoice.amount_paid) &&
+    invoice.amount_paid > 0
+  ) {
+    return { ...operation, paidAt: getStripeEventCreatedAt(event) };
+  }
+  return operation;
 }
 
 async function getUpsertSubscriptionOperation(

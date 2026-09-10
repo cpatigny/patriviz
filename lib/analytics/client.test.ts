@@ -35,6 +35,7 @@ import {
   initAnalyticsIfConsented,
   normalizeAnalyticsPathname,
 } from './client';
+import { ACQUISITION_COOKIE, parseAcquisitionCookie } from './acquisition';
 
 const { mockPosthog } = jest.requireMock(
   'posthog-js/dist/module.no-external',
@@ -55,6 +56,8 @@ describe('analytics client', () => {
     jest.clearAllMocks();
     __analyticsTestUtils.resetAnalyticsModuleState();
     document.cookie = `${ANALYTICS_CONSENT_COOKIE}=; Max-Age=0; Path=/`;
+    document.cookie = `${ACQUISITION_COOKIE}=; Max-Age=0; Path=/`;
+    window.history.replaceState({}, '', '/');
     process.env = {
       ...originalEnv,
       NEXT_PUBLIC_POSTHOG_KEY: 'ph_project_key',
@@ -83,16 +86,51 @@ describe('analytics client', () => {
     expect(getAnalyticsConsentStatus()).toBe('pending');
   });
 
+  it('stores only bounded first-touch campaign labels after consent and clears them on refusal', async () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/?utm_source=google&utm_medium=cpc&utm_campaign=excel&gclid=secret',
+    );
+    await initAnalyticsIfConsented();
+    expect(getCookieValue(ACQUISITION_COOKIE)).toBeNull();
+    await grantAnalyticsConsent();
+    expect(parseAcquisitionCookie(getCookieValue(ACQUISITION_COOKIE))).toEqual({
+      campaign_source: 'google',
+      campaign_medium: 'cpc',
+      campaign_name: 'excel',
+    });
+    expect(
+      decodeURIComponent(getCookieValue(ACQUISITION_COOKIE) ?? ''),
+    ).not.toContain('secret');
+    window.history.replaceState({}, '', '/login?utm_source=meta');
+    await initAnalyticsIfConsented();
+    expect(
+      parseAcquisitionCookie(getCookieValue(ACQUISITION_COOKIE)),
+    ).toHaveProperty('campaign_source', 'google');
+    denyAnalyticsConsent();
+    expect(getCookieValue(ACQUISITION_COOKIE)).toBeNull();
+  });
+
+  it('rejects arbitrary campaign properties even in PostHog before_send', () => {
+    expect(
+      __analyticsTestUtils.sanitizeAnalyticsProps({
+        campaign_source: 'google',
+        campaign_name: 'private@example.com',
+        campaign_medium: 'cpc',
+        gclid: 'secret',
+      }),
+    ).toEqual({ campaign_source: 'google', campaign_medium: 'cpc' });
+  });
+
   it('writes URI-encoded current-version consent records', async () => {
     await grantAnalyticsConsent();
 
     const grantedCookie = getCookieValue(ANALYTICS_CONSENT_COOKIE);
-    expect(grantedCookie).toBe(
-      __analyticsTestUtils.getAnalyticsConsentCookieValue('granted'),
-    );
     expect(JSON.parse(decodeURIComponent(grantedCookie ?? '{}'))).toEqual({
       status: 'granted',
       version: ANALYTICS_CONSENT_VERSION,
+      observationId: expect.any(String),
     });
     expect(getAnalyticsConsentStatus()).toBe('granted');
     expect(mockPosthog.init).toHaveBeenCalledTimes(1);
@@ -113,6 +151,16 @@ describe('analytics client', () => {
     expect(getAnalyticsConsentStatus()).toBe('denied');
     expect(mockPosthog.opt_out_capturing).toHaveBeenCalledTimes(1);
     expect(mockPosthog.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a fresh observation cycle after refusal but preserves a reconfirmed grant', async () => {
+    await grantAnalyticsConsent();
+    const first = getCookieValue(ANALYTICS_CONSENT_COOKIE);
+    await grantAnalyticsConsent();
+    expect(getCookieValue(ANALYTICS_CONSENT_COOKIE)).toBe(first);
+    denyAnalyticsConsent();
+    await grantAnalyticsConsent();
+    expect(getCookieValue(ANALYTICS_CONSENT_COOKIE)).not.toBe(first);
   });
 
   it('does not initialize PostHog when the public host is explicitly non-EU', async () => {

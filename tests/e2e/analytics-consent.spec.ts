@@ -18,7 +18,7 @@ test.describe('analytics consent', () => {
         value: encodeURIComponent(
           JSON.stringify({
             status: 'granted',
-            version: 'analytics-consent-v1',
+            version: 'analytics-consent-v3',
           }),
         ),
       },
@@ -104,6 +104,60 @@ test.describe('analytics consent', () => {
     expect(
       posthogRequests().some((url) => url.includes('us-assets.i.posthog.com')),
     ).toBe(false);
+  });
+
+  test('keeps bounded campaign attribution only after consent and clears it on withdrawal', async ({
+    page,
+    context,
+  }) => {
+    await collectPostHogRequests(page);
+    await page.goto(
+      '/alternative-excel-suivi-patrimoine?utm_source=google&utm_medium=cpc&utm_campaign=excel&gclid=secret-test-value',
+    );
+    expect(
+      (await context.cookies()).find(
+        (cookie) => cookie.name === 'patriviz_acquisition',
+      ),
+    ).toBeUndefined();
+    await page.getByRole('button', { name: 'Autoriser l’analyse' }).click();
+    await expect
+      .poll(
+        async () =>
+          (await context.cookies()).find(
+            (cookie) => cookie.name === 'patriviz_acquisition',
+          )?.value,
+      )
+      .toBeTruthy();
+    const stored = (await context.cookies()).find(
+      (cookie) => cookie.name === 'patriviz_acquisition',
+    )!;
+    expect(JSON.parse(decodeURIComponent(stored.value))).toEqual({
+      version: 'analytics-consent-v4',
+      attribution: {
+        campaign_source: 'google',
+        campaign_medium: 'cpc',
+        campaign_name: 'excel',
+      },
+    });
+    await page
+      .getByRole('link', { name: 'Essayer une alternative à Excel' })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+    expect(
+      (await context.cookies()).find(
+        (cookie) => cookie.name === 'patriviz_acquisition',
+      )?.value,
+    ).toBe(stored.value);
+    await page
+      .getByRole('button', { name: 'Gérer mes préférences de confidentialité' })
+      .click();
+    await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
+    expect(
+      (await context.cookies()).find(
+        (cookie) => cookie.name === 'patriviz_acquisition',
+      ),
+    ).toBeUndefined();
   });
 });
 
