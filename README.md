@@ -363,6 +363,9 @@ Production data handling, observability boundaries, health checks, and the
 current consent-gated analytics/no-session-replay posture are documented in
 [`docs/privacy-notice.md`](docs/privacy-notice.md).
 
+Public acquisition, first-account setup and consented conversion checks are
+documented in [`docs/user-journey-qa.md`](docs/user-journey-qa.md).
+
 ## Testing
 
 ### Unit tests
