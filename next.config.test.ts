@@ -211,6 +211,7 @@ describe('next security config', () => {
     );
     expect(enabled['connect-src']).toEqual(
       expect.arrayContaining([
+        'https://www.googletagmanager.com',
         'https://googleads.g.doubleclick.net',
         'https://www.google.com',
         'https://www.google.fr',
