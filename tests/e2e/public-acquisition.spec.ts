@@ -74,6 +74,9 @@ for (const width of [390, 1536]) {
     for (const route of [
       '/',
       '/suivi-pea',
+      '/suivi-patrimoine',
+      '/tableau-de-bord-patrimoine',
+      '/suivi-patrimoine-manuel',
       '/alternative-excel-suivi-patrimoine',
       '/calculateur-performance-portefeuille',
     ]) {

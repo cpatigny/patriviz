@@ -13,6 +13,17 @@ Version du 10 septembre 2026. Effectuer les essais sur staging avec des données
 - Sur `/import-csv-portefeuille` et l’accueil, vérifier la distinction : un compte gratuit en saisie manuelle, imports avec Essentiel ou Pro. Le lien de démo décrit un tableau de bord et ne promet pas un import interactif.
 - Sur `/demo` en mobile, les premiers chiffres fictifs précèdent les explications « Commencer avec vos données ». Tester les périodes et analyses existantes.
 
+## Pages SEO visuelles — 11 septembre 2026
+
+À tester sur `http://localhost:3010`, puis sur staging, à 390 et 1280 pixels dans les thèmes clair et sombre.
+
+- `/suivi-patrimoine` : après le hero, les trois comptes (79 600 €, 35 800 €, 13 000 €) donnent **128 400 €**. La répartition est légendée (62 %, 27,9 %, 10,1 %). Les boutons du début et de fin mènent à `/login` et `/demo`.
+- `/tableau-de-bord-patrimoine` : l’aperçu fictif montre le total, l’évolution et la répartition avec leurs explications. Sur mobile, il précède les explications. « Explorer le tableau de bord » mène à `/demo` et « Créer mon tableau de bord » à `/login`, en haut comme en bas.
+- `/suivi-patrimoine-manuel` : les quatre étapes restent visibles. L’exemple explique le passage du livret de **12 500 €** à **13 000 €**, et du total de **127 900 €** à **128 400 €**. La variation de 500 € n’est pas présentée comme une performance. Le lien CSV mène à `/import-csv-portefeuille`.
+- Sur ces trois pages, vérifier les boutons verts au survol et au clavier, l’absence de débordement et les mentions « 1 compte gratuit, sans carte bancaire » / « Imports CSV avec Essentiel ou Pro ».
+- `/calculateur-performance-portefeuille` : « Utiliser un exemple » est vert et lisible au survol. Il remplit le formulaire ; « Réinitialiser » l’efface. L’action « Commencer mon suivi dans Patriviz » apparaît après l’outil, avant le guide ; elle mène à `/login` et précise que le calcul n’est pas transféré automatiquement.
+- Refaire un enregistrement explicite de scénario, recharger la page puis le charger. Vérifier également que les calculateurs Modified Dietz, TRI et TWR conservent leur parcours.
+
 ## Calculateurs — 5 minutes
 
 - Sur `/calculateur-performance-portefeuille`, utiliser l’exemple : **17,43 %** sur la période et **19,20 %** annualisés, du 15/01/2026 au 15/12/2026.
