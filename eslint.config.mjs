@@ -53,6 +53,13 @@ const eslintConfig = defineConfig([
       '@typescript-eslint/no-require-imports': 'off',
     },
   },
+  {
+    // Google's gtag queue contract requires the native Arguments object.
+    files: ['lib/analytics/google-ads.ts'],
+    rules: {
+      'prefer-rest-params': 'off',
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

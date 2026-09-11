@@ -9,7 +9,7 @@ const GOOGLE_ADS_LABEL_PATTERN = /^[A-Za-z0-9_-]+$/u;
 
 type GoogleTagArguments = [command: string, ...parameters: unknown[]];
 type GoogleTagWindow = Window & {
-  dataLayer?: GoogleTagArguments[];
+  dataLayer?: IArguments[];
   gtag?: (...args: GoogleTagArguments) => void;
 };
 
@@ -136,8 +136,8 @@ function getGoogleAdsConfiguration() {
 function getGoogleTag() {
   const googleTagWindow = window as GoogleTagWindow;
   googleTagWindow.dataLayer ??= [];
-  googleTagWindow.gtag ??= (...args: GoogleTagArguments) => {
-    googleTagWindow.dataLayer?.push(args);
+  googleTagWindow.gtag ??= function gtag() {
+    googleTagWindow.dataLayer?.push(arguments);
   };
   return googleTagWindow.gtag;
 }

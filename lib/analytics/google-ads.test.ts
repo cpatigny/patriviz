@@ -7,7 +7,7 @@ import {
 } from './google-ads';
 
 type GoogleTagWindow = Window & {
-  dataLayer?: unknown[][];
+  dataLayer?: IArguments[];
   gtag?: (...args: unknown[]) => void;
 };
 
@@ -62,7 +62,9 @@ describe('Google Ads conversion measurement', () => {
     expect(
       document.querySelectorAll('script[data-patriviz-google-ads]'),
     ).toHaveLength(1);
-    expect((window as GoogleTagWindow).dataLayer).toEqual(
+    const dataLayer = (window as GoogleTagWindow).dataLayer ?? [];
+    expect(Array.isArray(dataLayer[0])).toBe(false);
+    expect(dataLayer.map((command) => Array.from(command))).toEqual(
       expect.arrayContaining([
         [
           'consent',
@@ -99,7 +101,11 @@ describe('Google Ads conversion measurement', () => {
   it('sends the approved signup conversion without personal data', () => {
     expect(captureGoogleAdsSignupConversion(true)).toBe(true);
 
-    expect((window as GoogleTagWindow).dataLayer).toContainEqual([
+    expect(
+      (window as GoogleTagWindow).dataLayer?.map((command) =>
+        Array.from(command),
+      ),
+    ).toContainEqual([
       'event',
       'conversion',
       {
@@ -114,7 +120,11 @@ describe('Google Ads conversion measurement', () => {
     initGoogleAdsIfConsented(true);
     denyGoogleAdsConsent();
 
-    expect((window as GoogleTagWindow).dataLayer).toContainEqual([
+    expect(
+      (window as GoogleTagWindow).dataLayer?.map((command) =>
+        Array.from(command),
+      ),
+    ).toContainEqual([
       'consent',
       'update',
       {
@@ -126,7 +136,9 @@ describe('Google Ads conversion measurement', () => {
     ]);
 
     initGoogleAdsIfConsented(true);
-    expect((window as GoogleTagWindow).dataLayer?.at(-1)).toEqual([
+    expect(
+      Array.from((window as GoogleTagWindow).dataLayer?.at(-1) ?? []),
+    ).toEqual([
       'consent',
       'update',
       expect.objectContaining({
