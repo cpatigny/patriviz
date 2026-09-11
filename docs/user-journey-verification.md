@@ -30,6 +30,6 @@ Les captures et logs locaux sont dans `artifacts/user-journey-fixes-2026-09-10/`
 
 ## Vérifications externes restantes
 
-La configuration distante de Google OAuth, la livraison réelle des événements PostHog et les paiements/webhooks Stripe doivent être vérifiés sur staging selon [le guide de recette](user-journey-qa.md). Les tests automatisés utilisent des sessions fictives, des réponses Stripe contrôlées et interceptent les requêtes PostHog ; aucun paiement réel ni changement de données production n’a été effectué.
+La configuration distante de Google OAuth, la livraison réelle des événements PostHog, la conversion Google Ads et les paiements/webhooks Stripe doivent être vérifiés selon [le guide de recette](user-journey-qa.md). Les tests automatisés utilisent des sessions fictives, des réponses Stripe contrôlées et simulent les services de mesure ; aucun paiement réel ni changement de données production n’a été effectué.
 
 La mesure reste limitée aux utilisateurs consentants et à la livraison effective des événements. Les claims durables préviennent les doublons mais ne garantissent pas la livraison en cas de coupure réseau. Aucune fusion ni mise en production n’est effectuée par cette tâche.

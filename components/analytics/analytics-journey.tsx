@@ -7,8 +7,13 @@ import {
   ANALYTICS_JOURNEY_CHANGED_EVENT,
   captureAnalyticsEvent,
   getAnalyticsConsentStatus,
+  isAnalyticsConfigured,
   initAnalyticsIfConsented,
 } from '@/lib/analytics/client';
+import {
+  captureGoogleAdsSignupConversion,
+  initGoogleAdsIfConsented,
+} from '@/lib/analytics/google-ads';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 let pendingClaim: Promise<void> | null = null;
@@ -57,11 +62,13 @@ async function claimMilestones() {
 
 async function captureMilestones() {
   try {
-    if (
-      getAnalyticsConsentStatus() !== 'granted' ||
-      !(await initAnalyticsIfConsented())
-    )
-      return;
+    if (getAnalyticsConsentStatus() !== 'granted') return;
+    const [postHogReady, googleAdsReady] = await Promise.all([
+      initAnalyticsIfConsented(),
+      Promise.resolve(initGoogleAdsIfConsented(true)),
+    ]);
+    if (isAnalyticsConfigured() && !postHogReady) return;
+    if (!postHogReady && !googleAdsReady) return;
     if (getAnalyticsConsentStatus() !== 'granted') return;
     const response = await fetch(APP_ROUTES.analyticsJourney, {
       method: 'POST',
@@ -70,13 +77,17 @@ async function captureMilestones() {
     });
     if (!response.ok || getAnalyticsConsentStatus() !== 'granted') return;
     const body: unknown = await response.json();
-    captureResponseEvents(body);
+    captureResponseEvents(body, postHogReady, googleAdsReady);
   } catch {
     // Optional measurement must never interrupt the product journey.
   }
 }
 
-function captureResponseEvents(body: unknown) {
+function captureResponseEvents(
+  body: unknown,
+  postHogReady: boolean,
+  googleAdsReady: boolean,
+) {
   if (
     !body ||
     typeof body !== 'object' ||
@@ -86,11 +97,20 @@ function captureResponseEvents(body: unknown) {
     return;
   if (getAnalyticsConsentStatus() !== 'granted') return;
   for (const event of body.events) {
-    if (
-      event === 'signup_completed' ||
-      event === 'portfolio_activated' ||
-      event === 'subscription_paid'
-    )
-      captureAnalyticsEvent(event);
+    if (!isAnalyticsJourneyEvent(event)) continue;
+    if (postHogReady) captureAnalyticsEvent(event);
+    if (googleAdsReady && event === 'signup_completed') {
+      captureGoogleAdsSignupConversion(true);
+    }
   }
+}
+
+function isAnalyticsJourneyEvent(
+  event: unknown,
+): event is 'signup_completed' | 'portfolio_activated' | 'subscription_paid' {
+  return (
+    event === 'signup_completed' ||
+    event === 'portfolio_activated' ||
+    event === 'subscription_paid'
+  );
 }

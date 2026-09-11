@@ -72,14 +72,14 @@ Contrôle de non-régression : refaire le scénario enregistré/rechargé du cal
 
 ## Mesure et services externes — contrôle avant lancement
 
-Ces contrôles nécessitent le projet PostHog de staging, Google OAuth et Stripe en mode test ; les tests locaux simulés ne prouvent pas leur configuration distante.
+Ces contrôles nécessitent le projet PostHog de staging, Google OAuth et Stripe en mode test. La balise Google Ads reste désactivée hors production ; sa vérification distante s’effectue avec Tag Assistant après le déploiement, campagne en pause. Les tests locaux simulés ne prouvent pas la configuration distante.
 
-1. Dans une session neuve, ouvrir `/alternative-excel-suivi-patrimoine?utm_source=google&utm_medium=cpc&utm_campaign=excel`. Avant consentement puis après refus : aucun événement PostHog, aucun cookie d’acquisition.
-2. Autoriser l’analyse : vérifier les événements publics dans PostHog EU avec `campaign_source=google`, `campaign_medium=cpc`, `campaign_name=excel`. Les montants, emails, identifiants Patriviz, URLs brutes et paramètres arbitraires ne doivent pas être présents.
-3. Créer réellement un nouvel utilisateur Google après consentement : `signup_completed` une seule fois. Une reconnexion ne produit pas cet événement. `signup_started` reste une intention au clic, pas une inscription confirmée.
+1. Dans une session neuve, ouvrir `/alternative-excel-suivi-patrimoine?utm_source=google&utm_medium=cpc&utm_campaign=excel`. Avant consentement puis après refus : aucun événement PostHog, aucune requête Google Ads et aucun cookie d’acquisition.
+2. Autoriser l’analyse : vérifier les événements publics dans PostHog EU avec `campaign_source=google`, `campaign_medium=cpc`, `campaign_name=excel`. En production, vérifier aussi que la balise `AW-18444490956` charge après l’accord. Les montants réels, emails, identifiants Patriviz, URLs brutes et paramètres arbitraires ne doivent pas être présents.
+3. Créer réellement un nouvel utilisateur Google après consentement : `signup_completed` apparaît une seule fois dans PostHog et la conversion `Inscription` une seule fois dans Tag Assistant. Une reconnexion ne produit pas ces événements. `signup_started` reste une intention au clic, pas une inscription confirmée.
 4. Ajouter puis confirmer une première valorisation : `portfolio_activated` une seule fois pour le profil, même après rechargement ou dans deux onglets. `onboarding_completed` reste un indicateur local au compte et ne doit pas servir de conversion globale.
 5. Réaliser un paiement Stripe de test : après la facture positive confirmée par webhook et le retour/rechargement de la page facturation, `subscription_paid` apparaît une fois. Un essai gratuit, une simple ouverture du checkout, un échec de paiement ou une offre attribuée manuellement ne suffisent pas. Un renouvellement ne crée pas une nouvelle acquisition.
-6. Retirer le consentement via le footer : arrêt de la collecte et suppression de `patriviz_acquisition`. Un ancien cookie `analytics-consent-v3` doit demander un nouvel accord et ne pas initialiser PostHog.
+6. Retirer le consentement via le footer : arrêt de la collecte et suppression de `patriviz_acquisition`. Un ancien cookie `analytics-consent-v4` doit demander un nouvel accord et ne pas initialiser PostHog ou Google Ads.
 
 Attribution : première campagne reconnue après consentement, conservée au maximum 30 jours ; aucune attribution entre appareils. Sources autorisées : `google`, `meta`, `reddit`, `youtube`, `newsletter`. Canaux : `cpc`, `paid_social`, `sponsor`, `email`, `organic`. Campagnes : `excel`, `patrimoine`, `tableau-de-bord`, `calculateur`, `manuel`, `pea`, `cto`. Les autres libellés sont volontairement ignorés.
 
@@ -88,6 +88,6 @@ Les jalons sont dédupliqués en base avant envoi : une réponse réseau perdue 
 ## Livraison et retour arrière
 
 - Appliquer la migration Prisma `20260910170000_analytics_journey` avant de servir la nouvelle version sur staging, puis relancer les vérifications ci-dessus.
-- La nouvelle politique de confidentialité datée du 10/09/2026 entraîne la confirmation de sa version courante. Le consentement analytics v4 est séparé et reste facultatif.
+- La nouvelle politique de confidentialité datée du 11/09/2026 entraîne la confirmation de sa version courante. Le consentement analytics v5 est séparé et reste facultatif.
 - Les changements de schéma sont additifs. Pour revenir au code précédent, conserver la migration et ses colonnes ; ne pas supprimer les données pour annuler une modification d’interface.
 - Les corrections sont réparties en commits calculateurs, parcours public, onboarding/imports, mesure consentie et documentation de vérification.

@@ -21,6 +21,8 @@ const denyMock = jest.fn();
 const initMock = jest.fn();
 const revokeMock = jest.fn();
 const toastSuccessMock = jest.fn();
+const googleAdsInitMock = jest.fn();
+const googleAdsDenyMock = jest.fn();
 let statusMock: 'pending' | 'granted' | 'denied' = 'pending';
 
 jest.mock('@/lib/analytics/client', () => ({
@@ -57,6 +59,11 @@ jest.mock('sonner', () => ({
   },
 }));
 
+jest.mock('@/lib/analytics/google-ads', () => ({
+  initGoogleAdsIfConsented: (...args: unknown[]) => googleAdsInitMock(...args),
+  denyGoogleAdsConsent: () => googleAdsDenyMock(),
+}));
+
 describe('AnalyticsConsentManager', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -76,8 +83,9 @@ describe('AnalyticsConsentManager', () => {
       screen.getByRole('link', { name: 'Politique relative aux cookies' }),
     ).toMatchObject({ href: expect.stringContaining('/cookies-policy') });
     expect(
-      screen.getByText(/PostHog peut alors utiliser des cookies/u),
+      screen.getByText(/Ces services peuvent alors utiliser/u),
     ).not.toBeNull();
+    expect(screen.getByText(/Google Ads/u)).not.toBeNull();
     expect(
       screen.getByText('Votre choix : aucun choix enregistré'),
     ).not.toBeNull();
@@ -99,6 +107,7 @@ describe('AnalyticsConsentManager', () => {
     );
 
     expect(grantMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(googleAdsInitMock).toHaveBeenCalledWith(true));
     expect(toastSuccessMock).toHaveBeenCalledWith(
       'Préférences de confidentialité enregistrées.',
     );
@@ -134,6 +143,7 @@ describe('AnalyticsConsentManager', () => {
     );
 
     expect(revokeMock).toHaveBeenCalledTimes(1);
+    expect(googleAdsDenyMock).toHaveBeenCalledTimes(1);
     expect(denyMock).not.toHaveBeenCalled();
     expect(toastSuccessMock).toHaveBeenCalledWith(
       'Préférences de confidentialité enregistrées.',
