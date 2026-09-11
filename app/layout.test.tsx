@@ -28,8 +28,14 @@ jest.mock('@/components/app/site-footer', () => ({
 }));
 
 jest.mock('@/components/analytics/analytics-consent-manager', () => ({
-  AnalyticsConsentManager: ({ initialStatus }: { initialStatus?: string }) => (
-    <div>Analytics consent: {initialStatus}</div>
+  AnalyticsConsentManager: ({
+    initialStatus,
+    nonce,
+  }: {
+    initialStatus?: string;
+    nonce?: string;
+  }) => (
+    <div data-analytics-nonce={nonce}>Analytics consent: {initialStatus}</div>
   ),
 }));
 
@@ -57,6 +63,7 @@ describe('RootLayout', () => {
     expect(themeProviderMock.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ nonce: 'nonce-value' }),
     );
+    expect(html).toContain('data-analytics-nonce="nonce-value"');
   });
 
   it('declares installable web app metadata with theme-aware viewport colors', async () => {

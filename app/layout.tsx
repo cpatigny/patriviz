@@ -98,7 +98,10 @@ export default async function RootLayout({
         <ThemeProvider nonce={nonce}>
           <TooltipProvider>{children}</TooltipProvider>
           <SiteFooter />
-          <AnalyticsConsentManager initialStatus={analyticsConsentStatus} />
+          <AnalyticsConsentManager
+            initialStatus={analyticsConsentStatus}
+            nonce={nonce}
+          />
           <Toaster />
         </ThemeProvider>
       </body>

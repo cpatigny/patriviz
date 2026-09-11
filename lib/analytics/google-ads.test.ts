@@ -2,6 +2,7 @@ import {
   __googleAdsTestUtils,
   captureGoogleAdsSignupConversion,
   denyGoogleAdsConsent,
+  getGoogleAdsTagSource,
   initGoogleAdsIfConsented,
 } from './google-ads';
 
@@ -33,33 +34,31 @@ describe('Google Ads conversion measurement', () => {
 
   it('does nothing without explicit consent or complete valid configuration', () => {
     expect(initGoogleAdsIfConsented(false)).toBe(false);
-    expect(document.querySelector('[data-patriviz-google-ads]')).toBeNull();
-
     process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL = '';
     expect(initGoogleAdsIfConsented(true)).toBe(false);
 
     process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL =
       'invalid label';
     expect(initGoogleAdsIfConsented(true)).toBe(false);
-    expect(document.querySelector('[data-patriviz-google-ads]')).toBeNull();
   });
 
-  it('loads the Google tag once and configures privacy-conscious consent', () => {
+  it('configures the consented Google tag without managing its script element', () => {
     expect(initGoogleAdsIfConsented(true)).toBe(true);
     expect(initGoogleAdsIfConsented(true)).toBe(true);
 
-    const script = document.querySelector<HTMLScriptElement>(
-      'script[data-patriviz-google-ads]',
-    );
-    expect(script).toMatchObject({
-      async: true,
-      src: 'https://www.googletagmanager.com/gtag/js?id=AW-18444490956',
-    });
-    expect(
-      document.querySelectorAll('script[data-patriviz-google-ads]'),
-    ).toHaveLength(1);
+    expect(document.querySelector('script')).toBeNull();
     expect((window as GoogleTagWindow).dataLayer).toEqual(
       expect.arrayContaining([
+        [
+          'consent',
+          'default',
+          {
+            ad_personalization: 'denied',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            analytics_storage: 'denied',
+          },
+        ],
         [
           'consent',
           'update',
@@ -76,6 +75,9 @@ describe('Google Ads conversion measurement', () => {
           expect.objectContaining({ allow_ad_personalization_signals: false }),
         ],
       ]),
+    );
+    expect(getGoogleAdsTagSource()).toBe(
+      'https://www.googletagmanager.com/gtag/js?id=AW-18444490956',
     );
   });
 
