@@ -347,10 +347,34 @@ export async function PerformanceCalculatorPage({
             <EditorialAttribution
               lastReviewed={config.editorial.lastReviewed}
             />
+            {pageKey !== 'global' ? (
+              <nav
+                aria-label="Repères du calculateur"
+                className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm"
+              >
+                {[
+                  ['#calculateur', 'Faire le calcul'],
+                  ['#methode', 'Comprendre la méthode'],
+                  ['#exemple', 'Lire l’exemple'],
+                  ['#calculator-faq-title', 'Interpréter le résultat'],
+                ].map(([href, label]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="rounded py-2 font-medium text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
           </div>
         </section>
 
-        <section id="calculateur" className="border-b border-border">
+        <section
+          id="calculateur"
+          className="scroll-mt-24 border-b border-border"
+        >
           <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
             <PerformanceCalculatorClient mode={config.calculatorMode} />
             <p
@@ -373,7 +397,10 @@ export async function PerformanceCalculatorPage({
           sources={config.editorial.methodSources}
         />
 
-        <section className="border-b border-border">
+        <section
+          id="exemple"
+          className={`scroll-mt-24 border-b border-border ${pageKey !== 'global' ? 'bg-app-accent-muted/50' : ''}`}
+        >
           <div className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
             <h2 className="text-2xl font-semibold tracking-tight">
               {config.example.title}
@@ -382,7 +409,10 @@ export async function PerformanceCalculatorPage({
               Exemple fictif. {config.example.body}
             </p>
             <div className="mt-6">
-              <ActionLink href={APP_ROUTES.demo} variant="surface">
+              <ActionLink
+                href={APP_ROUTES.demo}
+                variant={pageKey === 'global' ? 'surface' : 'accentOutline'}
+              >
                 {config.secondaryCta}
               </ActionLink>
             </div>
@@ -397,7 +427,7 @@ export async function PerformanceCalculatorPage({
             <div>
               <h2
                 id="calculator-faq-title"
-                className="text-2xl font-semibold tracking-tight sm:text-3xl"
+                className="scroll-mt-24 text-2xl font-semibold tracking-tight sm:text-3xl"
               >
                 Comprendre le résultat
               </h2>

@@ -461,7 +461,6 @@ function PeriodPerformanceForm({
       ) : null}
       <PeriodFormFields
         compactHelp={focus === 'global'}
-        emphasizeExample={focus === 'global'}
         dateInputRevision={dateInputRevision}
         errors={validation.errors}
         onDateDraftValidityChange={handleDateDraftValidityChange}
@@ -650,7 +649,6 @@ function PeriodResultsHeader({ visible }: { visible: boolean }) {
 
 function PeriodFormFields({
   compactHelp = false,
-  emphasizeExample = false,
   dateInputRevision,
   errors,
   onDateDraftValidityChange,
@@ -670,7 +668,6 @@ function PeriodFormFields({
   startValue,
 }: {
   compactHelp?: boolean;
-  emphasizeExample?: boolean;
   dateInputRevision: number;
   errors: PeriodInputErrors;
   onDateDraftValidityChange: (key: string, valid: boolean) => void;
@@ -694,11 +691,7 @@ function PeriodFormFields({
       description="Indiquez la valeur du portefeuille au début et à la fin, puis les apports et retraits intervenus entre les deux dates. Les montants restent dans votre navigateur."
       title="Données de la période"
     >
-      <FormActions
-        emphasizeExample={emphasizeExample}
-        onExample={onExample}
-        onReset={onReset}
-      />
+      <FormActions onExample={onExample} onReset={onReset} />
       <div className="grid gap-4 md:grid-cols-2">
         <DatePickerField
           key={`start-${dateInputRevision}`}
@@ -1266,6 +1259,16 @@ function XirrCashFlowForm() {
               description="Listez l’argent investi, les retraits ou revenus reçus, puis la valeur finale du portefeuille. Le calculateur applique ensuite la convention TRI."
               title="Flux datés de l’investisseur"
             >
+              <FormActions
+                onExample={() => {
+                  captureCalculatorAction(
+                    calculatorType,
+                    ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+                  );
+                  setFlows(TRI_EXAMPLE);
+                }}
+                onReset={() => setFlows(EMPTY_TRI_STATE)}
+              />
               <div className="grid gap-3">
                 {flows.map((flow) => (
                   <XirrFlowFields
@@ -1309,28 +1312,6 @@ function XirrCashFlowForm() {
                   }}
                 >
                   <Plus aria-hidden="true" /> Ajouter un flux
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-                  onClick={() => {
-                    captureCalculatorAction(
-                      calculatorType,
-                      ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
-                    );
-                    setFlows(TRI_EXAMPLE);
-                  }}
-                >
-                  <RotateCcw aria-hidden="true" /> Utiliser un exemple
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-                  onClick={() => setFlows(EMPTY_TRI_STATE)}
-                >
-                  <RotateCcw aria-hidden="true" /> Réinitialiser
                 </Button>
               </div>
             </CalculatorFormShell>
@@ -1426,6 +1407,22 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
               description="Chaque étape correspond à un apport ou retrait. Vous indiquez la valeur avant le mouvement, le mouvement lui-même, puis la valeur connue à la fin de l’étape."
               title="Valorisations nécessaires au TWR"
             >
+              <FormActions
+                onExample={() => {
+                  captureCalculatorAction(
+                    calculatorType,
+                    ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
+                  );
+                  setInitialDate(TWR_EXAMPLE.initialDate);
+                  setInitialValue(TWR_EXAMPLE.initialValue);
+                  setSteps(TWR_EXAMPLE.steps);
+                }}
+                onReset={() => {
+                  setInitialDate(EMPTY_TWR_STATE.initialDate);
+                  setInitialValue(EMPTY_TWR_STATE.initialValue);
+                  setSteps(EMPTY_TWR_STATE.steps);
+                }}
+              />
               <div className="grid gap-4 md:grid-cols-2">
                 <DatePickerField
                   label="Date de début de la première période"
@@ -1490,34 +1487,6 @@ function TwrSubperiodForm({ initiallyOpen }: { initiallyOpen: boolean }) {
                   }}
                 >
                   <Plus aria-hidden="true" /> Ajouter une étape
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-                  onClick={() => {
-                    captureCalculatorAction(
-                      calculatorType,
-                      ANALYTICS_PUBLIC_ACTIONS.calculatorExampleUsed,
-                    );
-                    setInitialDate(TWR_EXAMPLE.initialDate);
-                    setInitialValue(TWR_EXAMPLE.initialValue);
-                    setSteps(TWR_EXAMPLE.steps);
-                  }}
-                >
-                  <RotateCcw aria-hidden="true" /> Utiliser un exemple
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-                  onClick={() => {
-                    setInitialDate(EMPTY_TWR_STATE.initialDate);
-                    setInitialValue(EMPTY_TWR_STATE.initialValue);
-                    setSteps(EMPTY_TWR_STATE.steps);
-                  }}
-                >
-                  <RotateCcw aria-hidden="true" /> Réinitialiser
                 </Button>
               </div>
             </CalculatorFormShell>
@@ -2450,30 +2419,17 @@ function RemoveButton({ onRemove }: { onRemove: () => void }) {
 }
 
 function FormActions({
-  emphasizeExample,
   onExample,
   onReset,
 }: {
-  emphasizeExample: boolean;
   onExample: () => void;
   onReset: () => void;
 }) {
   return (
     <div className="mb-6 flex flex-wrap gap-3">
-      {emphasizeExample ? (
-        <ActionButton type="button" variant="accent" onClick={onExample}>
-          Utiliser un exemple
-        </ActionButton>
-      ) : (
-        <Button
-          type="button"
-          variant="secondary"
-          className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-          onClick={onExample}
-        >
-          Utiliser un exemple
-        </Button>
-      )}
+      <ActionButton type="button" variant="accent" onClick={onExample}>
+        Utiliser un exemple
+      </ActionButton>
       <Button
         type="button"
         variant="secondary"
