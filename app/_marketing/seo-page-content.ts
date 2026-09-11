@@ -15,6 +15,22 @@ import type { EditorialSource } from '@/components/seo/editorial-sources';
 
 const SITE_URL = 'https://patriviz.com';
 
+/** Progressive manual-first migration shown on the Excel comparison page. */
+export const EXCEL_START_STEPS = [
+  {
+    title: 'Créez votre premier compte',
+    body: 'Commencez par une enveloppe principale : votre PEA, une assurance-vie ou un autre compte.',
+  },
+  {
+    title: 'Renseignez votre situation actuelle',
+    body: 'Ajoutez les positions et soldes actuels pour obtenir une première vue de votre patrimoine.',
+  },
+  {
+    title: 'Complétez l’historique utile',
+    body: 'Saisissez vos mouvements et valorisations progressivement, ou utilisez les modèles CSV Patriviz avec Essentiel ou Pro.',
+  },
+];
+
 export type SeoPageKey =
   | 'wealthTracking'
   | 'manualWealthTracking'
@@ -494,7 +510,7 @@ export const SEO_PAGES = {
       },
       {
         answer:
-          'Oui. Certains utilisateurs gardent un fichier pour des analyses personnelles tout en utilisant Patriviz comme tableau de bord structuré.',
+          'Oui. Vous pouvez garder un fichier pour vos analyses personnelles tout en utilisant Patriviz comme tableau de bord structuré.',
         question: 'Peut-on conserver un tableur à côté ?',
       },
     ],
@@ -532,15 +548,10 @@ export const SEO_PAGES = {
         title: 'Une structure pensée pour le suivi financier personnel',
       },
       {
-        body: 'La migration peut commencer par les comptes principaux, puis les supports et valorisations récentes. L’objectif n’est pas de tout reprendre immédiatement, mais de créer une base facile à relire.',
-        items: [
-          'reprendre les enveloppes principales',
-          'ajouter les positions et soldes actuels',
-          'importer ou saisir seulement l’historique qui améliore la lecture',
-          'conserver le tableur pour les analyses très personnalisées',
-        ],
+        body: 'Une première base lisible suffit. Vous pouvez conserver votre tableur pour vos analyses personnelles.',
+        items: EXCEL_START_STEPS.map((step) => step.body),
         label: 'Migration',
-        title: 'Passer d’un tableur à un suivi structuré',
+        title: 'Commencez sans reprendre tout votre historique',
       },
       {
         body: 'Excel reste le meilleur choix si vous voulez un modèle entièrement libre, des simulations très personnelles ou un fichier gratuit sans inscription. Patriviz vise plutôt la lecture récurrente d’un patrimoine déjà structuré.',

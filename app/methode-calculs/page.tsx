@@ -233,24 +233,34 @@ export default async function CalculationMethodPage() {
               <EditorialAttribution lastReviewed={METHOD_LAST_REVIEWED} />
             </div>
           </header>
-          <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">
+          <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.4fr)_minmax(0,1fr)] lg:gap-16">
             <nav
               aria-label="Sommaire méthode"
               className="border-y border-border py-5 lg:sticky lg:top-24"
             >
-              <p className="mb-3 font-semibold">Sommaire</p>
+              <p className="text-lg font-semibold">Retrouver un indicateur</p>
+              <p className="mt-2 mb-4 text-sm leading-6 text-muted-foreground">
+                Données utilisées, logique du calcul, exemple et limites :
+                chaque indicateur se lit dans le même ordre.
+              </p>
               <ul className="space-y-1">
                 {indicatorSections.map((section) => (
                   <li key={section.id}>
                     <a
                       href={`#${section.id}`}
-                      className="block rounded-lg px-2 py-3 text-sm leading-6 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="block rounded-lg px-3 py-3 text-sm font-medium leading-6 hover:bg-app-accent-muted hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {section.title}
                     </a>
                   </li>
                 ))}
               </ul>
+              <a
+                href="#limites-generales"
+                className="mt-4 block border-t border-border px-3 pt-4 pb-2 text-sm font-medium text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Consulter les limites générales
+              </a>
             </nav>
             <article
               aria-labelledby="method-title"
@@ -262,16 +272,25 @@ export default async function CalculationMethodPage() {
                   key={section.id}
                   className="scroll-mt-24 border-b border-border pb-10 [&+section]:pt-10"
                 >
-                  <h2 className="text-2xl font-semibold">{section.title}</h2>
-                  <p className="mt-4 leading-7">{section.definition}</p>
+                  <h2 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+                    {section.title}
+                  </h2>
+                  <p className="mt-4 text-lg leading-8">{section.definition}</p>
                   <MethodFact label="Données utilisées" value={section.data} />
                   <MethodFact
                     label="Logique simplifiée"
                     value={section.formula}
-                    emphasis
+                    variant="formula"
                   />
-                  <MethodFact label="Exemple" value={section.example} />
-                  <MethodFact label="Limites" value={section.limits} />
+                  <MethodFact
+                    label="Exemple illustratif"
+                    value={section.example}
+                  />
+                  <MethodFact
+                    label="Limites"
+                    value={section.limits}
+                    variant="limits"
+                  />
                   {section.sources ? (
                     <EditorialSources
                       sectionTitle={section.title}
@@ -304,7 +323,10 @@ export default async function CalculationMethodPage() {
                   </p>
                 </aside>
               </section>
-              <section className="mt-10 border-t border-border pt-8">
+              <section
+                id="limites-generales"
+                className="mt-10 scroll-mt-24 border-t border-border pt-8"
+              >
                 <h2 className="text-2xl font-semibold">
                   Les limites à connaître.
                 </h2>
@@ -319,14 +341,14 @@ export default async function CalculationMethodPage() {
                   ))}
                 </div>
               </section>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <AnalyticsTrackedActionLink
                   action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
                   destinationPathname={APP_ROUTES.login}
                   href={APP_ROUTES.login}
                   pathname={APP_ROUTES.calculationMethod}
                   source={ANALYTICS_SOURCES.public}
-                  variant="primary"
+                  variant="accent"
                 >
                   Créer mon suivi gratuitement
                 </AnalyticsTrackedActionLink>
@@ -336,7 +358,7 @@ export default async function CalculationMethodPage() {
                   href={APP_ROUTES.capitalGainsTracking}
                   pathname={APP_ROUTES.calculationMethod}
                   source={ANALYTICS_SOURCES.public}
-                  variant="surface"
+                  variant="accentOutline"
                 >
                   Comprendre les plus-values
                 </AnalyticsTrackedActionLink>
@@ -351,7 +373,7 @@ export default async function CalculationMethodPage() {
                   href={APP_ROUTES.performancePortfolioCalculator}
                   pathname={APP_ROUTES.calculationMethod}
                   source={ANALYTICS_SOURCES.public}
-                  variant="surface"
+                  variant="accentOutline"
                 >
                   Calculer une performance
                 </AnalyticsTrackedActionLink>
@@ -365,23 +387,27 @@ export default async function CalculationMethodPage() {
 }
 
 function MethodFact({
-  emphasis = false,
+  variant = 'default',
   label,
   value,
 }: {
-  emphasis?: boolean;
+  variant?: 'default' | 'formula' | 'limits';
   label: string;
   value: string;
 }) {
   return (
     <div
       className={
-        emphasis ? 'mt-6 rounded-xl border border-border bg-card p-5' : 'mt-6'
+        variant === 'formula'
+          ? 'mt-6 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/50 p-5 sm:p-6'
+          : variant === 'limits'
+            ? 'mt-6 border-t border-border pt-5'
+            : 'mt-6'
       }
     >
       <h3 className="text-sm font-semibold">{label}</h3>
       <p
-        className={`mt-2 leading-7 ${emphasis ? 'font-medium text-foreground' : 'text-muted-foreground'}`}
+        className={`mt-2 leading-7 ${variant === 'formula' ? 'text-lg font-medium text-foreground' : 'text-muted-foreground'}`}
       >
         {value}
       </p>

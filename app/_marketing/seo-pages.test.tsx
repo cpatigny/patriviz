@@ -36,7 +36,9 @@ describe('SeoLandingPage', () => {
     });
     expect(signupLinks).toHaveLength(2);
     expect(signupLinks[0]).toHaveAttribute('href', APP_ROUTES.login);
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', {
+      name: 'Comparer les usages : Excel et Patriviz',
+    });
     expect(
       signupLinks[0]!.compareDocumentPosition(table) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -51,12 +53,15 @@ describe('SeoLandingPage', () => {
 
   it('gives the dashboard guide distinct demo and signup actions', async () => {
     render(await SeoLandingPage({ pageKey: 'wealthDashboard' }));
-    expect(
-      screen.getByRole('link', { name: 'Explorer le tableau de bord' }),
-    ).toHaveAttribute('href', APP_ROUTES.demo);
-    expect(
-      screen.getByRole('link', { name: 'Créer mon tableau de bord' }),
-    ).toHaveAttribute('href', APP_ROUTES.login);
+    for (const [name, destination] of [
+      ['Explorer le tableau de bord', APP_ROUTES.demo],
+      ['Créer mon tableau de bord', APP_ROUTES.login],
+    ] as const) {
+      const links = screen.getAllByRole('link', { name });
+      expect(links).toHaveLength(2);
+      for (const link of links)
+        expect(link).toHaveAttribute('href', destination);
+    }
   });
 
   it('shows CSV eligibility in the introduction before the import instructions', async () => {
@@ -670,13 +675,18 @@ describe('SeoLandingPage', () => {
       await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' }),
     );
 
-    expect(screen.getByText('Excel / Sheets')).toBeVisible();
+    const comparison = within(
+      screen.getByRole('table', {
+        name: 'Comparer les usages : Excel et Patriviz',
+      }),
+    );
+    expect(comparison.getByText('Excel / Sheets')).toBeVisible();
     expect(screen.getAllByText('Patriviz').length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole('rowheader', { name: 'Personnalisation' }),
     ).toBeVisible();
-    expect(screen.getByText('Très élevée')).toBeVisible();
-    expect(screen.getByText('Gratuit puis plans payants')).toBeVisible();
+    expect(comparison.getByText('Très élevée')).toBeVisible();
+    expect(comparison.getByText('Gratuit puis plans payants')).toBeVisible();
     expect(
       screen.getByText(/tableau Excel de suivi de patrimoine/u),
     ).toBeVisible();

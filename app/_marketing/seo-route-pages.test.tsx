@@ -287,7 +287,7 @@ describe('SEO route pages', () => {
         family,
       );
       const example = screen.queryByRole('table', {
-        name: /Exemple fictif de positions/u,
+        name: /Exemple fictif de positions|Répartition des supports/u,
       });
       if (family === 'account') {
         expect(example).toBeVisible();

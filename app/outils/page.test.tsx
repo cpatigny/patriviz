@@ -73,7 +73,7 @@ describe('ToolsPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: 'De quelles données disposez-vous ?',
+        name: 'Quelle question voulez-vous éclairer ?',
       }),
     ).toBeVisible();
     const choices = screen.getByRole('list', {
@@ -91,20 +91,23 @@ describe('ToolsPage', () => {
         href,
       );
       expect(within(rows[index]!).getByText(/Limite/u)).toBeVisible();
+      expect(
+        within(rows[index]!).getByText('Données nécessaires'),
+      ).toBeVisible();
     }
     expect(
       within(rows[0]!).getByRole('heading', {
-        name: /Valeur de départ, valeur finale et flux datés/u,
+        name: /Mesurer la performance du portefeuille sur une période/u,
       }),
     ).toBeVisible();
     expect(
       within(rows[1]!).getByRole('heading', {
-        name: /Investissements et montants récupérés/u,
+        name: /Mesurer le rendement personnel annualisé/u,
       }),
     ).toBeVisible();
     expect(
       within(rows[2]!).getByRole('heading', {
-        name: /Valorisation du portefeuille autour/u,
+        name: /Isoler la performance du portefeuille des apports et retraits/u,
       }),
     ).toBeVisible();
     expect(

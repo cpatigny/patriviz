@@ -21,11 +21,15 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Card, CardDescription } from '@/components/ui/card';
-import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import {
+  AnalyticsActionLink,
+  AnalyticsTrackedActionLink,
+} from '@/components/analytics/analytics-action';
 import {
   ANALYTICS_PUBLIC_ACTIONS,
   ANALYTICS_SOURCES,
 } from '@/lib/analytics/client';
+import { FREE_START_NOTICE } from '@/lib/billing/billing-acquisition-copy';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   PUBLIC_PAGE_INTENTS,
@@ -343,10 +347,34 @@ export async function PerformanceCalculatorPage({
             <EditorialAttribution
               lastReviewed={config.editorial.lastReviewed}
             />
+            {pageKey !== 'global' ? (
+              <nav
+                aria-label="Repères du calculateur"
+                className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm"
+              >
+                {[
+                  ['#calculateur', 'Faire le calcul'],
+                  ['#methode', 'Comprendre la méthode'],
+                  ['#exemple', 'Lire l’exemple'],
+                  ['#calculator-faq-title', 'Interpréter le résultat'],
+                ].map(([href, label]) => (
+                  <a
+                    key={href}
+                    href={href}
+                    className="rounded py-2 font-medium text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </nav>
+            ) : null}
           </div>
         </section>
 
-        <section id="calculateur" className="border-b border-border">
+        <section
+          id="calculateur"
+          className="scroll-mt-24 border-b border-border"
+        >
           <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
             <PerformanceCalculatorClient mode={config.calculatorMode} />
             <p
@@ -360,12 +388,19 @@ export async function PerformanceCalculatorPage({
           </div>
         </section>
 
+        {pageKey === 'global' ? (
+          <CalculatorFollowUp config={config} prominent />
+        ) : null}
+
         <CalculatorEducation
           pageKey={pageKey}
           sources={config.editorial.methodSources}
         />
 
-        <section className="border-b border-border">
+        <section
+          id="exemple"
+          className={`scroll-mt-24 border-b border-border ${pageKey !== 'global' ? 'bg-app-accent-muted/50' : ''}`}
+        >
           <div className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
             <h2 className="text-2xl font-semibold tracking-tight">
               {config.example.title}
@@ -374,7 +409,10 @@ export async function PerformanceCalculatorPage({
               Exemple fictif. {config.example.body}
             </p>
             <div className="mt-6">
-              <ActionLink href={APP_ROUTES.demo} variant="surface">
+              <ActionLink
+                href={APP_ROUTES.demo}
+                variant={pageKey === 'global' ? 'surface' : 'accentOutline'}
+              >
                 {config.secondaryCta}
               </ActionLink>
             </div>
@@ -389,7 +427,7 @@ export async function PerformanceCalculatorPage({
             <div>
               <h2
                 id="calculator-faq-title"
-                className="text-2xl font-semibold tracking-tight sm:text-3xl"
+                className="scroll-mt-24 text-2xl font-semibold tracking-tight sm:text-3xl"
               >
                 Comprendre le résultat
               </h2>
@@ -435,31 +473,68 @@ export async function PerformanceCalculatorPage({
             </div>
           </div>
         </section>
-        <section className="border-t border-border">
-          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-6 px-6 py-10 lg:px-10">
-            <div className="max-w-prose">
-              <h2 className="text-xl font-semibold">
-                Suivre ces informations dans le temps
-              </h2>
-              <p className="mt-3 text-base leading-7 text-muted-foreground">
-                Ajoutez vos comptes et leurs données dans Patriviz. Ce calcul
-                ponctuel n’est pas enregistré automatiquement dans votre suivi.
-              </p>
-            </div>
-            <AnalyticsActionLink
-              href={APP_ROUTES.login}
-              action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
-              destinationPathname={APP_ROUTES.login}
-              pathname={config.canonicalPath}
-              source={ANALYTICS_SOURCES.public}
-              className="rounded-lg py-3 font-semibold underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-            >
-              Commencer mon suivi dans Patriviz
-            </AnalyticsActionLink>
-          </div>
-        </section>
+        {pageKey !== 'global' ? <CalculatorFollowUp config={config} /> : null}
       </main>
     </>
+  );
+}
+
+/** Offers optional ongoing tracking after a completed public calculation. */
+function CalculatorFollowUp({
+  config,
+  prominent = false,
+}: {
+  config: CalculatorPageConfig;
+  prominent?: boolean;
+}) {
+  return (
+    <section
+      className={
+        prominent
+          ? 'border-b border-border bg-app-accent-muted/50'
+          : 'border-t border-border'
+      }
+    >
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-6 px-6 py-10 lg:px-10">
+        <div className="max-w-prose">
+          <h2 className="text-xl font-semibold">
+            Suivre ces informations dans le temps
+          </h2>
+          <p className="mt-3 text-base leading-7 text-muted-foreground">
+            Ajoutez vos comptes et leurs données dans Patriviz. Ce calcul
+            ponctuel n’est pas enregistré automatiquement dans votre suivi.
+          </p>
+          {prominent ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {FREE_START_NOTICE}
+            </p>
+          ) : null}
+        </div>
+        {prominent ? (
+          <AnalyticsTrackedActionLink
+            href={APP_ROUTES.login}
+            action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
+            destinationPathname={APP_ROUTES.login}
+            pathname={config.canonicalPath}
+            source={ANALYTICS_SOURCES.public}
+            variant="accent"
+          >
+            Commencer mon suivi dans Patriviz
+          </AnalyticsTrackedActionLink>
+        ) : (
+          <AnalyticsActionLink
+            href={APP_ROUTES.login}
+            action={ANALYTICS_PUBLIC_ACTIONS.signupClicked}
+            destinationPathname={APP_ROUTES.login}
+            pathname={config.canonicalPath}
+            source={ANALYTICS_SOURCES.public}
+            className="rounded-lg py-3 font-semibold underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Commencer mon suivi dans Patriviz
+          </AnalyticsActionLink>
+        )}
+      </div>
+    </section>
   );
 }
 

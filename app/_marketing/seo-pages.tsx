@@ -5,13 +5,17 @@ import { JsonLdScript } from '@/components/seo/json-ld-script';
 import { SeoAccountLayout } from './seo-account-layout';
 import { SeoOverviewLayout } from './seo-overview-layout';
 import { SeoWorkflowLayout } from './seo-workflow-layout';
-import { SeoComparisonLayout } from './seo-comparison-layout';
+import {
+  SeoComparisonClosing,
+  SeoComparisonLayout,
+} from './seo-comparison-layout';
 import { SeoDocumentationLayout } from './seo-documentation-layout';
 import { getSeoPageFamily, type SeoPageFamily } from './seo-page-families';
 import {
   SeoBreadcrumbs,
   SeoFaqSection,
   SeoRelatedLinks,
+  SeoStartSection,
 } from './seo-shared-sections';
 import {
   buildSeoPageJsonLd,
@@ -56,6 +60,12 @@ export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
         <SeoBreadcrumbs config={config} />
         <Layout config={config} />
         <SeoFaqSection config={config} />
+        {family === 'comparison' ? (
+          <SeoComparisonClosing config={config} />
+        ) : null}
+        {family === 'overview' || family === 'workflow' ? (
+          <SeoStartSection config={config} />
+        ) : null}
         <SeoRelatedLinks config={config} />
       </main>
     </>
