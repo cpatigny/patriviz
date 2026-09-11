@@ -15,6 +15,7 @@ import {
   SeoBreadcrumbs,
   SeoFaqSection,
   SeoRelatedLinks,
+  SeoStartSection,
 } from './seo-shared-sections';
 import {
   buildSeoPageJsonLd,
@@ -61,6 +62,9 @@ export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
         <SeoFaqSection config={config} />
         {family === 'comparison' ? (
           <SeoComparisonClosing config={config} />
+        ) : null}
+        {family === 'overview' || pageKey === 'manualWealthTracking' ? (
+          <SeoStartSection config={config} />
         ) : null}
         <SeoRelatedLinks config={config} />
       </main>

@@ -23,6 +23,10 @@ import {
 } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { SeoPageConfig } from './seo-page-content';
+import {
+  FREE_START_NOTICE,
+  IMPORT_CSV_PLAN_NOTICE,
+} from '@/lib/billing/billing-acquisition-copy';
 
 /** Places optional publication metadata in the page introduction it describes. */
 export function SeoEditorialAttribution({ config }: { config: SeoPageConfig }) {
@@ -32,9 +36,14 @@ export function SeoEditorialAttribution({ config }: { config: SeoPageConfig }) {
 }
 
 /** Preserves contextual CTA destinations and analytics for every composition. */
-export function SeoActions({ config }: { config: SeoPageConfig }) {
+export function SeoActions({
+  config,
+  accent = config.layout === 'comparison',
+}: {
+  config: SeoPageConfig;
+  accent?: boolean;
+}) {
   const primary = getPrimaryAction(config.canonicalPath);
-  const isComparison = config.layout === 'comparison';
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       {[primary, config.secondaryAction].map((action, index) => (
@@ -47,7 +56,7 @@ export function SeoActions({ config }: { config: SeoPageConfig }) {
           pathname={config.canonicalPath}
           source={ANALYTICS_SOURCES.seo}
           variant={
-            isComparison
+            accent
               ? index === 0
                 ? 'accent'
                 : 'accentOutline'
@@ -55,12 +64,44 @@ export function SeoActions({ config }: { config: SeoPageConfig }) {
                 ? 'primary'
                 : 'surface'
           }
-          className={isComparison ? 'px-5 py-4 text-base sm:px-6' : undefined}
+          className={accent ? 'px-5 py-4 text-base sm:px-6' : undefined}
         >
           {action.label}
         </AnalyticsTrackedActionLink>
       ))}
     </div>
+  );
+}
+
+/** Keeps manual-first eligibility next to acquisition actions. */
+export function SeoStartNotice() {
+  return (
+    <p className="mt-4 max-w-prose text-sm leading-6 text-muted-foreground">
+      {FREE_START_NOTICE} Saisie manuelle incluse. {IMPORT_CSV_PLAN_NOTICE}
+    </p>
+  );
+}
+
+/** Provides a contextual next step after reading a public guide. */
+export function SeoStartSection({ config }: { config: SeoPageConfig }) {
+  return (
+    <section
+      aria-labelledby="seo-start-title"
+      className="border-b border-border bg-app-accent-muted/50"
+    >
+      <div className="mx-auto max-w-7xl px-6 py-12 lg:px-10 lg:py-16">
+        <h2
+          id="seo-start-title"
+          className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl"
+        >
+          Commencez avec un compte, complétez à votre rythme.
+        </h2>
+        <SeoStartNotice />
+        <div className="mt-6">
+          <SeoActions config={config} accent />
+        </div>
+      </div>
+    </section>
   );
 }
 

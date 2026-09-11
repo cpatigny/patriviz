@@ -53,12 +53,15 @@ describe('SeoLandingPage', () => {
 
   it('gives the dashboard guide distinct demo and signup actions', async () => {
     render(await SeoLandingPage({ pageKey: 'wealthDashboard' }));
-    expect(
-      screen.getByRole('link', { name: 'Explorer le tableau de bord' }),
-    ).toHaveAttribute('href', APP_ROUTES.demo);
-    expect(
-      screen.getByRole('link', { name: 'Créer mon tableau de bord' }),
-    ).toHaveAttribute('href', APP_ROUTES.login);
+    for (const [name, destination] of [
+      ['Explorer le tableau de bord', APP_ROUTES.demo],
+      ['Créer mon tableau de bord', APP_ROUTES.login],
+    ] as const) {
+      const links = screen.getAllByRole('link', { name });
+      expect(links).toHaveLength(2);
+      for (const link of links)
+        expect(link).toHaveAttribute('href', destination);
+    }
   });
 
   it('shows CSV eligibility in the introduction before the import instructions', async () => {
