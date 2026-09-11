@@ -132,7 +132,7 @@ test.describe('analytics consent', () => {
       (cookie) => cookie.name === 'patriviz_acquisition',
     )!;
     expect(JSON.parse(decodeURIComponent(stored.value))).toEqual({
-      version: 'analytics-consent-v4',
+      version: 'analytics-consent-v5',
       attribution: {
         campaign_source: 'google',
         campaign_medium: 'cpc',

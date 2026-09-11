@@ -29,6 +29,12 @@ CRON_SECRET=...
 LEGAL_AUDIT_SECRET=...
 ```
 
+Google Ads signup conversion measurement is optional and consent-gated. Set
+`NEXT_PUBLIC_GOOGLE_ADS_ID` and
+`NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL` only in the Vercel Production
+environment. Because `NEXT_PUBLIC_` values are embedded during `next build`,
+redeploy production after adding or changing them.
+
 Start the local database and Redis:
 
 ```bash

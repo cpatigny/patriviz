@@ -190,6 +190,50 @@ describe('next security config', () => {
     ).toEqual(["'self'"]);
   });
 
+  it('allows Google Ads tag origins only for a valid configured Ads ID', () => {
+    const enabled = parseContentSecurityPolicy(
+      createContentSecurityPolicy(
+        'production',
+        undefined,
+        undefined,
+        'production',
+        '',
+        'AW-18444490956',
+        'sF6CCK7D1PQcEMyxgtlE',
+      ),
+    );
+
+    expect(enabled['script-src']).toEqual(
+      expect.arrayContaining([
+        'https://www.googletagmanager.com',
+        'https://www.googleadservices.com',
+      ]),
+    );
+    expect(enabled['connect-src']).toEqual(
+      expect.arrayContaining([
+        'https://googleads.g.doubleclick.net',
+        'https://www.google.com',
+        'https://www.google.fr',
+      ]),
+    );
+    expect(enabled['frame-src']).toContain('https://www.googletagmanager.com');
+
+    const disabled = parseContentSecurityPolicy(
+      createContentSecurityPolicy(
+        'production',
+        undefined,
+        undefined,
+        'production',
+        '',
+        'invalid-id',
+        'sF6CCK7D1PQcEMyxgtlE',
+      ),
+    );
+    expect(disabled['script-src']).toEqual(["'self'"]);
+    expect(disabled['connect-src']).toEqual(["'self'"]);
+    expect(disabled['frame-src']).toEqual(["'self'"]);
+  });
+
   it('ignores invalid or non-TLS Sentry DSNs in the CSP', () => {
     expect(
       parseContentSecurityPolicy(

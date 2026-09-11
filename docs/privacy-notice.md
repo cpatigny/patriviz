@@ -43,14 +43,15 @@ operator's instructions.
 
 The main providers used are:
 
-| Provider | Role                                                                  | Data potentially concerned                                                                                                                                                                                     |
-| -------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vercel   | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                                                                                 |
-| Neon     | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                                                                                |
-| Upstash  | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                                                                                 |
-| Sentry   | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible                                                            |
-| Google   | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                                                                                       |
-| PostHog  | Consent-gated product analytics on EU Cloud                           | Generic public-page, onboarding, import, and activation events only after opt-in consent, plus PostHog-generated pseudonymous technical identifiers, without financial values or raw Patriviz user identifiers |
+| Provider   | Role                                                                  | Data potentially concerned                                                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel     | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                                                                                 |
+| Neon       | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                                                                                |
+| Upstash    | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                                                                                 |
+| Sentry     | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible                                                            |
+| Google     | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                                                                                       |
+| PostHog    | Consent-gated product analytics on EU Cloud                           | Generic public-page, onboarding, import, and activation events only after opt-in consent, plus PostHog-generated pseudonymous technical identifiers, without financial values or raw Patriviz user identifiers |
+| Google Ads | Consent-gated signup conversion measurement                           | Successful signup event and a fixed measurement value, without email, raw Patriviz user identifiers, portfolio data, or real transaction amounts                                                               |
 
 Data sent to these providers should be limited to what is strictly necessary.
 Some providers may process data outside the European Union; where this happens,
@@ -81,11 +82,14 @@ counts, portfolio values, or database error details.
 
 ## Cookies, Analytics, And Session Replay
 
-Patriviz may use PostHog EU Cloud for optional analytics only after explicit
-opt-in consent. Analytics are limited to public-page audience measurement and
-signup, first persisted valuation and verified first subscription-payment milestones. The browser consent value is versioned; missing,
-invalid, outdated, or denied consent keeps PostHog disabled until a new
-acceptance is recorded.
+Patriviz may use PostHog EU Cloud for optional analytics and Google Ads for
+signup conversion measurement only after explicit opt-in consent. PostHog is
+limited to public-page audience measurement and signup, first persisted
+valuation and verified first subscription-payment milestones. Google Ads
+receives only the successful signup event with a fixed measurement value;
+enhanced conversions, remarketing, and ad personalization remain disabled. The
+browser consent value is versioned; missing, invalid, outdated, or denied
+consent keeps both services disabled until a new acceptance is recorded.
 
 The required cookies or equivalent client-side mechanisms are strictly
 necessary for the service: authentication, session security, abuse protection,
@@ -112,7 +116,7 @@ recognized campaign for at most 30 days. Only predefined source, medium and
 campaign labels are extracted from UTM parameters; arbitrary values and click
 identifiers are discarded. Refusal clears this cookie. Internal per-profile
 `AnalyticsJourney` claims prevent duplicate conversions and are deleted during
-account deletion; their profile identifiers never enter PostHog payloads.
+account deletion; their profile identifiers never enter PostHog or Google Ads payloads.
 Milestones are claimed before browser delivery, so interrupted requests or
 blocked telemetry can undercount conversions. Existing valuations and
 subscriptions establish a baseline instead of creating historical conversions.

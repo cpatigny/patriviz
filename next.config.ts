@@ -23,6 +23,23 @@ const REQUIRED_CSP_DIRECTIVES = {
 const VERCEL_LIVE_ORIGIN = 'https://vercel.live';
 const POSTHOG_EU_INGEST_ORIGIN = 'https://eu.i.posthog.com';
 const POSTHOG_EU_ASSET_ORIGIN = 'https://eu-assets.i.posthog.com';
+const GOOGLE_ADS_SCRIPT_ORIGINS = [
+  'https://www.googletagmanager.com',
+  'https://www.googleadservices.com',
+  'https://www.google.com',
+  'https://pagead2.googlesyndication.com',
+  'https://googleads.g.doubleclick.net',
+] as const;
+const GOOGLE_ADS_CONNECT_ORIGINS = [
+  'https://pagead2.googlesyndication.com',
+  'https://www.googleadservices.com',
+  'https://googleads.g.doubleclick.net',
+  'https://ad.doubleclick.net',
+  'https://www.google.com',
+  'https://google.com',
+  'https://www.google.fr',
+  'https://google.fr',
+] as const;
 
 const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
   key: 'X-Robots-Tag',
@@ -39,6 +56,9 @@ const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
  * @param nonce Request nonce used by Next.js to authorize inline scripts.
  * @param sentryDsn Browser Sentry DSN used to derive the ingest origin.
  * @param vercelEnv Current Vercel deployment environment.
+ * @param posthogHost Optional PostHog host allowed by the analytics policy.
+ * @param googleAdsId Optional public Google Ads destination ID.
+ * @param googleAdsSignupLabel Optional public signup conversion label.
  * @returns A normalized Content-Security-Policy header value.
  */
 export function createContentSecurityPolicy(
@@ -48,6 +68,8 @@ export function createContentSecurityPolicy(
   vercelEnv = process.env.VERCEL_ENV,
   posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST ??
     POSTHOG_EU_INGEST_ORIGIN,
+  googleAdsId?: string,
+  googleAdsSignupLabel?: string,
 ): string {
   const directives: Record<string, string[]> = Object.fromEntries(
     Object.entries(REQUIRED_CSP_DIRECTIVES).map(([key, values]) => [
@@ -74,6 +96,17 @@ export function createContentSecurityPolicy(
 
   applyOptionalConnectSource(directives, sentryDsn);
   applyPostHogConnectSources(directives, posthogHost);
+  applyGoogleAdsSources(
+    directives,
+    resolveGoogleAdsEnvironmentValue(
+      googleAdsId,
+      process.env.NEXT_PUBLIC_GOOGLE_ADS_ID,
+    ),
+    resolveGoogleAdsEnvironmentValue(
+      googleAdsSignupLabel,
+      process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL,
+    ),
+  );
   applyPreviewFrameSources(directives, vercelEnv);
 
   return Object.entries(directives)
@@ -81,6 +114,30 @@ export function createContentSecurityPolicy(
       values.length > 0 ? `${directive} ${values.join(' ')}` : directive,
     )
     .join('; ');
+}
+
+function resolveGoogleAdsEnvironmentValue(
+  providedValue: string | undefined,
+  environmentValue: string | undefined,
+) {
+  return providedValue === undefined ? environmentValue : providedValue;
+}
+
+function applyGoogleAdsSources(
+  directives: Record<string, string[]>,
+  googleAdsId?: string,
+  googleAdsSignupLabel?: string,
+) {
+  if (
+    !googleAdsId ||
+    !googleAdsSignupLabel ||
+    !/^AW-\d+$/u.test(googleAdsId.trim()) ||
+    !/^[A-Za-z0-9_-]+$/u.test(googleAdsSignupLabel.trim())
+  )
+    return;
+  directives['script-src']?.push(...GOOGLE_ADS_SCRIPT_ORIGINS);
+  directives['connect-src']?.push(...GOOGLE_ADS_CONNECT_ORIGINS);
+  directives['frame-src']?.push('https://www.googletagmanager.com');
 }
 
 function applyPreviewFrameSources(

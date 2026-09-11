@@ -16,6 +16,10 @@ import {
   revokeAnalyticsConsent,
 } from '@/lib/analytics/client';
 import type { AnalyticsConsentStatus } from '@/lib/analytics/consent';
+import {
+  denyGoogleAdsConsent,
+  initGoogleAdsIfConsented,
+} from '@/lib/analytics/google-ads';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
 
@@ -39,6 +43,7 @@ export function AnalyticsConsentManager({
   useEffect(() => {
     if (status === ANALYTICS_CONSENT_STATUSES.granted) {
       void initAnalyticsIfConsented();
+      initGoogleAdsIfConsented(true);
     }
   }, [status]);
 
@@ -59,6 +64,7 @@ export function AnalyticsConsentManager({
   }, []);
 
   const handleDeny = useCallback(() => {
+    denyGoogleAdsConsent();
     if (status === ANALYTICS_CONSENT_STATUSES.granted) {
       revokeAnalyticsConsent();
     } else {
@@ -91,10 +97,10 @@ export function AnalyticsConsentManager({
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
               Patriviz utilise des cookies nécessaires au fonctionnement du
               service. Avec votre accord, nous utilisons aussi PostHog pour
-              analyser l’utilisation de Patriviz, améliorer le produit et
-              mesurer les inscriptions et activations issues de nos campagnes.
-              PostHog peut alors utiliser des cookies ou le stockage local de
-              votre navigateur.
+              analyser l’utilisation de Patriviz et améliorer le produit, ainsi
+              que Google Ads pour mesurer les inscriptions issues de nos
+              campagnes. Ces services peuvent alors utiliser des cookies ou le
+              stockage local de votre navigateur.
             </p>
             <p className="mt-2 text-sm font-medium text-foreground">
               Votre choix : {getAnalyticsConsentStatusLabel(status)}

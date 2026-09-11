@@ -247,6 +247,11 @@ let posthogLoadPromise: Promise<PostHogClient> | null = null;
 
 type PostHogClient = PostHog;
 
+/** @returns Whether this build has a supported PostHog project configuration. */
+export function isAnalyticsConfigured() {
+  return Boolean(process.env.NEXT_PUBLIC_POSTHOG_KEY && getPostHogApiHost());
+}
+
 /**
  * Initializes PostHog when the current browser has granted analytics consent.
  *
