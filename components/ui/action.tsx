@@ -13,9 +13,9 @@ const actionVariants = cva(
     variants: {
       variant: {
         accent:
-          'border-accent bg-accent text-accent-foreground shadow-none hover:bg-app-action-primary-hover focus-visible:ring-accent focus-visible:ring-offset-background dark:hover:bg-accent/90',
+          'border-accent bg-accent text-accent-foreground shadow-none hover:bg-app-action-primary-hover hover:text-accent-foreground focus-visible:ring-accent focus-visible:ring-offset-background dark:hover:bg-accent/90',
         accentOutline:
-          'border-accent bg-transparent text-accent shadow-none hover:bg-app-accent-muted focus-visible:ring-accent focus-visible:ring-offset-background',
+          'border-accent bg-transparent text-accent shadow-none hover:bg-app-accent-muted hover:text-accent focus-visible:ring-accent focus-visible:ring-offset-background',
         primary:
           'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] shadow-none hover:border-[var(--app-action-primary-border)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]',
         surface:

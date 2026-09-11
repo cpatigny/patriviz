@@ -104,8 +104,14 @@ describe.each(cases)(
       });
       expect(signup).toHaveAttribute('href', '/login');
       expect(
-        guide.compareDocumentPosition(signup) &
+        inputs.compareDocumentPosition(signup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        guide.compareDocumentPosition(signup) &
+          (pageKey === 'global'
+            ? Node.DOCUMENT_POSITION_PRECEDING
+            : Node.DOCUMENT_POSITION_FOLLOWING),
       ).toBeTruthy();
       expect(container.querySelector('#calculateur')).not.toContainElement(
         signup,

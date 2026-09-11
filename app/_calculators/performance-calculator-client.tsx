@@ -27,6 +27,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import { Input } from '@/components/ui/input';
@@ -460,6 +461,7 @@ function PeriodPerformanceForm({
       ) : null}
       <PeriodFormFields
         compactHelp={focus === 'global'}
+        emphasizeExample={focus === 'global'}
         dateInputRevision={dateInputRevision}
         errors={validation.errors}
         onDateDraftValidityChange={handleDateDraftValidityChange}
@@ -648,6 +650,7 @@ function PeriodResultsHeader({ visible }: { visible: boolean }) {
 
 function PeriodFormFields({
   compactHelp = false,
+  emphasizeExample = false,
   dateInputRevision,
   errors,
   onDateDraftValidityChange,
@@ -667,6 +670,7 @@ function PeriodFormFields({
   startValue,
 }: {
   compactHelp?: boolean;
+  emphasizeExample?: boolean;
   dateInputRevision: number;
   errors: PeriodInputErrors;
   onDateDraftValidityChange: (key: string, valid: boolean) => void;
@@ -690,7 +694,11 @@ function PeriodFormFields({
       description="Indiquez la valeur du portefeuille au début et à la fin, puis les apports et retraits intervenus entre les deux dates. Les montants restent dans votre navigateur."
       title="Données de la période"
     >
-      <FormActions onExample={onExample} onReset={onReset} />
+      <FormActions
+        emphasizeExample={emphasizeExample}
+        onExample={onExample}
+        onReset={onReset}
+      />
       <div className="grid gap-4 md:grid-cols-2">
         <DatePickerField
           key={`start-${dateInputRevision}`}
@@ -2442,22 +2450,30 @@ function RemoveButton({ onRemove }: { onRemove: () => void }) {
 }
 
 function FormActions({
+  emphasizeExample,
   onExample,
   onReset,
 }: {
+  emphasizeExample: boolean;
   onExample: () => void;
   onReset: () => void;
 }) {
   return (
     <div className="mb-6 flex flex-wrap gap-3">
-      <Button
-        type="button"
-        variant="secondary"
-        className={CALCULATOR_SECONDARY_BUTTON_CLASS}
-        onClick={onExample}
-      >
-        Utiliser un exemple
-      </Button>
+      {emphasizeExample ? (
+        <ActionButton type="button" variant="accent" onClick={onExample}>
+          Utiliser un exemple
+        </ActionButton>
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          className={CALCULATOR_SECONDARY_BUTTON_CLASS}
+          onClick={onExample}
+        >
+          Utiliser un exemple
+        </Button>
+      )}
       <Button
         type="button"
         variant="secondary"
