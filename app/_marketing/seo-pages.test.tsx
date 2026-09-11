@@ -36,7 +36,9 @@ describe('SeoLandingPage', () => {
     });
     expect(signupLinks).toHaveLength(2);
     expect(signupLinks[0]).toHaveAttribute('href', APP_ROUTES.login);
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', {
+      name: 'Comparer les usages : Excel et Patriviz',
+    });
     expect(
       signupLinks[0]!.compareDocumentPosition(table) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -670,13 +672,18 @@ describe('SeoLandingPage', () => {
       await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' }),
     );
 
-    expect(screen.getByText('Excel / Sheets')).toBeVisible();
+    const comparison = within(
+      screen.getByRole('table', {
+        name: 'Comparer les usages : Excel et Patriviz',
+      }),
+    );
+    expect(comparison.getByText('Excel / Sheets')).toBeVisible();
     expect(screen.getAllByText('Patriviz').length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByRole('rowheader', { name: 'Personnalisation' }),
     ).toBeVisible();
-    expect(screen.getByText('Très élevée')).toBeVisible();
-    expect(screen.getByText('Gratuit puis plans payants')).toBeVisible();
+    expect(comparison.getByText('Très élevée')).toBeVisible();
+    expect(comparison.getByText('Gratuit puis plans payants')).toBeVisible();
     expect(
       screen.getByText(/tableau Excel de suivi de patrimoine/u),
     ).toBeVisible();

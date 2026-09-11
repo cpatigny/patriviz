@@ -5,6 +5,10 @@ Version du 10 septembre 2026. Effectuer les essais sur staging avec des données
 ## Parcours public — 5 minutes
 
 - Ouvrir `/alternative-excel-suivi-patrimoine` à 375, 640 et 1280 pixels, en thèmes clair et sombre. Les deux boutons suivent directement l’introduction ; l’action principale mène à `/login`, la démo à `/demo`. Aucun débordement horizontal global. À 640 et 1280 pixels, « Commencer gratuitement » reste visible dans le header.
+- Refonte Excel du 11 septembre : vérifier le bouton principal vert et la démo bordée de vert, y compris au survol et au clavier. Le hero garde sa composition ; l’exemple fictif suit immédiatement, avant le comparatif.
+- Dans l’exemple, retrouver les mêmes soldes dans le tableur et Patriviz : PEA **79 600 €**, assurance-vie **35 800 €**, livret **13 000 €**, total **128 400 €** au 15 mai 2025. L’historique du total correspond au graphique ; la variation de **12 400 €** comprend **10 000 €** d’apports et **2 400 €** de gains.
+- Sous 768 pixels, le comparatif présente un critère puis les valeurs nommées Excel / Sheets et Patriviz. Sur ordinateur, il reste un tableau. Vérifier la mention Essentiel / Pro au critère Import CSV dans les deux présentations.
+- Vérifier les trois étapes de démarrage puis, après la FAQ, les deux liens finaux vers `/login` et `/demo`. Les guides complémentaires restent accessibles. L’aperçu ne promet pas l’import automatique d’un fichier Excel.
 - Sur `/tableau-de-bord-patrimoine`, vérifier que les actions démo et création de compte ont des destinations différentes.
 - Sur `/import-csv-portefeuille` et l’accueil, vérifier la distinction : un compte gratuit en saisie manuelle, imports avec Essentiel ou Pro. Le lien de démo décrit un tableau de bord et ne promet pas un import interactif.
 - Sur `/demo` en mobile, les premiers chiffres fictifs précèdent les explications « Commencer avec vos données ». Tester les périodes et analyses existantes.

@@ -34,6 +34,7 @@ export function SeoEditorialAttribution({ config }: { config: SeoPageConfig }) {
 /** Preserves contextual CTA destinations and analytics for every composition. */
 export function SeoActions({ config }: { config: SeoPageConfig }) {
   const primary = getPrimaryAction(config.canonicalPath);
+  const isComparison = config.layout === 'comparison';
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       {[primary, config.secondaryAction].map((action, index) => (
@@ -45,7 +46,16 @@ export function SeoActions({ config }: { config: SeoPageConfig }) {
           href={action.href}
           pathname={config.canonicalPath}
           source={ANALYTICS_SOURCES.seo}
-          variant={index === 0 ? 'primary' : 'surface'}
+          variant={
+            isComparison
+              ? index === 0
+                ? 'accent'
+                : 'accentOutline'
+              : index === 0
+                ? 'primary'
+                : 'surface'
+          }
+          className={isComparison ? 'px-5 py-4 text-base sm:px-6' : undefined}
         >
           {action.label}
         </AnalyticsTrackedActionLink>
@@ -139,7 +149,13 @@ export function SeoFaqSection({ config }: { config: SeoPageConfig }) {
         <div className="grid gap-4">
           {config.faq.map(({ answer, question }) => (
             <Card key={question} className="px-6 py-6">
-              <CardTitle size="lg">{question}</CardTitle>
+              {config.layout === 'comparison' ? (
+                <h3 className="text-xl font-semibold tracking-tight">
+                  {question}
+                </h3>
+              ) : (
+                <CardTitle size="lg">{question}</CardTitle>
+              )}
               <CardDescription className="mt-3" size="lg">
                 {answer}
               </CardDescription>
