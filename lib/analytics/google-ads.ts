@@ -2,7 +2,6 @@
  * @fileoverview Consent-gated Google Ads signup conversion measurement.
  */
 
-const GOOGLE_TAG_SCRIPT_ATTRIBUTE = 'data-patriviz-google-ads';
 const GOOGLE_TAG_SCRIPT_ORIGIN = 'https://www.googletagmanager.com';
 const GOOGLE_ADS_ID_PATTERN = /^AW-\d+$/u;
 const GOOGLE_ADS_LABEL_PATTERN = /^[A-Za-z0-9_-]+$/u;
@@ -14,6 +13,7 @@ type GoogleTagWindow = Window & {
 };
 
 let initialized = false;
+let googleConsentDefaultsSet = false;
 let googleConsentGranted = false;
 
 /**
@@ -29,6 +29,15 @@ export function initGoogleAdsIfConsented(consentGranted: boolean): boolean {
   }
 
   const googleTag = getGoogleTag();
+  if (!googleConsentDefaultsSet) {
+    googleTag('consent', 'default', {
+      ad_personalization: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      analytics_storage: 'denied',
+    });
+    googleConsentDefaultsSet = true;
+  }
   if (!googleConsentGranted) {
     googleTag('consent', 'update', {
       ad_personalization: 'denied',
@@ -44,9 +53,20 @@ export function initGoogleAdsIfConsented(consentGranted: boolean): boolean {
   googleTag('config', configuration.id, {
     allow_ad_personalization_signals: false,
   });
-  appendGoogleTagScript(configuration.id);
   initialized = true;
   return true;
+}
+
+/**
+ * Returns the validated Google tag source rendered by the consent manager.
+ *
+ * @returns The Google tag URL when the Ads configuration is complete.
+ */
+export function getGoogleAdsTagSource(): string | null {
+  const configuration = getGoogleAdsConfiguration();
+  if (!configuration) return null;
+
+  return `${GOOGLE_TAG_SCRIPT_ORIGIN}/gtag/js?id=${encodeURIComponent(configuration.id)}`;
 }
 
 /**
@@ -116,25 +136,14 @@ function getGoogleTag() {
   return googleTagWindow.gtag;
 }
 
-function appendGoogleTagScript(id: string) {
-  if (document.querySelector(`script[${GOOGLE_TAG_SCRIPT_ATTRIBUTE}]`)) return;
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `${GOOGLE_TAG_SCRIPT_ORIGIN}/gtag/js?id=${encodeURIComponent(id)}`;
-  script.setAttribute(GOOGLE_TAG_SCRIPT_ATTRIBUTE, '');
-  document.head.append(script);
-}
-
 export const __googleAdsTestUtils = {
   reset() {
     initialized = false;
+    googleConsentDefaultsSet = false;
     googleConsentGranted = false;
     if (typeof window === 'undefined') return;
     const googleTagWindow = window as GoogleTagWindow;
     delete googleTagWindow.dataLayer;
     delete googleTagWindow.gtag;
-    document
-      .querySelectorAll(`script[${GOOGLE_TAG_SCRIPT_ATTRIBUTE}]`)
-      .forEach((script) => script.remove());
   },
 };
