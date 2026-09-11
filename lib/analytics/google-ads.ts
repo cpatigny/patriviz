@@ -3,6 +3,7 @@
  */
 
 const GOOGLE_TAG_SCRIPT_ORIGIN = 'https://www.googletagmanager.com';
+const GOOGLE_TAG_SCRIPT_ATTRIBUTE = 'data-patriviz-google-ads';
 const GOOGLE_ADS_ID_PATTERN = /^AW-\d+$/u;
 const GOOGLE_ADS_LABEL_PATTERN = /^[A-Za-z0-9_-]+$/u;
 
@@ -20,9 +21,13 @@ let googleConsentGranted = false;
  * Loads and configures the Google tag after explicit analytics consent.
  *
  * @param consentGranted Whether the current consent version was explicitly granted.
+ * @param nonce The nonce authorized by the current document's CSP.
  * @returns True when complete Google Ads configuration is available.
  */
-export function initGoogleAdsIfConsented(consentGranted: boolean): boolean {
+export function initGoogleAdsIfConsented(
+  consentGranted: boolean,
+  nonce?: string,
+): boolean {
   const configuration = getGoogleAdsConfiguration();
   if (!consentGranted || !configuration || typeof window === 'undefined') {
     return false;
@@ -53,6 +58,7 @@ export function initGoogleAdsIfConsented(consentGranted: boolean): boolean {
   googleTag('config', configuration.id, {
     allow_ad_personalization_signals: false,
   });
+  appendGoogleTagScript(configuration.id, nonce);
   initialized = true;
   return true;
 }
@@ -136,6 +142,20 @@ function getGoogleTag() {
   return googleTagWindow.gtag;
 }
 
+function appendGoogleTagScript(id: string, nonce?: string) {
+  if (document.querySelector(`script[${GOOGLE_TAG_SCRIPT_ATTRIBUTE}]`)) return;
+
+  const script = document.createElement('script');
+  const activeNonce =
+    nonce || document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce;
+
+  if (activeNonce) script.nonce = activeNonce;
+  script.async = true;
+  script.src = `${GOOGLE_TAG_SCRIPT_ORIGIN}/gtag/js?id=${encodeURIComponent(id)}`;
+  script.setAttribute(GOOGLE_TAG_SCRIPT_ATTRIBUTE, '');
+  document.head.append(script);
+}
+
 export const __googleAdsTestUtils = {
   reset() {
     initialized = false;
@@ -145,5 +165,8 @@ export const __googleAdsTestUtils = {
     const googleTagWindow = window as GoogleTagWindow;
     delete googleTagWindow.dataLayer;
     delete googleTagWindow.gtag;
+    document
+      .querySelectorAll(`script[${GOOGLE_TAG_SCRIPT_ATTRIBUTE}]`)
+      .forEach((script) => script.remove());
   },
 };

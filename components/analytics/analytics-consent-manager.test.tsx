@@ -59,34 +59,9 @@ jest.mock('sonner', () => ({
   },
 }));
 
-jest.mock('next/script', () => ({
-  __esModule: true,
-  default: ({
-    id,
-    nonce,
-    src,
-    strategy,
-  }: {
-    id: string;
-    nonce?: string;
-    src: string;
-    strategy: string;
-  }) => (
-    <div
-      data-testid="next-script"
-      data-script-id={id}
-      data-nonce={nonce}
-      data-src={src}
-      data-strategy={strategy}
-    />
-  ),
-}));
-
 jest.mock('@/lib/analytics/google-ads', () => ({
   initGoogleAdsIfConsented: (...args: unknown[]) => googleAdsInitMock(...args),
   denyGoogleAdsConsent: () => googleAdsDenyMock(),
-  getGoogleAdsTagSource: () =>
-    'https://www.googletagmanager.com/gtag/js?id=AW-18444490956',
 }));
 
 describe('AnalyticsConsentManager', () => {
@@ -98,33 +73,20 @@ describe('AnalyticsConsentManager', () => {
     document.cookie = `${ANALYTICS_CONSENT_COOKIE}=; Max-Age=0; Path=/`;
   });
 
-  it('renders the consented Google tag through next/script with the CSP nonce', async () => {
+  it('initializes the consented Google tag with the request CSP nonce', async () => {
     statusMock = 'granted';
 
     render(<AnalyticsConsentManager nonce="request-nonce" />);
 
-    expect(await screen.findByTestId('next-script')).toHaveAttribute(
-      'data-script-id',
-      'patriviz-google-ads',
-    );
-    expect(screen.getByTestId('next-script')).toHaveAttribute(
-      'data-nonce',
-      'request-nonce',
-    );
-    expect(screen.getByTestId('next-script')).toHaveAttribute(
-      'data-src',
-      'https://www.googletagmanager.com/gtag/js?id=AW-18444490956',
-    );
-    expect(screen.getByTestId('next-script')).toHaveAttribute(
-      'data-strategy',
-      'afterInteractive',
+    await waitFor(() =>
+      expect(googleAdsInitMock).toHaveBeenCalledWith(true, 'request-nonce'),
     );
   });
 
   it('does not render the Google tag before consent', () => {
     render(<AnalyticsConsentManager nonce="request-nonce" />);
 
-    expect(screen.queryByTestId('next-script')).toBeNull();
+    expect(googleAdsInitMock).not.toHaveBeenCalled();
   });
 
   it('shows the banner when consent is pending', async () => {
@@ -163,7 +125,9 @@ describe('AnalyticsConsentManager', () => {
     );
 
     expect(grantMock).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(googleAdsInitMock).toHaveBeenCalledWith(true));
+    await waitFor(() =>
+      expect(googleAdsInitMock).toHaveBeenCalledWith(true, undefined),
+    );
     expect(toastSuccessMock).toHaveBeenCalledWith(
       'Préférences de confidentialité enregistrées.',
     );
