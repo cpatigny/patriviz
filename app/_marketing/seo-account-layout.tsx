@@ -7,10 +7,13 @@
 import { ArrowRight } from 'lucide-react';
 
 import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
-import { Card } from '@/components/ui/card';
 import { ANALYTICS_SOURCES } from '@/lib/analytics/client';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
+import {
+  SeoAccountExample,
+  type AccountExampleView,
+} from './seo-account-example';
 import type { SeoPageConfig } from './seo-page-content';
 import {
   getCalculatorAnalyticsType,
@@ -18,10 +21,12 @@ import {
   getPublicActionForHref,
   SeoEditorialAttribution,
   SeoSectionBody,
+  SeoStartNotice,
 } from './seo-shared-sections';
 
 type AccountExample = {
   name: string;
+  view: AccountExampleView;
   title: string;
   hero?: Pick<SeoPageConfig['hero'], 'title' | 'subtitle'>;
   onboarding: string;
@@ -36,6 +41,7 @@ type AccountExample = {
 const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
   [APP_ROUTES.peaTracking]: {
     name: 'PEA',
+    view: 'positions',
     title: 'PEA principal',
     hero: {
       title: 'Votre PEA, au-delà du solde.',
@@ -47,6 +53,7 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
   },
   [APP_ROUTES.ctoTracking]: {
     name: 'CTO',
+    view: 'operations',
     title: 'Compte-titres',
     onboarding: 'Votre CTO existe déjà ?',
     supports: ['Actions internationales', 'ETF Europe', 'Actions françaises'],
@@ -67,6 +74,7 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
   },
   [APP_ROUTES.assuranceVieTracking]: {
     name: 'assurance-vie',
+    view: 'supports',
     title: 'Contrat d’assurance-vie',
     onboarding: 'Vos contrats existent déjà ?',
     supports: [
@@ -91,6 +99,7 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
   },
   [APP_ROUTES.stockPortfolioTracking]: {
     name: 'portefeuille boursier',
+    view: 'accounts',
     title: 'Positions boursières',
     onboarding: 'Vos comptes existent déjà ?',
     supports: [
@@ -100,13 +109,6 @@ const ACCOUNT_EXAMPLES: Readonly<Record<string, AccountExample>> = {
     ],
   },
 };
-
-// Literal illustrative values, never sourced from authenticated portfolio data.
-const POSITION_VALUES = [
-  { value: '18 000 €', gain: '+3 000 €' },
-  { value: '8 400 €', gain: '+900 €' },
-  { value: '6 000 €', gain: '+500 €' },
-] as const;
 
 /**
  * Presents a known account intent without loading financial runtime services.
@@ -155,7 +157,8 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             href={primaryAction.href}
             pathname={config.canonicalPath}
             source={ANALYTICS_SOURCES.seo}
-            variant="primary"
+            variant="accent"
+            className="px-5 py-4 text-base sm:px-6"
             iconEnd={<ArrowRight aria-hidden="true" className="size-4" />}
           >
             {primaryAction.label}
@@ -169,10 +172,14 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
             href={config.secondaryAction.href}
             pathname={config.canonicalPath}
             source={ANALYTICS_SOURCES.seo}
-            variant="surface"
+            variant="accentOutline"
+            className="px-5 py-4 text-base sm:px-6"
           >
             {config.secondaryAction.label}
           </AnalyticsTrackedActionLink>
+        </div>
+        <div className="flex justify-center">
+          <SeoStartNotice />
         </div>
       </section>
 
@@ -180,84 +187,7 @@ export function SeoAccountLayout({ config }: { config: SeoPageConfig }) {
         aria-label={`Comprendre un exemple de ${example.name}`}
         className="mx-auto grid max-w-7xl gap-8 px-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:px-10"
       >
-        <Card className="min-w-0 self-start overflow-hidden rounded-2xl">
-          <div className="grid gap-6 p-5 sm:grid-cols-[1fr_2fr] sm:p-6">
-            <div>
-              <p className="text-sm text-muted-foreground">
-                Exemple fictif · {example.name}
-              </p>
-              <h2 className="mt-3 text-xl font-semibold">{example.title}</h2>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  {assuranceVie ? 'Valeur des supports' : 'Valeur des titres'}
-                </dt>
-                <dd className="mt-2 whitespace-nowrap font-mono text-xl font-semibold tabular-nums">
-                  32 400 €
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-foreground">
-                  {assuranceVie ? 'Coût des supports' : 'Coût des titres'}
-                </dt>
-                <dd className="mt-2 whitespace-nowrap font-mono text-xl font-semibold tabular-nums">
-                  28 000 €
-                </dd>
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <dt className="text-sm text-muted-foreground">
-                  Plus-value latente
-                </dt>
-                <dd className="mt-2 whitespace-nowrap font-mono text-xl font-semibold tabular-nums text-accent">
-                  +4 400 €
-                </dd>
-              </div>
-            </dl>
-          </div>
-          <table className="w-full table-fixed border-collapse text-sm sm:text-base">
-            <caption className="sr-only">
-              Exemple fictif de positions {example.name}
-            </caption>
-            <thead className="border-y border-border text-left text-xs text-muted-foreground sm:text-sm">
-              <tr>
-                <th
-                  scope="col"
-                  className="w-[38%] px-4 py-4 font-medium sm:px-6"
-                >
-                  Support
-                </th>
-                <th scope="col" className="px-2 py-4 text-right font-medium">
-                  Valeur
-                </th>
-                <th
-                  scope="col"
-                  className="px-4 py-4 text-right font-medium sm:px-6"
-                >
-                  Plus-value latente
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {POSITION_VALUES.map((position, index) => (
-                <tr key={example.supports[index]}>
-                  <th
-                    scope="row"
-                    className="px-4 py-5 text-left font-medium sm:px-6"
-                  >
-                    {example.supports[index]}
-                  </th>
-                  <td className="whitespace-nowrap px-2 py-5 text-right font-mono tabular-nums">
-                    {position.value}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-5 text-right font-mono tabular-nums text-accent sm:px-6">
-                    {position.gain}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+        <SeoAccountExample {...example} />
         <div className="divide-y divide-border">
           {explanation.map(([title, body], index) => (
             <div
