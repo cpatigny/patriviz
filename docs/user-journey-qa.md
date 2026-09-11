@@ -5,9 +5,45 @@ Version du 10 septembre 2026. Effectuer les essais sur staging avec des données
 ## Parcours public — 5 minutes
 
 - Ouvrir `/alternative-excel-suivi-patrimoine` à 375, 640 et 1280 pixels, en thèmes clair et sombre. Les deux boutons suivent directement l’introduction ; l’action principale mène à `/login`, la démo à `/demo`. Aucun débordement horizontal global. À 640 et 1280 pixels, « Commencer gratuitement » reste visible dans le header.
+- Refonte Excel du 11 septembre : vérifier le bouton principal vert et la démo bordée de vert, y compris au survol et au clavier. Le hero garde sa composition ; l’exemple fictif suit immédiatement, avant le comparatif.
+- Dans l’exemple, retrouver les mêmes soldes dans le tableur et Patriviz : PEA **79 600 €**, assurance-vie **35 800 €**, livret **13 000 €**, total **128 400 €** au 15 mai 2025. L’historique du total correspond au graphique ; la variation de **12 400 €** comprend **10 000 €** d’apports et **2 400 €** de gains.
+- Sous 768 pixels, le comparatif présente un critère puis les valeurs nommées Excel / Sheets et Patriviz. Sur ordinateur, il reste un tableau. Vérifier la mention Essentiel / Pro au critère Import CSV dans les deux présentations.
+- Vérifier les trois étapes de démarrage puis, après la FAQ, les deux liens finaux vers `/login` et `/demo`. Les guides complémentaires restent accessibles. L’aperçu ne promet pas l’import automatique d’un fichier Excel.
 - Sur `/tableau-de-bord-patrimoine`, vérifier que les actions démo et création de compte ont des destinations différentes.
 - Sur `/import-csv-portefeuille` et l’accueil, vérifier la distinction : un compte gratuit en saisie manuelle, imports avec Essentiel ou Pro. Le lien de démo décrit un tableau de bord et ne promet pas un import interactif.
 - Sur `/demo` en mobile, les premiers chiffres fictifs précèdent les explications « Commencer avec vos données ». Tester les périodes et analyses existantes.
+
+## Pages SEO visuelles — 11 septembre 2026
+
+À tester sur `http://localhost:3010`, puis sur staging, à 390 et 1280 pixels dans les thèmes clair et sombre.
+
+- `/suivi-patrimoine` : après le hero, les trois comptes (79 600 €, 35 800 €, 13 000 €) donnent **128 400 €**. La répartition est légendée (62 %, 27,9 %, 10,1 %). Les boutons du début et de fin mènent à `/login` et `/demo`.
+- `/tableau-de-bord-patrimoine` : l’aperçu fictif montre le total, l’évolution et la répartition avec leurs explications. Sur mobile, il précède les explications. « Explorer le tableau de bord » mène à `/demo` et « Créer mon tableau de bord » à `/login`, en haut comme en bas.
+- `/suivi-patrimoine-manuel` : les quatre étapes restent visibles. L’exemple explique le passage du livret de **12 500 €** à **13 000 €**, et du total de **127 900 €** à **128 400 €**. La variation de 500 € n’est pas présentée comme une performance. Le lien CSV mène à `/import-csv-portefeuille`.
+- Sur ces trois pages, vérifier les boutons verts au survol et au clavier, l’absence de débordement et les mentions « 1 compte gratuit, sans carte bancaire » / « Imports CSV avec Essentiel ou Pro ».
+- `/calculateur-performance-portefeuille` : « Utiliser un exemple » est vert et lisible au survol. Il remplit le formulaire ; « Réinitialiser » l’efface. L’action « Commencer mon suivi dans Patriviz » apparaît après l’outil, avant le guide ; elle mène à `/login` et précise que le calcul n’est pas transféré automatiquement.
+- Refaire un enregistrement explicite de scénario, recharger la page puis le charger. Vérifier également que les calculateurs Modified Dietz, TRI et TWR conservent leur parcours.
+
+## Autres pages SEO — seconde passe du 11 septembre 2026
+
+Ouvrir les douze pages ci-dessous sur `http://localhost:3010`, puis sur staging, à 390 et 1280 pixels en clair et sombre. Les boutons verts doivent rester lisibles au survol et au clavier ; aucun débordement horizontal global.
+
+| Page                                        | À vérifier                                                                                                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/import-csv-portefeuille`                  | Quatre étapes et prévisualisation fictive de 27 lignes : 24 prêtes, 2 à résoudre, 1 en erreur. Mention Essentiel / Pro avant l’exemple. Les liens « Dans ce guide » atteignent leurs sections. |
+| `/suivi-plus-values`                        | 68 000 € − 55 600 € = 12 400 € de latent. Le réalisé de 1 850 € et le rendement de 5,8 % restent distincts. Navigation du guide fonctionnelle.                                                 |
+| `/suivi-pea`                                | Hero conservé, positions et total 32 400 €, coût 28 000 €, latent 4 400 €. Boutons et conditions de démarrage lisibles.                                                                        |
+| `/suivi-cto`                                | Même exemple cohérent et distinction achats / ventes / dividendes, sans faux contrôle interactif.                                                                                              |
+| `/suivi-assurance-vie`                      | Parts des supports 55,6 %, 25,9 %, 18,5 %, lisibles même sans les barres colorées.                                                                                                             |
+| `/suivi-portefeuille-bourse`                | Répartition PEA 24 000 € / CTO 8 400 €, cohérente avec les lignes du tableau.                                                                                                                  |
+| `/suivi-patrimoine-sans-connexion-bancaire` | Données saisies → suivi consolidé, responsabilité de mise à jour expliquée, actions initiales et finales accessibles.                                                                          |
+| `/outils`                                   | Choix par question et données disponibles. Chaque bouton ouvre le calculateur correspondant.                                                                                                   |
+| `/calculateur-modified-dietz`               | Exemple → résultat → réinitialisation ; liens vers méthode, exemple et interprétation.                                                                                                         |
+| `/calculateur-tri-portefeuille`             | Même parcours ; les flux et la valeur finale restent modifiables, les scénarios conservés.                                                                                                     |
+| `/calculateur-twr`                          | Même parcours ; les étapes et valorisations restent modifiables, les scénarios conservés.                                                                                                      |
+| `/methode-calculs`                          | Sommaire utilisable sur téléphone et ordinateur ; formules, exemples et limites lisibles ; liens finaux fonctionnels.                                                                          |
+
+Contrôle de non-régression : refaire le scénario enregistré/rechargé du calculateur général et parcourir l’accueil et la page Excel.
 
 ## Calculateurs — 5 minutes
 

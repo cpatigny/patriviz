@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseTheme } from './public-theme-helper';
 
 /** Opens scenario actions and waits until the expanding panel stops clipping them. */
 async function openScenarioActions(page: Page) {
@@ -14,21 +15,6 @@ async function openScenarioActions(page: Page) {
       panel.evaluate((element) => element.clientHeight >= element.scrollHeight),
     )
     .toBe(true);
-}
-
-async function chooseTheme(page: Page, theme: 'Clair' | 'Sombre') {
-  const control = page
-    .getByRole('button', { name: "Changer l'apparence" })
-    .filter({ visible: true })
-    .first();
-  await expect(control).toBeEnabled();
-  await control.focus();
-  await expect(control).toBeFocused();
-  await page.keyboard.press('Enter');
-  await page.getByRole('menuitem', { name: theme, exact: true }).click();
-  await expect(page.locator('html')).toHaveClass(
-    new RegExp(theme === 'Clair' ? 'light' : 'dark'),
-  );
 }
 
 test('unknown public URLs return a noindex 404 without a canonical link', async ({
@@ -74,6 +60,9 @@ for (const width of [390, 1536]) {
     for (const route of [
       '/',
       '/suivi-pea',
+      '/suivi-patrimoine',
+      '/tableau-de-bord-patrimoine',
+      '/suivi-patrimoine-manuel',
       '/alternative-excel-suivi-patrimoine',
       '/calculateur-performance-portefeuille',
     ]) {
@@ -113,11 +102,58 @@ for (const width of [390, 1536]) {
       .click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto('/alternative-excel-suivi-patrimoine');
-    const row = page.getByRole('row', { name: /Personnalisation/ });
-    await expect(row.getByRole('cell').first()).toHaveText('Très élevée');
-    await expect(row.getByRole('cell').last()).toHaveText(
-      'Structure prédéfinie',
+    const comparison = page.getByRole('table', {
+      name: 'Comparer les usages : Excel et Patriviz',
+    });
+    const mobileComparison = page.locator(
+      'dl[aria-label="Comparatif Excel et Patriviz sur mobile"]',
     );
+    if (width === 390) {
+      await expect(comparison).toBeHidden();
+      await expect(mobileComparison).toBeVisible();
+      const criterion = mobileComparison
+        .locator(':scope > div')
+        .filter({ hasText: 'Personnalisation' });
+      await expect(criterion.getByText('Très élevée')).toBeVisible();
+      await expect(criterion.getByText('Structure prédéfinie')).toBeVisible();
+      await expect(
+        mobileComparison.getByText(/Imports CSV avec Essentiel ou Pro/),
+      ).toBeVisible();
+    } else {
+      await expect(comparison).toBeVisible();
+      await expect(mobileComparison).toBeHidden();
+      const row = comparison.getByRole('row', { name: /Personnalisation/ });
+      await expect(row.getByRole('cell').first()).toHaveText('Très élevée');
+      await expect(row.getByRole('cell').last()).toHaveText(
+        'Structure prédéfinie',
+      );
+    }
+    const preview = page.getByRole('region', {
+      name: 'Les mêmes données. Une autre lecture de votre patrimoine.',
+    });
+    await expect(preview).toBeVisible();
+    const balances = preview.getByRole('table', {
+      name: 'Soldes au 15 mai 2025',
+    });
+    const allocation = preview.getByRole('list', {
+      name: 'Répartition par compte',
+    });
+    for (const account of ['PEA', 'Assurance-vie', 'Livret']) {
+      const amount = await balances
+        .getByRole('row')
+        .filter({ hasText: account })
+        .getByRole('cell')
+        .innerText();
+      await expect(
+        allocation.getByRole('listitem').filter({ hasText: account }),
+      ).toContainText(amount);
+    }
+    const closing = page.getByRole('region', {
+      name: 'Votre premier compte, une première vue d’ensemble.',
+    });
+    await expect(
+      closing.getByRole('link', { name: 'Voir la démo' }),
+    ).toHaveAttribute('href', '/demo');
     await page
       .getByRole('link', { name: 'Essayer une alternative à Excel' })
       .first()

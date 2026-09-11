@@ -104,8 +104,14 @@ describe.each(cases)(
       });
       expect(signup).toHaveAttribute('href', '/login');
       expect(
-        guide.compareDocumentPosition(signup) &
+        inputs.compareDocumentPosition(signup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        guide.compareDocumentPosition(signup) &
+          (pageKey === 'global'
+            ? Node.DOCUMENT_POSITION_PRECEDING
+            : Node.DOCUMENT_POSITION_FOLLOWING),
       ).toBeTruthy();
       expect(container.querySelector('#calculateur')).not.toContainElement(
         signup,
@@ -122,6 +128,28 @@ describe.each(cases)(
           'au 15 décembre 2026',
         );
       } else {
+        const navigation = screen.getByRole('navigation', {
+          name: 'Repères du calculateur',
+        });
+        for (const link of within(navigation).getAllByRole('link')) {
+          expect(
+            container.querySelector(link.getAttribute('href')!),
+          ).not.toBeNull();
+        }
+        expect(
+          within(guide).getByRole('heading', { name: 'Logique du calcul' }),
+        ).toBeVisible();
+        expect(
+          within(guide).getByRole('heading', { name: 'Limites de lecture' }),
+        ).toBeVisible();
+        const exampleButton = within(inputs).getByRole('button', {
+          name: 'Utiliser un exemple',
+        });
+        const firstField = within(inputs).getAllByRole('textbox')[0]!;
+        expect(
+          exampleButton.compareDocumentPosition(firstField) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
         expect(
           screen.getByRole('button', { name: 'Ouvrir mes scénarios' }),
         ).toBeVisible();

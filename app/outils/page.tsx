@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
-import { AnalyticsActionLink } from '@/components/analytics/analytics-action';
+import { AnalyticsTrackedActionLink } from '@/components/analytics/analytics-action';
 import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
 import { JsonLdScript } from '@/components/seo/json-ld-script';
 import {
@@ -160,7 +160,7 @@ function HeroSection() {
           navigateur. Choisissez une méthode à partir des données dont vous
           disposez.
         </p>
-        <div className="mt-8 grid gap-6 rounded-2xl border border-border bg-card p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="mt-8 grid gap-6 rounded-2xl border border-app-divider-accent-soft bg-app-accent-muted/50 p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
           <div>
             <h2 className="text-xl font-semibold">
               Calculateur de performance de portefeuille
@@ -171,18 +171,18 @@ function HeroSection() {
               vos flux datés.
             </p>
           </div>
-          <AnalyticsActionLink
+          <AnalyticsTrackedActionLink
             action={ANALYTICS_PUBLIC_ACTIONS.calculatorSelected}
             calculatorType={ANALYTICS_CALCULATOR_TYPES.portfolioPerformance}
             destinationPathname={APP_ROUTES.performancePortfolioCalculator}
             href={APP_ROUTES.performancePortfolioCalculator}
             pathname={APP_ROUTES.tools}
             source={ANALYTICS_SOURCES.public}
-            className="inline-flex items-center gap-2 rounded-lg py-3 font-semibold text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            variant="accent"
+            iconEnd={<ArrowRight aria-hidden="true" className="size-4" />}
           >
-            Commencer le calcul{' '}
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </AnalyticsActionLink>
+            Commencer le calcul
+          </AnalyticsTrackedActionLink>
         </div>
       </div>
     </section>
@@ -197,7 +197,7 @@ function OrientationSection() {
           id="choose-method-title"
           className="text-2xl font-semibold tracking-tight sm:text-3xl"
         >
-          De quelles données disposez-vous ?
+          Quelle question voulez-vous éclairer ?
         </h2>
         <p className="mt-4 max-w-prose text-base leading-7 text-muted-foreground">
           Ces méthodes répondent à des questions différentes. Leurs résultats ne
@@ -211,35 +211,39 @@ function OrientationSection() {
           {methods.map((method) => (
             <li
               key={method.href}
-              className="grid gap-5 py-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] lg:gap-12"
+              className="grid gap-6 py-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:gap-12"
             >
               <div>
-                <h3 className="max-w-prose text-xl font-semibold leading-8">
-                  {method.title}
+                <h3 className="max-w-prose text-xl font-semibold leading-8 sm:text-2xl">
+                  {method.question}
                 </h3>
-                <p className="mt-3 max-w-prose text-base leading-7 text-muted-foreground">
-                  {method.body}
+                <p className="mt-3 text-base text-muted-foreground">
+                  {method.method}
                 </p>
-              </div>
-              <div>
-                <p className="font-semibold">{method.method}</p>
-                <p className="mt-2 text-base leading-7">{method.question}</p>
-                <p className="mt-3 max-w-prose text-sm leading-6 text-muted-foreground">
-                  <span className="font-semibold">Limite : </span>
-                  {method.limit}
-                </p>
-                <AnalyticsActionLink
+                <AnalyticsTrackedActionLink
                   action={ANALYTICS_PUBLIC_ACTIONS.calculatorSelected}
                   calculatorType={getCalculatorAnalyticsType(method.href)}
                   destinationPathname={method.href}
                   href={method.href}
                   pathname={APP_ROUTES.tools}
                   source={ANALYTICS_SOURCES.public}
-                  className="mt-3 inline-flex items-center gap-2 rounded-lg py-3 font-semibold text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                  variant="accentOutline"
+                  iconEnd={<ArrowRight aria-hidden="true" className="size-4" />}
+                  className="mt-5"
                 >
                   {method.cta}
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </AnalyticsActionLink>
+                </AnalyticsTrackedActionLink>
+              </div>
+              <div>
+                <p className="font-semibold">Données nécessaires</p>
+                <p className="mt-2 text-base leading-7">{method.title}</p>
+                <p className="mt-3 max-w-prose text-base leading-7 text-muted-foreground">
+                  {method.body}
+                </p>
+                <p className="mt-4 max-w-prose border-t border-border pt-4 text-sm leading-6 text-muted-foreground">
+                  <span className="font-semibold">Limite : </span>
+                  {method.limit}
+                </p>
               </div>
             </li>
           ))}
