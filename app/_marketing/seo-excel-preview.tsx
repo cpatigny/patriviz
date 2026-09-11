@@ -37,10 +37,14 @@ export function SeoExcelPreview() {
               <div className="border-b border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
                 Patrimoine · Exemple fictif
               </div>
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full table-fixed border-collapse text-sm">
                 <caption className="px-4 py-4 text-left font-medium">
                   Soldes au 15 mai 2025
                 </caption>
+                <colgroup>
+                  <col className="w-3/5" />
+                  <col className="w-2/5" />
+                </colgroup>
                 <thead className="bg-muted text-left">
                   <tr>
                     <th
@@ -86,10 +90,14 @@ export function SeoExcelPreview() {
                   </tr>
                 </tfoot>
               </table>
-              <table className="w-full border-collapse text-sm">
+              <table className="w-full table-fixed border-collapse text-sm">
                 <caption className="border-t border-border px-4 py-4 text-left font-medium">
                   Historique du total
                 </caption>
+                <colgroup>
+                  <col className="w-3/5" />
+                  <col className="w-2/5" />
+                </colgroup>
                 <thead className="bg-muted text-left">
                   <tr>
                     <th
