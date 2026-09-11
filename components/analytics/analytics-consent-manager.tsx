@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { GoogleAdsTag } from '@/components/analytics/google-ads-tag';
 import { Button } from '@/components/ui/button';
 import {
   ANALYTICS_CONSENT_CHANGED_EVENT,
@@ -46,9 +45,9 @@ export function AnalyticsConsentManager({
   useEffect(() => {
     if (status === ANALYTICS_CONSENT_STATUSES.granted) {
       void initAnalyticsIfConsented();
-      initGoogleAdsIfConsented(true);
+      initGoogleAdsIfConsented(true, nonce);
     }
-  }, [status]);
+  }, [nonce, status]);
 
   useEffect(() => {
     const openPreferences = () => setPreferencesOpen(true);
@@ -78,20 +77,12 @@ export function AnalyticsConsentManager({
     toast.success('Préférences de confidentialité enregistrées.');
   }, [status]);
 
-  const googleAdsTag = (
-    <GoogleAdsTag
-      consentGranted={status === ANALYTICS_CONSENT_STATUSES.granted}
-      nonce={nonce}
-    />
-  );
-
   if (status !== ANALYTICS_CONSENT_STATUSES.pending && !preferencesOpen) {
-    return googleAdsTag;
+    return null;
   }
 
   return (
     <>
-      {googleAdsTag}
       <div
         role="region"
         aria-label="Choix de confidentialité"

@@ -42,11 +42,26 @@ describe('Google Ads conversion measurement', () => {
     expect(initGoogleAdsIfConsented(true)).toBe(false);
   });
 
-  it('configures the consented Google tag without managing its script element', () => {
-    expect(initGoogleAdsIfConsented(true)).toBe(true);
+  it('loads the consented Google tag with the active CSP nonce', () => {
+    const trustedScript = document.createElement('script');
+    trustedScript.nonce = 'request-nonce';
+    document.head.append(trustedScript);
+
+    expect(initGoogleAdsIfConsented(true, 'request-nonce')).toBe(true);
     expect(initGoogleAdsIfConsented(true)).toBe(true);
 
-    expect(document.querySelector('script')).toBeNull();
+    const googleTagScript = document.querySelector<HTMLScriptElement>(
+      'script[data-patriviz-google-ads]',
+    );
+    expect(googleTagScript).not.toBeNull();
+    expect(googleTagScript?.nonce).toBe('request-nonce');
+    expect(googleTagScript?.async).toBe(true);
+    expect(googleTagScript?.src).toBe(
+      'https://www.googletagmanager.com/gtag/js?id=AW-18444490956',
+    );
+    expect(
+      document.querySelectorAll('script[data-patriviz-google-ads]'),
+    ).toHaveLength(1);
     expect((window as GoogleTagWindow).dataLayer).toEqual(
       expect.arrayContaining([
         [
