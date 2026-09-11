@@ -63,7 +63,7 @@ export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
         {family === 'comparison' ? (
           <SeoComparisonClosing config={config} />
         ) : null}
-        {family === 'overview' || pageKey === 'manualWealthTracking' ? (
+        {family === 'overview' || family === 'workflow' ? (
           <SeoStartSection config={config} />
         ) : null}
         <SeoRelatedLinks config={config} />

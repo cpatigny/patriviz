@@ -1,4 +1,6 @@
 /** @fileoverview Answer-first reading surface with real anchors and nearby examples. */
+import { SeoCsvPreview } from './seo-csv-preview';
+import { SeoGainsPreview } from './seo-gains-preview';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { IMPORT_CSV_PLAN_NOTICE } from '@/lib/billing/billing-acquisition-copy';
 import type { SeoPageConfig } from './seo-page-content';
@@ -38,6 +40,7 @@ export function SeoDocumentationLayout({ config }: { config: SeoPageConfig }) {
         ) : null}
         <SeoEditorialAttribution config={config} />
       </header>
+      {csv ? <SeoCsvPreview /> : <SeoGainsPreview />}
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,0.45fr)_minmax(0,1fr)]">
         <nav
           aria-label="Dans ce guide"
@@ -77,30 +80,6 @@ export function SeoDocumentationLayout({ config }: { config: SeoPageConfig }) {
             >
               <h2 className="text-2xl font-semibold">{section.title}</h2>
               <SeoSectionBody section={section} />
-              {csv && index === 2 ? (
-                <aside className="mt-6 rounded-xl border border-border bg-card p-5">
-                  <p className="font-semibold">
-                    Exemple fictif de prévisualisation
-                  </p>
-                  <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
-                    {[
-                      ['Prêtes', '24'],
-                      ['À résoudre', '2'],
-                      ['Erreurs', '1'],
-                    ].map(([label, count]) => (
-                      <div key={label}>
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className="mt-2 font-mono text-2xl">{count}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                    Les lignes prêtes peuvent être appliquées. Les lignes à
-                    résoudre ou en erreur ne sont pas écrites tant qu’elles ne
-                    sont pas corrigées.
-                  </p>
-                </aside>
-              ) : null}
               {!csv && index === 3 ? (
                 <p className="mt-5 text-sm text-muted-foreground">
                   Exemple fictif, sans valeur de conseil financier ou fiscal.
@@ -109,7 +88,7 @@ export function SeoDocumentationLayout({ config }: { config: SeoPageConfig }) {
             </section>
           ))}
           <div className="mt-10 border-t border-border pt-8">
-            <SeoActions config={config} />
+            <SeoActions config={config} accent />
           </div>
         </article>
       </div>

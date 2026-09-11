@@ -6,6 +6,7 @@ import {
   SeoSectionBody,
   SeoStartNotice,
 } from './seo-shared-sections';
+import { SeoVoluntaryDataPreview } from './seo-voluntary-data-preview';
 import { SeoManualPreview } from './seo-manual-preview';
 
 /**
@@ -38,8 +39,8 @@ export function SeoWorkflowLayout({ config }: { config: SeoPageConfig }) {
             {config.hero.subtitle}
           </p>
           <div className="mt-6">
-            <SeoActions config={config} accent={manual} />
-            {manual ? <SeoStartNotice /> : null}
+            <SeoActions config={config} accent />
+            <SeoStartNotice />
           </div>
           <ul className="mt-8 space-y-3 border-t border-border pt-6 text-sm leading-6 text-muted-foreground">
             {config.highlights.map((item) => (
@@ -72,7 +73,7 @@ export function SeoWorkflowLayout({ config }: { config: SeoPageConfig }) {
           </p>
         </div>
       </section>
-      {manual ? <SeoManualPreview /> : null}
+      {manual ? <SeoManualPreview /> : <SeoVoluntaryDataPreview />}
       <section className="border-y border-border">
         <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 lg:grid-cols-[0.65fr_1fr] lg:px-10">
           <div>
