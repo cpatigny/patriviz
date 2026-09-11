@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseTheme } from './public-theme-helper';
 
 /** Opens scenario actions and waits until the expanding panel stops clipping them. */
 async function openScenarioActions(page: Page) {
@@ -14,21 +15,6 @@ async function openScenarioActions(page: Page) {
       panel.evaluate((element) => element.clientHeight >= element.scrollHeight),
     )
     .toBe(true);
-}
-
-async function chooseTheme(page: Page, theme: 'Clair' | 'Sombre') {
-  const control = page
-    .getByRole('button', { name: "Changer l'apparence" })
-    .filter({ visible: true })
-    .first();
-  await expect(control).toBeEnabled();
-  await control.focus();
-  await expect(control).toBeFocused();
-  await page.keyboard.press('Enter');
-  await page.getByRole('menuitem', { name: theme, exact: true }).click();
-  await expect(page.locator('html')).toHaveClass(
-    new RegExp(theme === 'Clair' ? 'light' : 'dark'),
-  );
 }
 
 test('unknown public URLs return a noindex 404 without a canonical link', async ({

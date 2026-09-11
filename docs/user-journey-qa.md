@@ -24,6 +24,27 @@ Version du 10 septembre 2026. Effectuer les essais sur staging avec des données
 - `/calculateur-performance-portefeuille` : « Utiliser un exemple » est vert et lisible au survol. Il remplit le formulaire ; « Réinitialiser » l’efface. L’action « Commencer mon suivi dans Patriviz » apparaît après l’outil, avant le guide ; elle mène à `/login` et précise que le calcul n’est pas transféré automatiquement.
 - Refaire un enregistrement explicite de scénario, recharger la page puis le charger. Vérifier également que les calculateurs Modified Dietz, TRI et TWR conservent leur parcours.
 
+## Autres pages SEO — seconde passe du 11 septembre 2026
+
+Ouvrir les douze pages ci-dessous sur `http://localhost:3010`, puis sur staging, à 390 et 1280 pixels en clair et sombre. Les boutons verts doivent rester lisibles au survol et au clavier ; aucun débordement horizontal global.
+
+| Page                                        | À vérifier                                                                                                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/import-csv-portefeuille`                  | Quatre étapes et prévisualisation fictive de 27 lignes : 24 prêtes, 2 à résoudre, 1 en erreur. Mention Essentiel / Pro avant l’exemple. Les liens « Dans ce guide » atteignent leurs sections. |
+| `/suivi-plus-values`                        | 68 000 € − 55 600 € = 12 400 € de latent. Le réalisé de 1 850 € et le rendement de 5,8 % restent distincts. Navigation du guide fonctionnelle.                                                 |
+| `/suivi-pea`                                | Hero conservé, positions et total 32 400 €, coût 28 000 €, latent 4 400 €. Boutons et conditions de démarrage lisibles.                                                                        |
+| `/suivi-cto`                                | Même exemple cohérent et distinction achats / ventes / dividendes, sans faux contrôle interactif.                                                                                              |
+| `/suivi-assurance-vie`                      | Parts des supports 55,6 %, 25,9 %, 18,5 %, lisibles même sans les barres colorées.                                                                                                             |
+| `/suivi-portefeuille-bourse`                | Répartition PEA 24 000 € / CTO 8 400 €, cohérente avec les lignes du tableau.                                                                                                                  |
+| `/suivi-patrimoine-sans-connexion-bancaire` | Données saisies → suivi consolidé, responsabilité de mise à jour expliquée, actions initiales et finales accessibles.                                                                          |
+| `/outils`                                   | Choix par question et données disponibles. Chaque bouton ouvre le calculateur correspondant.                                                                                                   |
+| `/calculateur-modified-dietz`               | Exemple → résultat → réinitialisation ; liens vers méthode, exemple et interprétation.                                                                                                         |
+| `/calculateur-tri-portefeuille`             | Même parcours ; les flux et la valeur finale restent modifiables, les scénarios conservés.                                                                                                     |
+| `/calculateur-twr`                          | Même parcours ; les étapes et valorisations restent modifiables, les scénarios conservés.                                                                                                      |
+| `/methode-calculs`                          | Sommaire utilisable sur téléphone et ordinateur ; formules, exemples et limites lisibles ; liens finaux fonctionnels.                                                                          |
+
+Contrôle de non-régression : refaire le scénario enregistré/rechargé du calculateur général et parcourir l’accueil et la page Excel.
+
 ## Calculateurs — 5 minutes
 
 - Sur `/calculateur-performance-portefeuille`, utiliser l’exemple : **17,43 %** sur la période et **19,20 %** annualisés, du 15/01/2026 au 15/12/2026.
