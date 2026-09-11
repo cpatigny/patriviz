@@ -31,6 +31,7 @@ const GOOGLE_ADS_SCRIPT_ORIGINS = [
   'https://googleads.g.doubleclick.net',
 ] as const;
 const GOOGLE_ADS_CONNECT_ORIGINS = [
+  'https://www.googletagmanager.com',
   'https://pagead2.googlesyndication.com',
   'https://www.googleadservices.com',
   'https://googleads.g.doubleclick.net',
