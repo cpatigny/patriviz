@@ -160,10 +160,24 @@ portfolio data.
 | Verification links              | https://posthog.com/docs/privacy/gdpr-compliance, https://posthog.com/docs/libraries/js                                                                                                                                                                                                                                                                                                                                                                                                  |
 | TODO before production          | Save private evidence that EU Cloud is used, IP capture is disabled if available, autocapture and session replay are disabled, no apps/plugins enrich events, and DPA/subprocessor terms are reviewed.                                                                                                                                                                                                                                                                                   |
 
+### Google Ads
+
+| Field                         | Value                                                                                                                                                                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status                        | TODO before enabling production conversion measurement: review applicable Google Ads data-processing terms and save Tag Assistant evidence of consent behavior.                                                               |
+| Role                          | Consent-gated measurement of successful account creation attributed to Google Ads campaigns.                                                                                                                                  |
+| Data categories               | Successful signup event, Google advertising click/cookie identifiers handled by the Google tag, and a fixed €1 measurement value. No email, raw Patriviz user/profile identifier, portfolio data, or real transaction amount. |
+| Production configuration      | Public Ads ID and signup label configured only in Vercel Production. Enhanced conversions, remarketing, and ad personalization remain disabled.                                                                               |
+| Consent and deletion handling | The Google tag loads only after current-version opt-in consent. Missing, invalid, outdated, denied, or withdrawn consent prevents future measurement.                                                                         |
+| Verification links            | https://business.safety.google/adsprocessorterms/, https://support.google.com/adspolicy/answer/7475709                                                                                                                        |
+| TODO before production        | Save the applicable terms, retention and transfer review, then verify with Tag Assistant that no Google Ads request occurs before consent and that one successful signup produces one conversion.                             |
+
 ## Pre-Launch Checklist
 
 - [ ] Store private evidence for each provider's DPA or applicable processing
       terms.
+- [ ] Verify Google Ads consent behavior and signup deduplication with Tag
+      Assistant while the campaign remains paused.
 - [ ] Record production regions for Stripe and Google OAuth
       where applicable.
 - [ ] Record concrete retention windows for Neon backups, Upstash keys, Sentry

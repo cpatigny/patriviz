@@ -3,8 +3,13 @@ import { AnalyticsJourney } from './analytics-journey';
 import {
   captureAnalyticsEvent,
   getAnalyticsConsentStatus,
+  isAnalyticsConfigured,
   initAnalyticsIfConsented,
 } from '@/lib/analytics/client';
+import {
+  captureGoogleAdsSignupConversion,
+  initGoogleAdsIfConsented,
+} from '@/lib/analytics/google-ads';
 
 jest.mock('next/navigation', () => ({ usePathname: () => '/dashboard' }));
 jest.mock('@/lib/analytics/client', () => ({
@@ -12,7 +17,12 @@ jest.mock('@/lib/analytics/client', () => ({
   ANALYTICS_JOURNEY_CHANGED_EVENT: 'journey',
   getAnalyticsConsentStatus: jest.fn(),
   initAnalyticsIfConsented: jest.fn(),
+  isAnalyticsConfigured: jest.fn(),
   captureAnalyticsEvent: jest.fn(),
+}));
+jest.mock('@/lib/analytics/google-ads', () => ({
+  initGoogleAdsIfConsented: jest.fn(),
+  captureGoogleAdsSignupConversion: jest.fn(),
 }));
 
 describe('AnalyticsJourney', () => {
@@ -20,6 +30,8 @@ describe('AnalyticsJourney', () => {
     jest.clearAllMocks();
     jest.mocked(getAnalyticsConsentStatus).mockReturnValue('granted');
     jest.mocked(initAnalyticsIfConsented).mockResolvedValue(true);
+    jest.mocked(isAnalyticsConfigured).mockReturnValue(true);
+    jest.mocked(initGoogleAdsIfConsented).mockReturnValue(true);
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -34,6 +46,7 @@ describe('AnalyticsJourney', () => {
     expect(fetch).not.toHaveBeenCalled();
     jest.mocked(getAnalyticsConsentStatus).mockReturnValue('granted');
     jest.mocked(initAnalyticsIfConsented).mockResolvedValue(false);
+    jest.mocked(initGoogleAdsIfConsented).mockReturnValue(false);
     await act(async () => {
       window.dispatchEvent(new Event('consent'));
     });
@@ -51,6 +64,32 @@ describe('AnalyticsJourney', () => {
       }),
     );
     expect(captureAnalyticsEvent).toHaveBeenCalledWith('portfolio_activated');
+    expect(captureGoogleAdsSignupConversion).toHaveBeenCalledTimes(1);
+    expect(captureGoogleAdsSignupConversion).toHaveBeenCalledWith(true);
+  });
+
+  it('claims signup milestones when only Google Ads is configured', async () => {
+    jest.mocked(initAnalyticsIfConsented).mockResolvedValue(false);
+    jest.mocked(isAnalyticsConfigured).mockReturnValue(false);
+    jest.mocked(initGoogleAdsIfConsented).mockReturnValue(true);
+
+    render(<AnalyticsJourney />);
+
+    await waitFor(() =>
+      expect(captureGoogleAdsSignupConversion).toHaveBeenCalledWith(true),
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not consume milestones while configured PostHog is unavailable', async () => {
+    jest.mocked(initAnalyticsIfConsented).mockResolvedValue(false);
+    jest.mocked(isAnalyticsConfigured).mockReturnValue(true);
+    jest.mocked(initGoogleAdsIfConsented).mockReturnValue(true);
+
+    render(<AnalyticsJourney />);
+    await act(async () => {});
+
+    expect(fetch).not.toHaveBeenCalled();
   });
   it('drops pending captures when consent is withdrawn during the request', async () => {
     let resolveResponse!: (value: Response) => void;

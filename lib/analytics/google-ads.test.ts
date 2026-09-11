@@ -1,0 +1,129 @@
+import {
+  __googleAdsTestUtils,
+  captureGoogleAdsSignupConversion,
+  denyGoogleAdsConsent,
+  initGoogleAdsIfConsented,
+} from './google-ads';
+
+type GoogleTagWindow = Window & {
+  dataLayer?: unknown[][];
+  gtag?: (...args: unknown[]) => void;
+};
+
+describe('Google Ads conversion measurement', () => {
+  const originalId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
+  const originalLabel =
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL;
+
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_ID = 'AW-18444490956';
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL =
+      'sF6CCK7D1PQcEMyxgtlE';
+    __googleAdsTestUtils.reset();
+  });
+
+  afterEach(() => {
+    restoreEnvironmentVariable('NEXT_PUBLIC_GOOGLE_ADS_ID', originalId);
+    restoreEnvironmentVariable(
+      'NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL',
+      originalLabel,
+    );
+    __googleAdsTestUtils.reset();
+  });
+
+  it('does nothing without explicit consent or complete valid configuration', () => {
+    expect(initGoogleAdsIfConsented(false)).toBe(false);
+    expect(document.querySelector('[data-patriviz-google-ads]')).toBeNull();
+
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL = '';
+    expect(initGoogleAdsIfConsented(true)).toBe(false);
+
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL =
+      'invalid label';
+    expect(initGoogleAdsIfConsented(true)).toBe(false);
+    expect(document.querySelector('[data-patriviz-google-ads]')).toBeNull();
+  });
+
+  it('loads the Google tag once and configures privacy-conscious consent', () => {
+    expect(initGoogleAdsIfConsented(true)).toBe(true);
+    expect(initGoogleAdsIfConsented(true)).toBe(true);
+
+    const script = document.querySelector<HTMLScriptElement>(
+      'script[data-patriviz-google-ads]',
+    );
+    expect(script).toMatchObject({
+      async: true,
+      src: 'https://www.googletagmanager.com/gtag/js?id=AW-18444490956',
+    });
+    expect(
+      document.querySelectorAll('script[data-patriviz-google-ads]'),
+    ).toHaveLength(1);
+    expect((window as GoogleTagWindow).dataLayer).toEqual(
+      expect.arrayContaining([
+        [
+          'consent',
+          'update',
+          expect.objectContaining({
+            ad_personalization: 'denied',
+            ad_storage: 'granted',
+            ad_user_data: 'granted',
+            analytics_storage: 'denied',
+          }),
+        ],
+        [
+          'config',
+          'AW-18444490956',
+          expect.objectContaining({ allow_ad_personalization_signals: false }),
+        ],
+      ]),
+    );
+  });
+
+  it('sends the approved signup conversion without personal data', () => {
+    expect(captureGoogleAdsSignupConversion(true)).toBe(true);
+
+    expect((window as GoogleTagWindow).dataLayer).toContainEqual([
+      'event',
+      'conversion',
+      {
+        currency: 'EUR',
+        send_to: 'AW-18444490956/sF6CCK7D1PQcEMyxgtlE',
+        value: 1,
+      },
+    ]);
+  });
+
+  it('updates Google consent to denied after a withdrawal', () => {
+    initGoogleAdsIfConsented(true);
+    denyGoogleAdsConsent();
+
+    expect((window as GoogleTagWindow).dataLayer).toContainEqual([
+      'consent',
+      'update',
+      {
+        ad_personalization: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        analytics_storage: 'denied',
+      },
+    ]);
+
+    initGoogleAdsIfConsented(true);
+    expect((window as GoogleTagWindow).dataLayer?.at(-1)).toEqual([
+      'consent',
+      'update',
+      expect.objectContaining({
+        ad_storage: 'granted',
+        ad_user_data: 'granted',
+      }),
+    ]);
+  });
+});
+
+function restoreEnvironmentVariable(name: string, value: string | undefined) {
+  if (value === undefined) {
+    delete process.env[name];
+  } else {
+    process.env[name] = value;
+  }
+}
