@@ -16,6 +16,7 @@ import {
   createServiceConsent,
   findMatchingServiceConsent,
   findOwnedWithdrawal,
+  findOwnedWithdrawalHistory,
   updateWithdrawalRefund,
   finalizeWithdrawalOperation,
 } from '@/lib/billing/withdrawal-repository';
@@ -100,6 +101,43 @@ it('allows one durable operation claim and rejects cross-profile receipts', asyn
   expect(
     await findOwnedWithdrawal({ ...identity, profileId: 'victim' }, record.id),
   ).toBeNull();
+});
+
+it('paginates all owned receipts without admitting another identity or cursor', async () => {
+  const original = await acceptWithdrawal(input);
+  const { refunds: _refunds, ...data } = original;
+  expect(_refunds).toHaveLength(0);
+  await prisma.billingWithdrawal.createMany({
+    data: Array.from({ length: 22 }, (_, index) => ({
+      ...data,
+      id: `history-${profileId}-${index}`,
+      subscriptionId: `history-sub-${profileId}-${index}`,
+      submittedAt: new Date(
+        original.submittedAt.getTime() - (index + 1) * 1000,
+      ),
+    })),
+  });
+  const first = await findOwnedWithdrawalHistory(identity);
+  expect(first.items).toHaveLength(20);
+  expect(first.items[0]?.id).toBe(original.id);
+  const second = await findOwnedWithdrawalHistory(identity, first.nextCursor!);
+  expect(second.items).toHaveLength(3);
+  expect(second.nextCursor).toBeNull();
+  expect(
+    new Set([...first.items, ...second.items].map((item) => item.id)).size,
+  ).toBe(23);
+  for (const stranger of [
+    { ...identity, userId: 'other-user' },
+    { ...identity, profileId: 'other-profile' },
+  ]) {
+    expect((await findOwnedWithdrawalHistory(stranger)).items).toEqual([]);
+    expect(
+      (await findOwnedWithdrawalHistory(stranger, original.id)).items,
+    ).toEqual([]);
+  }
+  expect(
+    (await findOwnedWithdrawalHistory(identity, 'unknown-cursor')).items,
+  ).toEqual([]);
 });
 it('serializes withdrawal acceptance against competing active subscription refreshes', async () => {
   await Promise.all([

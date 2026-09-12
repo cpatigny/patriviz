@@ -7,6 +7,7 @@ import {
 import {
   deleteSeededWithdrawalReceipts,
   seedWithdrawalReceipt,
+  updateSeededWithdrawalReceipt,
 } from '../support/withdrawal-fixtures';
 import { testBaseUrl } from '../support/test-db-lifecycle';
 
@@ -121,6 +122,17 @@ test('a second account cannot view or download another account’s receipt', asy
     );
     expect(forbidden.status()).toBe(404);
     expect(await forbidden.text()).not.toContain(receipt.receiptText);
+    await otherPage.goto(`/settings/billing/withdrawal?id=${receipt.id}`);
+    // Next may have streamed HTTP 200 before notFound; assert the denied UI.
+    await expect(
+      otherPage.getByRole('heading', { name: 'Page non trouvée' }),
+    ).toBeVisible();
+    await expect(
+      otherPage.getByRole('link', {
+        name: 'Télécharger l’accusé de réception',
+      }),
+    ).toHaveCount(0);
+    await expect(otherPage.getByText('Private Receipt Owner')).toHaveCount(0);
   } finally {
     await otherContext.close();
   }
@@ -129,4 +141,46 @@ test('a second account cannot view or download another account’s receipt', asy
   await expect(
     page.getByRole('heading', { name: 'Rétractation enregistrée' }),
   ).toBeVisible();
+});
+
+test('history opens an older receipt and refreshes its payment and email outcomes', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'withdrawal-history@example.com',
+    name: 'History Owner',
+  });
+  const older = await seedWithdrawalReceipt({
+    profileId: user.profileId,
+    userId: user.id,
+    email: user.email,
+    name: 'History Owner',
+  });
+  const newer = await seedWithdrawalReceipt({
+    profileId: user.profileId,
+    userId: user.id,
+    email: user.email,
+    name: 'History Owner',
+  });
+  seededReceiptIds.push(older.id, newer.id);
+  await updateSeededWithdrawalReceipt(older.id, 'PENDING_REFUND', 'failed');
+  await page.goto('/settings/billing/withdrawal');
+  await expect(
+    page.getByRole('heading', { name: 'Historique des rétractations' }),
+  ).toBeVisible();
+  await page
+    .locator(`a[href="/settings/billing/withdrawal?id=${older.id}"]`)
+    .click();
+  await expect(page.getByText(/remboursement est en cours/)).toBeVisible();
+  await updateSeededWithdrawalReceipt(older.id, 'MANUAL_REVIEW', 'failed');
+  await page.getByRole('button', { name: 'Actualiser le suivi' }).click();
+  await expect(page.getByText(/vérification par notre équipe/)).toBeVisible();
+  await updateSeededWithdrawalReceipt(older.id, 'COMPLETED', 'sent');
+  await page.getByRole('button', { name: 'Actualiser le suivi' }).click();
+  await expect(page.getByText(/Le traitement est terminé/)).toBeVisible();
+  await expect(page.getByText(/transmis au service d’envoi/)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Télécharger l’accusé de réception' }),
+  ).toHaveAttribute('href', `/api/billing/withdrawal/receipt?id=${older.id}`);
 });

@@ -74,3 +74,20 @@ export async function deleteSeededWithdrawalReceipts(ids: string[]) {
     [ids],
   );
 }
+
+/** Updates only a seeded receipt to exercise asynchronous UI state changes.
+ * @param id Identifier returned by seedWithdrawalReceipt.
+ * @param status Synthetic payment processing state; no provider is called.
+ * @param emailStatus Synthetic email delivery state.
+ * @returns Resolves once the fixture update is persisted.
+ */
+export async function updateSeededWithdrawalReceipt(
+  id: string,
+  status: 'PENDING_REFUND' | 'COMPLETED' | 'MANUAL_REVIEW',
+  emailStatus: 'failed' | 'sent',
+) {
+  await pool.query(
+    'UPDATE "BillingWithdrawal" SET "status" = $2, "emailStatus" = $3 WHERE "id" = $1',
+    [id, status, emailStatus],
+  );
+}

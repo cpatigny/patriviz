@@ -100,6 +100,35 @@ it('legacy subscriptions do not fabricate immediate-service consent', async () =
   });
 });
 
+it('distinguishes no contract from provider failure and preserves history for a replacement contract', async () => {
+  retrieve.mockRejectedValueOnce(new Error('Provider unavailable'));
+  expect((await getWithdrawalPreview(identity)).status).toBe('unavailable');
+  jest.mocked(findOwnedWithdrawal).mockResolvedValue({
+    id: 'old-receipt',
+    subscriptionId: 'sub_old',
+  } as never);
+  expect(await getWithdrawalPreview(identity)).toMatchObject({
+    status: 'eligible',
+    hasHistory: true,
+    receipt: null,
+    contractReference: 'sub_1',
+  });
+  retrieve.mockRejectedValueOnce(new Error('Provider unavailable'));
+  expect(await getWithdrawalPreview(identity)).toMatchObject({
+    status: 'unavailable',
+    hasHistory: true,
+  });
+  jest.mocked(findOwnedWithdrawal).mockResolvedValue(null);
+  jest.mocked(findWithdrawalIdentity).mockResolvedValue({
+    email: 'user@example.com',
+    profile: { billingSubscription: null },
+  } as never);
+  expect(await getWithdrawalPreview(identity)).toMatchObject({
+    status: 'no_contract',
+    hasHistory: false,
+  });
+});
+
 it('rejects a stale declaration replay after the user subscribes to a different contract', async () => {
   jest.mocked(findWithdrawalIdentity).mockResolvedValue({
     email: 'user@example.com',

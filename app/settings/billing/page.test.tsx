@@ -104,7 +104,7 @@ jest.mock('./billing-cancellation-banner', () => ({
 
 describe('billing settings page', () => {
   beforeEach(() => {
-    mockGetWithdrawalPreview.mockResolvedValue({ status: 'unavailable' });
+    mockGetWithdrawalPreview.mockResolvedValue({ status: 'no_contract' });
     mockGetAuthenticatedAppUser.mockResolvedValue({
       email: 'owner@example.com',
       requiresSubscriptionLegalAcceptance: false,
@@ -211,7 +211,7 @@ describe('billing settings page', () => {
     ).toBeNull();
   });
 
-  it.each(['expired', 'unavailable'])(
+  it.each(['expired', 'no_contract'])(
     'hides the block for a paid contract with %s eligibility',
     async (status) => {
       mockGetProfileBillingUsage.mockResolvedValue(
@@ -229,6 +229,36 @@ describe('billing settings page', () => {
       ).toBeNull();
     },
   );
+
+  it('keeps navigation to withdrawal during a provider outage without offering direct confirmation', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: { plan: 'PRO', subscriptionStatus: 'ACTIVE' },
+      }),
+    );
+    mockGetWithdrawalPreview.mockResolvedValue({ status: 'unavailable' });
+    const { default: Page } = await import('./page');
+    render(await Page());
+    expect(
+      screen.getByRole('link', { name: 'Accéder à la rétractation' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
+    expect(
+      screen.queryByRole('button', { name: 'Confirmer la rétractation' }),
+    ).toBeNull();
+  });
+
+  it('keeps receipt history accessible when the new contract is expired', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    mockGetWithdrawalPreview.mockResolvedValue({
+      status: 'expired',
+      hasHistory: true,
+    });
+    const { default: Page } = await import('./page');
+    render(await Page());
+    expect(
+      screen.getByRole('link', { name: 'Consulter mes rétractations' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal#historique');
+  });
 
   it('renders bounded high usage for the pro plan', async () => {
     mockGetProfileBillingUsage.mockResolvedValue(

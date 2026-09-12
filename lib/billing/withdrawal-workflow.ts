@@ -158,10 +158,12 @@ function verifyCustomerIdentity(
 export async function getWithdrawalPreview(
   identity: WithdrawalIdentity,
 ): Promise<WithdrawalPreview> {
+  let hasHistory = false;
   try {
     const user = await findWithdrawalIdentity(identity);
     if (!user) return unavailable;
     const existing = await findOwnedWithdrawal(identity);
+    hasHistory = !!existing;
     if (
       existing &&
       (!user.profile.billingSubscription?.stripeSubscriptionId ||
@@ -175,7 +177,10 @@ export async function getWithdrawalPreview(
         consentProrata: !!existing.consentId,
         contractReference: existing.subscriptionId,
         receipt: toWithdrawalReceipt(existing),
+        hasHistory,
       };
+    if (!user.profile.billingSubscription?.stripeSubscriptionId)
+      return { ...unavailable, status: 'no_contract', hasHistory };
     const contract = await resolveContract(identity);
     return {
       status: isWithdrawalEligible(contract.concludedAt, new Date())
@@ -186,9 +191,10 @@ export async function getWithdrawalPreview(
       consentProrata: !!contract.consent,
       contractReference: contract.subscription.id,
       receipt: null,
+      hasHistory,
     };
   } catch {
-    return unavailable;
+    return { ...unavailable, hasHistory };
   }
 }
 

@@ -125,6 +125,14 @@ email its receipt until both are present. The declaration and its downloadable
 receipt remain stored, and the email attempt is recorded for retry. Do not use
 a personal or unverified sender address. See the production runbook for setup.
 
+Billing settings retain access to withdrawal when Stripe verification is
+temporarily unavailable. The withdrawal page includes a private, paginated
+history so earlier receipts remain accessible after another subscription.
+An owned receipt can be opened with `/settings/billing/withdrawal?id=...`
+without contacting Stripe. Its payment and email states refresh automatically
+while pending (at most twenty checks, fifteen seconds apart, in a visible tab),
+and the user can refresh the status manually afterward.
+
 The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout accepts a
 plan enum, billing interval and explicit immediate-service consent from the
 browser; Stripe Price IDs are mapped on the server from the allowlist above.

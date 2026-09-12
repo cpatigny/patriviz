@@ -127,7 +127,10 @@ export default async function BillingSettingsPage({
         />
 
         <section className="flex flex-col gap-4">
-          <BillingWithdrawalCard status={withdrawal.status} />
+          <BillingWithdrawalCard
+            status={withdrawal.status}
+            hasHistory={withdrawal.hasHistory ?? false}
+          />
           <Card>
             <CardHeader
               layout="split"
@@ -230,9 +233,41 @@ export default async function BillingSettingsPage({
 /** Shows the server-confirmed withdrawal action or access to an existing receipt. */
 function BillingWithdrawalCard({
   status,
+  hasHistory = false,
 }: {
   status: Awaited<ReturnType<typeof getWithdrawalPreview>>['status'];
+  hasHistory?: boolean;
 }) {
+  if (status === 'unavailable')
+    return (
+      <Card className="space-y-3 px-6 py-5">
+        <CardTitle size="lg">Rétractation et justificatifs</CardTitle>
+        <CardDescription>
+          Retrouvez vos demandes précédentes ou vérifiez les possibilités de
+          rétractation de votre abonnement.
+        </CardDescription>
+        <ActionLink href={APP_ROUTES.settingsWithdrawal} variant="surface">
+          Accéder à la rétractation
+        </ActionLink>
+      </Card>
+    );
+  if (hasHistory && status !== 'accepted')
+    return (
+      <Card className="space-y-3 px-6 py-5">
+        <CardTitle size="lg">Vos rétractations</CardTitle>
+        {status === 'eligible' && (
+          <ActionLink href={APP_ROUTES.settingsWithdrawal} variant="surface">
+            Se rétracter de mon abonnement
+          </ActionLink>
+        )}
+        <ActionLink
+          href={`${APP_ROUTES.settingsWithdrawal}#historique`}
+          variant="subtle"
+        >
+          Consulter mes rétractations
+        </ActionLink>
+      </Card>
+    );
   if (status !== 'eligible' && status !== 'accepted') return null;
   const accepted = status === 'accepted';
   return (

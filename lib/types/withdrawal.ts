@@ -21,7 +21,8 @@ export type WithdrawalReceipt = {
   contractReference: string;
 };
 export type WithdrawalPreview = {
-  status: 'eligible' | 'expired' | 'unavailable' | 'accepted';
+  status: 'eligible' | 'expired' | 'unavailable' | 'accepted' | 'no_contract';
+  hasHistory?: boolean;
   concludedAt: Date | null;
   deadlineAt: Date | null;
   consentProrata: boolean;

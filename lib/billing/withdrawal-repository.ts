@@ -94,6 +94,47 @@ export async function findOwnedWithdrawal(
   });
 }
 
+/** Lists a bounded page of declarations independently of the current subscription.
+ * @param identity Authenticated active owner; both profile and user must match.
+ * @param after Optional owned declaration used as the pagination boundary.
+ * @returns At most twenty summaries and an owned cursor, without receipt contents.
+ */
+export async function findOwnedWithdrawalHistory(
+  identity: WithdrawalIdentity,
+  after?: string,
+) {
+  const empty = { items: [], nextCursor: null };
+  if (!(await findWithdrawalIdentity(identity))) return empty;
+  const boundary = after
+    ? await prisma.billingWithdrawal.findFirst({
+        where: { ...identity, id: after },
+        select: { id: true, submittedAt: true },
+      })
+    : null;
+  if (after && !boundary) return empty;
+  const rows = await prisma.billingWithdrawal.findMany({
+    where: {
+      ...identity,
+      ...(boundary
+        ? {
+            OR: [
+              { submittedAt: { lt: boundary.submittedAt } },
+              { submittedAt: boundary.submittedAt, id: { lt: boundary.id } },
+            ],
+          }
+        : {}),
+    },
+    orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
+    select: { id: true, subscriptionId: true, submittedAt: true },
+    take: 21,
+  });
+  const items = rows.slice(0, 20);
+  return {
+    items,
+    nextCursor: rows.length > 20 ? (items[19]?.id ?? null) : null,
+  };
+}
+
 /** Validates and binds exact consent evidence to one contract.
  * @param input Verified Stripe and local identity evidence.
  * @returns Matching consent; absent legacy evidence never authorizes prorata.

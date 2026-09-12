@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { WithdrawalForm } from './withdrawal-form';
 import type {
   WithdrawalPreview,
@@ -28,8 +34,13 @@ const receipt: WithdrawalReceipt = {
   contractReference: 'sub_own',
 };
 const fetchMock = jest.fn();
+const refreshMock = jest.fn();
+jest.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: refreshMock }),
+}));
 beforeEach(() => {
   fetchMock.mockReset();
+  refreshMock.mockReset();
   global.fetch = fetchMock;
 });
 function show(input: WithdrawalPreview = preview) {
@@ -140,4 +151,98 @@ it('shows a stored receipt after expiry without reopening the withdrawal action'
   expect(
     screen.queryByRole('button', { name: 'Confirmer la rétractation' }),
   ).not.toBeInTheDocument();
+});
+
+it('shows updated payment and email states from refreshed server props', () => {
+  const { rerender } = show({ ...preview, status: 'accepted', receipt });
+  rerender(
+    <WithdrawalForm
+      preview={{
+        ...preview,
+        status: 'accepted',
+        receipt: { ...receipt, status: 'COMPLETED', emailStatus: 'sent' },
+      }}
+      name={receipt.name}
+      email={receipt.email}
+    />,
+  );
+  expect(screen.getByText(/Stripe a confirmé le remboursement/)).toBeVisible();
+  expect(screen.queryByText(/remboursement est en cours/)).toBeNull();
+  expect(screen.getByText(/transmis au service d’envoi/)).toBeVisible();
+});
+
+it('keeps the POST acknowledgment when same-contract props refresh during submission', async () => {
+  let resolveResponse: (value: unknown) => void = () => {};
+  fetchMock.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveResponse = resolve;
+      }),
+  );
+  const { rerender } = show();
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Confirmer la rétractation' }),
+  );
+  rerender(
+    <WithdrawalForm
+      preview={{ ...preview }}
+      name={receipt.name}
+      email={receipt.email}
+    />,
+  );
+  resolveResponse({
+    ok: true,
+    json: async () => JSON.parse(JSON.stringify({ withdrawal: receipt })),
+  });
+  expect(await screen.findByText('Rétractation enregistrée')).toBeVisible();
+  rerender(
+    <WithdrawalForm
+      preview={{ ...preview, contractReference: 'sub_new' }}
+      name={receipt.name}
+      email={receipt.email}
+    />,
+  );
+  expect(screen.queryByText('Rétractation enregistrée')).toBeNull();
+});
+
+it('allows manual refresh and bounds automatic refresh while waiting', () => {
+  jest.useFakeTimers();
+  try {
+    const { unmount } = show({ ...preview, status: 'accepted', receipt });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Actualiser le suivi' }),
+    );
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    act(() => jest.advanceTimersByTime(15_000));
+    expect(refreshMock).toHaveBeenCalledTimes(2);
+    act(() => jest.advanceTimersByTime(15_000 * 100));
+    const calls = refreshMock.mock.calls.length;
+    expect(calls).toBeLessThanOrEqual(21);
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(refreshMock).toHaveBeenCalledTimes(calls);
+    unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('does not poll settled payment and email or keep polling after unmount', () => {
+  jest.useFakeTimers();
+  try {
+    const { unmount } = show({
+      ...preview,
+      status: 'accepted',
+      receipt: { ...receipt, status: 'COMPLETED', emailStatus: 'sent' },
+    });
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(refreshMock).not.toHaveBeenCalled();
+    unmount();
+    const pending = show({ ...preview, status: 'accepted', receipt });
+    pending.unmount();
+    act(() => jest.advanceTimersByTime(60_000));
+    expect(refreshMock).not.toHaveBeenCalled();
+  } finally {
+    jest.useRealTimers();
+  }
 });

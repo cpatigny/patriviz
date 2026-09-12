@@ -1,6 +1,13 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from 'react';
+import { useRouter } from 'next/navigation';
 import { ActionButton, ActionLink } from '@/components/ui/action';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { parseWithdrawalResponse } from '@/lib/billing/withdrawal-response';
@@ -31,7 +38,10 @@ export function WithdrawalForm({
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState(preview.receipt);
+  const [submittedReceipt, setSubmittedReceipt] =
+    useState<WithdrawalReceipt | null>(null);
+  // Fresh server evidence wins; an in-flight POST survives same-contract refreshes.
+  const receipt = displayedReceipt(preview, submittedReceipt);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,8 +61,11 @@ export function WithdrawalForm({
       });
       const body: unknown = await response.json();
       const accepted = response.ok ? parseWithdrawalResponse(body) : null;
-      if (accepted) {
-        setReceipt(accepted);
+      if (
+        accepted &&
+        accepted.contractReference === preview.contractReference
+      ) {
+        setSubmittedReceipt(accepted);
         return;
       }
       setError(
@@ -70,7 +83,8 @@ export function WithdrawalForm({
     }
   }
 
-  if (receipt) return <WithdrawalAcknowledgment receipt={receipt} />;
+  if (receipt)
+    return <WithdrawalAcknowledgment key={receipt.id} receipt={receipt} />;
   if (preview.status !== 'eligible') {
     return (
       <div className="space-y-4 rounded-2xl border border-border bg-card p-6">
@@ -186,9 +200,43 @@ export function WithdrawalForm({
   );
 }
 
+/** Prefers fresh server evidence and only retains POST results for the displayed contract. */
+function displayedReceipt(
+  preview: WithdrawalPreview,
+  submitted: WithdrawalReceipt | null,
+) {
+  if (preview.receipt) return preview.receipt;
+  return submitted?.contractReference === preview.contractReference
+    ? submitted
+    : null;
+}
+
 /** Shows immutable acceptance separately from payment and email processing. */
-function WithdrawalAcknowledgment({ receipt }: { receipt: WithdrawalReceipt }) {
+export function WithdrawalAcknowledgment({
+  receipt,
+}: {
+  receipt: WithdrawalReceipt;
+}) {
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const refreshAttempts = useRef(0);
   const completed = receipt.status === 'COMPLETED';
+  const awaitingUpdate =
+    (!completed && receipt.status !== 'MANUAL_REVIEW') ||
+    receipt.emailStatus !== 'sent';
+  useEffect(() => {
+    if (!awaitingUpdate || refreshing) return;
+    const timer = window.setInterval(() => {
+      if (
+        document.visibilityState !== 'visible' ||
+        refreshAttempts.current >= 20
+      )
+        return;
+      refreshAttempts.current += 1;
+      startRefresh(() => router.refresh());
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [awaitingUpdate, refreshing, router]);
   return (
     <section
       aria-live="polite"
@@ -228,6 +276,16 @@ function WithdrawalAcknowledgment({ receipt }: { receipt: WithdrawalReceipt }) {
       >
         Télécharger l’accusé de réception
       </ActionLink>
+      <div>
+        <ActionButton
+          type="button"
+          variant="subtle"
+          disabled={refreshing}
+          onClick={() => startRefresh(() => router.refresh())}
+        >
+          {refreshing ? 'Actualisation…' : 'Actualiser le suivi'}
+        </ActionButton>
+      </div>
       {receipt.status === 'MANUAL_REVIEW' && (
         <ActionLink href={APP_ROUTES.support} variant="subtle">
           Contacter le support
