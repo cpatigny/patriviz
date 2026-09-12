@@ -49,6 +49,10 @@ const serverEnvSchema = z.object({
       )
       .optional(),
   ),
+  RESEND_API_KEY: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
   SENTRY_DSN: z.preprocess(emptyStringToUndefined, z.url().optional()),
   NEXT_PUBLIC_SENTRY_DSN: z.preprocess(
     emptyStringToUndefined,
@@ -89,6 +93,10 @@ const serverEnvSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.preprocess(
     emptyStringToUndefined,
     z.string().trim().min(1).optional(),
+  ),
+  WITHDRAWAL_EMAIL_FROM: z.preprocess(
+    emptyStringToUndefined,
+    z.email().optional(),
   ),
 });
 

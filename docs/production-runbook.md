@@ -38,6 +38,9 @@ Optional server variables:
   error monitoring only. It is not a secret.
 - `STRIPE_FREE_FOREVER_COUPON_ID`: optional Stripe Coupon ID used only by
   owner-only admin tools that grant a permanent 100% discounted subscription.
+- `RESEND_API_KEY`: server-side Resend API key for withdrawal receipt emails.
+- `WITHDRAWAL_EMAIL_FROM`: sender address on a domain verified in Resend, for
+  example `retractation@updates.patriviz.com`.
 
 Local-only Neon helper variables from `.env.example` are not production runtime
 requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
@@ -77,7 +80,12 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 - Enable these webhook events: `checkout.session.completed`,
   `customer.subscription.created`, `customer.subscription.updated`,
   `customer.subscription.deleted`, `customer.deleted`,
-  `invoice.payment_succeeded`, and `invoice.payment_failed`.
+  `invoice.payment_succeeded`, `invoice.payment_failed`, `refund.created`,
+  `refund.updated`, and `refund.failed`.
+- The withdrawal workflow reconciles only persisted refund operations from
+  these `refund.*` events. `charge.refunded` is not needed as an authoritative
+  event for this implementation. A local `stripe listen` forwards all events
+  unless `--events` limits them; include the three refund events if filtering.
 - Configure Stripe Customer Portal so subscription changes can switch only
   between the live Essentiel and Pro Price IDs configured in production.
 - Configure Stripe Customer Portal so users can add and update payment methods
@@ -94,6 +102,29 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
   not already linked to Patriviz, set `subscription.metadata.profileId` to the
   Patriviz profile id. Do not grant app access by matching customer email or
   name.
+
+## Withdrawal Receipt Email
+
+- Create a Resend account, [verify a sending domain](https://resend.com/docs/dashboard/domains/introduction)
+  with the DNS records Resend provides, and create a server-side API key. Set `RESEND_API_KEY` and
+  `WITHDRAWAL_EMAIL_FROM` in the deployment environment. Use a sender address
+  on that verified domain; the address should accept replies if support will
+  handle them.
+- Both variables are optional to the global app configuration so local work and
+  existing features can start without a mail account. Treat missing values as a
+  production launch blocker for the online withdrawal flow. The app records a
+  withdrawal and keeps its downloadable receipt, but marks email delivery
+  `not_configured`; it never claims the email was sent.
+- The same persisted receipt text is sent in plain text on every attempt.
+  [Resend's `Idempotency-Key`](https://resend.com/docs/dashboard/emails/idempotency-keys)
+  protects duplicate requests for 24 hours. The
+  persisted delivery status prevents routine retries after provider acceptance;
+  a timeout with unknown provider outcome can still yield a duplicate receipt
+  after Resend's 24-hour window. Do not conflate provider acceptance with inbox
+  delivery.
+- Verify the retry path with a controlled test address and check persisted
+  email status and Resend's email record before enabling production traffic.
+  Never log the API key, the receipt contents, or raw provider error bodies.
 
 ## Migrations
 
@@ -220,7 +251,29 @@ current scheduled jobs are:
 - `/api/cron/session-cleanup`: removes only Auth.js `Session` rows whose
   `expires` timestamp is strictly earlier than the cleanup clock.
 - `/api/cron/legal-acceptance-purge`: removes expired pseudonymized legal
-  acceptance proof rows in a bounded batch after their retention window.
+  acceptance proof rows in a bounded batch after their retention window. It
+  also removes up to 25 settled withdrawal records and up to 25 unreferenced
+  service-consent records older than five years, including refund child rows
+  for each deleted withdrawal. Unresolved, manual-review, undelivered-email,
+  and unsettled-refund records remain for reconciliation.
+- `/api/cron/billing-withdrawals`: scheduled daily for the 04:00 UTC hour
+  (Vercel Hobby may invoke it at any point within that hour), retries at most five
+  already accepted payment operations and twenty unsent receipt emails. Its
+  bearer-protected GET handler is an intentional Vercel Cron exception to the
+  no-state-changing-GET rule; it accepts no new declaration. Each task has a
+  60-second maximum duration and stops starting new work after 45 seconds.
+  Accepted requests keep their original statutory submission time, even if
+  processing finishes after the withdrawal deadline.
+
+Review `billing.withdrawal_recovery_attention` or
+`billing.withdrawal_recovery_failed` logs after each run. They contain only
+aggregate counts. If `withdrawalsManualReview` is nonzero, inspect the
+restricted `BillingWithdrawal` records with `MANUAL_REVIEW` status and
+reconcile Stripe subscription, invoices, payment intents and refunds before
+any manual payment. If `emailsNotConfigured` is nonzero, configure Resend and
+check a controlled delivery attempt. Investigate repeated `listingErrors`,
+`withdrawalErrors` or `emailsFailed`; do not paste declaration or provider
+error details into logs.
 
 ## Privacy Operations
 

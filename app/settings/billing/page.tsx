@@ -4,7 +4,7 @@ import type Stripe from 'stripe';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { BackLink } from '@/components/ui/action';
+import { ActionLink, BackLink } from '@/components/ui/action';
 import {
   Card,
   CardDescription,
@@ -120,6 +120,16 @@ export default async function BillingSettingsPage({
         />
 
         <section className="flex flex-col gap-4">
+          <Card className="space-y-3 px-6 py-5">
+            <CardTitle size="lg">Droit de rétractation</CardTitle>
+            <CardDescription>
+              Vous venez de souscrire ? Vous pouvez vous rétracter pendant le
+              délai légal et conserver un accusé de réception de votre demande.
+            </CardDescription>
+            <ActionLink href={APP_ROUTES.settingsWithdrawal} variant="surface">
+              Se rétracter de mon abonnement
+            </ActionLink>
+          </Card>
           <Card>
             <CardHeader
               layout="split"

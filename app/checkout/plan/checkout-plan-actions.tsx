@@ -10,6 +10,7 @@ import type {
   BillingInterval,
   PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
+import { SERVICE_CONSENT_NOTICE } from '@/lib/billing/service-consent-copy';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
@@ -23,7 +24,7 @@ type CheckoutPlanActionsProps = {
  * Renders the final paid-plan confirmation controls before Stripe Checkout.
  *
  * @param props Selected paid plan and legal acceptance state.
- * @returns Terms acceptance and Stripe Checkout action.
+ * @returns Separate terms and immediate-service consent before Stripe Checkout.
  */
 export function CheckoutPlanActions({
   billingInterval,
@@ -31,6 +32,7 @@ export function CheckoutPlanActions({
   requiresLegalAcceptance,
 }: CheckoutPlanActionsProps) {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [immediateServiceConsent, setImmediateServiceConsent] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,6 +45,7 @@ export function CheckoutPlanActions({
         body: JSON.stringify({
           ...(requiresLegalAcceptance ? { acceptedTerms } : {}),
           billingInterval,
+          immediateServiceConsent,
           plan,
         }),
         headers: {
@@ -70,7 +73,7 @@ export function CheckoutPlanActions({
   return (
     <div className="space-y-4">
       {requiresLegalAcceptance ? (
-        <label className="flex items-start gap-3 text-sm leading-6 text-zinc-300">
+        <label className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
           <Checkbox
             checked={acceptedTerms}
             onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
@@ -79,18 +82,21 @@ export function CheckoutPlanActions({
           />
           <span>
             J’ai lu et j’accepte les{' '}
-            <Link className="text-white underline" href={APP_ROUTES.terms}>
+            <Link className="text-foreground underline" href={APP_ROUTES.terms}>
               Conditions générales d’utilisation
             </Link>
             , les{' '}
             <Link
-              className="text-white underline"
+              className="text-foreground underline"
               href={APP_ROUTES.subscriptionTerms}
             >
               Conditions générales de vente
             </Link>{' '}
             et la{' '}
-            <Link className="text-white underline" href={APP_ROUTES.privacy}>
+            <Link
+              className="text-foreground underline"
+              href={APP_ROUTES.privacy}
+            >
               Politique de confidentialité
             </Link>{' '}
             de Patriviz.
@@ -98,10 +104,26 @@ export function CheckoutPlanActions({
         </label>
       ) : null}
 
+      <label className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
+        <Checkbox
+          checked={immediateServiceConsent}
+          onCheckedChange={(checked) =>
+            setImmediateServiceConsent(checked === true)
+          }
+          aria-label="Demander l’exécution immédiate de l’abonnement"
+          className="mt-1"
+        />
+        <span>{SERVICE_CONSENT_NOTICE}</span>
+      </label>
+
       <div>
         <ActionButton
           className="w-full sm:w-auto"
-          disabled={(requiresLegalAcceptance && !acceptedTerms) || isPending}
+          disabled={
+            (requiresLegalAcceptance && !acceptedTerms) ||
+            !immediateServiceConsent ||
+            isPending
+          }
           iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
           onClick={startCheckout}
           variant="primary"

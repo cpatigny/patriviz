@@ -118,9 +118,18 @@ STRIPE_PRO_ANNUAL_PRICE_ID=...
 STRIPE_FREE_FOREVER_COUPON_ID=...
 ```
 
-The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout only accepts a
-plan enum and billing interval from the browser; Stripe Price IDs are mapped on
-the server from the allowlist above. The Checkout `success_url` is feedback only
+Withdrawal receipt emails use Resend. Configure `RESEND_API_KEY` and
+`WITHDRAWAL_EMAIL_FROM` as a sender address on a domain verified in Resend.
+These values are optional for local startup, but a production withdrawal cannot
+email its receipt until both are present. The declaration and its downloadable
+receipt remain stored, and the email attempt is recorded for retry. Do not use
+a personal or unverified sender address. See the production runbook for setup.
+
+The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout accepts a
+plan enum, billing interval and explicit immediate-service consent from the
+browser; Stripe Price IDs are mapped on the server from the allowlist above.
+The exact versioned prorata notice is persisted before Stripe Checkout opens.
+The Checkout `success_url` is feedback only
 and never grants paid access. Local rights are synchronized only from Stripe
 webhooks.
 
@@ -148,11 +157,20 @@ updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
 - `customer.deleted`
 - `invoice.payment_succeeded`
 - `invoice.payment_failed`
+- `refund.created`
+- `refund.updated`
+- `refund.failed`
 
 Do not recreate the production webhook endpoint when the URL is already
 correct. Edit the existing Stripe endpoint, add any missing supported events,
 and verify that `STRIPE_WEBHOOK_SECRET` in the deployment platform still
 matches that endpoint's signing secret.
+
+The withdrawal refund workflow uses the three `refund.*` events above to
+reconcile only known refund operations. `charge.refunded` is not required for
+this implementation. When using `stripe listen` locally, it forwards all
+events by default unless you pass an `--events` filter; include these refund
+events if you set that filter.
 
 Manual Stripe subscription grants are supported only for customers or
 subscriptions already linked to Patriviz, or for new subscriptions that include
@@ -203,7 +221,17 @@ batches in a bounded run:
 `GET /api/cron/legal-acceptance-purge` removes expired pseudonymized legal
 acceptance proof rows after their retention window. The purge is bounded by a
 fixed batch size so a single cron invocation never performs an uncontrolled
-mass delete.
+mass delete. It also removes settled withdrawal and express-service consent
+evidence older than five years in a separate bounded batch; unresolved
+withdrawals and their referenced consent remain available for review.
+
+`GET /api/cron/billing-withdrawals` is scheduled daily for the 04:00 UTC hour.
+It resumes only persisted, previously accepted withdrawal operations (at most
+five) and their
+undelivered email receipts (at most twenty). A request accepted before the
+withdrawal deadline can finish afterward without opening a new eligibility
+window. Individual failures remain recorded for a later run or manual review.
+The endpoint requires `CRON_SECRET`; it cannot create a withdrawal.
 
 Set `CRON_SECRET` in Vercel production environment variables. Generate one with:
 

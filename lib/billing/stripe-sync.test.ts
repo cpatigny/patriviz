@@ -11,6 +11,16 @@ const updateBillingSubscriptionFromStripeEventInTransactionMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
 const upsertBillingSubscriptionFromStripeEventInTransactionMock = jest.fn();
 const writeServerLogMock = jest.fn();
+const processWithdrawalRefundEventMock = jest.fn();
+
+jest.mock('./withdrawal-refund-sync', () => ({
+  WITHDRAWAL_REFUND_EVENTS: [
+    'refund.created',
+    'refund.updated',
+    'refund.failed',
+  ],
+  processWithdrawalRefundEvent: processWithdrawalRefundEventMock,
+}));
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -45,6 +55,28 @@ jest.mock('./billing-repository', () => ({
 }));
 
 describe('stripe webhook sync', () => {
+  it.each(['refund.created', 'refund.updated', 'refund.failed'])(
+    'routes %s through verified withdrawal refund processing',
+    async (type) => {
+      processWithdrawalRefundEventMock.mockResolvedValue({
+        processed: true,
+        ignored: false,
+      } as never);
+      const { processStripeWebhookEvent } = await import('./stripe-sync');
+      const event = {
+        type,
+        id: 'evt_refund',
+        created: 123456,
+        data: { object: { id: 're_own' } },
+      };
+      const result = await processStripeWebhookEvent(
+        {} as never,
+        event as never,
+      );
+      expect(result).toEqual({ processed: true, ignored: false });
+      expect(processWithdrawalRefundEventMock).toHaveBeenCalledWith({}, event);
+    },
+  );
   const stripeMock = {
     subscriptions: {
       retrieve: jest.fn(),

@@ -137,6 +137,10 @@ describe('billing settings page', () => {
     render(await BillingSettingsPage());
 
     expect(
+      screen.getByRole('link', { name: 'Se rétracter de mon abonnement' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
+
+    expect(
       mockRefreshBillingSubscriptionFromStripeForProfile,
     ).toHaveBeenCalledWith('profile-1');
     expect(screen.getByRole('heading', { name: 'Abonnement' })).toBeTruthy();

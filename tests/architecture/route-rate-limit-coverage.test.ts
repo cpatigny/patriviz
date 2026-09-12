@@ -51,6 +51,18 @@ const routeRateLimitCoverage: Record<string, RouteRateLimitCoverage> = {
     kind: 'direct-policy',
     policyName: 'stripeWebhook',
   },
+  'app/api/billing/withdrawal/route.ts': {
+    kind: 'direct-policy',
+    policyName: 'billingMutation',
+  },
+  'app/api/billing/withdrawal/receipt/route.ts': {
+    kind: 'direct-policy',
+    policyName: 'readExpensive',
+  },
+  'app/api/cron/billing-withdrawals/route.ts': {
+    kind: 'direct-policy',
+    policyName: 'cronEndpoint',
+  },
   'app/api/cron/legal-acceptance-purge/route.ts': {
     kind: 'direct-policy',
     policyName: 'cronEndpoint',

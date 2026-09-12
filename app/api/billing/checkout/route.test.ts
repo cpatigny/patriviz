@@ -13,6 +13,7 @@ const syncBillingSubscriptionFromStripeSubscriptionMock = jest.fn();
 const findCurrentLegalAcceptanceMock = jest.fn();
 const recordCurrentLegalAcceptanceMock = jest.fn();
 const createLegalAcceptanceRequestEvidenceMock = jest.fn();
+const createServiceConsentMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -24,6 +25,10 @@ jest.mock('@/lib/rate-limit/limiter', () => ({
 
 jest.mock('@/lib/billing/stripe', () => ({
   getStripeClient: getStripeClientMock,
+}));
+
+jest.mock('@/lib/billing/withdrawal-repository', () => ({
+  createServiceConsent: createServiceConsentMock,
 }));
 
 jest.mock('@/lib/billing/billing-repository', () => ({
@@ -82,6 +87,7 @@ describe('billing checkout route', () => {
     findCurrentLegalAcceptanceMock.mockReset();
     recordCurrentLegalAcceptanceMock.mockReset();
     createLegalAcceptanceRequestEvidenceMock.mockReset();
+    createServiceConsentMock.mockReset();
     stripeMock.checkout.sessions.create.mockReset();
     stripeMock.customers.create.mockReset();
     stripeMock.subscriptions.list.mockReset();
@@ -113,6 +119,10 @@ describe('billing checkout route', () => {
     stripeMock.subscriptions.list.mockResolvedValue({ data: [] } as never);
     stripeMock.checkout.sessions.create.mockResolvedValue({
       url: 'https://checkout.stripe.test/session',
+    } as never);
+    createServiceConsentMock.mockResolvedValue({
+      acceptedAt: new Date('2026-09-12T12:00:00.000Z'),
+      id: 'consent_123',
     } as never);
   });
 
@@ -173,6 +183,75 @@ describe('billing checkout route', () => {
         subscriptionStatus: 'NONE',
       }),
     );
+    expect(createServiceConsentMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customerId: 'cus_123',
+        profileId: 'profile-1',
+        userId: 'user-1',
+        noticeText: expect.stringMatching(
+          /montant proportionnel au service fourni/i,
+        ),
+        noticeVersion: expect.any(String),
+        termsHash: expect.any(String),
+        termsVersion: '2026-09-12',
+      }),
+    );
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subscription_data: expect.objectContaining({
+          metadata: expect.objectContaining({
+            service_consent_id: 'consent_123',
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('requires separate express service consent even after current legal terms were accepted', async () => {
+    const { POST } = await import('./route');
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date(),
+    } as never);
+
+    const response = await POST(createRequest({ plan: 'PRO' }, false));
+
+    expect(response.status).toBe(400);
+    expect(createServiceConsentMock).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects an explicit refusal of immediate service execution', async () => {
+    const { POST } = await import('./route');
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date(),
+    } as never);
+
+    const response = await POST(
+      createRequest(
+        {
+          immediateServiceConsent: false,
+          plan: 'PRO',
+        },
+        false,
+      ),
+    );
+
+    expect(response.status).toBe(400);
+    expect(createServiceConsentMock).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects client-supplied consent metadata', async () => {
+    const { POST } = await import('./route');
+    const response = await POST(
+      createRequest({
+        acceptedTerms: true,
+        plan: 'PRO',
+        serviceConsentId: 'consent_attacker',
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(createServiceConsentMock).not.toHaveBeenCalled();
   });
 
   it('creates annual checkout with the annual server allowlisted price', async () => {
@@ -217,6 +296,7 @@ describe('billing checkout route', () => {
     });
     expect(recordCurrentLegalAcceptanceMock).not.toHaveBeenCalled();
     expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+    expect(createServiceConsentMock).not.toHaveBeenCalled();
   });
 
   it('does not create another legal acceptance when current versions were accepted', async () => {
@@ -231,6 +311,41 @@ describe('billing checkout route', () => {
     expect(response.status).toBe(200);
     expect(recordCurrentLegalAcceptanceMock).not.toHaveBeenCalled();
     expect(stripeMock.checkout.sessions.create).toHaveBeenCalled();
+  });
+
+  it('records a fresh immediate-service declaration for every new checkout attempt', async () => {
+    const { POST } = await import('./route');
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date(),
+    } as never);
+    createServiceConsentMock
+      .mockResolvedValueOnce({ id: 'consent_first' } as never)
+      .mockResolvedValueOnce({ id: 'consent_second' } as never);
+
+    expect((await POST(createRequest({ plan: 'ESSENTIAL' }))).status).toBe(200);
+    expect((await POST(createRequest({ plan: 'ESSENTIAL' }))).status).toBe(200);
+
+    expect(createServiceConsentMock).toHaveBeenCalledTimes(2);
+    expect(stripeMock.checkout.sessions.create).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        subscription_data: expect.objectContaining({
+          metadata: expect.objectContaining({
+            service_consent_id: 'consent_first',
+          }),
+        }),
+      }),
+    );
+    expect(stripeMock.checkout.sessions.create).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        subscription_data: expect.objectContaining({
+          metadata: expect.objectContaining({
+            service_consent_id: 'consent_second',
+          }),
+        }),
+      }),
+    );
   });
 
   it('rejects checkout when Stripe already has an open subscription for the customer', async () => {
@@ -275,6 +390,7 @@ describe('billing checkout route', () => {
       'profile-1',
     );
     expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+    expect(createServiceConsentMock).not.toHaveBeenCalled();
   });
 
   it('ignores an open Stripe subscription owned by another profile', async () => {
@@ -359,9 +475,13 @@ describe('billing checkout route', () => {
   });
 });
 
-function createRequest(body: unknown) {
+function createRequest(body: unknown, includeConsent = true) {
   return new Request('https://patriviz.test/api/billing/checkout', {
-    body: JSON.stringify(body),
+    body: JSON.stringify(
+      includeConsent && typeof body === 'object' && body !== null
+        ? { ...body, immediateServiceConsent: true }
+        : body,
+    ),
     headers: {
       'Content-Type': 'application/json',
       host: 'patriviz.test',

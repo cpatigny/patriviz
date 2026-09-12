@@ -15,9 +15,21 @@ const createMock = jest.fn() as jest.MockedFunction<CreateMock>;
 const findFirstMock = jest.fn() as jest.MockedFunction<FindFirstMock>;
 const findManyMock = jest.fn() as jest.MockedFunction<FindManyMock>;
 const updateMock = jest.fn() as jest.MockedFunction<UpdateMock>;
+const findBillingMock = jest.fn<() => Promise<unknown>>();
+const findWithdrawalMock = jest.fn<() => Promise<unknown>>();
+const lockProfileMock = jest.fn<() => Promise<void>>();
+jest.mock('./withdrawal-repository', () => ({
+  lockWithdrawalBillingProfile: (...args: []) => lockProfileMock(...args),
+}));
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    $transaction: (fn: (tx: unknown) => unknown) =>
+      fn({
+        billingSubscription: { findUnique: findBillingMock },
+        billingWithdrawal: { findUnique: findWithdrawalMock },
+        adminBillingOperation: { create: createMock },
+      }),
     adminBillingOperation: {
       create: createMock,
       findFirst: findFirstMock,
@@ -30,6 +42,25 @@ jest.mock('@/lib/prisma', () => ({
 describe('admin billing operation repository', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    findBillingMock.mockResolvedValue({ stripeSubscriptionId: 'sub_123' });
+    findWithdrawalMock.mockResolvedValue(null);
+  });
+
+  it('lets an administrative action proceed but reserves its refund to an existing withdrawal', async () => {
+    findWithdrawalMock.mockResolvedValue({ id: 'withdrawal-1' });
+    const { createAdminBillingOperation } =
+      await import('./admin-billing-operation-repository');
+    await createAdminBillingOperation({
+      action: 'BAN',
+      targetProfileId: 'profile-1',
+      refundPolicy: 'PRORATED_REFUND',
+    });
+    expect(lockProfileMock).toHaveBeenCalled();
+    expect(createMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ refundPolicy: 'NO_REFUND' }),
+      }),
+    );
   });
 
   it('creates a pending operation with a stable idempotency key', async () => {

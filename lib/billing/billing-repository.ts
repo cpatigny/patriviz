@@ -10,6 +10,7 @@ import type {
   Prisma,
 } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { lockWithdrawalBillingProfile } from './withdrawal-repository';
 
 export type BillingSubscriptionSummary = {
   cancelAtPeriodEnd: boolean;
@@ -149,7 +150,9 @@ export async function findBillingSubscriptionsByStripeReferencesInTransaction(
 export async function upsertBillingSubscription(
   input: PersistBillingSubscriptionInput,
 ): Promise<BillingSubscriptionSummary> {
-  return upsertBillingSubscriptionInTransaction(prisma, input);
+  return prisma.$transaction((transaction) =>
+    upsertBillingSubscriptionInTransaction(transaction, input),
+  );
 }
 
 /**
@@ -160,9 +163,11 @@ export async function upsertBillingSubscription(
  * @returns Persisted local billing state.
  */
 export async function upsertBillingSubscriptionInTransaction(
-  transaction: Prisma.TransactionClient | typeof prisma,
+  transaction: Prisma.TransactionClient,
   input: PersistBillingSubscriptionInput,
 ): Promise<BillingSubscriptionSummary> {
+  await lockWithdrawalBillingProfile(transaction, input.profileId);
+  input = await guardWithdrawnSubscription(transaction, input);
   return transaction.billingSubscription.upsert({
     where: { profileId: input.profileId },
     create: getBillingSubscriptionCreateData(input),
@@ -183,6 +188,11 @@ export async function upsertBillingSubscriptionFromStripeEventInTransaction(
   transaction: Prisma.TransactionClient,
   input: PersistBillingSubscriptionInput & { stripeEventCreatedAt: Date },
 ): Promise<OrderedBillingSubscriptionUpsertResult> {
+  await lockWithdrawalBillingProfile(transaction, input.profileId);
+  input = {
+    ...(await guardWithdrawnSubscription(transaction, input)),
+    stripeEventCreatedAt: input.stripeEventCreatedAt,
+  };
   const updateResult = await transaction.billingSubscription.updateMany({
     where: {
       profileId: input.profileId,
@@ -239,6 +249,36 @@ export async function upsertBillingSubscriptionFromStripeEventInTransaction(
 
     throw error;
   }
+}
+
+/** Preserves free entitlements for a contract whose withdrawal was accepted. */
+async function guardWithdrawnSubscription(
+  transaction: Prisma.TransactionClient,
+  input: PersistBillingSubscriptionInput,
+): Promise<PersistBillingSubscriptionInput> {
+  const subscriptionId =
+    input.stripeSubscriptionId === undefined
+      ? (
+          await transaction.billingSubscription.findUnique({
+            where: { profileId: input.profileId },
+            select: { stripeSubscriptionId: true },
+          })
+        )?.stripeSubscriptionId
+      : input.stripeSubscriptionId;
+  if (!subscriptionId) return input;
+  const withdrawal = await transaction.billingWithdrawal.findFirst({
+    where: { profileId: input.profileId, subscriptionId },
+    select: { id: true },
+  });
+  return withdrawal
+    ? {
+        ...input,
+        plan: 'FREE',
+        subscriptionStatus: 'CANCELED',
+        cancelAtPeriodEnd: false,
+        currentPeriodEnd: null,
+      }
+    : input;
 }
 
 /**
