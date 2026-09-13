@@ -81,6 +81,11 @@ it('accepts exactly one immutable declaration under twelve concurrent submission
     Array.from({ length: 12 }, () => acceptWithdrawal(input)),
   );
   expect(new Set(declarations.map((row) => row.id)).size).toBe(1);
+  expect(new Set(declarations.map((row) => row.receiptHtml)).size).toBe(1);
+  expect(declarations[0]?.receiptHtml).toContain(
+    'Votre rétractation est enregistrée',
+  );
+  expect(declarations[0]?.receiptHtml).toContain(input.name);
   expect(await prisma.billingWithdrawal.count({ where: { profileId } })).toBe(
     1,
   );
@@ -91,6 +96,13 @@ it('accepts exactly one immutable declaration under twelve concurrent submission
       })
     ).plan,
   ).toBe('FREE');
+});
+it('preserves both receipt formats when the same declaration is submitted again', async () => {
+  const original = await acceptWithdrawal(input);
+  const repeated = await acceptWithdrawal({ ...input, name: 'Changed later' });
+  expect(repeated.receiptHtml).toBe(original.receiptHtml);
+  expect(repeated.receiptText).toBe(original.receiptText);
+  expect(repeated.receiptHtml).not.toContain('Changed later');
 });
 it('allows one durable operation claim and rejects cross-profile receipts', async () => {
   const record = await acceptWithdrawal(input);

@@ -84,6 +84,45 @@ describe('withdrawal receipt email', () => {
     expect(keys[0]).toMatch(/^withdrawal-receipt\/[a-f0-9]{64}$/);
   });
 
+  it('sends persisted HTML and unchanged plain text with identical payloads on retry', async () => {
+    const bodies: string[] = [];
+    const fetchImpl: typeof fetch = async (_url, init) => {
+      bodies.push(String(init?.body));
+      return new Response(JSON.stringify({ id: 'email_provider_123' }), {
+        status: 200,
+      });
+    };
+    const htmlReceipt = {
+      ...receipt,
+      receiptHtml:
+        '<html lang="fr"><body>Déclaration figée &amp; conservée.</body></html>',
+    };
+    await sendWithdrawalReceiptEmail(htmlReceipt, { config, fetchImpl });
+    await sendWithdrawalReceiptEmail(htmlReceipt, { config, fetchImpl });
+    expect(bodies[0]).toBe(bodies[1]);
+    expect(JSON.parse(bodies[0]!)).toEqual(
+      expect.objectContaining({
+        text: receipt.receiptText,
+        html: htmlReceipt.receiptHtml,
+      }),
+    );
+  });
+
+  it('preserves the legacy provider payload when no HTML was persisted', async () => {
+    const bodies: string[] = [];
+    const fetchImpl: typeof fetch = async (_url, init) => {
+      bodies.push(String(init?.body));
+      return new Response(JSON.stringify({ id: 'email_provider_123' }), {
+        status: 200,
+      });
+    };
+    await sendWithdrawalReceiptEmail(
+      { ...receipt, receiptHtml: null },
+      { config, fetchImpl },
+    );
+    expect(JSON.parse(bodies[0]!)).not.toHaveProperty('html');
+  });
+
   it('never interprets malicious receipt content as HTML', async () => {
     const bodies: string[] = [];
     const fetchImpl: typeof fetch = async (_url, init) => {

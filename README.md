@@ -125,6 +125,12 @@ email its receipt until both are present. The declaration and its downloadable
 receipt remain stored, and the email attempt is recorded for retry. Do not use
 a personal or unverified sender address. See the production runbook for setup.
 
+New withdrawal acknowledgments include a responsive Patriviz HTML email and
+the original plain-text receipt. Both are persisted at acceptance and reused
+unchanged on retries. Apply the receipt HTML migration before deploying this
+code; existing receipts remain plain text so their Resend idempotency payloads
+do not change. No tracking pixels or remote assets are used in the template.
+
 Billing settings retain access to withdrawal when Stripe verification is
 temporarily unavailable. The withdrawal page includes a private, paginated
 history so earlier receipts remain accessible after another subscription.
@@ -132,6 +138,16 @@ An owned receipt can be opened with `/settings/billing/withdrawal?id=...`
 without contacting Stripe. Its payment and email states refresh automatically
 while pending (at most twenty checks, fifteen seconds apart, in a visible tab),
 and the user can refresh the status manually afterward.
+
+Administrators can follow withdrawal history at `/admin/withdrawals`, with
+search, processing-status and attention filters, plus cursor pagination. Each
+user detail page also shows its five latest declarations and links to the full
+history scoped to both user and profile. These views are read-only: planned
+refunds and Stripe-confirmed refunds are displayed separately, by currency,
+alongside the receipt-email state. Historical receipts remain visible after
+account deletion; no account link is rendered for a deleted identity. Admin
+access is checked before loading any declaration metadata, and these views do
+not fetch receipt HTML, declaration text, provider secrets or claim tokens.
 
 The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout accepts a
 plan enum, billing interval and explicit immediate-service consent from the

@@ -3,6 +3,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import Stripe from 'stripe';
 import { z } from 'zod';
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -229,6 +230,15 @@ async function parseCheckoutRequestBody(request: Request) {
     : null;
 }
 
+/**
+ * Checks the stored subscription, then the customer's history if it is stale.
+ * Only a confirmed missing subscription is recoverable; other Stripe failures
+ * must block checkout because the absence of an existing subscription is unknown.
+ *
+ * @param input Authenticated profile, local billing references and Stripe client.
+ * @returns An owned open subscription that must prevent a new checkout, or null.
+ * @throws When Stripe cannot reliably verify the customer's subscriptions.
+ */
 async function findExistingStripeSubscriptionForCheckout(input: {
   customerId: string;
   profileId: string;
@@ -236,14 +246,27 @@ async function findExistingStripeSubscriptionForCheckout(input: {
   subscription: Awaited<ReturnType<typeof findBillingSubscriptionByProfileId>>;
 }) {
   if (input.subscription?.stripeSubscriptionId) {
-    const stripeSubscription = await input.stripe.subscriptions.retrieve(
-      input.subscription.stripeSubscriptionId,
-    );
+    const stripeSubscription = await input.stripe.subscriptions
+      .retrieve(input.subscription.stripeSubscriptionId)
+      .catch((error: unknown) => {
+        if (
+          error instanceof Stripe.errors.StripeInvalidRequestError &&
+          error.code === 'resource_missing' &&
+          error.statusCode === 404
+        ) {
+          return null;
+        }
 
-    return isOpenStripeSubscription(stripeSubscription) &&
+        throw error;
+      });
+
+    if (
+      stripeSubscription &&
+      isOpenStripeSubscription(stripeSubscription) &&
       isStripeSubscriptionOwnedByProfile(stripeSubscription, input.profileId)
-      ? stripeSubscription
-      : null;
+    ) {
+      return stripeSubscription;
+    }
   }
 
   return findLatestOpenStripeSubscriptionForCustomer(

@@ -27,6 +27,7 @@ export const APP_ROUTES = {
   settingsDataExportReauthCallback: '/settings/data-export/verified',
   adminAccounts: '/admin/accounts',
   adminOps: '/admin/ops',
+  adminWithdrawals: '/admin/withdrawals',
   privacy: '/privacy-policy',
   cookies: '/cookies-policy',
   terms: '/terms',

@@ -8,19 +8,12 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 
 import { getServerEnv } from '@/lib/config/server-env';
+import type { WithdrawalReceiptEmail } from '@/lib/types/withdrawal';
 
 const RESEND_EMAIL_ENDPOINT = 'https://api.resend.com/emails';
 const WITHDRAWAL_EMAIL_SUBJECT =
   'Accusé de réception de votre rétractation — Patriviz';
 const EMAIL_REQUEST_TIMEOUT_MS = 8_000;
-
-type ReceiptEmail = {
-  /** Immutable withdrawal record identifier, reused for each delivery attempt. */
-  id: string;
-  email: string;
-  /** Exact persisted receipt text. Never regenerate it on retry. */
-  receiptText: string;
-};
 
 export type WithdrawalEmailResult =
   | { status: 'sent'; providerMessageId: string }
@@ -33,7 +26,7 @@ type EmailDependencies = {
 };
 
 /**
- * Submits the exact persisted receipt as plain text. `sent` means Resend
+ * Submits the exact persisted text and optional HTML. `sent` means Resend
  * accepted the request and returned an email ID; inbox delivery is separate.
  *
  * @param receipt Persisted immutable declaration and recipient.
@@ -41,7 +34,7 @@ type EmailDependencies = {
  * @returns Provider acceptance, a safe failure, or missing configuration.
  */
 export async function sendWithdrawalReceiptEmail(
-  receipt: ReceiptEmail,
+  receipt: WithdrawalReceiptEmail,
   dependencies: EmailDependencies = {},
 ): Promise<WithdrawalEmailResult> {
   const config = dependencies.config ?? readEmailConfig();
@@ -68,12 +61,7 @@ export async function sendWithdrawalReceiptEmail(
           'Idempotency-Key': idempotencyKey,
           'User-Agent': 'Patriviz/1.0',
         },
-        body: JSON.stringify({
-          from: config.from,
-          to: [receipt.email],
-          subject: WITHDRAWAL_EMAIL_SUBJECT,
-          text: receipt.receiptText,
-        }),
+        body: createReceiptEmailBody(receipt, config.from),
         signal: AbortSignal.timeout(EMAIL_REQUEST_TIMEOUT_MS),
       },
     );
@@ -91,6 +79,17 @@ export async function sendWithdrawalReceiptEmail(
   } catch {
     return { status: 'failed' };
   }
+}
+
+/** Serializes only persisted content, retaining the legacy body when HTML is absent. */
+function createReceiptEmailBody(receipt: WithdrawalReceiptEmail, from: string) {
+  return JSON.stringify({
+    from,
+    to: [receipt.email],
+    subject: WITHDRAWAL_EMAIL_SUBJECT,
+    text: receipt.receiptText,
+    ...(receipt.receiptHtml ? { html: receipt.receiptHtml } : {}),
+  });
 }
 
 function readEmailConfig() {

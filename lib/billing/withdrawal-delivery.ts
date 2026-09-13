@@ -3,6 +3,7 @@
  */
 
 import 'server-only';
+import type { WithdrawalReceiptEmail } from '@/lib/types/withdrawal';
 
 import {
   claimWithdrawalReceiptEmail,
@@ -14,19 +15,12 @@ import {
 } from './withdrawal-email';
 
 type Identity = { profileId: string; userId: string };
-type ClaimedReceipt = {
-  id: string;
-  email: string;
-  receiptText: string;
+type ClaimedReceipt = WithdrawalReceiptEmail & {
   emailClaimToken: string | null;
 };
 type Dependencies = {
   claim: (identity: Identity, id: string) => Promise<ClaimedReceipt | null>;
-  send: (receipt: {
-    id: string;
-    email: string;
-    receiptText: string;
-  }) => Promise<WithdrawalEmailResult>;
+  send: (receipt: WithdrawalReceiptEmail) => Promise<WithdrawalEmailResult>;
   complete: (
     id: string,
     token: string,
@@ -41,7 +35,7 @@ const productionDependencies: Dependencies = {
 };
 
 /**
- * Claims an owned persisted receipt, sends its exact text, and records the
+ * Claims an owned persisted receipt, sends its exact text/HTML, and records the
  * outcome only while the claim is still current. A null result means another
  * worker owns delivery or the result was not durably recorded.
  *
@@ -72,6 +66,7 @@ export async function deliverWithdrawalReceipt(
       id: claimed.id,
       email: claimed.email,
       receiptText: claimed.receiptText,
+      ...(claimed.receiptHtml ? { receiptHtml: claimed.receiptHtml } : {}),
     });
   } catch {
     result = { status: 'failed' };

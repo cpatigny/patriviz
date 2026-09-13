@@ -1,4 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import type { WithdrawalReceiptEmail } from '@/lib/types/withdrawal';
+import type { WithdrawalEmailResult } from './withdrawal-email';
 
 import { deliverWithdrawalReceipt } from './withdrawal-delivery';
 
@@ -17,6 +19,25 @@ const persisted = {
 };
 
 describe('withdrawal receipt delivery', () => {
+  it('forwards the HTML frozen at acceptance unchanged to the sender', async () => {
+    const receiptHtml =
+      '<html lang="fr"><body>Déclaration figée.</body></html>';
+    const send = jest
+      .fn<(receipt: WithdrawalReceiptEmail) => Promise<WithdrawalEmailResult>>()
+      .mockResolvedValue({ status: 'sent', providerMessageId: 'resend_html' });
+    await deliverWithdrawalReceipt(identity, persisted.id, {
+      claim: async () => ({ ...persisted, receiptHtml }),
+      send,
+      complete: async () => true,
+    });
+    expect(send).toHaveBeenCalledWith({
+      id: persisted.id,
+      email: persisted.email,
+      receiptText: persisted.receiptText,
+      receiptHtml,
+    });
+  });
+
   it('sends only claimed persisted text and marks sent after provider acceptance', async () => {
     const state = { status: 'pending', accepted: false };
     const deps = {

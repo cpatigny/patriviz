@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Activity, UsersRound } from 'lucide-react';
+import { Activity, UsersRound, Undo2 } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -31,6 +31,14 @@ export default async function AdminPage() {
   const adminEntries: AdminEntryCard[] = [
     {
       description:
+        'Suivez les demandes de rétractation, leurs remboursements et l’envoi des accusés de réception.',
+      href: APP_ROUTES.adminWithdrawals,
+      icon: Undo2,
+      label: 'Facturation',
+      title: 'Suivre les rétractations',
+    },
+    {
+      description:
         'Consultez les utilisateurs enregistrés sur Patriviz, leur profil associé, leur rôle et leur statut d’accès.',
       href: APP_ROUTES.adminAccounts,
       icon: UsersRound,
@@ -53,7 +61,7 @@ export default async function AdminPage() {
         <AdminPageHeader
           eyebrow="Administration"
           title="Centre d’administration"
-          description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les utilisateurs enregistrés et la santé de production."
+          description="Retrouvez les utilisateurs, le suivi des rétractations et la santé de production."
         />
 
         <section className="grid gap-4 md:grid-cols-2">

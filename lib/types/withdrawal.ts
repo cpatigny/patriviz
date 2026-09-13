@@ -1,5 +1,12 @@
 /** @fileoverview Safe shared contracts for declarations and billing withdrawal UI. */
 export type WithdrawalIdentity = { profileId: string; userId: string };
+/** Immutable email payload; absent HTML retains the original legacy send body. */
+export type WithdrawalReceiptEmail = {
+  id: string;
+  email: string;
+  receiptText: string;
+  receiptHtml?: string | null;
+};
 export type WithdrawalStatus =
   | 'ACCEPTED'
   | 'PROCESSING'

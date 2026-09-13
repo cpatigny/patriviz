@@ -396,6 +396,8 @@ model BillingWithdrawal {
   name               String
   email              String
   receiptText        String
+  /// HTML generated once; null preserves legacy plain-text delivery payloads.
+  receiptHtml        String?
   consentId          String?
   status             BillingWithdrawalStatus   @default(ACCEPTED)
   claimToken         String?

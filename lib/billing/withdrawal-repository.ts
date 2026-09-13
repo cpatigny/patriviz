@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { WithdrawalIdentity } from '@/lib/types/withdrawal';
+import { renderWithdrawalReceiptHtml } from './withdrawal-email-template';
 import {
   getWithdrawalDeadline,
   isWithdrawalEligible,
@@ -276,6 +277,15 @@ export async function acceptWithdrawal(
         deadlineAt,
         submittedAt,
         receiptText,
+        receiptHtml: renderWithdrawalReceiptHtml({
+          id,
+          contractReference: input.subscriptionId,
+          name: input.name,
+          email: input.email,
+          concludedAt: input.concludedAt,
+          deadlineAt,
+          submittedAt,
+        }),
         ...(adminRefund
           ? { status: 'MANUAL_REVIEW', errorCode: 'ADMIN_REFUND_IN_PROGRESS' }
           : {}),
