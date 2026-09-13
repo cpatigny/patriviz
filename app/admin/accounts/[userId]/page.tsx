@@ -12,9 +12,12 @@ import {
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
+import { AdminWithdrawalsList } from '@/components/admin/admin-withdrawals-list';
+import { listAdminWithdrawals } from '@/lib/billing/admin-withdrawal-repository';
+import { getAdminWithdrawalsHref } from '@/lib/billing/admin-withdrawal-presentation';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { BackLink } from '@/components/ui/action';
+import { ActionLink, BackLink } from '@/components/ui/action';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardTitle } from '@/components/ui/card';
@@ -120,6 +123,11 @@ export default async function AdminAccountDetailPage({
   if (!account) {
     notFound();
   }
+  const withdrawalScope = { userId: account.id, profileId: account.profile.id };
+  const withdrawals = await listAdminWithdrawals({
+    ...withdrawalScope,
+    limit: 5,
+  });
 
   return (
     <AppShell user={adminUser}>
@@ -160,6 +168,33 @@ export default async function AdminAccountDetailPage({
             sensitiveAuthReady={sensitiveAuthContext.ready}
           />
           <AdminAccountBillingOperationsSection account={account} />
+          <section
+            id="retractations"
+            aria-labelledby="account-withdrawals-title"
+            className="space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2">
+                <h2
+                  id="account-withdrawals-title"
+                  className="text-2xl font-semibold text-foreground"
+                >
+                  Rétractations
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Les cinq dernières demandes de cet utilisateur, avec le suivi
+                  des remboursements et des accusés.
+                </p>
+              </div>
+              <ActionLink
+                href={getAdminWithdrawalsHref(withdrawalScope)}
+                variant="subtle"
+              >
+                Voir tout l’historique des rétractations
+              </ActionLink>
+            </div>
+            <AdminWithdrawalsList items={withdrawals.items} showUser={false} />
+          </section>
           <AdminAccountLegalAcceptancesSection
             account={account}
             requestedSensitiveAction={requestedSensitiveAction}

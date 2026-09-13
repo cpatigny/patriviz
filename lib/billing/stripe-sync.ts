@@ -17,6 +17,10 @@ import { prisma } from '@/lib/prisma';
 
 import { getPlanForStripePriceId } from './billing-plans';
 import {
+  processWithdrawalRefundEvent,
+  WITHDRAWAL_REFUND_EVENTS,
+} from './withdrawal-refund-sync';
+import {
   createStripeWebhookEventInTransaction,
   recordBillingFirstPaymentInTransaction,
   findBillingSubscriptionsByStripeReferencesInTransaction,
@@ -26,6 +30,7 @@ import {
 } from './billing-repository';
 
 const SUPPORTED_STRIPE_WEBHOOK_EVENT_TYPES = [
+  ...WITHDRAWAL_REFUND_EVENTS,
   'checkout.session.completed',
   'customer.subscription.created',
   'customer.subscription.updated',
@@ -95,6 +100,9 @@ export async function processStripeWebhookEvent(
   stripe: Stripe,
   event: Stripe.Event,
 ): Promise<StripeWebhookProcessingResult> {
+  if (WITHDRAWAL_REFUND_EVENTS.some((type) => type === event.type)) {
+    return processWithdrawalRefundEvent(stripe, event);
+  }
   if (!isSupportedStripeWebhookEventType(event.type)) {
     return { ignored: true, processed: false };
   }
@@ -209,6 +217,11 @@ async function getStripeBillingSyncOperationFromEvent(
   event: SupportedStripeWebhookEvent,
 ): Promise<StripeBillingSyncOperation | null> {
   switch (event.type) {
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed':
+      // Refund events are handled before subscription normalization.
+      return null;
     case 'checkout.session.completed':
       return getCheckoutSessionSyncOperation(transaction, stripe, event);
     case 'customer.subscription.created':

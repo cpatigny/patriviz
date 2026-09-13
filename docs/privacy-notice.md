@@ -29,7 +29,10 @@ Patriviz stores the data required to provide the dashboard:
   import batches, fiscal history elements needed for estimated wealth and tax
   calculations, and related tax settings;
 - operational diagnostics such as server error events, health check results,
-  deployment logs, and security-relevant failures.
+  deployment logs, and security-relevant failures;
+- subscription billing records, express service-start consent and withdrawal
+  evidence, refund references, and an immutable withdrawal receipt recording the
+  account identity, subscription, declaration, and submission time.
 
 Do not store unnecessary personal notes, identity documents, bank credentials,
 or unrelated personal data in Patriviz.
@@ -53,6 +56,13 @@ The main providers used are:
 | PostHog    | Consent-gated product analytics on EU Cloud                           | Generic public-page, onboarding, import, and activation events only after opt-in consent, plus PostHog-generated pseudonymous technical identifiers, without financial values or raw Patriviz user identifiers |
 | Google Ads | Consent-gated signup conversion measurement                           | Successful signup event and a fixed measurement value, without email, raw Patriviz user identifiers, portfolio data, or real transaction amounts                                                               |
 
+Stripe processes subscription payments and refunds, including billing identity,
+email, subscription, invoice and payment data. When configured, Resend delivers
+withdrawal receipts to the authenticated account email; it receives that email
+address and the immutable receipt text. Resend production setup, including its
+account region and data-processing terms, remains pending. See the
+[vendor register](gdpr-vendor-register.md) for operational checks.
+
 Data sent to these providers should be limited to what is strictly necessary.
 Some providers may process data outside the European Union; where this happens,
 appropriate safeguards must be maintained in accordance with applicable law.
@@ -68,8 +78,8 @@ query strings, raw error messages, and metadata fields that can contain personal
 or financial values before events are sent. Logs and error-monitoring events
 must not include raw portfolio payloads, account labels, transaction
 descriptions, emails, names, imported CSV contents, OAuth tokens, session
-tokens, or exact financial values. The Sentry project must also be configured
-to prevent IP address storage.
+tokens, withdrawal receipt content, or exact financial values. The Sentry
+project must also be configured to prevent IP address storage.
 
 Health endpoints expose only service status:
 
@@ -142,6 +152,17 @@ The main retention periods and criteria are:
 | Production logs and Sentry events          | Kept only for operational diagnosis, security, and incident response. Provider retention should be configured to the minimum useful period, with a target maximum of 30 days unless a legal obligation or security incident requires longer retention. |
 | Technical backups                          | Kept until the database hosting backup-retention period expires. This period must stay limited to restoration needs and be documented in the operations procedure.                                                                                     |
 
+Express service-start consent and withdrawal evidence, including the immutable
+receipt and email delivery state, are retained separately from ordinary account
+data. The scheduled purge removes settled withdrawals five years after their
+submission and unreferenced consents five years after acceptance. Unresolved
+refunds, manual-review cases and undelivered receipts remain available until
+resolved and eligible for purge. An account deletion request does not
+automatically erase this evidence; the operator reviews applicable rights and
+retention grounds. Stripe may retain payment records under its own legal or
+accounting obligations. Resend's actual account retention must be confirmed
+before production sending is enabled.
+
 Operator-only diagnostics scripts may display email addresses or stable profile
 and account identifiers when they are deliberately run against a selected test
 profile. Their output should be treated as operational data and redacted before
@@ -159,7 +180,8 @@ Before broader production use, keep the existing self-service settings export
 and admin privacy export covered by an operator workflow for:
 
 - exporting the data associated with one profile when the self-service export
-  cannot be used or when a legal request must be handled by an operator;
+  cannot be used or when a legal request must be handled by an operator,
+  including separately retained billing withdrawal and service-consent evidence;
 - deleting or anonymizing one profile and its dependent portfolio records;
 - documenting the date, request type, status, and response date of privacy
   requests without storing unnecessary personal details;

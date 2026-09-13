@@ -42,7 +42,7 @@ describe('PrivacyPolicyPage', () => {
       screen.queryByRole('link', { name: 'Retour à l’accueil' }),
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
-    expect(screen.getByText('Version du 11 septembre 2026')).toBeVisible();
+    expect(screen.getByText('Version du 12 septembre 2026')).toBeVisible();
     expect(
       screen.getByText(/Clément Patigny, entrepreneur individuel/u),
     ).toBeVisible();
@@ -65,6 +65,7 @@ describe('PrivacyPolicyPage', () => {
       screen.getByText(/preuve minimale pseudonymisée peut être conservée/u),
     ).toBeVisible();
     expect(screen.getByText('Stripe')).toBeVisible();
+    expect(screen.getByText('Resend')).toBeVisible();
     expect(
       screen.getByText(/Données de paiement et d’abonnement Stripe/u),
     ).toBeVisible();
@@ -79,7 +80,9 @@ describe('PrivacyPolicyPage', () => {
     );
     expect(archive).toContain('le respect d’obligations légales');
     expect(archive).toContain('clauses contractuelles types');
+    expect(archive).toContain('accusé de réception de rétractation');
+    expect(archive).toContain('cinq ans après la date de la déclaration');
     expect(archive).not.toContain('à configurer en production');
-    expect(CURRENT_PRIVACY_VERSION).toBe('2026-09-11');
+    expect(CURRENT_PRIVACY_VERSION).toBe('2026-09-12');
   });
 });

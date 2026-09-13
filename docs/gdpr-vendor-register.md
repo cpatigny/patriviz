@@ -6,7 +6,7 @@ API keys, production database values, raw logs, customer exports, or financial
 portfolio data.
 
 - Owner: Patriviz operator
-- Last updated: 2026-06-11
+- Last updated: 2026-09-12
 - Review cadence: before paid launch, after any provider or plan change, and at
   least annually
 - Public notice link: keep `docs/privacy-notice.md` aligned with the provider
@@ -129,6 +129,29 @@ portfolio data.
 | Verification links             | https://stripe.com/legal/dpa, https://stripe.com/legal/dta, https://docs.stripe.com/api/customers/delete                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | TODO before production         | Save private evidence for live products/prices, Customer Portal settings, production webhook signing secret storage in Vercel, DPA status, and subprocessor notice subscription.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
+The withdrawal implementation also requires the production Stripe webhook to
+deliver `refund.created`, `refund.updated`, and `refund.failed`. The 2026-06-11
+confirmation above covers only the listed billing events; enabling and testing
+these refund events in live mode remains TODO before production use of online
+withdrawal. `charge.refunded` is not required by the current refund handler.
+
+### Resend
+
+| Field                          | Value                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status                         | TODO before production. Patriviz has code integration for transactional withdrawal receipts, but no Resend account, API key, verified sender domain, plan or production configuration has been confirmed.                                                                                                                                                                                                         |
+| Role                           | Delivery of the immutable withdrawal receipt to the authenticated account email after the withdrawal is recorded.                                                                                                                                                                                                                                                                                                 |
+| Data categories                | Recipient email and receipt text containing the account name and email, subscription identity, declaration and submission time; Resend-generated message identifier and delivery metadata.                                                                                                                                                                                                                        |
+| Production configuration       | Set server-side `RESEND_API_KEY` and `WITHDRAWAL_EMAIL_FROM` only after sender-domain verification. When absent, Patriviz retains a downloadable receipt and records delivery as not configured; it must not claim the email was sent.                                                                                                                                                                            |
+| Region and processing location | Actual account sending region remains unselected/unverified. [Resend's region documentation](https://resend.com/docs/dashboard/domains/regions) says sending can be routed through a selected region, while account data, including email metadata, logs and API records, is stored in the United States regardless of sending region. Do not describe this service as EU data resident without further evidence. |
+| Retention                      | Actual plan and account settings remain unverified. Confirm provider retention for message content, metadata and logs before launch, and record any contractual exception; local settled withdrawal evidence follows the five-year purge rule while unresolved cases remain.                                                                                                                                      |
+| DPA and transfer mechanism     | [Resend DPA](https://resend.com/legal/dpa) is published; applicability/acceptance for the production account and transfer safeguards remain pending operator and legal review. Do not treat publication as acceptance.                                                                                                                                                                                            |
+| Subprocessors                  | Obtain the current Resend subprocessor list and any change-notice mechanism; review and record evidence before production sending.                                                                                                                                                                                                                                                                                |
+| Deletion and export handling   | Verify provider-side export, deletion and retention behavior for receipt data. Rights requests must consider retained local evidence and any provider copy separately. Avoid dashboard share links for personal receipts.                                                                                                                                                                                         |
+| Patriviz controls              | Text-only transport; immutable stored receipt; stable idempotency key; provider acceptance required before marking email sent; bounded retries. Logs must not contain receipt text, names, recipient email, API key or raw provider error.                                                                                                                                                                        |
+| Verification links             | https://resend.com/docs/api-reference/emails/send-email, https://resend.com/docs/dashboard/domains/regions, https://resend.com/legal/dpa                                                                                                                                                                                                                                                                          |
+| TODO before production         | Verify domain and sender, actual account plan/region/retention, DPA and transfer terms, subprocessors and provider data-rights controls; save private evidence.                                                                                                                                                                                                                                                   |
+
 ### Google OAuth
 
 | Field                          | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -180,6 +203,11 @@ portfolio data.
       Assistant while the campaign remains paused.
 - [ ] Record production regions for Stripe and Google OAuth
       where applicable.
+- [ ] Enable and test Stripe `refund.created`, `refund.updated`, and
+      `refund.failed` on the live webhook destination.
+- [ ] Before enabling Resend sending, record verified sender domain, actual
+      account plan and region, retention, DPA and transfer review, subprocessors,
+      and provider-side export/deletion controls.
 - [ ] Record concrete retention windows for Neon backups, Upstash keys, Sentry
       events, Stripe billing data, and Vercel logs.
 - [ ] Subscribe to subprocessor update notices for providers that offer them.

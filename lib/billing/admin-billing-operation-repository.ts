@@ -14,6 +14,7 @@ import type {
   Prisma,
 } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { lockWithdrawalBillingProfile } from './withdrawal-repository';
 
 export type AdminBillingOperationSummary = {
   action: AdminBillingOperationAction;
@@ -72,20 +73,44 @@ export async function createAdminBillingOperation(
   input: CreateAdminBillingOperationInput,
 ): Promise<AdminBillingOperationSummary> {
   const id = randomUUID();
-
-  return prisma.adminBillingOperation.create({
-    data: {
-      action: input.action,
-      adminUserId: input.adminUserId ?? null,
-      id,
-      idempotencyKey: getAdminBillingOperationIdempotencyKey(id),
-      internalNote: normalizeOptionalText(input.internalNote),
-      reason: input.reason ?? null,
-      refundPolicy: input.refundPolicy ?? 'NOT_APPLICABLE',
-      targetProfileId: input.targetProfileId ?? null,
-      targetUserId: input.targetUserId ?? null,
-    },
-    select: adminBillingOperationSelect,
+  const data = {
+    action: input.action,
+    adminUserId: input.adminUserId ?? null,
+    id,
+    idempotencyKey: getAdminBillingOperationIdempotencyKey(id),
+    internalNote: normalizeOptionalText(input.internalNote),
+    reason: input.reason ?? null,
+    refundPolicy: input.refundPolicy ?? 'NOT_APPLICABLE',
+    targetProfileId: input.targetProfileId ?? null,
+    targetUserId: input.targetUserId ?? null,
+  } satisfies Prisma.AdminBillingOperationCreateInput;
+  if (input.refundPolicy !== 'PRORATED_REFUND' || !input.targetProfileId) {
+    return prisma.adminBillingOperation.create({
+      data,
+      select: adminBillingOperationSelect,
+    });
+  }
+  const profileId = input.targetProfileId;
+  return prisma.$transaction(async (tx) => {
+    // Acceptance and admin operations elect one refund workflow under the same lock.
+    await lockWithdrawalBillingProfile(tx, profileId);
+    const billing = await tx.billingSubscription.findUnique({
+      where: { profileId },
+      select: { stripeSubscriptionId: true },
+    });
+    const withdrawal = billing?.stripeSubscriptionId
+      ? await tx.billingWithdrawal.findUnique({
+          where: { subscriptionId: billing.stripeSubscriptionId },
+          select: { id: true },
+        })
+      : null;
+    return tx.adminBillingOperation.create({
+      data: {
+        ...data,
+        refundPolicy: withdrawal ? 'NO_REFUND' : data.refundPolicy,
+      },
+      select: adminBillingOperationSelect,
+    });
   });
 }
 

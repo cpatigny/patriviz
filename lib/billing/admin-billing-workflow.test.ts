@@ -112,6 +112,26 @@ describe('admin billing workflow', () => {
     ).toBe(0);
   });
 
+  it('does not create a second refund when the persisted operation reserves money handling to withdrawal', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-16T00:00:00.000Z'));
+    createAdminBillingOperationMock.mockResolvedValue({
+      ...createOperation(),
+      refundPolicy: 'NO_REFUND',
+    });
+    const { cancelAdminBillingSubscriptionForProfile } =
+      await import('./admin-billing-workflow');
+    await cancelAdminBillingSubscriptionForProfile({
+      action: 'BAN',
+      adminUserId: 'admin-1',
+      targetProfileId: 'profile-1',
+      targetUserId: 'user-1',
+      reason: 'OTHER',
+      refundPolicy: 'PRORATED_REFUND',
+    });
+    expect(stripeMock.subscriptions.cancel).toHaveBeenCalled();
+    expect(stripeMock.refunds.create).not.toHaveBeenCalled();
+  });
+
   it('creates an operation before canceling and refunding through Stripe', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-06-16T00:00:00.000Z'));
     const { cancelAdminBillingSubscriptionForProfile } =

@@ -4,7 +4,7 @@ import type Stripe from 'stripe';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { BackLink } from '@/components/ui/action';
+import { ActionLink, BackLink } from '@/components/ui/action';
 import {
   Card,
   CardDescription,
@@ -31,6 +31,7 @@ import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlement
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { getStripeClient } from '@/lib/billing/stripe';
 import { refreshBillingSubscriptionFromStripeForProfile } from '@/lib/billing/subscription-refresh';
+import { getWithdrawalPreview } from '@/lib/billing/withdrawal-workflow';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
@@ -66,8 +67,14 @@ export default async function BillingSettingsPage({
   const billingRefresh = await refreshBillingSubscriptionFromStripeForProfile(
     currentProfile.profile.id,
   );
-  const { entitlements, subscription, usage } = await getProfileBillingUsage(
-    currentProfile.profile.id,
+  const [{ entitlements, subscription, usage }, withdrawal] = await Promise.all(
+    [
+      getProfileBillingUsage(currentProfile.profile.id),
+      getWithdrawalPreview({
+        profileId: currentProfile.profile.id,
+        userId: currentProfile.userId,
+      }),
+    ],
   );
   const checkoutReturnState = getCheckoutReturnState(params.checkout);
   const isCheckoutActivationPending =
@@ -120,6 +127,10 @@ export default async function BillingSettingsPage({
         />
 
         <section className="flex flex-col gap-4">
+          <BillingWithdrawalCard
+            status={withdrawal.status}
+            hasHistory={withdrawal.hasHistory ?? false}
+          />
           <Card>
             <CardHeader
               layout="split"
@@ -216,6 +227,65 @@ export default async function BillingSettingsPage({
         </section>
       </AppPage>
     </AppShell>
+  );
+}
+
+/** Shows the server-confirmed withdrawal action or access to an existing receipt. */
+function BillingWithdrawalCard({
+  status,
+  hasHistory = false,
+}: {
+  status: Awaited<ReturnType<typeof getWithdrawalPreview>>['status'];
+  hasHistory?: boolean;
+}) {
+  if (status === 'unavailable')
+    return (
+      <Card className="space-y-3 px-6 py-5">
+        <CardTitle size="lg">Rétractation et justificatifs</CardTitle>
+        <CardDescription>
+          Retrouvez vos demandes précédentes ou vérifiez les possibilités de
+          rétractation de votre abonnement.
+        </CardDescription>
+        <ActionLink href={APP_ROUTES.settingsWithdrawal} variant="surface">
+          Accéder à la rétractation
+        </ActionLink>
+      </Card>
+    );
+  if (hasHistory && status !== 'accepted')
+    return (
+      <Card className="space-y-3 px-6 py-5">
+        <CardTitle size="lg">Vos rétractations</CardTitle>
+        {status === 'eligible' && (
+          <ActionLink href={APP_ROUTES.settingsWithdrawal} variant="surface">
+            Se rétracter de mon abonnement
+          </ActionLink>
+        )}
+        <ActionLink
+          href={`${APP_ROUTES.settingsWithdrawal}#historique`}
+          variant="subtle"
+        >
+          Consulter mes rétractations
+        </ActionLink>
+      </Card>
+    );
+  if (status !== 'eligible' && status !== 'accepted') return null;
+  const accepted = status === 'accepted';
+  return (
+    <Card className="space-y-3 px-6 py-5">
+      <CardTitle size="lg">
+        {accepted ? 'Votre rétractation' : 'Droit de rétractation'}
+      </CardTitle>
+      <CardDescription>
+        {accepted
+          ? 'Consultez le suivi de votre demande et téléchargez votre accusé de réception.'
+          : 'Vous pouvez vous rétracter pendant le délai légal et conserver un accusé de réception de votre demande.'}
+      </CardDescription>
+      <ActionLink href={APP_ROUTES.settingsWithdrawal} variant="surface">
+        {accepted
+          ? 'Consulter ma rétractation'
+          : 'Se rétracter de mon abonnement'}
+      </ActionLink>
+    </Card>
   );
 }
 

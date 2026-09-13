@@ -359,6 +359,86 @@ model StripeWebhookEvent {
   @@index([processedAt])
 }
 
+enum BillingWithdrawalStatus {
+  ACCEPTED
+  PROCESSING
+  PENDING_REFUND
+  COMPLETED
+  MANUAL_REVIEW
+}
+
+/// Exact express consent evidence bound by server-generated Stripe metadata.
+model BillingServiceConsent {
+  id             String   @id @default(cuid())
+  profileId      String
+  userId         String
+  customerId     String
+  acceptedAt     DateTime @default(now())
+  noticeVersion  String
+  noticeText     String
+  termsVersion   String
+  termsHash      String
+  subscriptionId String?  @unique
+
+  @@index([profileId, userId])
+}
+
+/// Immutable declaration survives processing retries and never resets eligibility.
+model BillingWithdrawal {
+  id                 String                    @id
+  profileId          String
+  userId             String
+  customerId         String
+  subscriptionId     String                    @unique
+  concludedAt        DateTime
+  deadlineAt         DateTime
+  submittedAt        DateTime
+  name               String
+  email              String
+  receiptText        String
+  /// HTML generated once; null preserves legacy plain-text delivery payloads.
+  receiptHtml        String?
+  consentId          String?
+  status             BillingWithdrawalStatus   @default(ACCEPTED)
+  claimToken         String?
+  claimUntil         DateTime?
+  canceledAt         DateTime?
+  paymentPlanAt      DateTime?
+  errorCode          String?
+  emailStatus        String                    @default("pending")
+  emailMessageId     String?
+  emailLastAttemptAt DateTime?
+  emailSentAt        DateTime?
+  emailClaimToken    String?
+  emailClaimUntil    DateTime?
+  updatedAt          DateTime                  @updatedAt
+  refunds            BillingWithdrawalRefund[]
+
+  @@index([profileId, userId, submittedAt])
+  @@index([status, claimUntil])
+  @@index([emailStatus, emailClaimUntil])
+}
+
+/// One stable cash refund intention per verified charge, created before Stripe.
+model BillingWithdrawalRefund {
+  id              String            @id
+  withdrawalId    String
+  invoiceId       String
+  paymentIntentId String
+  chargeId        String
+  amountCents     Int
+  priorRefundAmountCents Int @default(0)
+  currency        String
+  idempotencyKey  String            @unique
+  stripeRefundId  String?           @unique
+  status          String            @default("planned")
+  attemptedAt     DateTime?
+  lastEventAt     DateTime?
+  withdrawal      BillingWithdrawal @relation(fields: [withdrawalId], references: [id], onDelete: Restrict)
+
+  @@unique([withdrawalId, chargeId])
+}
+
 model LegalAcceptance {
   id                       String                @id @default(cuid())
   profileId                String?

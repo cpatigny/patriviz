@@ -20,7 +20,9 @@ describe('server env validation', () => {
         LEGAL_AUDIT_SECRET: '',
         NEXT_PUBLIC_SENTRY_DSN: '',
         REDIS_URL: '',
+        RESEND_API_KEY: '',
         SENTRY_DSN: '',
+        WITHDRAWAL_EMAIL_FROM: '',
       }),
     ).toEqual({
       ADMIN_EMAIL: undefined,
@@ -35,7 +37,9 @@ describe('server env validation', () => {
       LEGAL_AUDIT_SECRET: undefined,
       NEXT_PUBLIC_SENTRY_DSN: undefined,
       REDIS_URL: undefined,
+      RESEND_API_KEY: undefined,
       SENTRY_DSN: undefined,
+      WITHDRAWAL_EMAIL_FROM: undefined,
     });
   });
 
@@ -83,6 +87,38 @@ describe('server env validation', () => {
         'https://public-key@o123456.ingest.sentry.io/123456',
       SENTRY_DSN: 'https://server-key@o123456.ingest.sentry.io/123456',
     });
+  });
+
+  it('accepts configured withdrawal receipt email settings without requiring them globally', () => {
+    expect(
+      parseServerEnv({
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        RESEND_API_KEY: 're_test_placeholder',
+        WITHDRAWAL_EMAIL_FROM: 'retractation@example.test',
+      }),
+    ).toMatchObject({
+      RESEND_API_KEY: 're_test_placeholder',
+      WITHDRAWAL_EMAIL_FROM: 'retractation@example.test',
+    });
+  });
+
+  it('rejects malformed withdrawal sender without exposing its value', () => {
+    expect(() =>
+      parseServerEnv({
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        WITHDRAWAL_EMAIL_FROM: 'invalid-sender-secret',
+      }),
+    ).toThrow(
+      'Invalid server environment configuration: WITHDRAWAL_EMAIL_FROM',
+    );
   });
 
   it('accepts a comma-separated host allowlist', () => {

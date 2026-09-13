@@ -89,6 +89,11 @@ export async function cancelAdminBillingSubscriptionForProfile(
     targetProfileId: input.targetProfileId,
     targetUserId: input.targetUserId,
   });
+  // An accepted withdrawal owns its cash refund even if an admin must ban/delete.
+  const refundPolicy =
+    input.refundPolicy === 'PRORATED_REFUND'
+      ? operation.refundPolicy
+      : input.refundPolicy;
   const subscription = await findBillingSubscriptionByProfileId(
     input.targetProfileId,
   );
@@ -132,7 +137,7 @@ export async function cancelAdminBillingSubscriptionForProfile(
   operation = canceledSubscription.operation;
   const refundResult = await refundStripeSubscriptionProrata({
     operation,
-    refundPolicy: input.refundPolicy,
+    refundPolicy,
     stripe,
     stripeSubscription: stripeSubscription.subscription,
   });

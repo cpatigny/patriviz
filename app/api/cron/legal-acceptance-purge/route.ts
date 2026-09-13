@@ -4,6 +4,7 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { purgeExpiredWithdrawalEvidence } from '@/lib/billing/withdrawal-retention-repository';
 import { getServerEnv } from '@/lib/config/server-env';
 import { purgeExpiredLegalAcceptances } from '@/lib/legal/legal-acceptance-repository';
 import { writeServerLog } from '@/lib/observability/server-logger';
@@ -13,6 +14,9 @@ import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import { createRateLimitResponse } from '@/lib/rate-limit/responses';
 
 const LEGAL_ACCEPTANCE_PURGE_BATCH_LIMIT = 500;
+const WITHDRAWAL_EVIDENCE_PURGE_BATCH_LIMIT = 25;
+
+export const maxDuration = 60;
 
 /**
  * Handles the Vercel Cron trigger for expired legal acceptance retention.
@@ -21,7 +25,8 @@ const LEGAL_ACCEPTANCE_PURGE_BATCH_LIMIT = 500;
  * app rule against state-changing GET handlers: the endpoint is not linked from
  * the UI, requires the cron bearer secret, is rate limited, and deletes only a
  * bounded batch of rows whose `retentionUntil` timestamp is strictly earlier
- * than the cleanup clock.
+ * than the cleanup clock. It also removes only settled withdrawal evidence
+ * past its retention period and preserves unresolved operations.
  *
  * @param request Incoming Vercel cron request.
  * @returns JSON purge summary, or 401/503 for rejected configuration.
@@ -63,29 +68,36 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
-  const result = await purgeExpiredLegalAcceptances({
-    now: new Date(),
-    take: LEGAL_ACCEPTANCE_PURGE_BATCH_LIMIT,
-  });
+  const now = new Date();
+  const [legalResult, withdrawalResult] = await Promise.all([
+    purgeExpiredLegalAcceptances({
+      now,
+      take: LEGAL_ACCEPTANCE_PURGE_BATCH_LIMIT,
+    }),
+    purgeExpiredWithdrawalEvidence({
+      now,
+      take: WITHDRAWAL_EVIDENCE_PURGE_BATCH_LIMIT,
+    }),
+  ]);
+  const result = { ...legalResult, ...withdrawalResult };
 
   writeServerLog({
     event: 'legal_acceptance.purge_completed',
     fields: {
       deletedAcceptances: result.deletedAcceptances,
+      deletedWithdrawals: result.deletedWithdrawals,
+      deletedRefunds: result.deletedRefunds,
+      deletedConsents: result.deletedConsents,
       limit: LEGAL_ACCEPTANCE_PURGE_BATCH_LIMIT,
+      withdrawalLimit: WITHDRAWAL_EVIDENCE_PURGE_BATCH_LIMIT,
     },
     level: 'info',
   });
 
-  return NextResponse.json(
-    {
-      deletedAcceptances: result.deletedAcceptances,
+  return NextResponse.json(result, {
+    headers: {
+      'Cache-Control': 'no-store',
     },
-    {
-      headers: {
-        'Cache-Control': 'no-store',
-      },
-      status: 200,
-    },
-  );
+    status: 200,
+  });
 }
