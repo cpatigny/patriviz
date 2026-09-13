@@ -33,6 +33,9 @@ describe('LegalAcceptanceGate', () => {
     expect(
       screen.getByText(/Pour continuer à utiliser Patriviz/u),
     ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Exercer mon droit de rétractation' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
   });
 
   it('enables the confirmation action only after explicit checkbox acceptance', async () => {
@@ -116,6 +119,24 @@ describe('LegalAcceptanceGate', () => {
         name: 'Politique de confidentialité',
       }),
     ).toHaveAttribute('href', '/privacy-policy');
+    expect(
+      screen.getByRole('link', { name: 'Exercer mon droit de rétractation' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
+  });
+
+  it('keeps withdrawal accessible while a paid user has not accepted updated documents', async () => {
+    const { LegalAcceptanceGate } = await import('./legal-acceptance-gate');
+
+    render(
+      <LegalAcceptanceGate scope="subscription" subscriptionMode="update" />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Confirmer et accéder à Patriviz' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('link', { name: 'Exercer mon droit de rétractation' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
   });
 
   it('renders one combined paid gate when app-wide and subscription documents are due', async () => {

@@ -45,10 +45,15 @@ an update.
    can access the account.
 3. If self-service is not possible, use the admin account export after the
    required step-up verification.
-4. Transfer the export through a controlled channel appropriate for personal and
+4. For a formal access or export request, separately check `BillingWithdrawal`
+   and `BillingServiceConsent` for the verified `profileId` or `userId`, including
+   evidence retained after account deletion. The current self-service and admin
+   JSON exports do not include these records. Include only relevant receipt,
+   consent, refund and delivery evidence in a controlled response.
+5. Transfer the export through a controlled channel appropriate for personal and
    financial data. Do not attach full exports to public issue trackers or broad
    support threads.
-5. Record the request date, response date, status, and operator. Avoid keeping a
+6. Record the request date, response date, status, and operator. Avoid keeping a
    copy of the export unless a specific legal or operational reason requires it.
 
 ## Deletion Or Anonymization Workflow
@@ -63,11 +68,28 @@ an update.
    sessions, and OAuth accounts are removed; the user/profile shell is retained
    only as an anonymized tombstone. Legal document acceptance evidence is
    pseudonymized, kept only until its configured retention date, then deleted by
-   the scheduled purge.
+   the scheduled purge. Billing withdrawal and express service-start consent
+   evidence may remain separately under the retention rule below; account
+   deletion does not itself purge these records.
 5. Tell the user that technical backups may retain deleted data until the backup
    retention period expires.
 6. Record the request date, completion date, status, and operator. Do not keep
    unnecessary personal details in the request record.
+
+## Withdrawal And Consent Evidence
+
+- The withdrawal receipt contains identifying information and an immutable
+  declaration. Restrict access to the account holder and authorized operators;
+  never place receipt text, email addresses or names in logs or support tickets.
+- The legal purge removes settled withdrawals five years after submission and
+  unreferenced service-start consents five years after acceptance. It retains
+  unresolved refunds, manual-review cases and undelivered receipts until they
+  are resolved. Review an erasure request against those remaining purposes and
+  document any exception without copying the full evidence into the request log.
+- If Resend sending is enabled, verify the actual account retention, DPA,
+  processing locations and provider-side export/deletion options before launch.
+  For a rights request, check relevant provider-held receipt data separately;
+  do not assume local record deletion removes a provider copy.
 
 ## Backup And Restore Rules
 
@@ -81,7 +103,7 @@ an update.
 - Re-apply deletion or anonymization when a restore reintroduces data that
   should no longer be active.
 - Re-run or monitor the legal acceptance purge when a restore reintroduces
-  expired pseudonymized acceptance evidence.
+  expired pseudonymized acceptance or eligible withdrawal/consent evidence.
 - Record restore target, restore date, operator, source backup timestamp, and
   validation result.
 

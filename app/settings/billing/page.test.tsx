@@ -5,6 +5,7 @@ import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
 const mockGetAuthenticatedAppUser = jest.fn();
 const mockRequireCurrentProfile = jest.fn();
 const mockGetProfileBillingUsage = jest.fn();
+const mockGetWithdrawalPreview = jest.fn();
 const mockRefreshBillingSubscriptionFromStripeForProfile = jest.fn();
 const mockStripeCustomerRetrieve = jest.fn();
 const mockStripePaymentMethodsList = jest.fn();
@@ -30,6 +31,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/billing/billing-usage', () => ({
   getProfileBillingUsage: mockGetProfileBillingUsage,
+}));
+
+jest.mock('@/lib/billing/withdrawal-workflow', () => ({
+  getWithdrawalPreview: mockGetWithdrawalPreview,
 }));
 
 jest.mock('@/lib/billing/subscription-refresh', () => ({
@@ -99,6 +104,7 @@ jest.mock('./billing-cancellation-banner', () => ({
 
 describe('billing settings page', () => {
   beforeEach(() => {
+    mockGetWithdrawalPreview.mockResolvedValue({ status: 'no_contract' });
     mockGetAuthenticatedAppUser.mockResolvedValue({
       email: 'owner@example.com',
       requiresSubscriptionLegalAcceptance: false,
@@ -137,6 +143,11 @@ describe('billing settings page', () => {
     render(await BillingSettingsPage());
 
     expect(
+      screen.queryByRole('link', { name: 'Se rétracter de mon abonnement' }),
+    ).toBeNull();
+    expect(screen.queryByText('Droit de rétractation')).toBeNull();
+
+    expect(
       mockRefreshBillingSubscriptionFromStripeForProfile,
     ).toHaveBeenCalledWith('profile-1');
     expect(screen.getByRole('heading', { name: 'Abonnement' })).toBeTruthy();
@@ -159,6 +170,94 @@ describe('billing settings page', () => {
         .getByRole('progressbar', { name: 'Valorisations' })
         .getAttribute('aria-valuenow'),
     ).toBe('9');
+  });
+
+  it('shows withdrawal only for a server-confirmed eligible contract', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: { plan: 'PRO', subscriptionStatus: 'ACTIVE' },
+      }),
+    );
+    mockGetWithdrawalPreview.mockResolvedValue({ status: 'eligible' });
+    const { default: BillingSettingsPage } = await import('./page');
+    render(await BillingSettingsPage());
+
+    expect(mockGetWithdrawalPreview).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
+    expect(
+      screen.getByRole('link', { name: 'Se rétracter de mon abonnement' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
+    expect(
+      screen.queryByRole('link', { name: 'Consulter ma rétractation' }),
+    ).toBeNull();
+  });
+
+  it('keeps access to the registered withdrawal and receipt after returning to free', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    mockGetWithdrawalPreview.mockResolvedValue({ status: 'accepted' });
+    const { default: BillingSettingsPage } = await import('./page');
+    render(await BillingSettingsPage());
+
+    expect(
+      screen.getByRole('link', { name: 'Consulter ma rétractation' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
+    expect(
+      screen.getByText(/téléchargez votre accusé de réception/),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('link', { name: 'Se rétracter de mon abonnement' }),
+    ).toBeNull();
+  });
+
+  it.each(['expired', 'no_contract'])(
+    'hides the block for a paid contract with %s eligibility',
+    async (status) => {
+      mockGetProfileBillingUsage.mockResolvedValue(
+        createBillingUsage({
+          subscription: { plan: 'PRO', subscriptionStatus: 'ACTIVE' },
+        }),
+      );
+      mockGetWithdrawalPreview.mockResolvedValue({ status });
+      const { default: BillingSettingsPage } = await import('./page');
+      render(await BillingSettingsPage());
+
+      expect(screen.queryByText('Droit de rétractation')).toBeNull();
+      expect(
+        screen.queryByRole('link', { name: /rétractation|rétracter/ }),
+      ).toBeNull();
+    },
+  );
+
+  it('keeps navigation to withdrawal during a provider outage without offering direct confirmation', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: { plan: 'PRO', subscriptionStatus: 'ACTIVE' },
+      }),
+    );
+    mockGetWithdrawalPreview.mockResolvedValue({ status: 'unavailable' });
+    const { default: Page } = await import('./page');
+    render(await Page());
+    expect(
+      screen.getByRole('link', { name: 'Accéder à la rétractation' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal');
+    expect(
+      screen.queryByRole('button', { name: 'Confirmer la rétractation' }),
+    ).toBeNull();
+  });
+
+  it('keeps receipt history accessible when the new contract is expired', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    mockGetWithdrawalPreview.mockResolvedValue({
+      status: 'expired',
+      hasHistory: true,
+    });
+    const { default: Page } = await import('./page');
+    render(await Page());
+    expect(
+      screen.getByRole('link', { name: 'Consulter mes rétractations' }),
+    ).toHaveAttribute('href', '/settings/billing/withdrawal#historique');
   });
 
   it('renders bounded high usage for the pro plan', async () => {

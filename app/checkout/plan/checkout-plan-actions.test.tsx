@@ -38,6 +38,9 @@ describe('CheckoutPlanActions', () => {
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
     ).toHaveAttribute('href', '/privacy-policy');
     expect(checkoutButton).toBeDisabled();
+    expect(
+      screen.getByRole('checkbox', { name: /exécution immédiate/i }),
+    ).not.toBeChecked();
   });
 
   it('sends an explicit acceptance declaration when the checkbox is checked', async () => {
@@ -59,6 +62,9 @@ describe('CheckoutPlanActions', () => {
       }),
     );
     fireEvent.click(
+      screen.getByRole('checkbox', { name: /exécution immédiate/i }),
+    );
+    fireEvent.click(
       screen.getByRole('button', { name: /Continuer vers le paiement/ }),
     );
 
@@ -69,6 +75,7 @@ describe('CheckoutPlanActions', () => {
           body: JSON.stringify({
             acceptedTerms: true,
             billingInterval: 'annual',
+            immediateServiceConsent: true,
             plan: 'PRO',
           }),
         }),
@@ -89,9 +96,14 @@ describe('CheckoutPlanActions', () => {
       />,
     );
 
+    const checkoutButton = screen.getByRole('button', {
+      name: /Continuer vers le paiement/,
+    });
+    expect(checkoutButton).toBeDisabled();
     fireEvent.click(
-      screen.getByRole('button', { name: /Continuer vers le paiement/ }),
+      screen.getByRole('checkbox', { name: /exécution immédiate/i }),
     );
+    fireEvent.click(checkoutButton);
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -99,6 +111,7 @@ describe('CheckoutPlanActions', () => {
         expect.objectContaining({
           body: JSON.stringify({
             billingInterval: 'monthly',
+            immediateServiceConsent: true,
             plan: 'ESSENTIAL',
           }),
         }),
@@ -109,6 +122,24 @@ describe('CheckoutPlanActions', () => {
         name: 'Accepter les conditions avant paiement',
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it('explains the prorated amount before a separate express consent', () => {
+    render(
+      <CheckoutPlanActions
+        billingInterval="monthly"
+        plan="PRO"
+        requiresLegalAcceptance={false}
+      />,
+    );
+
+    expect(
+      screen.getByText(/montant proportionnel au service fourni/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/prix réellement payé/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: /exécution immédiate/i }),
+    ).not.toBeChecked();
   });
 });
 

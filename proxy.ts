@@ -100,6 +100,9 @@ const SESSION_INDEPENDENT_PATHS: ReadonlySet<string> = new Set([
   '/api/billing/checkout',
   '/api/billing/portal',
   '/api/billing/webhook',
+  APP_ROUTES.billingWithdrawal,
+  APP_ROUTES.billingWithdrawalReceipt,
+  '/api/cron/billing-withdrawals',
   '/api/cron/legal-acceptance-purge',
   '/api/cron/portfolio-import-cleanup',
   '/api/cron/session-cleanup',
@@ -284,6 +287,7 @@ function getRouteRateLimitPolicy(pathname: string) {
   }
 
   if (
+    pathname === '/api/cron/billing-withdrawals' ||
     pathname === '/api/cron/portfolio-import-cleanup' ||
     pathname === '/api/cron/legal-acceptance-purge' ||
     pathname === '/api/cron/session-cleanup'

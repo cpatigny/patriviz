@@ -56,6 +56,9 @@ const SESSION_INDEPENDENT_HANDLER_PATHS = [
   '/api/billing/checkout',
   '/api/billing/portal',
   '/api/billing/webhook',
+  '/api/billing/withdrawal',
+  '/api/billing/withdrawal/receipt',
+  '/api/cron/billing-withdrawals',
   '/api/cron/legal-acceptance-purge',
   '/api/cron/portfolio-import-cleanup',
   '/api/cron/session-cleanup',
@@ -212,6 +215,15 @@ describe('proxy', () => {
         }),
       );
       expect(mockAuthProxy).not.toHaveBeenCalled();
+
+      if (pathname.startsWith('/api/cron/')) {
+        expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+          expect.objectContaining({
+            policyName: RATE_LIMIT_POLICY_NAMES.cronEndpoint,
+            route: pathname,
+          }),
+        );
+      }
 
       mockAuthProxy.mockClear();
       mockEnforceRateLimit.mockClear();

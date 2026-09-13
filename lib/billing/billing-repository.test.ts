@@ -16,6 +16,31 @@ jest.mock('@/lib/prisma', () => ({
 }));
 
 describe('billing repository', () => {
+  it('keeps an accepted withdrawn contract free even when a newer active event arrives', async () => {
+    const transaction = createBillingTransactionMock({
+      findUniqueResults: [createBillingSubscriptionSummary()],
+      updateCount: 1,
+    });
+    transaction.billingWithdrawal.findFirst.mockResolvedValue({
+      id: 'withdrawal',
+    } as never);
+    const { upsertBillingSubscriptionFromStripeEventInTransaction } =
+      await import('./billing-repository');
+    await upsertBillingSubscriptionFromStripeEventInTransaction(
+      transaction as never,
+      createPersistInput({ stripeEventCreatedAt: new Date() }),
+    );
+    expect(transaction.$executeRaw).toHaveBeenCalled();
+    expect(transaction.billingSubscription.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          plan: 'FREE',
+          subscriptionStatus: 'CANCELED',
+          cancelAtPeriodEnd: false,
+        }),
+      }),
+    );
+  });
   it('updates billing state when the Stripe event is newer than the stored event', async () => {
     const transaction = createBillingTransactionMock({
       findUniqueResults: [createBillingSubscriptionSummary()],
@@ -229,6 +254,10 @@ function createBillingTransactionMock({
   updateCount: number;
 }) {
   return {
+    $executeRaw: jest.fn().mockResolvedValue(1 as never),
+    billingWithdrawal: {
+      findFirst: jest.fn().mockResolvedValue(null as never),
+    },
     billingSubscription: {
       create: jest.fn().mockResolvedValue(createResult as never),
       findMany: jest.fn().mockResolvedValue(findManyResult as never),

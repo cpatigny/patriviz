@@ -4,6 +4,11 @@ import type React from 'react';
 
 const requireAuthenticatedAdminAppUserMock = jest.fn<() => Promise<unknown>>();
 const requireCurrentProfileMock = jest.fn<() => Promise<unknown>>();
+const listAdminWithdrawalsMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+jest.mock('@/lib/billing/admin-withdrawal-repository', () => ({
+  listAdminWithdrawals: listAdminWithdrawalsMock,
+}));
 const findAdminAccountDetailByIdMock =
   jest.fn<(userId: string) => Promise<unknown>>();
 const findSensitiveAuthReadinessByUserIdMock =
@@ -164,6 +169,7 @@ jest.mock('../admin-user-export-button', () => ({
 describe('AdminAccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    listAdminWithdrawalsMock.mockResolvedValue({ items: [], nextCursor: null });
     notFoundMock.mockImplementation(() => {
       throw new Error('NEXT_NOT_FOUND');
     });
@@ -261,6 +267,38 @@ describe('AdminAccountDetailPage', () => {
       role: 'USER',
       status: 'ACTIVE',
     });
+  });
+
+  it('loads only this user and profile withdrawal history and links the complete history', async () => {
+    const { default: Page } = await import('./page');
+    render(await Page({ params: Promise.resolve({ userId: 'user-1' }) }));
+    expect(listAdminWithdrawalsMock).toHaveBeenCalledWith({
+      userId: 'user-1',
+      profileId: 'profile-1',
+      limit: 5,
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Rétractations' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'Voir tout l’historique des rétractations',
+      }),
+    ).toHaveAttribute(
+      'href',
+      '/admin/withdrawals?userId=user-1&profileId=profile-1',
+    );
+  });
+
+  it('does not load withdrawal history when admin access is denied', async () => {
+    requireAuthenticatedAdminAppUserMock.mockRejectedValueOnce(
+      new Error('FORBIDDEN'),
+    );
+    const { default: Page } = await import('./page');
+    await expect(
+      Page({ params: Promise.resolve({ userId: 'user-1' }) }),
+    ).rejects.toThrow('FORBIDDEN');
+    expect(listAdminWithdrawalsMock).not.toHaveBeenCalled();
   });
 
   it('renders non-financial account details for admins', async () => {

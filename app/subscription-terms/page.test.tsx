@@ -65,7 +65,12 @@ describe('SubscriptionTermsPage', () => {
     expect(archive).toContain('https://www.cm2c.net/declarer-un-litige.php');
     expect(archive).not.toContain('draft V1');
     expect(archive).not.toContain('mise en production payante');
-    expect(CURRENT_SUBSCRIPTION_TERMS_VERSION).toBe('2026-07-08');
+    expect(archive).toContain('/settings/billing/withdrawal');
+    expect(archive).toContain('14 jours calendaires');
+    expect(archive).toContain('prix réellement payé');
+    expect(archive).toContain('Modèle de formulaire de rétractation');
+    expect(archive).toContain('14 jours à compter de la date');
+    expect(CURRENT_SUBSCRIPTION_TERMS_VERSION).toBe('2026-09-12');
   });
 });
 

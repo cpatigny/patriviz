@@ -168,6 +168,13 @@ function LegalAcceptanceGateForm(props: LegalAcceptanceGateProps) {
             Confirmer et accéder à Patriviz
           </ActionButton>
         </form>
+        <p className="text-sm leading-6 text-muted-foreground">
+          Si vous avez un abonnement, votre droit de rétractation reste
+          accessible pendant cette mise à jour.{' '}
+          <LegalGateLink href={APP_ROUTES.settingsWithdrawal}>
+            Exercer mon droit de rétractation
+          </LegalGateLink>
+        </p>
       </div>
     </section>
   );
