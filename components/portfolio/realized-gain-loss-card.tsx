@@ -36,7 +36,7 @@ export function RealizedGainLossCard({
   const nonComputable = summary.status === 'not_computable';
 
   return (
-    <Card className="h-full px-6 py-6">
+    <Card className="px-6 py-6">
       <div className="space-y-3">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
