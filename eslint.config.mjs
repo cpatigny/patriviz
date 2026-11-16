@@ -72,6 +72,8 @@ const eslintConfig = defineConfig([
     'lib/generated/prisma/**',
     'playwright-report/**',
     'test-results/**',
+    // Upstream dependency source with a minimal, regression-tested security patch.
+    'vendor/deepmerge/**',
   ]),
 ]);
 
