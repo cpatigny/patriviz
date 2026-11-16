@@ -11,3 +11,5 @@ coverage
 .env.production
 package-lock.json
 lib/generated/prisma
+vendor/deepmerge/index.cjs
+vendor/deepmerge/index.d.ts

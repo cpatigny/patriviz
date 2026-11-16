@@ -5,6 +5,18 @@ such as PEA, CTO, assurance-vie, and crypto portfolios.
 
 ## Local setup
 
+### Dependency security
+
+Install the locked dependencies with `npm ci`. The npm overrides include patched
+`glob` and `minimatch` versions for tooling whose declared ranges still select
+vulnerable releases. `deepmerge` uses a small local security patch because no
+fixed upstream release is available; see [its provenance and removal guidance](vendor/deepmerge/README.md).
+Keep `vendor/deepmerge` in the checkout when installing or building.
+
+Run `npm audit` for all dependencies and `npm audit --omit=dev --audit-level=high`
+for the production gate used by CI. Local dependency patches also require their
+regression tests, since npm audit does not inspect local package contents.
+
 ### Database
 
 The default development database is a local Docker Postgres instance on
