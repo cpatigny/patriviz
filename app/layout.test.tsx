@@ -3,40 +3,23 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const headersMock = jest.fn<() => Promise<Headers>>();
-const cookiesMock = jest.fn<
-  () => Promise<{
-    get: (name: string) => { value: string } | undefined;
-  }>
->();
 const themeProviderMock = jest.fn(
   ({ children }: { children: ReactNode; nonce?: string }) => (
     <div data-testid="theme-provider">{children}</div>
   ),
 );
+const siteFooterMock = jest.fn(({ variant }: { variant: string }) => (
+  <footer data-variant={variant}>Footer</footer>
+));
 
-jest.mock('next/headers', () => ({
-  cookies: cookiesMock,
-  headers: headersMock,
-}));
+jest.mock('next/headers', () => ({ headers: headersMock }));
 
 jest.mock('@/components/app/theme-provider', () => ({
   ThemeProvider: themeProviderMock,
 }));
 
 jest.mock('@/components/app/site-footer', () => ({
-  SiteFooter: () => <footer>Footer</footer>,
-}));
-
-jest.mock('@/components/analytics/analytics-consent-manager', () => ({
-  AnalyticsConsentManager: ({
-    initialStatus,
-    nonce,
-  }: {
-    initialStatus?: string;
-    nonce?: string;
-  }) => (
-    <div data-analytics-nonce={nonce}>Analytics consent: {initialStatus}</div>
-  ),
+  SiteFooter: siteFooterMock,
 }));
 
 jest.mock('@/components/ui/sonner', () => ({
@@ -52,7 +35,6 @@ jest.mock('@/components/ui/tooltip', () => ({
 describe('RootLayout', () => {
   it('passes the CSP nonce header to the theme provider', async () => {
     headersMock.mockResolvedValue(new Headers({ 'x-nonce': 'nonce-value' }));
-    cookiesMock.mockResolvedValue({ get: () => undefined });
     const { default: RootLayout } = await import('./layout');
 
     const html = renderToStaticMarkup(
@@ -63,7 +45,21 @@ describe('RootLayout', () => {
     expect(themeProviderMock.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({ nonce: 'nonce-value' }),
     );
-    expect(html).toContain('data-analytics-nonce="nonce-value"');
+    expect(html).not.toContain('Analytics consent');
+    expect(html).toContain('data-variant="public"');
+  });
+
+  it('renders the full footer for a protected page marked by the proxy', async () => {
+    headersMock.mockResolvedValue(
+      new Headers({ 'x-patriviz-private-page': '1' }),
+    );
+    const { default: RootLayout } = await import('./layout');
+
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: <main>Dashboard</main> }),
+    );
+
+    expect(html).toContain('data-variant="private"');
   });
 
   it('declares installable web app metadata with theme-aware viewport colors', async () => {
@@ -91,26 +87,5 @@ describe('RootLayout', () => {
       { media: '(prefers-color-scheme: light)', color: '#f5f7fa' },
       { media: '(prefers-color-scheme: dark)', color: '#0a151b' },
     ]);
-  });
-
-  it('passes the current analytics consent cookie status to the server render', async () => {
-    headersMock.mockResolvedValue(new Headers({ 'x-nonce': 'nonce-value' }));
-    cookiesMock.mockResolvedValue({
-      get: () => ({
-        value: encodeURIComponent(
-          JSON.stringify({
-            status: 'denied',
-            version: 'analytics-consent-v5',
-          }),
-        ),
-      }),
-    });
-    const { default: RootLayout } = await import('./layout');
-
-    const html = renderToStaticMarkup(
-      await RootLayout({ children: <main>Dashboard</main> }),
-    );
-
-    expect(html).toContain('Analytics consent: denied');
   });
 });

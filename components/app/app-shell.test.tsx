@@ -117,9 +117,9 @@ describe('AppShell', () => {
     expect(sidebar).toContainElement(
       sidebar.querySelector('a[href="/dashboard"]'),
     );
-    expect(sidebar).toContainElement(
-      screen.getByRole('link', { name: APP_SHELL_COPY.subscription }),
-    );
+    expect(
+      screen.queryByRole('link', { name: APP_SHELL_COPY.subscription }),
+    ).toBeNull();
     expect(sidebar).toContainElement(
       screen.getByRole('link', { name: APP_SHELL_COPY.settings }),
     );

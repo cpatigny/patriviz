@@ -34,6 +34,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
+      ADMIN_EMAIL: owner@example.test
       AUTH_SECRET: test-auth-secret
       AUTH_GOOGLE_ID: test-google-id
       AUTH_GOOGLE_SECRET: test-google-secret
@@ -123,6 +124,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
+      ADMIN_EMAIL: owner@example.test
       AUTH_SECRET: test-auth-secret
       AUTH_GOOGLE_ID: test-google-id
       AUTH_GOOGLE_SECRET: test-google-secret

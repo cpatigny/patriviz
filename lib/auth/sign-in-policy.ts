@@ -63,7 +63,7 @@ export function isBootstrapAdminEmail(
 
 /**
  * Decides whether a Google account is allowed to continue the sign-in flow.
- * Patriviz is public, so any OAuth account with a normalized email can sign in.
+ * Provider email validation precedes the separate private invitation check.
  *
  * @param email Candidate sign-in email.
  * @returns `true` when the provider returned an email, otherwise the shared
@@ -80,7 +80,7 @@ export function getPublicSignInResult(email?: string | null) {
 }
 
 /**
- * Decides whether a public Google account can sign in, including the persisted
+ * Decides whether a Google account can sign in, including the persisted
  * ban policy when the user already exists.
  *
  * @param isUserBannedByEmail Optional persistence callback for ban lookups.
@@ -144,7 +144,6 @@ export async function syncBootstrapAdminRole(
   updateUserRoleByEmail: UpdateUserRoleByEmail | undefined,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
-  hasActiveOwner?: HasActiveOwner,
 ) {
   const normalizedEmail = normalizeEmail(email);
 
@@ -156,14 +155,9 @@ export async function syncBootstrapAdminRole(
     return false;
   }
 
-  const ownerExists = hasActiveOwner
-    ? await hasActiveOwner(normalizedEmail)
-    : false;
-
-  await updateUserRoleByEmail(
-    normalizedEmail,
-    ownerExists ? DEFAULT_ADMIN_ROLE : DEFAULT_OWNER_ROLE,
-  );
+  // The configured private-app owner must retain invitation management even
+  // when historical OWNER rows still exist for accounts that are no longer invited.
+  await updateUserRoleByEmail(normalizedEmail, DEFAULT_OWNER_ROLE);
 
   return true;
 }

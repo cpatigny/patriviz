@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { chooseTheme } from './public-theme-helper';
+import { signInWithSeededSession } from './auth-helpers';
 
 const ROUTES = [
   '/import-csv-portefeuille',
@@ -20,11 +21,14 @@ for (const width of [390, 1280]) {
   for (const route of ROUTES) {
     test(`${route} preserves readable content and working guide anchors at ${width}px`, async ({
       page,
+      context,
     }) => {
+      await signInWithSeededSession(context, {
+        email: `reading-${width}-${route.slice(1)}@example.test`,
+      });
       await page.setViewportSize({ width, height: 900 });
       const response = await page.goto(route);
       expect(response?.status()).toBe(200);
-      await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',

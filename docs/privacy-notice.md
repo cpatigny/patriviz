@@ -1,12 +1,14 @@
 # Privacy Notice
 
 Patriviz is a financial dashboard for tracking and visualizing consolidated
-portfolio data. Public pages may be accessible freely, while portfolio
-management features require a user account or access authorization. Patriviz
+portfolio data. Only the sign-in entry and current terms and privacy pages are
+public; every other page requires a Google account invited by the configured
+owner. Patriviz
 processes financial portfolio data, authentication data, and operational
 diagnostics needed to keep the service secure and reliable.
 
-The data controller is the operator of the Patriviz service. Privacy requests
+The data controller is Clément Patigny after the professional activity has
+ceased. Privacy requests
 can be sent to `support@patriviz.com`.
 
 ## Legal Bases
@@ -46,18 +48,16 @@ operator's instructions.
 
 The main providers used are:
 
-| Provider   | Role                                                                  | Data potentially concerned                                                                                                                                                                                     |
-| ---------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Vercel     | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                                                                                 |
-| Neon       | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                                                                                |
-| Upstash    | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                                                                                 |
-| Sentry     | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible                                                            |
-| Google     | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                                                                                       |
-| PostHog    | Consent-gated product analytics on EU Cloud                           | Generic public-page, onboarding, import, and activation events only after opt-in consent, plus PostHog-generated pseudonymous technical identifiers, without financial values or raw Patriviz user identifiers |
-| Google Ads | Consent-gated signup conversion measurement                           | Successful signup event and a fixed measurement value, without email, raw Patriviz user identifiers, portfolio data, or real transaction amounts                                                               |
+| Provider | Role                                                                  | Data potentially concerned                                                                                                                          |
+| -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel   | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                      |
+| Neon     | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                     |
+| Upstash  | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                      |
+| Sentry   | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible |
+| Google   | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                            |
 
-Stripe processes subscription payments and refunds, including billing identity,
-email, subscription, invoice and payment data. When configured, Resend delivers
+Historical Stripe records can include billing identity, email, subscription,
+invoice and payment data from the former paid service. When configured, Resend delivers
 withdrawal receipts to the authenticated account email; it receives that email
 address and the immutable receipt text. Resend production setup, including its
 account region and data-processing terms, remains pending. See the
@@ -90,16 +90,12 @@ Health endpoints expose only service status:
 Health responses must not expose secrets, connection strings, user data, row
 counts, portfolio values, or database error details.
 
-## Cookies, Analytics, And Session Replay
+## Cookies And Product Analytics
 
-Patriviz may use PostHog EU Cloud for optional analytics and Google Ads for
-signup conversion measurement only after explicit opt-in consent. PostHog is
-limited to public-page audience measurement and signup, first persisted
-valuation and verified first subscription-payment milestones. Google Ads
-receives only the successful signup event with a fixed measurement value;
-enhanced conversions, remarketing, and ad personalization remain disabled. The
-browser consent value is versioned; missing, invalid, outdated, or denied
-consent keeps both services disabled until a new acceptance is recorded.
+The private app does not load PostHog, send product analytics events, or run
+Google Ads conversion measurement. Its former analytics endpoint returns 410,
+and historical consent cookies do not reactivate measurement. No optional
+analytics consent banner or preferences control is displayed.
 
 The required cookies or equivalent client-side mechanisms are strictly
 necessary for the service: authentication, session security, abuse protection,
@@ -110,28 +106,12 @@ verification markers are server-side operational mechanisms. They are used only
 to provide and secure the service, not for advertising, cross-site tracking, or
 audience measurement.
 
-Analytics events must not include emails, names, raw Patriviz
-user/profile/account ids, financial values, ISINs, tickers, account labels, raw
-referrers, query strings, full UTM payloads, raw error messages, imported CSV
-contents, or user-provided content. Allowed properties are limited to strict
-enums, normalized paths, and PostHog-generated pseudonymous technical
-identifiers needed for analytics delivery, including source, account kind,
-import kind, generic error category, and onboarding step. PostHog Session
-Replay, surveys, toolbar, heatmaps, web vitals, logs, error tracking, feature
-flags, autocapture, and enrichment plugins must remain disabled unless a
-separate privacy review changes this policy.
-
-After consent, the optional `patriviz_acquisition` cookie retains the first
-recognized campaign for at most 30 days. Only predefined source, medium and
-campaign labels are extracted from UTM parameters; arbitrary values and click
-identifiers are discarded. Refusal clears this cookie. Internal per-profile
-`AnalyticsJourney` claims prevent duplicate conversions and are deleted during
-account deletion; their profile identifiers never enter PostHog or Google Ads payloads.
-Milestones are claimed before browser delivery, so interrupted requests or
-blocked telemetry can undercount conversions. Existing valuations and
-subscriptions establish a baseline instead of creating historical conversions.
-See [the journey verification guide](user-journey-qa.md) for the campaign
-allowlist and staging scenarios.
+Previously stored `patriviz_analytics_consent` and `patriviz_acquisition`
+cookies may remain in a browser until expiration or deletion, but the private
+app no longer reads them for measurement or renews them. Historical internal
+`AnalyticsJourney` rows remain subject to account deletion. Product analytics,
+session replay, profiling and marketing measurement require a separate privacy
+review before any future reactivation.
 
 ## Retention And Access
 

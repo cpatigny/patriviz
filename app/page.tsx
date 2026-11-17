@@ -1,212 +1,69 @@
 import type { Metadata } from 'next';
-import { PublicHeaderServer } from '@/components/app/public-header-server';
-import { AnalyticsPageView } from '@/components/analytics/analytics-page-view';
-import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
-import { JsonLdScript } from '@/components/seo/json-ld-script';
-import {
-  BILLING_PLAN_MONTHLY_PRICES,
-  BILLING_PLANS,
-} from '@/lib/billing/billing-plans';
-import { APP_ROUTES } from '@/lib/constants/routes';
-import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
-import { SCHEMA_ENTITY_IDS } from '@/lib/seo/schema-entities';
-import { LandingHero } from './_marketing/landing-hero';
-import { LandingProofSections } from './_marketing/landing-proof-sections';
-import { LandingGettingStarted } from './_marketing/landing-getting-started';
-import {
-  LandingPricingSection,
-  pricingPlans,
-} from './_marketing/landing-pricing-section';
+import Link from 'next/link';
 
-const HOME_INTENT = PUBLIC_PAGE_INTENTS[APP_ROUTES.home];
-const HOME_DESCRIPTION = HOME_INTENT.description;
+import { SignInButton } from '@/components/auth/sign-in-button';
+import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 export const metadata: Metadata = {
-  title: HOME_INTENT.title,
-  description: HOME_DESCRIPTION,
-  alternates: {
-    canonical: APP_ROUTES.home,
-  },
-  openGraph: {
-    title: `${HOME_INTENT.title} | Patriviz`,
-    description: HOME_DESCRIPTION,
-    url: APP_ROUTES.home,
-    siteName: 'Patriviz',
-    locale: 'fr_FR',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${HOME_INTENT.title} | Patriviz`,
-    description: HOME_DESCRIPTION,
-  },
+  title: 'Accès privé',
+  description:
+    'Patriviz est un espace privé de suivi patrimonial accessible sur invitation.',
+  robots: { index: false, follow: false },
 };
 
-const trustHighlights = [
-  'Pas d’identifiants bancaires demandés',
-  'Pas de synchronisation automatique',
-  'Données ajoutées, corrigées et supprimées par vous',
-  'Export et suppression du compte depuis l’espace utilisateur',
-] as const;
+type HomePageProps = {
+  searchParams?: Promise<{ error?: string | string[] }>;
+};
 
-const conversionObjections = [
-  {
-    answer:
-      'Patriviz ne demande pas d’identifiants bancaires, courtier ou assurance-vie. Vous choisissez les données à saisir ou importer.',
-    objection: 'Je ne veux pas connecter mes comptes financiers.',
-  },
-  {
-    answer:
-      'Excel reste possible, mais Patriviz structure les comptes, supports, opérations, valorisations et calculs pour éviter un suivi dispersé.',
-    objection: 'J’ai déjà un fichier Excel.',
-  },
-  {
-    answer:
-      'Commencez par un premier compte et sa valeur actuelle. Vous pourrez enrichir l’historique et utiliser les imports CSV plus tard.',
-    objection: 'Je n’ai pas envie de tout ressaisir.',
-  },
-] as const;
+/** Presents the only public Patriviz entry and Google sign-in. */
+export default async function HomePage({ searchParams }: HomePageProps = {}) {
+  const params = await searchParams;
+  const error = Array.isArray(params?.error) ? params.error[0] : params?.error;
+  const denied = error === AUTH_ERROR_CODES.accessDenied;
 
-/**
- * Public landing page for Patriviz acquisition and Google sign-in.
- */
-export default async function HomePage() {
   return (
-    <>
-      <AnalyticsPageView
-        event="landing_viewed"
-        pathname={APP_ROUTES.home}
-        source="landing"
-      />
-      <PublicHeaderServer showLandingLinks />
-      <main className="min-h-screen overflow-x-hidden bg-background text-foreground">
-        <JsonLdScript data={buildHomeJsonLd()} />
-        <LandingHero />
-        <LandingProofSections />
-        <LandingGettingStarted />
-        <LandingPricingSection />
-        <ObjectionSection />
-        <OfferSection />
-      </main>
-    </>
-  );
-}
-
-function buildHomeJsonLd() {
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@id': SCHEMA_ENTITY_IDS.organization,
-        '@type': 'Organization',
-        name: 'Patriviz',
-        url: 'https://patriviz.com',
-        contactPoint: {
-          '@type': 'ContactPoint',
-          contactType: 'customer support',
-          url: 'https://patriviz.com/support',
-        },
-      },
-      {
-        '@id': SCHEMA_ENTITY_IDS.website,
-        '@type': 'WebSite',
-        description: HOME_DESCRIPTION,
-        inLanguage: 'fr-FR',
-        name: 'Patriviz',
-        publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
-        url: 'https://patriviz.com',
-      },
-      {
-        '@id': SCHEMA_ENTITY_IDS.software,
-        '@type': 'SoftwareApplication',
-        applicationCategory: 'FinanceApplication',
-        description: HOME_DESCRIPTION,
-        name: 'Patriviz',
-        offers: pricingPlans.map((plan) => ({
-          '@type': 'Offer',
-          name: plan.name,
-          price: plan.selectedPlan
-            ? BILLING_PLAN_MONTHLY_PRICES[plan.selectedPlan]
-            : BILLING_PLAN_MONTHLY_PRICES[BILLING_PLANS.free],
-          priceCurrency: 'EUR',
-        })),
-        operatingSystem: 'Web',
-        publisher: { '@id': SCHEMA_ENTITY_IDS.organization },
-        url: 'https://patriviz.com',
-      },
-    ],
-  };
-}
-
-function ObjectionSection() {
-  return (
-    <section
-      className="border-b border-border"
-      aria-labelledby="questions-title"
-    >
-      <div className="mx-auto grid max-w-7xl gap-8 px-6 py-16 lg:grid-cols-[0.75fr_1fr] lg:gap-20 lg:px-10 lg:py-24">
-        <div>
-          <h2
-            id="questions-title"
-            className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+    <main className="flex min-h-[70vh] flex-1 items-center justify-center bg-background px-6 py-16 text-foreground">
+      <section className="w-full max-w-xl rounded-2xl border border-border bg-card px-7 py-10 shadow-sm sm:px-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+          Patriviz
+        </p>
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+          Accès privé à votre suivi patrimonial
+        </h1>
+        <p className="mt-4 text-base leading-7 text-muted-foreground">
+          Patriviz est réservé aux personnes invitées. Connectez-vous avec
+          l’adresse Google autorisée pour retrouver votre espace.
+        </p>
+        {denied ? (
+          <p
+            role="alert"
+            className="mt-5 rounded-lg border border-destructive px-4 py-3 text-sm text-destructive"
           >
-            Avant de commencer
-          </h2>
-          <p className="mt-5 text-base leading-7 text-muted-foreground">
-            Pas de synchronisation automatique : vous choisissez les données à
-            renseigner, à corriger ou à supprimer.
+            Cette adresse Google n’est pas autorisée à accéder à Patriviz.
           </p>
+        ) : null}
+        <div className="mt-8">
+          <SignInButton redirectTo={APP_ROUTES.dashboard} />
         </div>
-        <dl className="divide-y divide-border">
-          {conversionObjections.map(({ answer, objection }) => (
-            <div key={objection} className="py-6 first:pt-0">
-              <dt className="text-lg font-semibold">{objection}</dt>
-              <dd className="mt-3 text-base leading-7 text-muted-foreground">
-                {answer}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  );
-}
-
-function OfferSection() {
-  return (
-    <section
-      id="connexion"
-      className="scroll-mt-24 bg-card"
-      aria-labelledby="invitation-title"
-    >
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 lg:grid-cols-[1fr_0.8fr] lg:gap-20 lg:px-10 lg:py-24">
-        <div>
-          <h2
-            id="invitation-title"
-            className="max-w-lg text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
+        <p className="mt-6 text-sm leading-6 text-muted-foreground">
+          En vous connectant, vous pourrez consulter les{' '}
+          <Link
+            href={APP_ROUTES.terms}
+            className="underline underline-offset-4"
           >
-            Commencez par un compte. Voyez déjà plus clair.
-          </h2>
-          <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-            Créez votre espace avec Google et ajoutez un premier compte. À vous
-            de voir si Patriviz remplace votre suivi actuel.
-          </p>
-          <SignInLinkButton
-            label="Commencer gratuitement"
-            className="mt-7 w-full py-4 sm:w-auto"
-          />
-        </div>
-        <div className="lg:pt-2">
-          <h3 className="text-lg font-semibold">
-            Vos données restent sous votre contrôle
-          </h3>
-          <ul className="mt-5 space-y-4 text-sm leading-6 text-muted-foreground">
-            {trustHighlights.map((highlight) => (
-              <li key={highlight}>{highlight}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
+            conditions d’utilisation
+          </Link>{' '}
+          et la{' '}
+          <Link
+            href={APP_ROUTES.privacy}
+            className="underline underline-offset-4"
+          >
+            politique de confidentialité
+          </Link>
+          .
+        </p>
+      </section>
+    </main>
   );
 }

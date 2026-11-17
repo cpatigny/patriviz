@@ -26,9 +26,17 @@ export async function seedAuthenticatedSession(input: {
   role?: UserRole;
   sensitiveAuthVerifiedAt?: Date | null;
   skipGlobalLegalAcceptance?: boolean;
+  skipInvitation?: boolean;
   status?: UserStatus;
 }) {
   const user = await seedUser(input);
+  if (!input.skipInvitation) {
+    await pool.query(
+      `INSERT INTO "AllowedGoogleEmail" ("id", "email", "createdByUserId", "updatedByUserId", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $3, NOW(), NOW()) ON CONFLICT ("email") DO NOTHING`,
+      [randomUUID(), user.email, user.id],
+    );
+  }
   const sessionToken = randomUUID();
   const expires = new Date(Date.now() + testSessionLifetimeMs);
 

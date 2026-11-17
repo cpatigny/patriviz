@@ -1,6 +1,6 @@
 # Patriviz
 
-Patriviz is a public French wealth dashboard for tracking investment accounts
+Patriviz is a private French wealth dashboard for tracking investment accounts
 such as PEA, CTO, assurance-vie, and crypto portfolios.
 
 ## Local setup
@@ -12,6 +12,10 @@ Install the locked dependencies with `npm ci`. The npm overrides include patched
 vulnerable releases. `deepmerge` uses a small local security patch because no
 fixed upstream release is available; see [its provenance and removal guidance](vendor/deepmerge/README.md).
 Keep `vendor/deepmerge` in the checkout when installing or building.
+The same local-patch approach is used for `picomatch` until an upstream fix for
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+is released; see [its provenance and tests](vendor/picomatch/PATRIVIZ-PATCH.md).
+Keep `vendor/picomatch` in the checkout when installing or building.
 
 Run `npm audit` for all dependencies and `npm audit --omit=dev --audit-level=high`
 for the production gate used by CI. Local dependency patches also require their
@@ -41,11 +45,8 @@ CRON_SECRET=...
 LEGAL_AUDIT_SECRET=...
 ```
 
-Google Ads signup conversion measurement is optional and consent-gated. Set
-`NEXT_PUBLIC_GOOGLE_ADS_ID` and
-`NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL` only in the Vercel Production
-environment. Because `NEXT_PUBLIC_` values are embedded during `next build`,
-redeploy production after adding or changing them.
+The private app does not load PostHog or collect product analytics. Historical
+Google Ads configuration stays disabled and should not be set for this mode.
 
 Start the local database and Redis:
 
@@ -101,7 +102,14 @@ Auth.js / NextAuth is configured with Prisma and a Google provider.
 Auth routes are exposed at `/api/auth/*`, the public entry page is `/`, and the
 protected application starts at `/dashboard`.
 
-Google sign-in is public for accounts that provide a normalized email address.
+Google sign-in requires an invitation managed by the configured owner. Set
+`ADMIN_EMAIL` before deploying: this address is always allowed, even when the
+invitation table is empty, and is the only account that can edit invitations.
+All invited accounts receive the former Pro limits without a subscription.
+Only `/`, `/terms`, and `/privacy-policy` are public pages. Former public pages
+require an authenticated invited account. Checkout and Customer Portal return
+HTTP 410 in private mode; the Stripe code and historical records remain for
+past operations.
 Access can still be blocked by setting a persisted user status to `BANNED`.
 
 For the first operator, set `ADMIN_EMAIL` in `.env` before signing in. If that
@@ -112,7 +120,7 @@ to `OWNER`; after an owner exists, the same bootstrap email is promoted only to
 Administrators can review user access from `/admin/accounts`. That screen is
 restricted to persisted admin or owner users.
 
-### Stripe Billing
+### Historical Stripe Billing
 
 Paid subscriptions use Stripe Checkout for first purchase and Stripe Customer
 Portal for upgrades, downgrades, cancellations, and payment-method updates.
@@ -430,11 +438,11 @@ rollback guidance, and launch smoke tests are documented in
 ## Privacy Notice
 
 Production data handling, observability boundaries, health checks, and the
-current consent-gated analytics/no-session-replay posture are documented in
+current no-product-analytics/no-session-replay posture are documented in
 [`docs/privacy-notice.md`](docs/privacy-notice.md).
 
-Public acquisition, first-account setup and consented conversion checks are
-documented in [`docs/user-journey-qa.md`](docs/user-journey-qa.md).
+Historical acquisition and conversion checks are documented in
+[`docs/user-journey-qa.md`](docs/user-journey-qa.md).
 
 ## Testing
 

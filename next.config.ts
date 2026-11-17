@@ -21,8 +21,6 @@ const REQUIRED_CSP_DIRECTIVES = {
 } as const;
 
 const VERCEL_LIVE_ORIGIN = 'https://vercel.live';
-const POSTHOG_EU_INGEST_ORIGIN = 'https://eu.i.posthog.com';
-const POSTHOG_EU_ASSET_ORIGIN = 'https://eu-assets.i.posthog.com';
 const GOOGLE_ADS_SCRIPT_ORIGINS = [
   'https://www.googletagmanager.com',
   'https://www.googleadservices.com',
@@ -57,7 +55,6 @@ const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
  * @param nonce Request nonce used by Next.js to authorize inline scripts.
  * @param sentryDsn Browser Sentry DSN used to derive the ingest origin.
  * @param vercelEnv Current Vercel deployment environment.
- * @param posthogHost Optional PostHog host allowed by the analytics policy.
  * @param googleAdsId Optional public Google Ads destination ID.
  * @param googleAdsSignupLabel Optional public signup conversion label.
  * @returns A normalized Content-Security-Policy header value.
@@ -67,8 +64,6 @@ export function createContentSecurityPolicy(
   nonce?: string,
   sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
   vercelEnv = process.env.VERCEL_ENV,
-  posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST ??
-    POSTHOG_EU_INGEST_ORIGIN,
   googleAdsId?: string,
   googleAdsSignupLabel?: string,
 ): string {
@@ -96,7 +91,6 @@ export function createContentSecurityPolicy(
   }
 
   applyOptionalConnectSource(directives, sentryDsn);
-  applyPostHogConnectSources(directives, posthogHost);
   applyGoogleAdsSources(
     directives,
     resolveGoogleAdsEnvironmentValue(
@@ -161,22 +155,6 @@ function applyOptionalConnectSource(
   if (origin) {
     directives['connect-src']?.push(origin);
   }
-}
-
-function applyPostHogConnectSources(
-  directives: Record<string, string[]>,
-  value?: string,
-) {
-  const origin = getHttpsOrigin(value);
-
-  if (origin !== POSTHOG_EU_INGEST_ORIGIN) {
-    return;
-  }
-
-  directives['connect-src']?.push(
-    POSTHOG_EU_INGEST_ORIGIN,
-    POSTHOG_EU_ASSET_ORIGIN,
-  );
 }
 
 function getHttpsOrigin(value?: string) {

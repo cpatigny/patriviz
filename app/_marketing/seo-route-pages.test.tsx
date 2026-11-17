@@ -45,7 +45,6 @@ import TwrCalculatorPage, {
 } from '@/app/calculateur-twr/page';
 import AboutPage, { metadata as aboutMetadata } from '@/app/a-propos/page';
 import DemoPage, { metadata as demoMetadata } from '@/app/demo/page';
-import HomePage, { metadata as homeMetadata } from '@/app/page';
 import CalculationMethodPage, {
   metadata as calculationMethodMetadata,
 } from '@/app/methode-calculs/page';
@@ -58,18 +57,16 @@ jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => <div data-testid="public-header" />,
 }));
 
+jest.mock('@/components/auth/sign-in-button', () => ({
+  SignInButton: () => <button>Continuer avec Google</button>,
+}));
+
 jest.mock('@/lib/analytics/client', () => ({
   ...jest.requireActual('@/lib/analytics/client'),
   captureAnalyticsEvent: jest.fn(),
 }));
 
 const routePages = [
-  {
-    component: HomePage,
-    h1: 'Votre patrimoine, enfin lisible.',
-    metadata: homeMetadata,
-    path: APP_ROUTES.home,
-  },
   {
     component: DemoPage,
     h1: 'Explorez un patrimoine fictif.',
@@ -311,7 +308,7 @@ describe('SEO route pages', () => {
     }
   });
 
-  it('keeps every indexable route unique in runtime metadata and its visible H1', async () => {
+  it('keeps archived guide routes distinct while the private sitemap stays empty', async () => {
     const sitemapPaths = sitemap()
       .map(({ url }) => new URL(url).pathname)
       .sort();
@@ -320,8 +317,10 @@ describe('SEO route pages', () => {
     const descriptions = routePages.map((route) => route.metadata.description);
     const h1s: string[] = [];
 
-    expect(routePaths).toEqual(sitemapPaths);
-    expect(routePages).toHaveLength(Object.keys(PUBLIC_PAGE_INTENTS).length);
+    expect(sitemapPaths).toEqual([]);
+    expect(routePaths).toHaveLength(
+      Object.keys(PUBLIC_PAGE_INTENTS).length - 1,
+    );
     expect(new Set(titles).size).toBe(titles.length);
     expect(new Set(descriptions).size).toBe(descriptions.length);
 

@@ -1,8 +1,8 @@
 {
   "privacy": {
-    "archivePath": "legal/archive/privacy/2026-09-12.md",
-    "hash": "62ec50e2054a1a0931a74bf8b818f2909581c4eba8735a18d69184c71bd6c73a",
-    "version": "2026-09-12"
+    "archivePath": "legal/archive/privacy/2026-11-17-2.md",
+    "hash": "acb590f0b7ed6d4e694fc181cbe4ff04188aeaa15ed275a287bb0d4fd34ba5dc",
+    "version": "2026-11-17-2"
   },
   "subscriptionTerms": {
     "archivePath": "legal/archive/subscription-terms/2026-09-12.md",
@@ -10,8 +10,8 @@
     "version": "2026-09-12"
   },
   "terms": {
-    "archivePath": "legal/archive/terms/2026-06-09.md",
-    "hash": "3add6011dc792c995f56c3a58367e46b2aa6b0881754b6104fce51c02965242f",
-    "version": "2026-06-09"
+    "archivePath": "legal/archive/terms/2026-11-17.md",
+    "hash": "17a276d1756f7a34220ac6f563b036607cc10455c6193479bcf3a5125142d4be",
+    "version": "2026-11-17"
   }
 }

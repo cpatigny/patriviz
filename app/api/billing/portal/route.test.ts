@@ -50,6 +50,7 @@ describe('billing portal route', () => {
   };
 
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     requireCurrentProfileMock.mockReset();
     enforceRateLimitMock.mockReset();
     findBillingSubscriptionByProfileIdMock.mockReset();
@@ -72,6 +73,18 @@ describe('billing portal route', () => {
     findCurrentLegalAcceptanceMock.mockResolvedValue({
       acceptedAt: new Date('2026-01-01T00:00:00.000Z'),
     } as never);
+  });
+
+  it('refuses new portal sessions in private mode before touching Stripe', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { POST } = await import('./route');
+    const response = await POST(
+      new Request('https://patriviz.test/api/billing/portal', {
+        method: 'POST',
+      }),
+    );
+    expect(response.status).toBe(410);
+    expect(getStripeClientMock).not.toHaveBeenCalled();
   });
 
   it('rejects cross-origin requests before opening Stripe', async () => {

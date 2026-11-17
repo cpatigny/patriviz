@@ -27,6 +27,7 @@ import {
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { findCurrentLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
 
 import { CheckoutPlanActions } from './checkout-plan-actions';
@@ -56,6 +57,7 @@ export const metadata: Metadata = {
 export default async function CheckoutPlanPage({
   searchParams = Promise.resolve({}),
 }: CheckoutPlanPageProps = {}) {
+  if (!isLegacyBillingEnabled()) redirect(APP_ROUTES.settings);
   const params = await searchParams;
   const selectedPlan = getSelectedPaidPlan(params.plan);
   const selectedInterval = getSelectedBillingInterval(params.interval);

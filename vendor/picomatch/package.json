@@ -1,0 +1,12 @@
+{
+  "name": "picomatch",
+  "version": "4.0.8-patriviz.1",
+  "private": true,
+  "description": "picomatch 4.0.7 with a local single-branch extglob ReDoS fix",
+  "main": "index.js",
+  "license": "MIT",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=12"
+  }
+}

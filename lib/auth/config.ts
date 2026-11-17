@@ -8,10 +8,10 @@
 import {
   resolvePublicSignInResult,
   syncBootstrapAdminRole,
-  type HasActiveOwner,
   type IsUserBannedByEmail,
   type UpdateUserRoleByEmail,
 } from '@/lib/auth/sign-in-policy';
+import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
 import type { Session, User } from 'next-auth';
 
 /**
@@ -20,8 +20,7 @@ import type { Session, User } from 'next-auth';
  * generated Prisma client everywhere.
  */
 type AuthPolicyDependencies = {
-  recordNewUserSignup?: (userId: string) => Promise<void>;
-  hasActiveOwner?: HasActiveOwner;
+  isAllowedGoogleEmail?: (email: string) => Promise<boolean>;
   isUserBannedByEmail?: IsUserBannedByEmail;
   updateUserRoleByEmail?: UpdateUserRoleByEmail;
 };
@@ -52,6 +51,13 @@ export function createAuthCallbacks(dependencies: AuthPolicyDependencies = {}) {
       return session;
     },
     async signIn({ user }: { user: { email?: string | null } }) {
+      if (
+        !user.email ||
+        !dependencies.isAllowedGoogleEmail ||
+        !(await dependencies.isAllowedGoogleEmail(user.email))
+      ) {
+        return ACCESS_DENIED_REDIRECT;
+      }
       return resolvePublicSignInResult(
         dependencies.isUserBannedByEmail,
         user.email,
@@ -74,26 +80,12 @@ export function createAuthEvents(
   options: AuthPolicyOptions = {},
 ) {
   return {
-    async signIn({
-      user,
-      isNewUser,
-    }: {
-      user: { id?: string; email?: string | null };
-      isNewUser?: boolean;
-    }) {
+    async signIn({ user }: { user: { id?: string; email?: string | null } }) {
       await syncBootstrapAdminRole(
         dependencies.updateUserRoleByEmail,
         user.email,
         options.adminEmail,
-        dependencies.hasActiveOwner,
       );
-      if (isNewUser && user.id && dependencies.recordNewUserSignup) {
-        try {
-          await dependencies.recordNewUserSignup(user.id);
-        } catch {
-          // Optional acquisition analytics must never interrupt authentication.
-        }
-      }
     },
   };
 }

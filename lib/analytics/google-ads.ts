@@ -117,6 +117,7 @@ export function denyGoogleAdsConsent(): void {
 }
 
 function getGoogleAdsConfiguration() {
+  if (process.env.NEXT_PUBLIC_LEGACY_ADS_ENABLED !== 'true') return null;
   const id = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID?.trim();
   const signupLabel =
     process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL?.trim();

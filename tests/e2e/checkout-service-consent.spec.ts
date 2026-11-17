@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import {
   resetPortfolioAccountsE2EState,
-  seedCheckoutLegalAcceptance,
   signInWithSeededSession,
 } from './portfolio-accounts-helpers';
 
@@ -10,77 +9,41 @@ test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
 });
 
-test('checkout requires separate terms and immediate-service declarations', async ({
+test('private users cannot reach historical checkout or create a Stripe session', async ({
   context,
   page,
 }) => {
   await signInWithSeededSession(context, {
-    email: 'checkout-new-consent@example.com',
-    name: 'Checkout Consent',
+    email: 'private-checkout@example.test',
   });
-  await page.goto('/checkout/plan?plan=ESSENTIAL');
+  await page.goto('/checkout/plan?plan=PRO');
+  await expect(page).toHaveURL(/\/settings$/u);
 
-  const continueButton = page.getByRole('button', {
-    name: 'Continuer vers le paiement',
+  const termsResponse = await page.request.get('/subscription-terms', {
+    maxRedirects: 0,
   });
-  const terms = page.getByRole('checkbox', {
-    name: /Accepter les conditions avant paiement/u,
-  });
-  const service = page.getByRole('checkbox', { name: /exécution immédiate/u });
+  expect(termsResponse.status()).toBe(404);
 
-  await expect(terms).not.toBeChecked();
-  await expect(service).not.toBeChecked();
-  await expect(continueButton).toBeDisabled();
-  await terms.click();
-  await expect(continueButton).toBeDisabled();
-  await service.click();
-  await expect(continueButton).toBeEnabled();
-  await expect(
-    page.getByText(/montant proportionnel au service fourni/u),
-  ).toBeVisible();
-  await expect(page.getByText(/prix réellement payé/u)).toBeVisible();
+  const response = await page.request.post('/api/billing/checkout', {
+    data: { plan: 'PRO', immediateServiceConsent: true },
+    headers: { origin: 'http://127.0.0.1:3001' },
+  });
+  expect(response.status()).toBe(410);
+  expect(await response.json()).toMatchObject({
+    message: 'Les paiements ne sont pas disponibles.',
+  });
 });
 
-test('previous terms acceptance still requires new service consent and sends it', async ({
+test('private users cannot open the historical customer portal', async ({
   context,
   page,
 }) => {
-  const { user } = await signInWithSeededSession(context, {
-    email: 'checkout-return-consent@example.com',
-    name: 'Returning Checkout Consent',
+  await signInWithSeededSession(context, {
+    email: 'private-portal@example.test',
   });
-  await seedCheckoutLegalAcceptance({
-    profileId: user.profileId,
-    userId: user.id,
+  const response = await page.request.post('/api/billing/portal', {
+    data: {},
+    headers: { origin: 'http://127.0.0.1:3001' },
   });
-  await page.route('**/api/billing/checkout', async (route) => {
-    await route.fulfill({
-      body: JSON.stringify({ message: 'Session de test interrompue.' }),
-      contentType: 'application/json',
-      status: 400,
-    });
-  });
-  await page.goto('/checkout/plan?plan=PRO&interval=annual');
-
-  const continueButton = page.getByRole('button', {
-    name: 'Continuer vers le paiement',
-  });
-  const service = page.getByRole('checkbox', { name: /exécution immédiate/u });
-  await expect(
-    page.getByRole('checkbox', {
-      name: /Accepter les conditions avant paiement/u,
-    }),
-  ).toHaveCount(0);
-  await expect(service).not.toBeChecked();
-  await expect(continueButton).toBeDisabled();
-
-  await service.click();
-  const requestPromise = page.waitForRequest('**/api/billing/checkout');
-  await continueButton.click();
-  const request = await requestPromise;
-  expect(request.postDataJSON()).toEqual({
-    billingInterval: 'annual',
-    immediateServiceConsent: true,
-    plan: 'PRO',
-  });
+  expect(response.status()).toBe(410);
 });

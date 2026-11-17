@@ -1,17 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Manrope } from 'next/font/google';
-import { cookies, headers } from 'next/headers';
+import { headers } from 'next/headers';
 
 import './globals.css';
 import { SiteFooter } from '@/components/app/site-footer';
-import { AnalyticsConsentManager } from '@/components/analytics/analytics-consent-manager';
 import { ThemeProvider } from '@/components/app/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import {
-  ANALYTICS_CONSENT_COOKIE,
-  parseAnalyticsConsentStatus,
-} from '@/lib/analytics/consent';
 import { cn } from '@/lib/utils';
 
 const manrope = Manrope({
@@ -20,7 +15,7 @@ const manrope = Manrope({
 });
 
 const SITE_DESCRIPTION =
-  'Suivez PEA, assurance-vie, CTO, crypto et autres enveloppes dans un tableau de bord patrimonial manuel, sans connexion bancaire.';
+  'Patriviz est un espace privé de suivi patrimonial accessible sur invitation.';
 
 export const metadata: Metadata = {
   applicationName: 'Patriviz',
@@ -61,11 +56,11 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   robots: {
-    index: true,
-    follow: true,
+    index: false,
+    follow: false,
     googleBot: {
-      index: true,
-      follow: true,
+      index: false,
+      follow: false,
     },
   },
 };
@@ -82,11 +77,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [headerStore, cookieStore] = await Promise.all([headers(), cookies()]);
+  const headerStore = await headers();
   const nonce = headerStore.get('x-nonce') ?? undefined;
-  const analyticsConsentStatus = parseAnalyticsConsentStatus(
-    cookieStore.get(ANALYTICS_CONSENT_COOKIE)?.value,
-  );
+  const footerVariant =
+    headerStore.get('x-patriviz-private-page') === '1' ? 'private' : 'public';
 
   return (
     <html
@@ -97,11 +91,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider nonce={nonce}>
           <TooltipProvider>{children}</TooltipProvider>
-          <SiteFooter />
-          <AnalyticsConsentManager
-            initialStatus={analyticsConsentStatus}
-            nonce={nonce}
-          />
+          <SiteFooter variant={footerVariant} />
           <Toaster />
         </ThemeProvider>
       </body>

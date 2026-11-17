@@ -2,15 +2,9 @@
  * @fileoverview Presentational sections used by the account settings page.
  */
 
-import {
-  AlertTriangle,
-  CreditCard,
-  Mail,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react';
+import { AlertTriangle, Mail, ShieldCheck, UserRound } from 'lucide-react';
 
-import { ActionArrowLink, ActionLink } from '@/components/ui/action';
+import { ActionArrowLink } from '@/components/ui/action';
 import {
   Card,
   CardDescription,
@@ -245,33 +239,6 @@ export function SettingsDataExportSection({
           sensitiveAuthReady={sensitiveAuthReady}
           shouldAutoDownload={shouldAutoDownload}
         />
-      </div>
-    </Card>
-  );
-}
-
-/**
- * Renders the billing settings entry point.
- *
- * @returns Billing settings card.
- */
-export function SettingsBillingSection() {
-  return (
-    <Card className="px-6 py-6">
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <CardLabel>Abonnement</CardLabel>
-          <CardTitle size="lg">Abonnement Patriviz</CardTitle>
-          <CardDescription>
-            Consultez votre plan, vos limites et les actions de paiement Stripe.
-          </CardDescription>
-        </div>
-        <ActionLink
-          href={APP_ROUTES.settingsBilling}
-          iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
-        >
-          Voir mon abonnement et mes quotas
-        </ActionLink>
       </div>
     </Card>
   );

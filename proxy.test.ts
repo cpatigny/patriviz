@@ -23,34 +23,7 @@ const mockAuthProxy = jest.fn<
   ) => Response | Promise<Response | void> | void
 >((request) => mockAuthHandler?.(request));
 
-const PUBLIC_DOCUMENT_PATHS = [
-  '/',
-  '/a-propos',
-  '/alternative-excel-suivi-patrimoine',
-  '/calculateur-modified-dietz',
-  '/calculateur-performance-portefeuille',
-  '/calculateur-tri-portefeuille',
-  '/calculateur-twr',
-  '/cookies-policy',
-  '/demo',
-  '/import-csv-portefeuille',
-  '/legal-notice',
-  '/methode-calculs',
-  '/outils',
-  '/privacy-policy',
-  '/subscription-terms',
-  '/suivi-assurance-vie',
-  '/suivi-cto',
-  '/suivi-patrimoine',
-  '/suivi-patrimoine-manuel',
-  '/suivi-patrimoine-sans-connexion-bancaire',
-  '/suivi-pea',
-  '/suivi-plus-values',
-  '/suivi-portefeuille-bourse',
-  '/support',
-  '/tableau-de-bord-patrimoine',
-  '/terms',
-] as const;
+const PUBLIC_DOCUMENT_PATHS = ['/', '/privacy-policy', '/terms'] as const;
 
 const SESSION_INDEPENDENT_HANDLER_PATHS = [
   '/api/billing/checkout',
@@ -67,6 +40,12 @@ const SESSION_INDEPENDENT_HANDLER_PATHS = [
 ] as const;
 
 const PROTECTED_PATHS = [
+  '/demo',
+  '/outils',
+  '/a-propos',
+  '/calculateur-twr',
+  '/support',
+  '/future-unclassified-page',
   '/dashboard',
   '/dashboard/activity',
   '/accounts',
@@ -180,6 +159,22 @@ describe('proxy', () => {
     expect(mockAuthProxy).not.toHaveBeenCalled();
   });
 
+  it.each([null, { user: { email: 'owner@example.com' } }])(
+    'returns 404 for retired subscription terms regardless of session %#',
+    async (auth) => {
+      const response = await runProxy({
+        auth,
+        headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+        nextUrl: new URL('https://patriviz.test/subscription-terms'),
+      });
+
+      expect(response.status).toBe(404);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(response.headers.get('cache-control')).toContain('no-store');
+      expect(mockAuthProxy).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(PROTECTED_PATHS)(
     'redirects anonymous users away from protected path %s',
     async (pathname) => {
@@ -191,6 +186,9 @@ describe('proxy', () => {
 
       expect(response.status).toBe(307);
       expect(response.headers.get('location')).toBe('https://patriviz.test/');
+      expect(response.headers.get('cache-control')).toBe(
+        'private, no-cache, no-store, max-age=0, must-revalidate',
+      );
       expect(mockAuthProxy).toHaveBeenCalledTimes(1);
     },
   );
@@ -318,7 +316,7 @@ describe('proxy', () => {
       nextUrl: new URL('https://patriviz.test/future-unclassified-page'),
     });
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(307);
     expect(response.headers.get('cache-control') ?? '').not.toContain('public');
     expect(mockAuthProxy).toHaveBeenCalledTimes(1);
   });
@@ -342,6 +340,13 @@ describe('proxy', () => {
     });
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe(
+      'private, no-cache, no-store, max-age=0, must-revalidate',
+    );
+    expect(response.headers.get('vary')).toContain('Cookie');
+    expect(
+      response.headers.get('x-middleware-request-x-patriviz-private-page'),
+    ).toBe('1');
     expect(mockAuthProxy).toHaveBeenCalledTimes(1);
   });
 

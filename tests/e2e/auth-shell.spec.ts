@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
-import { LOGIN_COPY } from '../../lib/constants/login';
 import {
   APP_NAVIGATION_ITEMS,
   APP_SHELL_COPY,
@@ -25,7 +24,7 @@ import {
   seedPortfolioValuationSnapshot,
 } from '../support/test-auth-db';
 
-const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
+const PUBLIC_HERO_HEADING = 'Accès privé à votre suivi patrimonial';
 const ACCOUNT_KPI_LABELS = [
   'Patrimoine brut',
   'Après fiscalité estimée',
@@ -125,19 +124,21 @@ test.beforeEach(async () => {
   await resetTestAuthState();
 });
 
-test('public login page shows the access denied state', async ({ page }) => {
+test('the private entry shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
-  await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(
     page.getByRole('heading', {
-      name: LOGIN_COPY.pageHeading,
+      name: /accès privé à votre suivi patrimonial/i,
     }),
   ).toBeVisible();
-  await expect(page.getByText(LOGIN_COPY.accessDenied)).toBeVisible();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    'n’est pas autorisée',
+  );
 });
 
-test('authenticated users visiting / are redirected to /dashboard', async ({
+test('authenticated users visiting / see the private entry', async ({
   context,
   page,
 }) => {
@@ -148,11 +149,10 @@ test('authenticated users visiting / are redirected to /dashboard', async ({
 
   await page.goto(APP_ROUTES.home);
 
-  await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Vue d’ensemble',
+    'Accès privé',
   );
-  await expect(desktopWorkspace(page)).toContainText('Brother');
 });
 
 test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard', async ({
@@ -887,14 +887,6 @@ test('signing out clears the session and sends the user back to the public entry
   });
 
   await page.goto(APP_ROUTES.accounts);
-  const consentRegion = page.getByRole('region', {
-    name: 'Choix de confidentialité',
-  });
-  if (await consentRegion.isVisible()) {
-    await consentRegion
-      .getByRole('button', { name: 'Refuser l’analyse' })
-      .click();
-  }
   await desktopWorkspace(page)
     .getByRole('button', { name: APP_SHELL_COPY.signOut })
     .click();

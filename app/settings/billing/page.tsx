@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
 import type Stripe from 'stripe';
 
@@ -33,6 +34,7 @@ import { getStripeClient } from '@/lib/billing/stripe';
 import { refreshBillingSubscriptionFromStripeForProfile } from '@/lib/billing/subscription-refresh';
 import { getWithdrawalPreview } from '@/lib/billing/withdrawal-workflow';
 import { getServerEnv } from '@/lib/config/server-env';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { BillingCancellationBanner } from './billing-cancellation-banner';
@@ -59,6 +61,7 @@ type BillingSettingsPageProps = {
 export default async function BillingSettingsPage({
   searchParams = Promise.resolve({}),
 }: BillingSettingsPageProps = {}) {
+  if (!isLegacyBillingEnabled()) redirect(APP_ROUTES.settings);
   const params = await searchParams;
   const [user, currentProfile] = await Promise.all([
     getAuthenticatedAppUser(),

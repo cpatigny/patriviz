@@ -43,17 +43,88 @@ for (const pathname of [
   });
 }
 
-test('an unclassified 404 stays on the private Auth.js fallback', async ({
+test('all useful links restored to the private footer require sign-in', async ({
   request,
 }) => {
-  const response = await request.get('/future-unclassified-page');
+  const privateFooterPaths = [
+    '/suivi-patrimoine',
+    '/suivi-patrimoine-manuel',
+    '/suivi-patrimoine-sans-connexion-bancaire',
+    '/alternative-excel-suivi-patrimoine',
+    '/methode-calculs',
+    '/tableau-de-bord-patrimoine',
+    '/suivi-portefeuille-bourse',
+    '/suivi-pea',
+    '/suivi-assurance-vie',
+    '/suivi-cto',
+    '/import-csv-portefeuille',
+    '/suivi-plus-values',
+    '/outils',
+    '/calculateur-performance-portefeuille',
+    '/calculateur-modified-dietz',
+    '/calculateur-tri-portefeuille',
+    '/calculateur-twr',
+    '/a-propos',
+    '/support',
+  ];
 
-  expect(response.status()).toBe(404);
+  for (const pathname of privateFooterPaths) {
+    const response = await request.get(pathname, { maxRedirects: 0 });
+    expect(response.status(), pathname).toBe(307);
+    expect(
+      new URL(response.headers()['location'] ?? '', response.url()).pathname,
+    ).toBe('/');
+  }
+});
+
+test('an unclassified route redirects an anonymous visitor to the private entry', async ({
+  request,
+}) => {
+  const response = await request.get('/future-unclassified-page', {
+    maxRedirects: 0,
+  });
+
+  expect(response.status()).toBe(307);
+  expect(
+    new URL(response.headers()['location'] ?? '', response.url()).pathname,
+  ).toBe('/');
   expect(response.headers()['set-cookie'] ?? '').toMatch(AUTH_COOKIE_PATTERN);
   expect(response.headers()['cache-control']).toBe(
     PRIVATE_DYNAMIC_CACHE_CONTROL,
   );
   expect(response.headers()['cache-control'] ?? '').not.toContain('public');
+});
+
+for (const pathname of [
+  '/demo',
+  '/support',
+  '/legal-notice',
+  '/cookies-policy',
+  '/outils',
+]) {
+  test(`${pathname} is private for anonymous visitors`, async ({ request }) => {
+    const response = await request.get(pathname, { maxRedirects: 0 });
+    expect(response.status()).toBe(307);
+    expect(
+      new URL(response.headers()['location'] ?? '', response.url()).pathname,
+    ).toBe('/');
+  });
+}
+
+for (const pathname of ['/terms', '/privacy-policy']) {
+  test(`${pathname} remains readable before sign-in`, async ({ request }) => {
+    const response = await request.get(pathname);
+    expect(response.status()).toBe(200);
+  });
+}
+
+test('retired subscription terms are unavailable before sign-in', async ({
+  request,
+}) => {
+  const response = await request.get('/subscription-terms', {
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(404);
 });
 
 test('the public header session endpoint is anonymous and never cacheable', async ({

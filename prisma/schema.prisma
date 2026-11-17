@@ -545,6 +545,17 @@ model User {
   @@index([status])
 }
 
+/// Google addresses invited to the private application. The configured owner
+/// remains permitted independently, so a blank table starts owner-only.
+model AllowedGoogleEmail {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  createdByUserId String
+  updatedByUserId String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
 model Account {
   id                String  @id @default(cuid())
   userId            String

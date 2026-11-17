@@ -79,6 +79,7 @@ describe('billing checkout route', () => {
   };
 
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     requireCurrentProfileMock.mockReset();
     enforceRateLimitMock.mockReset();
     getStripeClientMock.mockReset();
@@ -125,6 +126,18 @@ describe('billing checkout route', () => {
       acceptedAt: new Date('2026-09-12T12:00:00.000Z'),
       id: 'consent_123',
     } as never);
+  });
+
+  it('refuses new checkout in private mode before touching Stripe', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { POST } = await import('./route');
+    const response = await POST(
+      new Request('https://patriviz.test/api/billing/checkout', {
+        method: 'POST',
+      }),
+    );
+    expect(response.status).toBe(410);
+    expect(getStripeClientMock).not.toHaveBeenCalled();
   });
 
   it('rejects arbitrary client price IDs through strict body validation', async () => {

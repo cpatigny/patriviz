@@ -5,9 +5,22 @@ import {
   canCreateTaxHistoryEntries,
   canCreateValuations,
   getBillingEntitlements,
+  getPrivateAppEntitlements,
 } from './billing-entitlements';
 import { BILLING_PLANS } from './billing-plans';
 import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
+
+describe('private application entitlements', () => {
+  it('grants Pro features and safety caps without paid status or a subscription', () => {
+    expect(getPrivateAppEntitlements()).toMatchObject({
+      accessPlan: 'PRO',
+      hasPaidAccess: false,
+      portfolioImportsIncluded: true,
+      taxImportsIncluded: true,
+      portfolioAccountLimit: PORTFOLIO_SAFETY_CAPS.portfolioAccounts,
+    });
+  });
+});
 
 describe('billing entitlements', () => {
   it('applies free, essential, and pro quotas', () => {

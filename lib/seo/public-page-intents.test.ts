@@ -30,7 +30,6 @@ type PublicPageMetadataModule = {
 };
 
 const standaloneMetadataModules = [
-  { modulePath: '@/app/page', path: APP_ROUTES.home },
   { modulePath: '@/app/demo/page', path: APP_ROUTES.demo },
   { modulePath: '@/app/a-propos/page', path: APP_ROUTES.about },
   { modulePath: '@/app/outils/page', path: APP_ROUTES.tools },
@@ -88,12 +87,13 @@ function loadStandaloneMetadataWithOverriddenIntent(
 }
 
 describe('PUBLIC_PAGE_INTENTS', () => {
-  it('covers every indexable acquisition route and no public noindex utility route', () => {
+  it('keeps former acquisition routes out of the private sitemap', () => {
     const sitemapPaths = sitemap()
       .map(({ url }) => new URL(url).pathname)
       .sort();
 
-    expect(Object.keys(PUBLIC_PAGE_INTENTS).sort()).toEqual(sitemapPaths);
+    expect(sitemapPaths).toEqual([]);
+    expect(Object.keys(PUBLIC_PAGE_INTENTS).length).toBeGreaterThan(0);
   });
 
   it('gives every public route a distinct, usable search intent and title', () => {
