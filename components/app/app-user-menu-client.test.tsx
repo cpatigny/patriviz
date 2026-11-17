@@ -41,8 +41,8 @@ describe('AppUserMenuClient', () => {
       screen.getByText(USER_ROLE_LABELS[USER_ROLES.owner]),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(BILLING_PLAN_LABELS[BILLING_PLANS.pro]),
-    ).toBeInTheDocument();
+      screen.queryByText(BILLING_PLAN_LABELS[BILLING_PLANS.pro]),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(USER_ROLE_LABELS[USER_ROLES.admin]),
     ).not.toBeInTheDocument();
@@ -51,8 +51,8 @@ describe('AppUserMenuClient', () => {
       '/support',
     );
     expect(
-      screen.getByRole('menuitem', { name: APP_SHELL_COPY.subscription }),
-    ).toHaveAttribute('href', '/settings/billing');
+      screen.queryByRole('menuitem', { name: APP_SHELL_COPY.subscription }),
+    ).not.toBeInTheDocument();
   });
 
   it('starts the sign-out flow from the dropdown', async () => {

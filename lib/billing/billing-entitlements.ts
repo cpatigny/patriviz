@@ -35,6 +35,21 @@ export type BillingEntitlements = BillingPlanQuota & {
   isPaymentPastDue: boolean;
 };
 
+/**
+ * Grants invited users the former Pro capability set without paid access.
+ * Historical Stripe entitlement logic remains available separately.
+ *
+ * @returns The private application's effective feature and safety limits.
+ */
+export function getPrivateAppEntitlements(): BillingEntitlements {
+  return {
+    accessPlan: BILLING_PLANS.pro,
+    hasPaidAccess: false,
+    isPaymentPastDue: false,
+    ...BILLING_PLAN_QUOTAS[BILLING_PLANS.pro],
+  };
+}
+
 const PAID_ACCESS_STATUSES = new Set<BillingSubscriptionStatus>([
   BILLING_SUBSCRIPTION_STATUSES.active,
   BILLING_SUBSCRIPTION_STATUSES.trialing,

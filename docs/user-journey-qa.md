@@ -72,7 +72,9 @@ Contrôle de non-régression : refaire le scénario enregistré/rechargé du cal
 
 ## Mesure et services externes — contrôle avant lancement
 
-Ces contrôles nécessitent le projet PostHog de staging, Google OAuth et Stripe en mode test. La balise Google Ads reste désactivée hors production ; sa vérification distante s’effectue avec Tag Assistant après le déploiement, campagne en pause. Les tests locaux simulés ne prouvent pas la configuration distante.
+**Archive historique :** les contrôles PostHog, Google Ads et Stripe ci-dessous décrivent l'ancienne application publique. Ils ne s'appliquent pas à l'application privée, qui ne collecte plus d'analyse produit et ne propose plus de paiement. Le parcours actuel est couvert par les tests d'accès privé et de whitelist.
+
+Ces contrôles nécessitaient le projet PostHog de staging, Google OAuth et Stripe en mode test. La balise Google Ads restait désactivée hors production ; sa vérification distante s’effectuait avec Tag Assistant après le déploiement, campagne en pause. Les tests locaux simulés ne prouvaient pas la configuration distante.
 
 1. Dans une session neuve, ouvrir `/alternative-excel-suivi-patrimoine?utm_source=google&utm_medium=cpc&utm_campaign=excel`. Avant consentement puis après refus : aucun événement PostHog, aucune requête Google Ads et aucun cookie d’acquisition.
 2. Autoriser l’analyse : vérifier les événements publics dans PostHog EU avec `campaign_source=google`, `campaign_medium=cpc`, `campaign_name=excel`. En production, vérifier aussi que la balise `AW-18444490956` charge après l’accord. Les montants réels, emails, identifiants Patriviz, URLs brutes et paramètres arbitraires ne doivent pas être présents.

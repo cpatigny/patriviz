@@ -4,6 +4,50 @@ import type { Adapter, AdapterAccount, AdapterUser } from '@auth/core/adapters';
 import { createProfiledAuthAdapter } from '@/lib/auth/profiled-adapter';
 
 describe('createProfiledAuthAdapter', () => {
+  it('treats an orphaned session without a user as unauthenticated', async () => {
+    const isAllowed = jest.fn(async () => true);
+    const adapter = createProfiledAuthAdapter(
+      {
+        getSessionAndUser: jest.fn(
+          async () => ({ session: {}, user: null }) as never,
+        ),
+      },
+      jest.fn() as never,
+      isAllowed,
+    );
+
+    await expect(adapter.getSessionAndUser!('token')).resolves.toBeNull();
+    expect(isAllowed).not.toHaveBeenCalled();
+  });
+
+  it('hides a persisted session as soon as its email loses invitation access', async () => {
+    const getSessionAndUser = jest.fn(async () => ({
+      session: {
+        expires: new Date('2027-01-01'),
+        id: 'session-1',
+        sessionToken: 'token',
+        userId: 'user-1',
+      },
+      user: {
+        email: 'removed@example.com',
+        emailVerified: null,
+        id: 'user-1',
+      },
+    }));
+    const isAllowed = jest.fn(async (email: string | null | undefined) => {
+      void email;
+      return false;
+    });
+    const adapter = createProfiledAuthAdapter(
+      { getSessionAndUser },
+      jest.fn() as never,
+      isAllowed,
+    );
+
+    await expect(adapter.getSessionAndUser!('token')).resolves.toBeNull();
+    expect(isAllowed).toHaveBeenCalledWith('removed@example.com');
+  });
+
   it('overrides createUser to persist a linked profile payload', async () => {
     type PersistProfiledUser = Parameters<typeof createProfiledAuthAdapter>[1];
     const createUserSpy = jest.fn() as jest.MockedFunction<PersistProfiledUser>;

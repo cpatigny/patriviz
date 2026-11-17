@@ -146,8 +146,8 @@ describe('AppShellNav', () => {
       screen.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
     ).toBeVisible();
     expect(
-      screen.getByRole('link', { name: APP_SHELL_COPY.subscription }),
-    ).toHaveAttribute('href', '/settings/billing');
+      screen.queryByRole('link', { name: APP_SHELL_COPY.subscription }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: APP_SHELL_COPY.settings }),
     ).toHaveAttribute('href', '/settings');

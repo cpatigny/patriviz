@@ -21,7 +21,7 @@ import {
   canCreatePortfolioTransactions,
   canCreateTaxHistoryEntries,
   canCreateValuations,
-  getBillingEntitlements,
+  getPrivateAppEntitlements,
 } from './billing-entitlements';
 import { PORTFOLIO_SAFETY_CAPS } from './portfolio-safety-caps';
 
@@ -78,7 +78,7 @@ export async function getProfileBillingUsage(profileId: string) {
     findBillingSubscriptionByProfileId(profileId),
     countBillingQuotaUsage(profileId),
   ]);
-  const entitlements = getBillingEntitlements(subscription);
+  const entitlements = getPrivateAppEntitlements();
 
   return {
     entitlements,

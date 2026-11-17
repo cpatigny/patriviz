@@ -23,6 +23,7 @@ describe('analytics observation consent scope', () => {
     'invalid-json',
     cookie({ status: 'denied' }),
     cookie({ version: 'old' }),
+    cookie({ version: 'analytics-consent-v5' }),
   ])('does not grant an observation scope without current consent', (raw) =>
     expect(getAnalyticsObservationVersion(raw)).toBeNull(),
   );

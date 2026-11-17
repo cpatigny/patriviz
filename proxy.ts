@@ -42,16 +42,28 @@ function withContentSecurityPolicy(response: NextResponse) {
 
   response.headers.set('Content-Security-Policy', csp);
   response.headers.set('x-nonce', nonce);
+  response.headers.set(
+    'Cache-Control',
+    'private, no-cache, no-store, max-age=0, must-revalidate',
+  );
 
   return response;
 }
 
-function nextWithContentSecurityPolicy(request: NextRequest) {
+function nextWithContentSecurityPolicy(
+  request: NextRequest,
+  privatePage = false,
+) {
   const { csp, nonce } = createContentSecurityPolicyHeader();
   const requestHeaders = new Headers(request.headers);
 
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
+  // Replace any client-supplied marker before RootLayout chooses its footer.
+  requestHeaders.delete('x-patriviz-private-page');
+  if (privatePage) {
+    requestHeaders.set('x-patriviz-private-page', '1');
+  }
 
   const response = NextResponse.next({
     request: {
@@ -67,30 +79,7 @@ function nextWithContentSecurityPolicy(request: NextRequest) {
 
 const PUBLIC_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   APP_ROUTES.home,
-  APP_ROUTES.about,
-  APP_ROUTES.excelAlternativeWealthTracking,
-  APP_ROUTES.modifiedDietzCalculator,
-  APP_ROUTES.performancePortfolioCalculator,
-  APP_ROUTES.xirrPortfolioCalculator,
-  APP_ROUTES.twrCalculator,
-  APP_ROUTES.cookies,
-  APP_ROUTES.demo,
-  APP_ROUTES.portfolioCsvImport,
-  APP_ROUTES.legalNotice,
-  APP_ROUTES.calculationMethod,
-  APP_ROUTES.tools,
   APP_ROUTES.privacy,
-  APP_ROUTES.subscriptionTerms,
-  APP_ROUTES.assuranceVieTracking,
-  APP_ROUTES.ctoTracking,
-  APP_ROUTES.wealthTracking,
-  APP_ROUTES.manualWealthTracking,
-  APP_ROUTES.noBankConnectionWealthTracking,
-  APP_ROUTES.peaTracking,
-  APP_ROUTES.capitalGainsTracking,
-  APP_ROUTES.stockPortfolioTracking,
-  APP_ROUTES.support,
-  APP_ROUTES.wealthDashboard,
   APP_ROUTES.terms,
 ]);
 
@@ -122,17 +111,7 @@ function isSessionIndependentPath(pathname: string) {
 }
 
 function isProtectedPath(pathname: string) {
-  return (
-    pathname === APP_ROUTES.dashboard ||
-    pathname.startsWith(`${APP_ROUTES.dashboard}/`) ||
-    pathname === APP_ROUTES.accounts ||
-    pathname.startsWith(`${APP_ROUTES.accounts}/`) ||
-    pathname === APP_ROUTES.settings ||
-    pathname.startsWith(`${APP_ROUTES.settings}/`) ||
-    pathname === APP_ROUTES.checkoutPlan ||
-    pathname === APP_ROUTES.admin ||
-    pathname.startsWith(`${APP_ROUTES.admin}/`)
-  );
+  return !pathname.startsWith('/api/') && pathname !== APP_ROUTES.authError;
 }
 
 const authProxy = auth((request) => {
@@ -145,7 +124,18 @@ const authProxy = auth((request) => {
     );
   }
 
-  return nextWithContentSecurityPolicy(request);
+  const response = nextWithContentSecurityPolicy(
+    request,
+    isProtectedPath(pathname),
+  );
+  if (isProtectedPath(pathname)) {
+    response.headers.set(
+      'Cache-Control',
+      'private, no-cache, no-store, max-age=0, must-revalidate',
+    );
+    response.headers.append('Vary', 'Cookie');
+  }
+  return response;
 });
 
 // Apply host validation and rate limiting before choosing whether an explicitly
@@ -156,6 +146,14 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   if (hostResponse) {
     return hostResponse;
+  }
+
+  // Preserve the historical page and legal archive for a future relaunch,
+  // while making the old sales document unavailable to every visitor now.
+  if (request.nextUrl.pathname === APP_ROUTES.subscriptionTerms) {
+    return withContentSecurityPolicy(
+      new NextResponse('Not Found', { status: 404 }),
+    );
   }
 
   const rateLimitResponse = await enforceProxyRateLimits(request);

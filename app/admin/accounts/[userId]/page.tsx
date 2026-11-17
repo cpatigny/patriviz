@@ -28,6 +28,7 @@ import {
   type AdminAccountDetail,
 } from '@/lib/auth/accounts-admin-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import {
   findSensitiveAuthReadinessByUserId,
   SENSITIVE_AUTH_PURPOSES,
@@ -557,30 +558,34 @@ function getAdminAccountBillingAction({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <AdminTemporaryTrialForm
-        currentPlan={account.billingSubscription?.plan ?? 'FREE'}
-        sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
-        sensitiveActionReturnValue={temporaryTrialSensitiveAction}
-        sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
-        sensitiveAuthReady={sensitiveAuthReady}
-        shouldAutoOpen={
-          requestedSensitiveAction === temporaryTrialSensitiveAction
-        }
-        userEmail={account.email}
-        userId={account.id}
-      />
-      <AdminFreeSubscriptionForm
-        currentPlan={account.billingSubscription?.plan ?? 'FREE'}
-        sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
-        sensitiveActionReturnValue={freeSubscriptionSensitiveAction}
-        sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
-        sensitiveAuthReady={sensitiveAuthReady}
-        shouldAutoOpen={
-          requestedSensitiveAction === freeSubscriptionSensitiveAction
-        }
-        userEmail={account.email}
-        userId={account.id}
-      />
+      {isLegacyBillingEnabled() ? (
+        <>
+          <AdminTemporaryTrialForm
+            currentPlan={account.billingSubscription?.plan ?? 'FREE'}
+            sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
+            sensitiveActionReturnValue={temporaryTrialSensitiveAction}
+            sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+            sensitiveAuthReady={sensitiveAuthReady}
+            shouldAutoOpen={
+              requestedSensitiveAction === temporaryTrialSensitiveAction
+            }
+            userEmail={account.email}
+            userId={account.id}
+          />
+          <AdminFreeSubscriptionForm
+            currentPlan={account.billingSubscription?.plan ?? 'FREE'}
+            sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
+            sensitiveActionReturnValue={freeSubscriptionSensitiveAction}
+            sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+            sensitiveAuthReady={sensitiveAuthReady}
+            shouldAutoOpen={
+              requestedSensitiveAction === freeSubscriptionSensitiveAction
+            }
+            userEmail={account.email}
+            userId={account.id}
+          />
+        </>
+      ) : null}
       {account.billingSubscription?.stripeSubscriptionId ? (
         <AdminAccountRecoveryForm
           sensitiveActionReturnPath={getAdminAccountRoute(account.id)}

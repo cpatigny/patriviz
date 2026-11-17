@@ -7,30 +7,26 @@ import NextAuth, { type NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
 
 import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
-import { recordConsentedNewUserSignup } from '@/lib/analytics/journey-runtime';
+import { resolveAllowedGoogleEmail } from '@/lib/auth/allowed-google-email';
+import { hasAllowedGoogleEmail } from '@/lib/auth/allowed-google-email-repository';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { normalizeEmail } from '@/lib/auth/email';
 import { getServerEnv } from '@/lib/config/server-env';
-import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
+import { USER_STATUSES } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
 
 const serverEnv = getServerEnv();
+const isAllowedEmail = (email: string | null | undefined) =>
+  resolveAllowedGoogleEmail(
+    email,
+    serverEnv.ADMIN_EMAIL,
+    hasAllowedGoogleEmail,
+  );
 
 const authPolicyDependencies = {
-  recordNewUserSignup: recordConsentedNewUserSignup,
-  async hasActiveOwner(excludingEmail: string) {
-    const ownerCount = await prisma.user.count({
-      where: {
-        deletedAt: null,
-        email: { not: excludingEmail },
-        role: USER_ROLES.owner,
-      },
-    });
-
-    return ownerCount > 0;
-  },
+  isAllowedGoogleEmail: isAllowedEmail,
   async isUserBannedByEmail(email: string) {
     const normalizedEmail = normalizeEmail(email);
 
@@ -85,7 +81,7 @@ const authPolicyOptions = serverEnv.ADMIN_EMAIL
   : {};
 
 const authConfig = {
-  adapter: createProfiledAuthAdapter(prisma),
+  adapter: createProfiledAuthAdapter(prisma, isAllowedEmail),
   secret: serverEnv.AUTH_SECRET,
   trustHost: true,
   pages: {

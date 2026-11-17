@@ -12,9 +12,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Product Context
 
-- Patriviz is a public French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts.
+- Patriviz is a private French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts. Only `/`, `/terms`, and `/privacy-policy` are public pages; Google access requires an owner-managed invitation.
 - UI, copy, and workflows should reflect a serious financial product rather than a generic consumer app.
-- The public `/demo` route is a product preview of the authenticated dashboard. When changing dashboard sections, KPI cards, charts, allocation/activity views, or related landing-page demo entry points, always review whether `/demo` must be updated in the same change so the public preview stays aligned with the real product.
+- The authenticated `/demo` route remains a product preview of the dashboard. When changing dashboard sections, KPI cards, charts, allocation/activity views, or related demo entry points, review whether `/demo` must be updated in the same change.
 
 ## Security and Configuration
 
@@ -27,14 +27,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Do not use GET routes for state-changing operations. Any custom non-Auth route handler that mutates data with POST, PUT, PATCH, or DELETE must include explicit CSRF protection such as same-origin Origin/Host validation or a CSRF token, in addition to authentication, authorization, validation, and rate limiting.
 - When touching backend code, automatically review the change for security before finishing: authentication, authorization, ownership checks, input validation, CSRF/same-origin protection, rate limiting, secret handling, error disclosure, and whether database reads or writes could leak or mutate another user's data.
 
-## Analytics Consent
+## Product Analytics
 
-- Analytics consent is versioned with `ANALYTICS_CONSENT_VERSION` in `lib/analytics/client.ts`.
-- Bump this version whenever a change materially affects analytics or cookie consent: a new analytics purpose, provider, host, region, event category, collected property category, tracking capability, or a substantive privacy/cookie policy change related to optional statistics.
-- Do not bump this version for typo fixes, non-substantive wording changes, banner-only UI changes, tests, refactors, or internal implementation changes that do not change optional analytics collection or consent meaning.
-- When the version is bumped, older consent cookies must become `pending`, the banner must reappear, and PostHog must stay uninitialized until the user explicitly grants consent again.
-- Keep regression coverage for outdated consent versions so version bumps cannot silently keep analytics enabled.
-- The public `/cookies-policy` page uses a manual display date in `app/cookies-policy/page.tsx`; update that date whenever the cookie policy text changes, especially for analytics or consent wording.
+- The private app does not collect product analytics. PostHog, its consent banner and its preferences control are retired.
+- Historical event call sites in `lib/analytics/client.ts` are inert compatibility helpers. Do not reenable collection without a separate privacy review and updated public privacy policy.
+- Cookie information lives in the current public privacy policy archive. The former `/cookies-policy` route redirects there.
 
 ## Data and Migrations
 

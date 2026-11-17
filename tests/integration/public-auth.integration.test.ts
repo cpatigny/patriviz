@@ -7,13 +7,13 @@ import '../../scripts/load-test-env.mjs';
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
 import {
-  DEFAULT_ADMIN_ROLE,
   DEFAULT_OWNER_ROLE,
   DEFAULT_USER_ROLE,
   getPublicSignInResult,
   syncBootstrapAdminRole,
 } from '@/lib/auth/sign-in-policy';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
+import { resolveAllowedGoogleEmail } from '@/lib/auth/allowed-google-email';
 import { USER_STATUSES } from '@/lib/constants/auth';
 
 import {
@@ -21,6 +21,7 @@ import {
   disconnectTestDb,
   getUserProfileLinkByEmail,
   getUserRoleByEmail,
+  pool,
   resetTestAuthState,
   seedUser,
 } from '../support/test-auth-db';
@@ -28,7 +29,20 @@ import {
 describe('public auth integration', () => {
   const adminEmail = 'owner@example.com';
   const authPolicyTestDb = createAuthPolicyTestDb();
-  const callbacks = createAuthCallbacks(authPolicyTestDb);
+  const callbacks = createAuthCallbacks({
+    ...authPolicyTestDb,
+    isAllowedGoogleEmail: (email: string) =>
+      resolveAllowedGoogleEmail(email, adminEmail, async (normalized) =>
+        Boolean(
+          (
+            await pool.query(
+              'SELECT 1 FROM "AllowedGoogleEmail" WHERE "email" = $1',
+              [normalized],
+            )
+          ).rowCount,
+        ),
+      ),
+  });
   const events = createAuthEvents(createAuthPolicyTestDb(), { adminEmail });
 
   beforeEach(async () => {
@@ -64,7 +78,11 @@ describe('public auth integration', () => {
     );
   });
 
-  it('auth config signIn callback allows any email', async () => {
+  it('auth config signIn callback allows the owner and only invited emails', async () => {
+    await pool.query(
+      'INSERT INTO "AllowedGoogleEmail" ("id", "email", "createdByUserId", "updatedByUserId", "createdAt", "updatedAt") VALUES (gen_random_uuid(), $1, $2, $2, NOW(), NOW())',
+      ['brother@example.com', 'owner-test'],
+    );
     await expect(
       callbacks.signIn({
         user: { email: 'brother@example.com' },
@@ -74,10 +92,17 @@ describe('public auth integration', () => {
       callbacks.signIn({
         user: { email: 'outsider@example.com' },
       }),
+    ).resolves.toBe('/?error=AccessDenied');
+    await expect(
+      callbacks.signIn({ user: { email: adminEmail } }),
     ).resolves.toBe(true);
   });
 
   it('auth config signIn callback rejects banned users', async () => {
+    await pool.query(
+      'INSERT INTO "AllowedGoogleEmail" ("id", "email", "createdByUserId", "updatedByUserId", "createdAt", "updatedAt") VALUES (gen_random_uuid(), $1, $2, $2, NOW(), NOW())',
+      ['banned@example.com', 'owner-test'],
+    );
     await seedUser({
       email: 'banned@example.com',
       name: 'Banned',
@@ -119,7 +144,7 @@ describe('public auth integration', () => {
     );
   });
 
-  it('auth config events.signIn does not create a second owner when ADMIN_EMAIL changes', async () => {
+  it('auth config events.signIn promotes configured owner despite a historical owner', async () => {
     await seedUser({
       email: 'existing-owner@example.com',
       name: 'Owner',
@@ -132,7 +157,7 @@ describe('public auth integration', () => {
     });
 
     await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
-      DEFAULT_ADMIN_ROLE,
+      DEFAULT_OWNER_ROLE,
     );
   });
 

@@ -6,8 +6,8 @@ API keys, production database values, raw logs, customer exports, or financial
 portfolio data.
 
 - Owner: Patriviz operator
-- Last updated: 2026-09-12
-- Review cadence: before paid launch, after any provider or plan change, and at
+- Last updated: 2026-11-17 (private version prepared)
+- Review cadence: before private launch, after any provider or access change, and at
   least annually
 - Public notice link: keep `docs/privacy-notice.md` aligned with the provider
   categories and purposes, but keep exact operational evidence in this private
@@ -172,6 +172,12 @@ withdrawal. `charge.refunded` is not required by the current refund handler.
 
 ### PostHog
 
+**Retired for the private app.** The browser SDK, consent UI, active event
+delivery and journey endpoint are disabled. The table below records the former
+integration for historical provider review only; it is not a production
+configuration for the private app. Previously collected provider data remains
+subject to the former retention and deletion process.
+
 | Field                           | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Status                          | TODO before enabling production analytics: confirm EU Cloud project settings, DPA, IP capture setting, retention, and disabled product features with private evidence.                                                                                                                                                                                                                                                                                                                   |
@@ -184,6 +190,10 @@ withdrawal. `charge.refunded` is not required by the current refund handler.
 | TODO before production          | Save private evidence that EU Cloud is used, IP capture is disabled if available, autocapture and session replay are disabled, no apps/plugins enrich events, and DPA/subprocessor terms are reviewed.                                                                                                                                                                                                                                                                                   |
 
 ### Google Ads
+
+**Inactive in the private app.** The legacy code is retained, but no analytics
+journey or signup conversion is sent. The table below is historical guidance
+for a separately reviewed reactivation.
 
 | Field                         | Value                                                                                                                                                                                                                         |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

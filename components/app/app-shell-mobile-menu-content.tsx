@@ -7,7 +7,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import {
   BriefcaseBusiness,
-  CreditCard,
   LayoutDashboard,
   Menu,
   Settings,
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-import { BillingPlanBadge } from '@/components/app/billing-plan-badge';
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -70,7 +68,6 @@ type AppShellMobileMenuContentProps = {
  * @returns Mobile menu trigger and sheet content.
  */
 export function AppShellMobileMenuContent({
-  billingPlan,
   className,
   isAdmin,
   items,
@@ -137,15 +134,6 @@ export function AppShellMobileMenuContent({
                 );
               })}
 
-              <MobileMenuLink
-                endAdornment={
-                  <BillingPlanBadge aria-hidden plan={billingPlan} />
-                }
-                href={APP_ROUTES.settingsBilling}
-                icon={CreditCard}
-                label={APP_SHELL_COPY.subscription}
-                onNavigate={() => onOpenChange(false)}
-              />
               <MobileMenuLink
                 href={APP_ROUTES.settings}
                 icon={Settings}

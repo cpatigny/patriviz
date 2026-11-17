@@ -55,8 +55,6 @@ test('admin follows declarations from global filters to a user profile in both t
   await expect(
     page.getByRole('heading', { name: 'Rétractations', exact: true }),
   ).toBeVisible();
-  if (await page.getByRole('button', { name: 'Refuser l’analyse' }).isVisible())
-    await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
   await page
     .getByLabel('Rechercher une demande')
     .fill('camille-admin-withdrawal');

@@ -53,6 +53,7 @@ export async function disconnectTestDb() {
 export async function resetTestAuthState() {
   await resetTestSensitiveAuthState();
   await resetTestPortfolioCacheState();
+  await pool.query('DELETE FROM "AllowedGoogleEmail"');
   await pool.query('DELETE FROM "PortfolioTaxLot"');
   await pool.query('DELETE FROM "PortfolioValuationSnapshot"');
   await pool.query('DELETE FROM "PortfolioCorporateAction"');

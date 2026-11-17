@@ -23,9 +23,20 @@ type PersistProfiledUser = (
 export function createProfiledAuthAdapter(
   baseAdapter: Adapter,
   persistProfiledUser: PersistProfiledUser,
+  isAllowedEmail?: (email: string | null | undefined) => Promise<boolean>,
 ): Adapter {
   return {
     ...baseAdapter,
+    ...(isAllowedEmail
+      ? {
+          async getSessionAndUser(sessionToken: string) {
+            const result = await baseAdapter.getSessionAndUser?.(sessionToken);
+            if (!result?.user || !(await isAllowedEmail(result.user.email)))
+              return null;
+            return result;
+          },
+        }
+      : {}),
     createUser(user) {
       return persistProfiledUser(buildProfiledUserCreateData(user));
     },

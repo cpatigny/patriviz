@@ -12,7 +12,7 @@ import {
   seedPortfolioAccount,
 } from '../support/test-auth-db';
 
-const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
+const PUBLIC_HERO_HEADING = 'Accès privé à votre suivi patrimonial';
 
 test.beforeEach(async () => {
   await resetTestAuthState();

@@ -103,16 +103,11 @@ const serverEnvSchema = z.object({
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 const REQUIRED_PRODUCTION_ENV_KEYS = [
+  'ADMIN_EMAIL',
   'APP_ALLOWED_HOSTS',
   'CRON_SECRET',
   'LEGAL_AUDIT_SECRET',
   'REDIS_URL',
-  'STRIPE_ESSENTIAL_ANNUAL_PRICE_ID',
-  'STRIPE_ESSENTIAL_PRICE_ID',
-  'STRIPE_PRO_ANNUAL_PRICE_ID',
-  'STRIPE_PRO_PRICE_ID',
-  'STRIPE_SECRET_KEY',
-  'STRIPE_WEBHOOK_SECRET',
 ] as const satisfies readonly (keyof ServerEnv)[];
 
 /**

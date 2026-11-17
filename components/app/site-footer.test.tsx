@@ -1,114 +1,73 @@
-import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import type { SiteFooter as SiteFooterComponent } from './site-footer';
+import { SiteFooter } from './site-footer';
 
-jest.mock('@/components/analytics/analytics-preferences-button', () => ({
-  AnalyticsPreferencesButton: () => (
-    <button type="button">Gérer mes préférences de confidentialité</button>
-  ),
-}));
+it('shows public legal information without private navigation', () => {
+  render(<SiteFooter variant="public" />);
+  expect(
+    screen.getByRole('navigation', {
+      name: /informations et confidentialité/i,
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: /conditions d’utilisation/i }),
+  ).toHaveAttribute('href', '/terms');
+  expect(
+    screen.getByRole('link', { name: /politique de confidentialité/i }),
+  ).toHaveAttribute('href', '/privacy-policy');
+  expect(screen.queryByRole('button', { name: /préférences/i })).toBeNull();
+  expect(
+    screen.queryByRole('link', { name: /vente|tarifs|guides/i }),
+  ).toBeNull();
+});
 
-describe('SiteFooter', () => {
-  it('renders the public support and legal links', () => {
-    const { SiteFooter } = jest.requireActual('./site-footer') as {
-      SiteFooter: typeof SiteFooterComponent;
-    };
+it('restores the original guide, account, tool, conditions and company groups for private pages', () => {
+  render(<SiteFooter variant="private" />);
 
-    render(<SiteFooter />);
+  const expectedGroups = {
+    Guides: [
+      ['/suivi-patrimoine', 'Suivi de patrimoine'],
+      ['/suivi-patrimoine-manuel', 'Suivi patrimoine manuel'],
+      ['/suivi-patrimoine-sans-connexion-bancaire', 'Sans connexion bancaire'],
+      ['/alternative-excel-suivi-patrimoine', 'Alternative à Excel'],
+      ['/methode-calculs', 'Méthode de calcul'],
+    ],
+    Comptes: [
+      ['/tableau-de-bord-patrimoine', 'Tableau de bord'],
+      ['/suivi-portefeuille-bourse', 'Portefeuille bourse'],
+      ['/suivi-pea', 'Suivi PEA'],
+      ['/suivi-assurance-vie', 'Suivi assurance-vie'],
+      ['/suivi-cto', 'Suivi CTO'],
+      ['/import-csv-portefeuille', 'Import CSV portefeuille'],
+      ['/suivi-plus-values', 'Suivi plus-values'],
+    ],
+    Outils: [
+      ['/outils', 'Tous les outils'],
+      ['/calculateur-performance-portefeuille', 'Performance portefeuille'],
+      ['/calculateur-modified-dietz', 'Modified Dietz'],
+      ['/calculateur-tri-portefeuille', 'TRI portefeuille'],
+      ['/calculateur-twr', 'TWR'],
+    ],
+    Conditions: [['/terms', 'Conditions générales d’utilisation']],
+    Entreprise: [
+      ['/a-propos', 'À propos'],
+      ['/support', 'Support'],
+      ['/privacy-policy', 'Politique de confidentialité'],
+    ],
+  };
 
-    expect(screen.getByRole('navigation', { name: 'Guides' })).toBeVisible();
-    expect(screen.getByRole('navigation', { name: 'Comptes' })).toBeVisible();
-    expect(screen.getByRole('navigation', { name: 'Outils' })).toBeVisible();
+  for (const [label, expectedLinks] of Object.entries(expectedGroups)) {
+    const navigation = screen.getByRole('navigation', { name: label });
     expect(
-      screen.getByRole('navigation', { name: 'Conditions' }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('navigation', { name: 'Entreprise' }),
-    ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
-      'href',
-      '/support',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Méthode de calcul' }),
-    ).toHaveAttribute('href', '/methode-calculs');
-    expect(
-      screen.getByRole('link', { name: 'Tous les outils' }),
-    ).toHaveAttribute('href', '/outils');
-    expect(
-      screen.getByRole('link', { name: 'Performance portefeuille' }),
-    ).toHaveAttribute('href', '/calculateur-performance-portefeuille');
-    expect(
-      screen.getByRole('link', { name: 'Modified Dietz' }),
-    ).toHaveAttribute('href', '/calculateur-modified-dietz');
-    expect(
-      screen.getByRole('link', { name: 'TRI portefeuille' }),
-    ).toHaveAttribute('href', '/calculateur-tri-portefeuille');
-    expect(screen.getByRole('link', { name: 'TWR' })).toHaveAttribute(
-      'href',
-      '/calculateur-twr',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Suivi de patrimoine' }),
-    ).toHaveAttribute('href', '/suivi-patrimoine');
-    expect(
-      screen.getByRole('link', { name: 'Suivi patrimoine manuel' }),
-    ).toHaveAttribute('href', '/suivi-patrimoine-manuel');
-    expect(
-      screen.getByRole('link', { name: 'Sans connexion bancaire' }),
-    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
-    expect(
-      screen.getByRole('link', { name: 'Alternative à Excel' }),
-    ).toHaveAttribute('href', '/alternative-excel-suivi-patrimoine');
-    expect(
-      screen.getByRole('link', { name: 'Tableau de bord' }),
-    ).toHaveAttribute('href', '/tableau-de-bord-patrimoine');
-    expect(
-      screen.getByRole('link', { name: 'Portefeuille bourse' }),
-    ).toHaveAttribute('href', '/suivi-portefeuille-bourse');
-    expect(screen.getByRole('link', { name: 'Suivi PEA' })).toHaveAttribute(
-      'href',
-      '/suivi-pea',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Suivi assurance-vie' }),
-    ).toHaveAttribute('href', '/suivi-assurance-vie');
-    expect(screen.getByRole('link', { name: 'Suivi CTO' })).toHaveAttribute(
-      'href',
-      '/suivi-cto',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Import CSV portefeuille' }),
-    ).toHaveAttribute('href', '/import-csv-portefeuille');
-    expect(
-      screen.getByRole('link', { name: 'Suivi plus-values' }),
-    ).toHaveAttribute('href', '/suivi-plus-values');
-    expect(
-      screen.getByRole('link', { name: 'Conditions générales d’utilisation' }),
-    ).toHaveAttribute('href', '/terms');
-    expect(
-      screen.getByRole('link', {
-        name: 'Conditions générales de vente',
-      }),
-    ).toHaveAttribute('href', '/subscription-terms');
-    expect(
-      screen.getByRole('link', { name: 'Politique de confidentialité' }),
-    ).toHaveAttribute('href', '/privacy-policy');
-    expect(screen.getByRole('link', { name: 'À propos' })).toHaveAttribute(
-      'href',
-      '/a-propos',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Politique relative aux cookies' }),
-    ).toHaveAttribute('href', '/cookies-policy');
-    expect(
-      screen.getByRole('link', { name: 'Mentions légales' }),
-    ).toHaveAttribute('href', '/legal-notice');
-    expect(
-      screen.getByRole('button', {
-        name: 'Gérer mes préférences de confidentialité',
-      }),
-    ).toBeVisible();
-  });
+      Array.from(navigation.querySelectorAll('a'), (link) => [
+        link.getAttribute('href'),
+        link.textContent,
+      ]),
+    ).toEqual(expectedLinks);
+  }
+
+  expect(
+    screen.queryByRole('link', { name: /vente|mentions légales|cookies/i }),
+  ).toBeNull();
+  expect(screen.queryByRole('button', { name: /préférences/i })).toBeNull();
 });

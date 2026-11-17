@@ -9,6 +9,9 @@ support work. It is operational guidance, not user-facing legal text.
 - Verify the requester's identity before exporting, deleting, or changing
   personal data.
 - Prefer self-service user flows when the user can access their account.
+- For a revoked invitation, use the published contact address and verify the
+  requester before providing an export or deleting data; revocation does not
+  erase their records automatically.
 - Use admin export or admin deletion only when self-service is not possible or
   when an operator must handle a formal request.
 - Keep request-tracking records minimal: request date, request type, status,

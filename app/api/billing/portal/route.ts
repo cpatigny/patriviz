@@ -12,6 +12,7 @@ import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlement
 import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-repository';
 import { getStripeClient } from '@/lib/billing/stripe';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
 import { findCurrentLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
@@ -38,6 +39,13 @@ const portalBodySchema = z
  * @returns Portal redirect URL, or a response-safe error.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isLegacyBillingEnabled()) {
+    return NextResponse.json(
+      { message: 'Les paiements ne sont pas disponibles.' },
+      { status: 410 },
+    );
+  }
+
   const sameOrigin = validateRouteHandlerSameOrigin(request);
 
   if (!sameOrigin.ok) {

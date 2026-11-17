@@ -7,7 +7,6 @@
 import type { ReactNode } from 'react';
 import {
   ChevronDown,
-  CreditCard,
   MessageCircleQuestionMark,
   Settings,
   ShieldCheck,
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-import { BillingPlanBadge } from '@/components/app/billing-plan-badge';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -48,7 +46,6 @@ type AppUserMenuContentProps = {
  * @returns User dropdown menu with shared account links.
  */
 export function AppUserMenuContent({
-  billingPlan,
   contentSide = 'bottom',
   isAdmin,
   role,
@@ -105,18 +102,6 @@ export function AppUserMenuContent({
           {showAccountLinks ? (
             <>
               <DropdownMenuSeparator className="mx-0 mb-1 mt-0" />
-              <DropdownMenuItem
-                className="w-full"
-                render={<Link href={APP_ROUTES.settingsBilling} />}
-              >
-                <CreditCard aria-hidden="true" className="h-4 w-4" />
-                <span>{APP_SHELL_COPY.subscription}</span>
-                <BillingPlanBadge
-                  aria-hidden
-                  className="ml-auto"
-                  plan={billingPlan}
-                />
-              </DropdownMenuItem>
               <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
                 <Settings aria-hidden="true" className="h-4 w-4" />
                 <span>{APP_SHELL_COPY.settings}</span>
