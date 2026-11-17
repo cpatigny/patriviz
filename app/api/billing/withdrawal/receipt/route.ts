@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { getOwnedWithdrawalReceipt } from '@/lib/billing/withdrawal-workflow';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
@@ -14,6 +15,13 @@ import { createRateLimitResponse } from '@/lib/rate-limit/responses';
  * @returns UTF-8 text attachment or a nondisclosing authorization failure.
  */
 export async function GET(request: Request): Promise<Response> {
+  if (!isLegacyBillingEnabled()) {
+    return NextResponse.json(
+      { message: 'Les opérations de facturation ne sont pas disponibles.' },
+      { status: 410, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+
   const profile = await getCurrentProfile();
   if (!profile)
     return NextResponse.json(

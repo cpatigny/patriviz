@@ -70,7 +70,13 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
   regions, retention windows, DPA status, subprocessors, transfer mechanisms,
   and deletion or restore limits.
 
-## Stripe Billing
+## Historical Stripe Billing
+
+The private deployment does not use Stripe. Keep
+`PATRIVIZ_LEGACY_BILLING_ENABLED` unset or `false`. Checkout, Customer Portal,
+the webhook, withdrawal declarations and receipts, and withdrawal recovery
+return 410 while disabled. The following steps are retained for a future
+reviewed reactivation; they are not current production setup requirements.
 
 - Configure the production Stripe webhook endpoint at
   `https://patriviz.com/api/billing/webhook`.
@@ -256,8 +262,8 @@ current scheduled jobs are:
   service-consent records older than five years, including refund child rows
   for each deleted withdrawal. Unresolved, manual-review, undelivered-email,
   and unsettled-refund records remain for reconciliation.
-- `/api/cron/billing-withdrawals`: scheduled daily for the 04:00 UTC hour
-  (Vercel Hobby may invoke it at any point within that hour), retries at most five
+- `/api/cron/billing-withdrawals` is retained but not scheduled and returns 410
+  while legacy billing is disabled. If reactivated, it retries at most five
   already accepted payment operations and twenty unsent receipt emails. Its
   bearer-protected GET handler is an intentional Vercel Cron exception to the
   no-state-changing-GET rule; it accepts no new declaration. Each task has a
@@ -265,7 +271,7 @@ current scheduled jobs are:
   Accepted requests keep their original statutory submission time, even if
   processing finishes after the withdrawal deadline.
 
-Review `billing.withdrawal_recovery_attention` or
+After a future reactivation, review `billing.withdrawal_recovery_attention` or
 `billing.withdrawal_recovery_failed` logs after each run. They contain only
 aggregate counts. If `withdrawalsManualReview` is nonzero, inspect the
 restricted `BillingWithdrawal` records with `MANUAL_REVIEW` status and

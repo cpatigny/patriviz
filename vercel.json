@@ -11,10 +11,6 @@
       "schedule": "15 3 * * *"
     },
     {
-      "path": "/api/cron/billing-withdrawals",
-      "schedule": "0 4 * * *"
-    },
-    {
       "path": "/api/cron/legal-acceptance-purge",
       "schedule": "30 3 * * 0"
     }

@@ -2,7 +2,16 @@
  * @jest-environment node
  */
 
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+
+const previousLegacyBillingFlag = process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
 
 const enforceRateLimitMock = jest.fn();
 const getStripeClientMock = jest.fn();
@@ -25,7 +34,16 @@ jest.mock('@/lib/billing/stripe-sync', () => ({
 describe('billing webhook route', () => {
   const constructEventMock = jest.fn();
 
+  afterAll(() => {
+    if (previousLegacyBillingFlag === undefined) {
+      delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    } else {
+      process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = previousLegacyBillingFlag;
+    }
+  });
+
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     enforceRateLimitMock.mockReset();
     getStripeClientMock.mockReset();
     getStripeWebhookSecretMock.mockReset();
@@ -53,6 +71,18 @@ describe('billing webhook route', () => {
       ignored: false,
       processed: true,
     } as never);
+  });
+
+  it('refuses Stripe events while legacy billing is disabled', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { POST } = await import('./route');
+
+    const response = await POST(createRequest({ signature: 'sig' }));
+
+    expect(response.status).toBe(410);
+    expect(enforceRateLimitMock).not.toHaveBeenCalled();
+    expect(getStripeClientMock).not.toHaveBeenCalled();
+    expect(processStripeWebhookEventMock).not.toHaveBeenCalled();
   });
 
   it('rejects missing Stripe signatures', async () => {

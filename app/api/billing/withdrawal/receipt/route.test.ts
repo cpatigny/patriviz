@@ -1,5 +1,6 @@
 /** @jest-environment node */
-import { beforeEach, expect, it, jest } from '@jest/globals';
+import { afterAll, beforeEach, expect, it, jest } from '@jest/globals';
+const previousLegacyBillingFlag = process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
 const getCurrentProfileMock = jest.fn();
 const getReceiptMock = jest.fn();
 const enforceRateLimitMock = jest.fn();
@@ -13,6 +14,7 @@ jest.mock('@/lib/rate-limit/limiter', () => ({
   enforceRateLimit: enforceRateLimitMock,
 }));
 beforeEach(() => {
+  process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
   jest.clearAllMocks();
   getCurrentProfileMock.mockResolvedValue({
     userId: 'user-1',
@@ -21,6 +23,27 @@ beforeEach(() => {
   } as never);
   enforceRateLimitMock.mockResolvedValue({ ok: true } as never);
   getReceiptMock.mockResolvedValue(null as never);
+});
+afterAll(() => {
+  if (previousLegacyBillingFlag === undefined) {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+  } else {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = previousLegacyBillingFlag;
+  }
+});
+it('closes historical receipt downloads while legacy billing is disabled', async () => {
+  delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+  const { GET } = await import('./route');
+
+  const response = await GET(
+    new Request(
+      'https://patriviz.test/api/billing/withdrawal/receipt?id=own-1',
+    ),
+  );
+
+  expect(response.status).toBe(410);
+  expect(getCurrentProfileMock).not.toHaveBeenCalled();
+  expect(getReceiptMock).not.toHaveBeenCalled();
 });
 it('denies receipt access belonging to another account', async () => {
   const { GET } = await import('./route');

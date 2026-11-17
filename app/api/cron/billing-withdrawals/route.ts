@@ -16,6 +16,7 @@ import {
   listPendingWithdrawals,
 } from '@/lib/billing/withdrawal-repository';
 import { resumeWithdrawal } from '@/lib/billing/withdrawal-workflow';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { getServerEnv } from '@/lib/config/server-env';
 import { writeServerLog } from '@/lib/observability/server-logger';
 import { getClientIp } from '@/lib/rate-limit/client-ip';
@@ -38,6 +39,13 @@ export const maxDuration = 60;
  * @returns Privacy-safe counts or a rejected/unavailable response.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  if (!isLegacyBillingEnabled()) {
+    return NextResponse.json(
+      { error: 'Legacy billing is unavailable.' },
+      { status: 410, headers: privateHeaders },
+    );
+  }
+
   const rateLimit = await enforceRateLimit({
     actor: getClientIp(request),
     actorType: 'ip',

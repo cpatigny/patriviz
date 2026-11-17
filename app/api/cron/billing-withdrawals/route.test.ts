@@ -1,6 +1,13 @@
 /** @jest-environment node */
 
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 import { NextRequest } from 'next/server';
 
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -9,6 +16,7 @@ const getServerEnvMock = jest.fn<() => { CRON_SECRET?: string }>();
 const enforceRateLimitMock = jest.fn<() => Promise<unknown>>();
 const runRecoveryMock = jest.fn<() => Promise<unknown>>();
 const writeServerLogMock = jest.fn();
+const previousLegacyBillingFlag = process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
 
 jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: getServerEnvMock,
@@ -48,11 +56,31 @@ const summary = {
 };
 
 describe('billing withdrawal recovery cron', () => {
+  afterAll(() => {
+    if (previousLegacyBillingFlag === undefined) {
+      delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    } else {
+      process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = previousLegacyBillingFlag;
+    }
+  });
+
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     getServerEnvMock.mockReturnValue({ CRON_SECRET: secret });
     enforceRateLimitMock.mockResolvedValue({ ok: true });
     runRecoveryMock.mockResolvedValue(summary);
+  });
+
+  it('does not run legacy recovery when billing is disabled', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { GET } = await import('./route');
+
+    const response = await GET(createRequest(`Bearer ${secret}`));
+
+    expect(response.status).toBe(410);
+    expect(enforceRateLimitMock).not.toHaveBeenCalled();
+    expect(runRecoveryMock).not.toHaveBeenCalled();
   });
 
   it('rejects requests without a valid cron bearer before reading pending withdrawals', async () => {

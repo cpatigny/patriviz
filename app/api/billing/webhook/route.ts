@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 
 import { processStripeWebhookEvent } from '@/lib/billing/stripe-sync';
 import { getStripeClient, getStripeWebhookSecret } from '@/lib/billing/stripe';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { getClientIp } from '@/lib/rate-limit/client-ip';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -22,6 +23,13 @@ import { createRateLimitResponse } from '@/lib/rate-limit/responses';
  * @returns Processing status.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isLegacyBillingEnabled()) {
+    return NextResponse.json(
+      { message: 'Les paiements ne sont pas disponibles.' },
+      { status: 410 },
+    );
+  }
+
   const rateLimit = await enforceRateLimit({
     actor: getClientIp(request),
     actorType: 'ip',
