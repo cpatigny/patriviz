@@ -12,6 +12,10 @@ Install the locked dependencies with `npm ci`. The npm overrides include patched
 vulnerable releases. `deepmerge` uses a small local security patch because no
 fixed upstream release is available; see [its provenance and removal guidance](vendor/deepmerge/README.md).
 Keep `vendor/deepmerge` in the checkout when installing or building.
+The same local-patch approach is used for `picomatch` until an upstream fix for
+[GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+is released; see [its provenance and tests](vendor/picomatch/PATRIVIZ-PATCH.md).
+Keep `vendor/picomatch` in the checkout when installing or building.
 
 Run `npm audit` for all dependencies and `npm audit --omit=dev --audit-level=high`
 for the production gate used by CI. Local dependency patches also require their

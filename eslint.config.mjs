@@ -74,6 +74,7 @@ const eslintConfig = defineConfig([
     'test-results/**',
     // Upstream dependency source with a minimal, regression-tested security patch.
     'vendor/deepmerge/**',
+    'vendor/picomatch/**',
   ]),
 ]);
 
