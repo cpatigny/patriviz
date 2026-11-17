@@ -93,7 +93,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toEqual({
-      billingPlan: BILLING_PLANS.free,
+      billingPlan: BILLING_PLANS.pro,
       email: 'admin@example.com',
       id: 'admin-user',
       isAdmin: true,
@@ -152,7 +152,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
-      billingPlan: BILLING_PLANS.free,
+      billingPlan: BILLING_PLANS.pro,
       globalLegalAcceptanceMode: 'initial',
       name: 'Session Name',
       profileId: 'profile-1',
@@ -161,7 +161,7 @@ describe('app shell runtime', () => {
     });
   });
 
-  it('marks paid users as requiring subscription legal acceptance when current checkout proof is missing', async () => {
+  it('does not impose historical subscription terms on a private user with an old paid account', async () => {
     authMock.mockResolvedValue({
       user: {
         email: 'subscriber@example.com',
@@ -194,7 +194,7 @@ describe('app shell runtime', () => {
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
       billingPlan: BILLING_PLANS.pro,
       requiresGlobalLegalAcceptance: false,
-      requiresSubscriptionLegalAcceptance: true,
+      requiresSubscriptionLegalAcceptance: false,
       subscriptionLegalAcceptanceMode: 'update',
     });
   });
@@ -217,7 +217,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
-      billingPlan: BILLING_PLANS.free,
+      billingPlan: BILLING_PLANS.pro,
       requiresGlobalLegalAcceptance: false,
       requiresSubscriptionLegalAcceptance: false,
       subscriptionLegalAcceptanceMode: 'update',
@@ -249,7 +249,7 @@ describe('app shell runtime', () => {
     });
   });
 
-  it('uses first-acceptance subscription mode for new paid users without checkout history', async () => {
+  it('grants Pro access without imposing first-time subscription terms', async () => {
     mockAuthenticatedPersistedUser();
     findAppLegalAcceptanceStatusMock.mockResolvedValue({
       currentAcceptance: { acceptedAt: new Date() },
@@ -267,9 +267,9 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
-      billingPlan: BILLING_PLANS.essential,
+      billingPlan: BILLING_PLANS.pro,
       requiresGlobalLegalAcceptance: false,
-      requiresSubscriptionLegalAcceptance: true,
+      requiresSubscriptionLegalAcceptance: false,
       subscriptionLegalAcceptanceMode: 'initial',
     });
   });
@@ -295,7 +295,7 @@ describe('app shell runtime', () => {
       billingPlan: BILLING_PLANS.pro,
       globalLegalAcceptanceMode: 'update',
       requiresGlobalLegalAcceptance: true,
-      requiresSubscriptionLegalAcceptance: true,
+      requiresSubscriptionLegalAcceptance: false,
       subscriptionLegalAcceptanceMode: 'update',
     });
   });

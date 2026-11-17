@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signInWithSeededSession } from './auth-helpers';
 
 declare global {
   interface Window {
@@ -41,7 +42,11 @@ for (const width of [390, 1280]) {
 
     test('draws curves progressively and animates period changes', async ({
       page,
+      context,
     }) => {
+      await signInWithSeededSession(context, {
+        email: `curve-motion-${width}@example.test`,
+      });
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto('/demo');
       const curve = page.locator('.recharts-line-curve').first();
@@ -81,7 +86,11 @@ for (const width of [390, 1280]) {
 
     test('shows complete curves immediately with reduced motion', async ({
       page,
+      context,
     }) => {
+      await signInWithSeededSession(context, {
+        email: `curve-reduced-${width}@example.test`,
+      });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/demo');
       const curve = page.locator('.recharts-line-curve').first();

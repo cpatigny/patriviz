@@ -48,7 +48,6 @@ test('owner sees and downloads an existing withdrawal receipt without Stripe acc
   await expect(
     page.getByRole('link', { name: 'Télécharger l’accusé de réception' }),
   ).toHaveAttribute('href', `/api/billing/withdrawal/receipt?id=${receipt.id}`);
-  await page.getByRole('button', { name: 'Refuser l’analyse' }).click();
   const withdrawalSurface = page.locator('main').first();
   await withdrawalSurface.screenshot({
     path: testInfo.outputPath('withdrawal-receipt-light-desktop.png'),

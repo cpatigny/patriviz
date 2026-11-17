@@ -3,7 +3,7 @@
  */
 
 export const ANALYTICS_CONSENT_COOKIE = 'patriviz_analytics_consent';
-export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v5';
+export const ANALYTICS_CONSENT_VERSION = 'analytics-consent-v6';
 
 export const ANALYTICS_CONSENT_STATUSES = {
   denied: 'denied',

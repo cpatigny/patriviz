@@ -8,8 +8,7 @@ import { redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
 import type { BillingPlan } from '@/lib/billing/billing-plans';
-import { getBillingEntitlements } from '@/lib/billing/billing-entitlements';
-import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-repository';
+import { getPrivateAppEntitlements } from '@/lib/billing/billing-entitlements';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   findAppLegalAcceptanceStatus,
@@ -132,10 +131,7 @@ async function getLegalGateState(input: {
   profileId: string;
   userId: string;
 }): Promise<LegalGateState> {
-  const billingSubscription = await findBillingSubscriptionByProfileId(
-    input.profileId,
-  );
-  const billingEntitlements = getBillingEntitlements(billingSubscription);
+  const billingEntitlements = getPrivateAppEntitlements();
 
   if (!input.includeGlobalLegalAcceptance) {
     return {

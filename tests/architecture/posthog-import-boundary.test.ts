@@ -1,17 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 
-const ALLOWED_POSTHOG_IMPORT = path.normalize('lib/analytics/client.ts');
-
-describe('PostHog import boundary', () => {
-  it('keeps posthog-js imports inside the analytics client wrapper', () => {
+describe('retired PostHog boundary', () => {
+  it('has no runtime imports or dependency on posthog-js', () => {
     const offenders = listSourceFiles(process.cwd()).filter((filePath) => {
-      const relativePath = path.relative(process.cwd(), filePath);
-
-      if (path.normalize(relativePath) === ALLOWED_POSTHOG_IMPORT) {
-        return false;
-      }
-
       return /from ['"]posthog-js|import\(['"]posthog-js/u.test(
         fs.readFileSync(filePath, 'utf8'),
       );
@@ -20,6 +12,10 @@ describe('PostHog import boundary', () => {
     expect(
       offenders.map((filePath) => path.relative(process.cwd(), filePath)),
     ).toEqual([]);
+    const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8')) as {
+      dependencies?: Record<string, string>;
+    };
+    expect(manifest.dependencies?.['posthog-js']).toBeUndefined();
   });
 });
 

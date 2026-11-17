@@ -168,6 +168,7 @@ jest.mock('../admin-user-export-button', () => ({
 
 describe('AdminAccountDetailPage', () => {
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     listAdminWithdrawalsMock.mockResolvedValue({ items: [], nextCursor: null });
     notFoundMock.mockImplementation(() => {

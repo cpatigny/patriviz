@@ -541,6 +541,7 @@ describe('forceSignOutAdminUserAction', () => {
 
 describe('grantFreeSubscriptionAction', () => {
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -553,6 +554,22 @@ describe('grantFreeSubscriptionAction', () => {
       verifiedAt: new Date(),
     });
     consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
+  });
+
+  it('rejects subscription grants while private billing is disabled', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { grantFreeSubscriptionAction } = await import('./actions');
+
+    await expect(
+      grantFreeSubscriptionAction(
+        { message: null, status: 'idle' },
+        new FormData(),
+      ),
+    ).resolves.toEqual({
+      message: 'Les abonnements ne sont pas disponibles.',
+      status: 'error',
+    });
+    expect(grantPermanentFreeSubscriptionToUserMock).not.toHaveBeenCalled();
   });
 
   it('grants a permanent free subscription after owner and sensitive auth checks', async () => {
@@ -623,6 +640,7 @@ describe('grantFreeSubscriptionAction', () => {
 
 describe('grantTemporaryTrialAction', () => {
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -635,6 +653,22 @@ describe('grantTemporaryTrialAction', () => {
       verifiedAt: new Date(),
     });
     consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
+  });
+
+  it('rejects trial grants while private billing is disabled', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { grantTemporaryTrialAction } = await import('./actions');
+
+    await expect(
+      grantTemporaryTrialAction(
+        { message: null, status: 'idle' },
+        new FormData(),
+      ),
+    ).resolves.toEqual({
+      message: 'Les abonnements ne sont pas disponibles.',
+      status: 'error',
+    });
+    expect(grantTemporaryTrialToUserMock).not.toHaveBeenCalled();
   });
 
   it('grants a temporary trial after owner and sensitive auth checks', async () => {

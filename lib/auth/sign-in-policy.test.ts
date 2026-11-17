@@ -2,13 +2,11 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import {
   ACCESS_DENIED_REDIRECT,
-  DEFAULT_ADMIN_ROLE,
   DEFAULT_OWNER_ROLE,
   getPublicSignInResult,
   isBootstrapAdminEmail,
   resolvePublicSignInResult,
   syncBootstrapAdminRole,
-  type HasActiveOwner,
   type IsUserBannedByEmail,
   type UpdateUserRoleByEmail,
 } from '@/lib/auth/sign-in-policy';
@@ -69,7 +67,6 @@ describe('bootstrap admin helpers', () => {
   it('promotes the first persisted bootstrap admin user to OWNER', async () => {
     const updateUserRoleByEmail =
       jest.fn() as jest.MockedFunction<UpdateUserRoleByEmail>;
-    const hasActiveOwner = jest.fn<HasActiveOwner>(async () => false);
     updateUserRoleByEmail.mockResolvedValue(1);
 
     await expect(
@@ -77,20 +74,17 @@ describe('bootstrap admin helpers', () => {
         updateUserRoleByEmail,
         'owner@example.com',
         'owner@example.com',
-        hasActiveOwner,
       ),
     ).resolves.toBe(true);
     expect(updateUserRoleByEmail).toHaveBeenCalledWith(
       'owner@example.com',
       DEFAULT_OWNER_ROLE,
     );
-    expect(hasActiveOwner).toHaveBeenCalledWith('owner@example.com');
   });
 
   it('keeps the existing bootstrap owner as OWNER on later sign-ins', async () => {
     const updateUserRoleByEmail =
       jest.fn() as jest.MockedFunction<UpdateUserRoleByEmail>;
-    const hasActiveOwner = jest.fn<HasActiveOwner>(async () => false);
     updateUserRoleByEmail.mockResolvedValue(1);
 
     await expect(
@@ -98,21 +92,18 @@ describe('bootstrap admin helpers', () => {
         updateUserRoleByEmail,
         'Owner@Example.com',
         'owner@example.com',
-        hasActiveOwner,
       ),
     ).resolves.toBe(true);
 
-    expect(hasActiveOwner).toHaveBeenCalledWith('owner@example.com');
     expect(updateUserRoleByEmail).toHaveBeenCalledWith(
       'owner@example.com',
       DEFAULT_OWNER_ROLE,
     );
   });
 
-  it('keeps later bootstrap admin matches as ADMIN when an owner exists', async () => {
+  it('promotes the configured private owner regardless of prior role', async () => {
     const updateUserRoleByEmail =
       jest.fn() as jest.MockedFunction<UpdateUserRoleByEmail>;
-    const hasActiveOwner = jest.fn<HasActiveOwner>(async () => true);
     updateUserRoleByEmail.mockResolvedValue(1);
 
     await expect(
@@ -120,12 +111,11 @@ describe('bootstrap admin helpers', () => {
         updateUserRoleByEmail,
         'new-owner@example.com',
         'new-owner@example.com',
-        hasActiveOwner,
       ),
     ).resolves.toBe(true);
     expect(updateUserRoleByEmail).toHaveBeenCalledWith(
       'new-owner@example.com',
-      DEFAULT_ADMIN_ROLE,
+      DEFAULT_OWNER_ROLE,
     );
   });
 });

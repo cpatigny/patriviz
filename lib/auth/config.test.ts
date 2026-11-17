@@ -2,31 +2,30 @@ import { describe, expect, it } from '@jest/globals';
 
 import { createAuthCallbacks, createAuthEvents } from './config';
 
-describe('consented signup lifecycle hook', () => {
-  it('records only actual newly persisted users, never returning sign-ins', async () => {
-    const recorded: string[] = [];
-    const events = createAuthEvents({
-      recordNewUserSignup: async (id: string) => {
-        recorded.push(id);
-      },
-    });
-    await events.signIn({ user: { id: 'returning' }, isNewUser: false });
-    await events.signIn({ user: { id: 'new' }, isNewUser: true });
-    expect(recorded).toEqual(['new']);
-  });
-  it('does not fail sign-in when optional analytics persistence fails', async () => {
-    const events = createAuthEvents({
-      recordNewUserSignup: async () => {
-        throw new Error('Unavailable');
-      },
-    });
+describe('sign-in lifecycle hook', () => {
+  it('does not create product analytics records on sign-in', async () => {
+    const events = createAuthEvents({});
     await expect(
-      events.signIn({ user: { id: 'new' }, isNewUser: true }),
+      events.signIn({ user: { id: 'new', email: 'guest@example.com' } }),
     ).resolves.toBeUndefined();
   });
 });
 
 describe('auth callbacks', () => {
+  it('rejects a Google account that was not invited before persistence', async () => {
+    const callbacks = createAuthCallbacks({
+      isAllowedGoogleEmail: async (email: string) =>
+        email === 'owner@example.com',
+    });
+
+    await expect(
+      callbacks.signIn({ user: { email: 'outsider@example.com' } }),
+    ).resolves.toBe('/?error=AccessDenied');
+    await expect(
+      callbacks.signIn({ user: { email: 'owner@example.com' } }),
+    ).resolves.toBe(true);
+  });
+
   it('copies the persisted user id into the database session', async () => {
     const callbacks = createAuthCallbacks();
 

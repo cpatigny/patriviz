@@ -56,15 +56,15 @@ describe('AppShellMobileMenuClient', () => {
     expect(screen.getByText('Admin Owner')).toBeVisible();
     expect(screen.getByText('admin@example.com')).toBeVisible();
     expect(
-      screen.getByText(BILLING_PLAN_LABELS[BILLING_PLANS.pro]),
-    ).toBeVisible();
+      screen.queryByText(BILLING_PLAN_LABELS[BILLING_PLANS.pro]),
+    ).toBeNull();
     expect(screen.getByText(USER_ROLE_LABELS[USER_ROLES.owner])).toBeVisible();
     expect(
       screen.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
     ).toBeVisible();
     expect(
-      screen.getByRole('link', { name: APP_SHELL_COPY.subscription }),
-    ).toHaveAttribute('href', '/settings/billing');
+      screen.queryByRole('link', { name: APP_SHELL_COPY.subscription }),
+    ).toBeNull();
     expect(
       screen.getByRole('link', { name: APP_SHELL_COPY.settings }),
     ).toHaveAttribute('href', '/settings');
@@ -101,7 +101,7 @@ describe('AppShellMobileMenuClient', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('closes the drawer after selecting the subscription link', async () => {
+  it('closes the drawer after selecting settings', async () => {
     const { AppShellMobileMenuClient } =
       await import('./app-shell-mobile-menu-client');
     usePathnameMock.mockReturnValue('/dashboard');
@@ -124,7 +124,7 @@ describe('AppShellMobileMenuClient', () => {
 
     fireEvent.click(
       within(dialog).getByRole('link', {
-        name: APP_SHELL_COPY.subscription,
+        name: APP_SHELL_COPY.settings,
       }),
     );
 

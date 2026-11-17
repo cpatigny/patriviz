@@ -19,7 +19,6 @@ import {
 import {
   SettingsAdminSection,
   SettingsApplicationSection,
-  SettingsBillingSection,
   SettingsDataExportSection,
   SettingsDisplayNameSection,
   SettingsIdentitySection,
@@ -104,8 +103,6 @@ export default async function SettingsPage({
             fallbackName={user.name}
             initialDisplayName={currentProfile.profile.displayName}
           />
-
-          <SettingsBillingSection />
 
           <SettingsApplicationSection />
 

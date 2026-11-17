@@ -42,6 +42,7 @@ import {
   SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
 import { getServerEnv } from '@/lib/config/server-env';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import {
   AUTH_PROVIDER_IDS,
   USER_ROLES,
@@ -402,6 +403,11 @@ export async function grantFreeSubscriptionAction(
   _previousState: GrantFreeSubscriptionState,
   formData: FormData,
 ): Promise<GrantFreeSubscriptionState> {
+  if (!isLegacyBillingEnabled())
+    return {
+      status: 'error',
+      message: 'Les abonnements ne sont pas disponibles.',
+    };
   const user = await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile({
     enforceGlobalLegalAcceptance: true,
@@ -477,6 +483,11 @@ export async function grantTemporaryTrialAction(
   _previousState: GrantTemporaryTrialState,
   formData: FormData,
 ): Promise<GrantTemporaryTrialState> {
+  if (!isLegacyBillingEnabled())
+    return {
+      status: 'error',
+      message: 'Les abonnements ne sont pas disponibles.',
+    };
   const user = await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile({
     enforceGlobalLegalAcceptance: true,

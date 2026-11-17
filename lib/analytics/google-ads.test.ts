@@ -17,6 +17,7 @@ describe('Google Ads conversion measurement', () => {
     process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL;
 
   beforeEach(() => {
+    process.env.NEXT_PUBLIC_LEGACY_ADS_ENABLED = 'true';
     process.env.NEXT_PUBLIC_GOOGLE_ADS_ID = 'AW-18444490956';
     process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL =
       'sF6CCK7D1PQcEMyxgtlE';
@@ -24,6 +25,7 @@ describe('Google Ads conversion measurement', () => {
   });
 
   afterEach(() => {
+    delete process.env.NEXT_PUBLIC_LEGACY_ADS_ENABLED;
     restoreEnvironmentVariable('NEXT_PUBLIC_GOOGLE_ADS_ID', originalId);
     restoreEnvironmentVariable(
       'NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_CONVERSION_LABEL',

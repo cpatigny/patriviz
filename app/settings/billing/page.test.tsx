@@ -104,6 +104,7 @@ jest.mock('./billing-cancellation-banner', () => ({
 
 describe('billing settings page', () => {
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     mockGetWithdrawalPreview.mockResolvedValue({ status: 'no_contract' });
     mockGetAuthenticatedAppUser.mockResolvedValue({
       email: 'owner@example.com',

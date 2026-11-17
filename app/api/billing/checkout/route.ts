@@ -31,6 +31,7 @@ import {
 } from '@/lib/billing/stripe-subscription-lookup';
 import { syncBillingSubscriptionFromStripeSubscription } from '@/lib/billing/stripe-sync';
 import { getServerEnv } from '@/lib/config/server-env';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
 import {
@@ -63,6 +64,13 @@ const checkoutBodySchema = z
  * @returns Checkout redirect URL, or a response-safe error.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isLegacyBillingEnabled()) {
+    return NextResponse.json(
+      { message: 'Les paiements ne sont pas disponibles.' },
+      { status: 410 },
+    );
+  }
+
   const sameOrigin = validateRouteHandlerSameOrigin(request);
 
   if (!sameOrigin.ok) {

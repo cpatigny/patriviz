@@ -65,6 +65,7 @@ jest.mock('./checkout-plan-selector', () => ({
 
 describe('CheckoutPlanPage', () => {
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     mockGetAuthenticatedAppUser.mockResolvedValue({
       email: 'owner@example.com',

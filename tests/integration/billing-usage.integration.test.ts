@@ -133,10 +133,7 @@ jest.doMock('@/lib/prisma', () => {
   };
 });
 
-import {
-  BILLING_QUOTA_ERROR_MESSAGES,
-  BILLING_SAFETY_CAP_ERROR_MESSAGES,
-} from '@/lib/billing/billing-quota-messages';
+import { BILLING_SAFETY_CAP_ERROR_MESSAGES } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -280,7 +277,7 @@ describe('billing usage integration', () => {
     });
   });
 
-  it('enforces free quota decisions from real DB counters', async () => {
+  it('gives former free accounts private Pro rights beyond old quota counters', async () => {
     const user = await seedUser({
       email: 'free-billing-usage@example.com',
       name: 'Free Billing Usage',
@@ -341,27 +338,15 @@ describe('billing usage integration', () => {
 
     await expect(
       assertCanCreatePortfolioPositions(user.profileId, 1),
-    ).resolves.toEqual({
-      message: BILLING_QUOTA_ERROR_MESSAGES.positions,
-      ok: false,
-    });
+    ).resolves.toEqual({ ok: true });
     await expect(
       assertCanCreatePortfolioTransactions(user.profileId, 1),
-    ).resolves.toEqual({
-      message: BILLING_QUOTA_ERROR_MESSAGES.transactions,
-      ok: false,
-    });
+    ).resolves.toEqual({ ok: true });
     await expect(
       assertCanCreateTaxHistoryEntries(user.profileId, 1),
-    ).resolves.toEqual({
-      message: BILLING_QUOTA_ERROR_MESSAGES.taxHistoryEntries,
-      ok: false,
-    });
+    ).resolves.toEqual({ ok: true });
     await expect(assertCanCreateValuations(user.profileId, 1)).resolves.toEqual(
-      {
-        message: BILLING_QUOTA_ERROR_MESSAGES.valuations,
-        ok: false,
-      },
+      { ok: true },
     );
   });
 
@@ -396,7 +381,7 @@ describe('billing usage integration', () => {
     } = await importBillingUsageModules();
     const usage = await getProfileBillingUsage(user.profileId);
 
-    expect(usage.entitlements.accessPlan).toBe('ESSENTIAL');
+    expect(usage.entitlements.accessPlan).toBe('PRO');
     await expect(
       assertCanCreatePortfolioPositions(user.profileId, 100),
     ).resolves.toEqual({ ok: true });

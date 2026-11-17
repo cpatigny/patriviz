@@ -53,7 +53,6 @@ describe('next security config', () => {
       'nonce-value',
       undefined,
       undefined,
-      '',
     );
     const directives = parseContentSecurityPolicy(csp);
 
@@ -124,7 +123,6 @@ describe('next security config', () => {
         undefined,
         'https://public-key@o123456.ingest.sentry.io/123456',
         undefined,
-        '',
       ),
     );
 
@@ -134,60 +132,24 @@ describe('next security config', () => {
     ]);
   });
 
-  it('allows only the configured TLS PostHog origins in connect-src', () => {
-    expect(
-      parseContentSecurityPolicy(
+  it('does not allow PostHog even when a historical host is configured', () => {
+    const previousHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+    process.env.NEXT_PUBLIC_POSTHOG_HOST = 'https://eu.i.posthog.com';
+    try {
+      const directives = parseContentSecurityPolicy(
         createContentSecurityPolicy(
           'production',
           undefined,
           undefined,
           'production',
-          'https://eu.i.posthog.com',
         ),
-      )['connect-src'],
-    ).toEqual([
-      "'self'",
-      'https://eu.i.posthog.com',
-      'https://eu-assets.i.posthog.com',
-    ]);
-
-    expect(
-      parseContentSecurityPolicy(
-        createContentSecurityPolicy(
-          'production',
-          undefined,
-          undefined,
-          'production',
-          'http://eu.i.posthog.com',
-        ),
-      )['connect-src'],
-    ).toEqual(["'self'"]);
-
-    expect(
-      parseContentSecurityPolicy(
-        createContentSecurityPolicy(
-          'production',
-          undefined,
-          undefined,
-          'production',
-          'https://us.i.posthog.com',
-        ),
-      )['connect-src'],
-    ).toEqual(["'self'"]);
-  });
-
-  it('does not add arbitrary PostHog origins for unknown hosts', () => {
-    expect(
-      parseContentSecurityPolicy(
-        createContentSecurityPolicy(
-          'production',
-          undefined,
-          undefined,
-          'production',
-          'https://analytics.example.com',
-        ),
-      )['connect-src'],
-    ).toEqual(["'self'"]);
+      );
+      expect(directives['connect-src']).toEqual(["'self'"]);
+    } finally {
+      if (previousHost === undefined)
+        delete process.env.NEXT_PUBLIC_POSTHOG_HOST;
+      else process.env.NEXT_PUBLIC_POSTHOG_HOST = previousHost;
+    }
   });
 
   it('allows Google Ads tag origins only for a valid configured Ads ID', () => {
@@ -197,7 +159,6 @@ describe('next security config', () => {
         undefined,
         undefined,
         'production',
-        '',
         'AW-18444490956',
         'sF6CCK7D1PQcEMyxgtlE',
       ),
@@ -225,7 +186,6 @@ describe('next security config', () => {
         undefined,
         undefined,
         'production',
-        '',
         'invalid-id',
         'sF6CCK7D1PQcEMyxgtlE',
       ),

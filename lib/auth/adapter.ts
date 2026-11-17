@@ -19,8 +19,13 @@ type ProfiledAuthDb = Parameters<typeof PrismaAdapter>[0];
  * @returns An Auth.js adapter that provisions a linked Profile for each new
  * user.
  */
-export function createProfiledAuthAdapter(prisma: ProfiledAuthDb): Adapter {
-  return createWrappedProfiledAuthAdapter(PrismaAdapter(prisma), (data) =>
-    prisma.user.create({ data }),
+export function createProfiledAuthAdapter(
+  prisma: ProfiledAuthDb,
+  isAllowedEmail: (email: string | null | undefined) => Promise<boolean>,
+): Adapter {
+  return createWrappedProfiledAuthAdapter(
+    PrismaAdapter(prisma),
+    (data) => prisma.user.create({ data }),
+    isAllowedEmail,
   );
 }

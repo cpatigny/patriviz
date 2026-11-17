@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Activity, UsersRound, Undo2 } from 'lucide-react';
+import { Activity, UsersRound, Undo2, ListChecks } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -9,6 +9,9 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { USER_ROLES } from '@/lib/constants/auth';
+import { normalizeEmail } from '@/lib/auth/email';
+import { getServerEnv } from '@/lib/config/server-env';
 
 type AdminEntryCard = {
   description: string;
@@ -29,6 +32,19 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const user = await requireAuthenticatedAdminAppUser();
   const adminEntries: AdminEntryCard[] = [
+    ...(user.role === USER_ROLES.owner &&
+    normalizeEmail(user.email) === normalizeEmail(getServerEnv().ADMIN_EMAIL)
+      ? [
+          {
+            description:
+              'Invitez ou retirez les adresses Google ayant accès à l’application privée.',
+            href: APP_ROUTES.adminAllowedEmails,
+            icon: ListChecks,
+            label: 'Accès',
+            title: 'Gérer les adresses autorisées',
+          },
+        ]
+      : []),
     {
       description:
         'Suivez les demandes de rétractation, leurs remboursements et l’envoi des accusés de réception.',

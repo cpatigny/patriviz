@@ -20,17 +20,11 @@ Ce dossier contient les versions figées des documents légaux affichés par Pat
 4. Lancer `npm run legal:verify`.
 5. Décider si le changement est une version obligatoire à accepter.
 
-## Consentement analytics
+## Mesure d’utilisation
 
-Le consentement analytics est versionné séparément des archives légales avec `ANALYTICS_CONSENT_VERSION` dans `lib/analytics/client.ts`.
+L’application privée ne charge pas PostHog et ne collecte pas de statistiques facultatives. Les anciens cookies de consentement ne peuvent pas réactiver la mesure. Toute réactivation exige une nouvelle revue de confidentialité, un texte archivé et un mécanisme de consentement adapté.
 
-Bumper cette version dès qu’un changement modifie substantiellement le consentement analytics ou cookies : nouvelle finalité de mesure, nouvel outil, nouveau fournisseur, changement d’hôte ou de région, nouvelle catégorie d’événements ou de propriétés collectées, activation d’une fonctionnalité de tracking auparavant désactivée, ou modification substantielle de la politique de confidentialité ou cookies liée aux statistiques facultatives.
-
-Ne pas bumper cette version pour une correction typographique, une reformulation sans changement juridique réel, un changement UI de la bannière, un test, un refactor ou une modification interne qui ne change pas la collecte analytics facultative ni le sens du consentement.
-
-Quand cette version est bumpée, les anciens cookies deviennent `pending`, la bannière réapparaît, et les services de mesure facultative ne doivent pas être initialisés avant une nouvelle acceptation explicite. Conserver un test de régression couvrant les versions de consentement obsolètes.
-
-La page publique `/cookies-policy` n’est pas archivée dans `legal/current-documents.json`. Elle affiche une date manuelle dans `app/cookies-policy/page.tsx`; mettre cette date à jour à chaque changement du texte de la politique cookies, en particulier lorsqu’il touche les statistiques facultatives ou le consentement.
+La page `/cookies-policy` redirige vers la politique de confidentialité publique courante.
 
 ## Acceptation globale
 

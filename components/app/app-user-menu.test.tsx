@@ -3,10 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { USER_ROLES } from '@/lib/constants/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
-import {
-  BILLING_PLAN_LABELS,
-  BILLING_PLANS,
-} from '@/lib/billing/billing-plans';
+import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 
 import { AppUserMenu } from './app-user-menu';
 
@@ -28,16 +25,14 @@ describe('AppUserMenu', () => {
     );
 
     expect(screen.getByText('Propriétaire')).toBeInTheDocument();
-    expect(
-      screen.getByText(BILLING_PLAN_LABELS[BILLING_PLANS.essential]),
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Essentiel')).toBeNull();
     expect(screen.queryByText('Administrateur')).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Support' })).toHaveAttribute(
       'href',
       '/support',
     );
     expect(
-      screen.getByRole('menuitem', { name: APP_SHELL_COPY.subscription }),
-    ).toHaveAttribute('href', '/settings/billing');
+      screen.queryByRole('menuitem', { name: APP_SHELL_COPY.subscription }),
+    ).toBeNull();
   });
 });

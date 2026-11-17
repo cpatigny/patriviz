@@ -1,6 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
+import { render, screen } from '@testing-library/react';
 
 import {
   CURRENT_PRIVACY_ARCHIVE_PATH,
@@ -9,80 +8,25 @@ import {
 import PrivacyPolicyPage, { metadata } from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
-  PublicHeaderServer: () => {
-    const Link = jest.requireActual('next/link').default;
-
-    return <Link href="/">Patriviz</Link>;
-  },
+  PublicHeaderServer: () => <header>Patriviz</header>,
 }));
 
-describe('PrivacyPolicyPage', () => {
-  it('keeps the privacy policy out of search indexing with a self-canonical URL', () => {
-    expect(metadata.robots).toEqual({
-      index: false,
-      follow: true,
-    });
-    expect(metadata.alternates?.canonical).not.toBe('/');
-    expect(metadata.alternates?.canonical).toBe('/privacy-policy');
-  });
-
-  it('renders the current archived privacy policy document', async () => {
-    const archive = readFileSync(CURRENT_PRIVACY_ARCHIVE_PATH, 'utf8');
-
-    render(await PrivacyPolicyPage());
-
-    expect(
-      screen.getByRole('heading', { name: 'Politique de confidentialité' }),
-    ).toBeVisible();
-    expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
-      'href',
-      '/',
-    );
-    expect(
-      screen.queryByRole('link', { name: 'Retour à l’accueil' }),
-    ).toBeNull();
-    expect(screen.getByText('Responsable et contact')).toBeVisible();
-    expect(screen.getByText('Version du 12 septembre 2026')).toBeVisible();
-    expect(
-      screen.getByText(/Clément Patigny, entrepreneur individuel/u),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/ne constituent pas un conseil financier/u),
-    ).toBeVisible();
-    expect(screen.getByText(/support@patriviz\.com/u)).toBeVisible();
-    expect(screen.getByText('Analytics et cookies')).toBeVisible();
-    expect(screen.getAllByText(/PostHog Cloud EU/u).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Google Ads/u).length).toBeGreaterThan(0);
-    expect(
-      screen.getByText(/Gérer mes préférences de confidentialité/u),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/stockage local de votre navigateur/u),
-    ).toBeVisible();
-    expect(screen.getByText('PostHog')).toBeVisible();
-    expect(screen.getByText(/étape d’onboarding/u)).toBeVisible();
-    expect(
-      screen.getByText(/preuve minimale pseudonymisée peut être conservée/u),
-    ).toBeVisible();
-    expect(screen.getByText('Stripe')).toBeVisible();
-    expect(screen.getByText('Resend')).toBeVisible();
-    expect(
-      screen.getByText(/Données de paiement et d’abonnement Stripe/u),
-    ).toBeVisible();
-    expect(screen.queryByText('UptimeRobot')).toBeNull();
-    expect(screen.getByText(/opposition, la limitation/u)).toBeVisible();
-    expect(screen.getByText(/sauf prolongation permise/u)).toBeVisible();
-    expect(archive).toContain(
-      'Le responsable du traitement est Clément Patigny, entrepreneur individuel éditant le service Patriviz.',
-    );
-    expect(archive).not.toContain(
-      'Le responsable du traitement est l’exploitant du service Patriviz.',
-    );
-    expect(archive).toContain('le respect d’obligations légales');
-    expect(archive).toContain('clauses contractuelles types');
-    expect(archive).toContain('accusé de réception de rétractation');
-    expect(archive).toContain('cinq ans après la date de la déclaration');
-    expect(archive).not.toContain('à configurer en production');
-    expect(CURRENT_PRIVACY_VERSION).toBe('2026-09-12');
-  });
+it('publishes private access, revoked-user rights, cookies and legacy payments', async () => {
+  render(await PrivacyPolicyPage());
+  const archive = readFileSync(CURRENT_PRIVACY_ARCHIVE_PATH, 'utf8');
+  expect(
+    screen.getByRole('heading', { name: /politique de confidentialité/i }),
+  ).toBeVisible();
+  expect(screen.getByText('Accès et données traitées')).toBeVisible();
+  expect(screen.getByText('Cookies et traceurs')).toBeVisible();
+  expect(
+    screen.getByText(
+      /Google Ads et les mesures de conversion publicitaire sont désactivées/iu,
+    ),
+  ).toBeVisible();
+  expect(screen.getByText(/Si votre invitation a été retirée/iu)).toBeVisible();
+  expect(archive).toContain('anciennes données Stripe');
+  expect(archive).not.toContain('entrepreneur individuel');
+  expect(CURRENT_PRIVACY_VERSION).toBe('2026-11-17-2');
+  expect(metadata.robots).toMatchObject({ index: false });
 });

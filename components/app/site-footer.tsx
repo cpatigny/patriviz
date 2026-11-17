@@ -1,22 +1,41 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
-import { AnalyticsPreferencesButton } from '@/components/analytics/analytics-preferences-button';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-/**
- * Global website footer with support and legal links available on public and
- * authenticated Patriviz pages.
- */
-export function SiteFooter() {
-  const currentYear = new Date().getFullYear();
+type SiteFooterProps = {
+  variant: 'private' | 'public';
+};
+
+/** Shows the compact entry footer or the original grouped app navigation. */
+export function SiteFooter({ variant }: SiteFooterProps) {
+  if (variant === 'public') {
+    return (
+      <footer className="border-t border-border bg-background px-6 py-6 text-sm text-muted-foreground">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+          <span>© {new Date().getFullYear()} Patriviz</span>
+          <nav
+            aria-label="Informations et confidentialité"
+            className="flex flex-wrap gap-x-5 gap-y-2"
+          >
+            <Link href={APP_ROUTES.terms} className="hover:text-foreground">
+              Conditions d’utilisation
+            </Link>
+            <Link href={APP_ROUTES.privacy} className="hover:text-foreground">
+              Politique de confidentialité
+            </Link>
+          </nav>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-7 text-sm lg:grid-cols-[minmax(10rem,0.6fr)_minmax(0,3.4fr)] lg:gap-10 lg:px-10">
         <div className="space-y-2">
           <p className="font-semibold text-foreground">Patriviz</p>
-          <p>© {currentYear} Patriviz</p>
+          <p>© {new Date().getFullYear()} Patriviz</p>
         </div>
         <div className="grid gap-x-10 gap-y-7 sm:grid-cols-2 xl:grid-cols-5">
           <FooterColumnGroup>
@@ -106,9 +125,6 @@ function FooterTermsColumn() {
       <FooterLink href={APP_ROUTES.terms}>
         Conditions générales d’utilisation
       </FooterLink>
-      <FooterLink href={APP_ROUTES.subscriptionTerms}>
-        Conditions générales de vente
-      </FooterLink>
     </FooterColumn>
   );
 }
@@ -121,11 +137,6 @@ function FooterCompanyColumn() {
       <FooterLink href={APP_ROUTES.privacy}>
         Politique de confidentialité
       </FooterLink>
-      <FooterLink href={APP_ROUTES.cookies}>
-        Politique relative aux cookies
-      </FooterLink>
-      <FooterLink href={APP_ROUTES.legalNotice}>Mentions légales</FooterLink>
-      <AnalyticsPreferencesButton />
     </FooterColumn>
   );
 }
