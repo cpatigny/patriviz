@@ -122,11 +122,18 @@ restricted to persisted admin or owner users.
 
 ### Historical Stripe Billing
 
-Paid subscriptions use Stripe Checkout for first purchase and Stripe Customer
-Portal for upgrades, downgrades, cancellations, and payment-method updates.
-Production readiness requires these server-side values so checkout, customer
-portal, and webhook synchronization cannot deploy with incomplete billing
-configuration:
+The private app does not use Stripe. Leave
+`PATRIVIZ_LEGACY_BILLING_ENABLED` unset or set it to `false` in production.
+Checkout, Customer Portal, the Stripe webhook, withdrawal declarations and
+receipts, and the withdrawal recovery endpoint then return 410 without calling
+Stripe. The recovery cron is not scheduled. The code below is retained only for
+a future reviewed reactivation; its configuration is not required for the
+current private deployment.
+
+Historically, paid subscriptions used Stripe Checkout for first purchase and
+Stripe Customer Portal for upgrades, downgrades, cancellations, and
+payment-method updates. A future reactivation requires these server-side
+values:
 
 ```bash
 STRIPE_SECRET_KEY=...
@@ -140,8 +147,8 @@ STRIPE_FREE_FOREVER_COUPON_ID=...
 
 Withdrawal receipt emails use Resend. Configure `RESEND_API_KEY` and
 `WITHDRAWAL_EMAIL_FROM` as a sender address on a domain verified in Resend.
-These values are optional for local startup, but a production withdrawal cannot
-email its receipt until both are present. The declaration and its downloadable
+These values are optional for local startup, but a future production withdrawal
+cannot email its receipt until both are present. The declaration and its downloadable
 receipt remain stored, and the email attempt is recorded for retry. Do not use
 a personal or unverified sender address. See the production runbook for setup.
 
@@ -221,7 +228,8 @@ subscriptions already linked to Patriviz, or for new subscriptions that include
 `subscription.metadata.profileId`. Never grant access by matching a Stripe
 customer email or name manually.
 
-V1 quotas are enforced per profile:
+The historical V1 plan quotas are shown below. Private accounts currently use
+the former Pro limits as technical safety caps:
 
 | Plan      | Portfolios | Positions | Transactions | Valuations | Manual fiscal rows | Portfolio CSV imports | Fiscal CSV imports |
 | --------- | ---------- | --------- | ------------ | ---------- | ------------------ | --------------------- | ------------------ |
@@ -269,13 +277,11 @@ mass delete. It also removes settled withdrawal and express-service consent
 evidence older than five years in a separate bounded batch; unresolved
 withdrawals and their referenced consent remain available for review.
 
-`GET /api/cron/billing-withdrawals` is scheduled daily for the 04:00 UTC hour.
-It resumes only persisted, previously accepted withdrawal operations (at most
-five) and their
-undelivered email receipts (at most twenty). A request accepted before the
-withdrawal deadline can finish afterward without opening a new eligibility
-window. Individual failures remain recorded for a later run or manual review.
-The endpoint requires `CRON_SECRET`; it cannot create a withdrawal.
+The historical `GET /api/cron/billing-withdrawals` route is retained but is not
+scheduled and returns 410 while legacy billing is disabled. If billing is
+reactivated, it can resume persisted, previously accepted withdrawals (at most
+five) and undelivered receipts (at most twenty). It requires `CRON_SECRET` and
+cannot create a withdrawal.
 
 Set `CRON_SECRET` in Vercel production environment variables. Generate one with:
 

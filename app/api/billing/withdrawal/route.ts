@@ -7,6 +7,7 @@ import {
   submitWithdrawal,
 } from '@/lib/billing/withdrawal-workflow';
 import { deliverWithdrawalReceipt } from '@/lib/billing/withdrawal-delivery';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
@@ -38,6 +39,8 @@ const privateHeaders = { 'Cache-Control': 'no-store' };
 
 /** Reads server eligibility without recording a declaration or moving money. */
 export async function GET(): Promise<NextResponse> {
+  if (!isLegacyBillingEnabled()) return legacyBillingUnavailable();
+
   const profile = await getCurrentProfile();
   if (!profile)
     return NextResponse.json(
@@ -79,6 +82,8 @@ export async function GET(): Promise<NextResponse> {
  * @returns Persisted acknowledgment or an explicit eligibility/validation failure.
  */
 export async function POST(request: Request): Promise<NextResponse> {
+  if (!isLegacyBillingEnabled()) return legacyBillingUnavailable();
+
   if (!request.headers.get('origin'))
     return NextResponse.json(
       { message: 'Origine de la requête requise.' },
@@ -155,6 +160,13 @@ export async function POST(request: Request): Promise<NextResponse> {
       { status: 503, headers: privateHeaders },
     );
   }
+}
+
+function legacyBillingUnavailable() {
+  return NextResponse.json(
+    { message: 'Les opérations de facturation ne sont pas disponibles.' },
+    { status: 410, headers: privateHeaders },
+  );
 }
 
 function invalidDeclaration() {

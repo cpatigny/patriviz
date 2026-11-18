@@ -6,6 +6,7 @@ import {
 } from '@/lib/billing/withdrawal-workflow';
 import { findOwnedWithdrawalHistory } from '@/lib/billing/withdrawal-repository';
 import Page from './page';
+const previousLegacyBillingFlag = process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
 jest.mock('@/lib/auth/profile-runtime', () => ({
   getCurrentProfile: jest.fn(),
 }));
@@ -40,6 +41,7 @@ const receipt = {
   contractReference: 'sub_old',
 };
 beforeEach(() => {
+  process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
   jest.clearAllMocks();
   jest.mocked(getCurrentProfile).mockResolvedValue({
     userId: 'user',
@@ -65,6 +67,18 @@ beforeEach(() => {
     ],
     nextCursor: null,
   });
+});
+afterAll(() => {
+  if (previousLegacyBillingFlag === undefined)
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+  else process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = previousLegacyBillingFlag;
+});
+it('closes the withdrawal page before reading billing data in private mode', async () => {
+  delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+  await expect(Page()).rejects.toThrow('redirect');
+  expect(getCurrentProfile).not.toHaveBeenCalled();
+  expect(getWithdrawalPreview).not.toHaveBeenCalled();
+  expect(findOwnedWithdrawalHistory).not.toHaveBeenCalled();
 });
 it('keeps the previous receipt discoverable alongside the new contract', async () => {
   render(await Page());

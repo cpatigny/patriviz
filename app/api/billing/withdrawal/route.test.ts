@@ -1,5 +1,14 @@
 /** @jest-environment node */
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+
+const previousLegacyBillingFlag = process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
 
 const getCurrentProfileMock = jest.fn();
 const enforceRateLimitMock = jest.fn();
@@ -41,7 +50,16 @@ function request(body: unknown = validBody, origin = 'https://patriviz.test') {
   });
 }
 describe('withdrawal request trust boundary', () => {
+  afterAll(() => {
+    if (previousLegacyBillingFlag === undefined) {
+      delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    } else {
+      process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = previousLegacyBillingFlag;
+    }
+  });
+
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     getCurrentProfileMock.mockResolvedValue({
       userId: 'user-1',
@@ -54,6 +72,16 @@ describe('withdrawal request trust boundary', () => {
       withdrawal: { id: 'withdrawal-1', status: 'ACCEPTED' },
     } as never);
     deliverWithdrawalReceiptMock.mockResolvedValue(undefined as never);
+  });
+  it('closes withdrawal preview and submission while legacy billing is disabled', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { GET, POST } = await import('./route');
+
+    expect((await GET()).status).toBe(410);
+    expect((await POST(request())).status).toBe(410);
+    expect(getCurrentProfileMock).not.toHaveBeenCalled();
+    expect(submitWithdrawalMock).not.toHaveBeenCalled();
+    expect(getWithdrawalPreviewMock).not.toHaveBeenCalled();
   });
   it('records a confirmed request under the authenticated identity without requiring new CGV acceptance', async () => {
     const { POST } = await import('./route');
