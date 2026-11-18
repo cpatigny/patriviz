@@ -29,7 +29,9 @@ it('publishes archived private access terms without a paid offer', async () => {
     ),
   ).toBeVisible();
   expect(archive).toContain('Hébergement : Vercel Inc.');
+  expect(archive).toContain('clementpatigny.pro@gmail.com');
+  expect(archive).not.toContain('support@patriviz.com');
   expect(archive).not.toContain('entrepreneur individuel');
-  expect(CURRENT_TERMS_VERSION).toBe('2026-11-17');
+  expect(CURRENT_TERMS_VERSION).toBe('2026-11-18');
   expect(metadata.robots).toMatchObject({ index: false });
 });

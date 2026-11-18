@@ -10,7 +10,7 @@ describe('next security config', () => {
     process.env.VERCEL_ENV = originalVercelEnv;
   });
 
-  it('applies the shared security headers to every route', async () => {
+  it('applies security and noindex headers to every production route', async () => {
     process.env.VERCEL_ENV = 'production';
 
     const headers = await nextConfig.headers?.();
@@ -18,7 +18,10 @@ describe('next security config', () => {
     expect(headers).toEqual([
       {
         source: '/:path*',
-        headers: [...SECURITY_HEADERS],
+        headers: [
+          ...SECURITY_HEADERS,
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
       },
     ]);
   });

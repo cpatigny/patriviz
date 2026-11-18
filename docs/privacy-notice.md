@@ -9,7 +9,7 @@ diagnostics needed to keep the service secure and reliable.
 
 The data controller is Clément Patigny after the professional activity has
 ceased. Privacy requests
-can be sent to `support@patriviz.com`.
+can be sent to `clementpatigny.pro@gmail.com`.
 
 ## Legal Bases
 

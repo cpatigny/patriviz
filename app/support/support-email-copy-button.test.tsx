@@ -14,14 +14,16 @@ describe('SupportEmailCopyButton', () => {
       },
     });
 
-    render(<SupportEmailCopyButton email="support@patriviz.com" />);
+    render(<SupportEmailCopyButton email="clementpatigny.pro@gmail.com" />);
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Copier l’adresse support' }),
     );
 
     await waitFor(() => {
-      expect(writeTextMock).toHaveBeenCalledWith('support@patriviz.com');
+      expect(writeTextMock).toHaveBeenCalledWith(
+        'clementpatigny.pro@gmail.com',
+      );
     });
     await waitFor(() => {
       expect(
