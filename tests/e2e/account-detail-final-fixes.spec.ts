@@ -119,7 +119,11 @@ test('mobile account header groups import management and help on one row', async
       for (const box of boxes) {
         expect(box).not.toBeNull();
         expect(box!.height).toBeGreaterThanOrEqual(44);
-        expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(2);
+        expect(
+          Math.abs(
+            box!.y + box!.height / 2 - boxes[0]!.y - boxes[0]!.height / 2,
+          ),
+        ).toBeLessThan(2);
       }
       await manage.click();
       await expect(page.getByRole('menu')).toBeVisible();

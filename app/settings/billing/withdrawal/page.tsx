@@ -9,6 +9,7 @@ import {
   getWithdrawalPreview,
 } from '@/lib/billing/withdrawal-workflow';
 import { findOwnedWithdrawalHistory } from '@/lib/billing/withdrawal-repository';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { WithdrawalAcknowledgment, WithdrawalForm } from './withdrawal-form';
 import { WithdrawalHistory } from './withdrawal-history';
@@ -30,6 +31,7 @@ export default async function WithdrawalPage({
 }: {
   searchParams?: Promise<{ id?: string | string[]; after?: string | string[] }>;
 } = {}) {
+  requireLegacyBillingPage();
   const profile = await getCurrentProfile();
   if (!profile)
     redirect(
@@ -68,6 +70,10 @@ export default async function WithdrawalPage({
       </AppPage>
     </main>
   );
+}
+
+function requireLegacyBillingPage() {
+  if (!isLegacyBillingEnabled()) redirect(APP_ROUTES.settings);
 }
 
 /** Identifies whether the page displays a declaration or an existing receipt. */
