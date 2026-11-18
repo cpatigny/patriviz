@@ -40,7 +40,7 @@ const GOOGLE_ADS_CONNECT_ORIGINS = [
   'https://google.fr',
 ] as const;
 
-const PREVIEW_ROBOTS_HEADER: SecurityHeader = {
+const PRIVATE_SITE_ROBOTS_HEADER: SecurityHeader = {
   key: 'X-Robots-Tag',
   value: 'noindex, nofollow',
 };
@@ -202,12 +202,8 @@ export const SECURITY_HEADERS: readonly SecurityHeader[] = [
   },
 ] as const;
 
-function getApplicationHeaders(vercelEnv = process.env.VERCEL_ENV) {
-  if (vercelEnv !== 'preview') {
-    return [...SECURITY_HEADERS];
-  }
-
-  return [...SECURITY_HEADERS, PREVIEW_ROBOTS_HEADER];
+function getApplicationHeaders() {
+  return [...SECURITY_HEADERS, PRIVATE_SITE_ROBOTS_HEADER];
 }
 
 /**

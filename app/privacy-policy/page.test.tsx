@@ -26,7 +26,9 @@ it('publishes private access, revoked-user rights, cookies and legacy payments',
   ).toBeVisible();
   expect(screen.getByText(/Si votre invitation a été retirée/iu)).toBeVisible();
   expect(archive).toContain('anciennes données Stripe');
+  expect(archive).toContain('clementpatigny.pro@gmail.com');
+  expect(archive).not.toContain('support@patriviz.com');
   expect(archive).not.toContain('entrepreneur individuel');
-  expect(CURRENT_PRIVACY_VERSION).toBe('2026-11-17-2');
+  expect(CURRENT_PRIVACY_VERSION).toBe('2026-11-18');
   expect(metadata.robots).toMatchObject({ index: false });
 });

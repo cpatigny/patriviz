@@ -25,6 +25,17 @@ test('the initial home document stays anonymous while retaining nonce CSP', asyn
   expect(response.headers()['x-nonce']).toBeTruthy();
 });
 
+test('public pages and protected redirects expose site-wide noindex headers', async ({
+  request,
+}) => {
+  for (const pathname of ['/', '/terms', '/privacy-policy', '/dashboard']) {
+    const response = await request.get(pathname, { maxRedirects: 0 });
+    expect(response.headers()['x-robots-tag'], pathname).toBe(
+      'noindex, nofollow',
+    );
+  }
+});
+
 for (const pathname of [
   '/icon.svg',
   '/manifest.webmanifest',

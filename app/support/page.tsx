@@ -14,7 +14,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { SupportEmailCopyButton } from './support-email-copy-button';
 
-const SUPPORT_EMAIL = 'support@patriviz.com';
+const SUPPORT_EMAIL = 'clementpatigny.pro@gmail.com';
 
 const supportTopics = [
   {

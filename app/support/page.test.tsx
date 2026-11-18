@@ -37,15 +37,17 @@ describe('SupportPage', () => {
       'href',
       '/',
     );
-    expect(screen.getByText('support@patriviz.com')).toBeVisible();
+    expect(screen.getByText('clementpatigny.pro@gmail.com')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Copier support@patriviz.com' }),
+      screen.getByRole('button', {
+        name: 'Copier clementpatigny.pro@gmail.com',
+      }),
     ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Écrire au support' }),
     ).toHaveAttribute(
       'href',
-      'mailto:support@patriviz.com?subject=Demande%20support%20Patriviz',
+      'mailto:clementpatigny.pro@gmail.com?subject=Demande%20support%20Patriviz',
     );
     expect(screen.getByText('Confidentialité et RGPD')).toBeVisible();
     expect(screen.getByText(/2 à 5 jours ouvrés/u)).toBeVisible();

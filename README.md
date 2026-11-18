@@ -110,6 +110,11 @@ Only `/`, `/terms`, and `/privacy-policy` are public pages. Former public pages
 require an authenticated invited account. Checkout and Customer Portal return
 HTTP 410 in private mode; the Stripe code and historical records remain for
 past operations.
+All routes send `X-Robots-Tag: noindex, nofollow`, the HTML layout declares
+`noindex`, and the sitemap is empty. `robots.txt` allows crawling so search
+engines can read the noindex directive and remove previously indexed URLs.
+The current contact address is `clementpatigny.pro@gmail.com`; older legal
+archives retain their historical contact details for acceptance proofs.
 Access can still be blocked by setting a persisted user status to `BANNED`.
 
 For the first operator, set `ADMIN_EMAIL` in `.env` before signing in. If that
