@@ -23,7 +23,14 @@ const mockAuthProxy = jest.fn<
   ) => Response | Promise<Response | void> | void
 >((request) => mockAuthHandler?.(request));
 
-const PUBLIC_DOCUMENT_PATHS = ['/', '/privacy-policy', '/terms'] as const;
+const PUBLIC_DOCUMENT_PATHS = [
+  '/',
+  '/privacy-policy',
+  '/terms',
+  '/demo',
+  '/demo/comptes',
+  '/demo/comptes/demo-pea',
+] as const;
 
 const SESSION_INDEPENDENT_HANDLER_PATHS = [
   '/api/billing/checkout',
@@ -40,7 +47,9 @@ const SESSION_INDEPENDENT_HANDLER_PATHS = [
 ] as const;
 
 const PROTECTED_PATHS = [
-  '/demo',
+  '/demo/unknown',
+  '/demo/comptes/demo-pea/secret',
+  '/demo-evil',
   '/outils',
   '/a-propos',
   '/calculateur-twr',

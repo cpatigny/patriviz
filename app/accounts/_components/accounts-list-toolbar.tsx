@@ -15,6 +15,7 @@ import { getAccountsListHref } from '../_services/accounts-list-query';
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
 
 export type AccountsListToolbarProps = {
+  basePath?: string;
   activeCount: number;
   archivedCount: number;
   draftSearchQuery: string;
@@ -24,6 +25,7 @@ export type AccountsListToolbarProps = {
   onSearchSubmit: FormEventHandler<HTMLFormElement>;
   searchQuery: string;
   showsArchivedAccounts: boolean;
+  showArchivedToggle?: boolean;
 };
 
 /**
@@ -33,6 +35,7 @@ export type AccountsListToolbarProps = {
  * @returns A status tablist followed by a progressively enhanced GET search.
  */
 export function AccountsListToolbar({
+  basePath = '/accounts',
   activeCount,
   archivedCount,
   draftSearchQuery,
@@ -42,6 +45,7 @@ export function AccountsListToolbar({
   onSearchSubmit,
   searchQuery,
   showsArchivedAccounts,
+  showArchivedToggle = true,
 }: AccountsListToolbarProps) {
   const currentStatus = showsArchivedAccounts
     ? ARCHIVED_ACCOUNT_LIST_STATUS
@@ -58,26 +62,29 @@ export function AccountsListToolbar({
         <TabsLink
           active={!showsArchivedAccounts}
           aria-selected={undefined}
-          href={getAccountsListHref({ search: searchQuery })}
+          href={getAccountsListHref({ basePath, search: searchQuery })}
           role="link"
         >
           <CircleCheck aria-hidden="true" />
           <span>Actifs</span>
           <StatusCount count={activeCount} />
         </TabsLink>
-        <TabsLink
-          active={showsArchivedAccounts}
-          aria-selected={undefined}
-          href={getAccountsListHref({
-            search: searchQuery,
-            status: ARCHIVED_ACCOUNT_LIST_STATUS,
-          })}
-          role="link"
-        >
-          <Archive aria-hidden="true" />
-          <span>Archivés</span>
-          <StatusCount count={archivedCount} />
-        </TabsLink>
+        {showArchivedToggle ? (
+          <TabsLink
+            active={showsArchivedAccounts}
+            aria-selected={undefined}
+            href={getAccountsListHref({
+              basePath,
+              search: searchQuery,
+              status: ARCHIVED_ACCOUNT_LIST_STATUS,
+            })}
+            role="link"
+          >
+            <Archive aria-hidden="true" />
+            <span>Archivés</span>
+            <StatusCount count={archivedCount} />
+          </TabsLink>
+        ) : null}
       </TabsNavigationList>
 
       <form

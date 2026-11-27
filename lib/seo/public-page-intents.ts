@@ -32,10 +32,10 @@ export const PUBLIC_PAGE_INTENTS = {
   [APP_ROUTES.demo]: {
     primaryIntent: 'démo de tableau de bord patrimoine',
     jobToBeDone:
-      'Voir un aperçu fictif des données et des analyses avant de créer un espace.',
+      'Explorer le tableau de bord et les comptes fictifs présentés dans un portfolio.',
     title: 'Démo tableau de bord patrimoine',
     description:
-      'Explorez une démo Patriviz avec un portefeuille fictif pour voir le suivi de patrimoine, les allocations, les performances et les plus-values.',
+      'Explorez un patrimoine fictif dans Patriviz : tableau de bord, comptes, positions, opérations et statistiques.',
   },
   [APP_ROUTES.wealthTracking]: {
     primaryIntent: 'application de suivi de patrimoine',

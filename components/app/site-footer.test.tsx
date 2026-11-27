@@ -16,8 +16,22 @@ it('shows public legal information without private navigation', () => {
     screen.getByRole('link', { name: /politique de confidentialité/i }),
   ).toHaveAttribute('href', '/privacy-policy');
   expect(screen.queryByRole('button', { name: /préférences/i })).toBeNull();
+  expect(screen.queryByRole('link', { name: /démo/i })).toBeNull();
   expect(
     screen.queryByRole('link', { name: /vente|tarifs|guides/i }),
+  ).toBeNull();
+});
+
+it('uses the app footer layout for the demo without links into private routes', () => {
+  render(<SiteFooter variant="demo" />);
+  expect(screen.getByText('Données fictives · Lecture seule')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: 'Conditions d’utilisation' }),
+  ).toHaveAttribute('href', '/terms');
+  expect(
+    screen.queryByRole('link', {
+      name: /démo|tableau de bord|comptes|paramètres/i,
+    }),
   ).toBeNull();
 });
 

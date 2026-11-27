@@ -62,6 +62,15 @@ describe('RootLayout', () => {
     expect(html).toContain('data-variant="private"');
   });
 
+  it('renders the app-style footer for a public demo page', async () => {
+    headersMock.mockResolvedValue(new Headers({ 'x-patriviz-demo-page': '1' }));
+    const { default: RootLayout } = await import('./layout');
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: <main>Démo</main> }),
+    );
+    expect(html).toContain('data-variant="demo"');
+  });
+
   it('declares installable web app metadata with theme-aware viewport colors', async () => {
     const { metadata, viewport } = await import('./layout');
 

@@ -26,6 +26,8 @@ const NAVIGATION_ICONS = {
   [APP_ROUTES.accounts]: BriefcaseBusiness,
   [APP_ROUTES.admin]: ShieldCheck,
   [APP_ROUTES.dashboard]: LayoutDashboard,
+  [APP_ROUTES.demo]: LayoutDashboard,
+  [APP_ROUTES.demoAccounts]: BriefcaseBusiness,
   [APP_ROUTES.settings]: Settings,
   [APP_ROUTES.settingsBilling]: CreditCard,
   [APP_ROUTES.support]: LifeBuoy,

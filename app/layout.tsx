@@ -80,7 +80,11 @@ export default async function RootLayout({
   const headerStore = await headers();
   const nonce = headerStore.get('x-nonce') ?? undefined;
   const footerVariant =
-    headerStore.get('x-patriviz-private-page') === '1' ? 'private' : 'public';
+    headerStore.get('x-patriviz-private-page') === '1'
+      ? 'private'
+      : headerStore.get('x-patriviz-demo-page') === '1'
+        ? 'demo'
+        : 'public';
 
   return (
     <html

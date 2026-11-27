@@ -12,6 +12,7 @@ import { formatDate } from './account-detail-formatters';
 type AccountDetailHeaderProps = {
   account: PortfolioAccountDetail;
   actions: ReactNode;
+  backHref?: string;
   description?: ReactNode;
   helpTrigger: ReactNode;
 };
@@ -23,12 +24,13 @@ type AccountDetailHeaderProps = {
 export function AccountDetailHeader({
   account,
   actions,
+  backHref = APP_ROUTES.accounts,
   description,
   helpTrigger,
 }: AccountDetailHeaderProps) {
   return (
     <header className="space-y-3 border-b border-border pb-4">
-      <BackLink href={APP_ROUTES.accounts}>Retour aux comptes</BackLink>
+      <BackLink href={backHref}>Retour aux comptes</BackLink>
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-2">

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type SiteFooterProps = {
-  variant: 'private' | 'public';
+  variant: 'private' | 'public' | 'demo';
 };
 
 /** Shows the compact entry footer or the original grouped app navigation. */
@@ -25,6 +25,32 @@ export function SiteFooter({ variant }: SiteFooterProps) {
               Politique de confidentialité
             </Link>
           </nav>
+        </div>
+      </footer>
+    );
+  }
+
+  if (variant === 'demo') {
+    return (
+      <footer className="border-t border-border bg-background text-muted-foreground">
+        <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-7 text-sm lg:grid-cols-[minmax(10rem,0.6fr)_minmax(0,3.4fr)] lg:gap-10 lg:px-10">
+          <div className="space-y-2">
+            <p className="font-semibold text-foreground">Patriviz</p>
+            <p>© {new Date().getFullYear()} Patriviz</p>
+          </div>
+          <div className="grid gap-7 sm:grid-cols-2">
+            <FooterColumn label="Démonstration">
+              <p>Données fictives · Lecture seule</p>
+            </FooterColumn>
+            <FooterColumn label="Conditions">
+              <FooterLink href={APP_ROUTES.terms}>
+                Conditions d’utilisation
+              </FooterLink>
+              <FooterLink href={APP_ROUTES.privacy}>
+                Politique de confidentialité
+              </FooterLink>
+            </FooterColumn>
+          </div>
         </div>
       </footer>
     );

@@ -37,10 +37,12 @@ export function filterPortfolioAccounts(
 }
 
 export function getAccountsListHref({
+  basePath = '/accounts',
   page,
   search,
   status,
 }: {
+  basePath?: string;
   page?: number | undefined;
   search?: string | undefined;
   status?: string | undefined;
@@ -60,5 +62,5 @@ export function getAccountsListHref({
   }
 
   const query = params.toString();
-  return query ? `/accounts?${query}` : '/accounts';
+  return query ? `${basePath}?${query}` : basePath;
 }

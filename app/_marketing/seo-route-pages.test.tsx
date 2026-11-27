@@ -69,7 +69,7 @@ jest.mock('@/lib/analytics/client', () => ({
 const routePages = [
   {
     component: DemoPage,
-    h1: 'Explorez un patrimoine fictif.',
+    h1: 'Vue d’ensemble',
     metadata: demoMetadata,
     path: APP_ROUTES.demo,
   },
