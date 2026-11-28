@@ -41,6 +41,19 @@ export const APP_NAVIGATION_ITEMS = [
   },
 ] as const satisfies readonly AppNavigationItem[];
 
+export const DEMO_NAVIGATION_ITEMS = [
+  {
+    href: APP_ROUTES.demo,
+    label: 'Tableau de bord',
+    matcher: APP_NAV_MATCHERS.exact,
+  },
+  {
+    href: APP_ROUTES.demoAccounts,
+    label: 'Comptes',
+    matcher: APP_NAV_MATCHERS.prefix,
+  },
+] as const satisfies readonly AppNavigationItem[];
+
 export const APP_SECONDARY_NAVIGATION_ITEMS = [
   {
     href: APP_ROUTES.settings,

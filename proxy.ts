@@ -53,6 +53,7 @@ function withContentSecurityPolicy(response: NextResponse) {
 function nextWithContentSecurityPolicy(
   request: NextRequest,
   privatePage = false,
+  demoPage = false,
 ) {
   const { csp, nonce } = createContentSecurityPolicyHeader();
   const requestHeaders = new Headers(request.headers);
@@ -61,8 +62,12 @@ function nextWithContentSecurityPolicy(
   requestHeaders.set('Content-Security-Policy', csp);
   // Replace any client-supplied marker before RootLayout chooses its footer.
   requestHeaders.delete('x-patriviz-private-page');
+  requestHeaders.delete('x-patriviz-demo-page');
   if (privatePage) {
     requestHeaders.set('x-patriviz-private-page', '1');
+  }
+  if (demoPage) {
+    requestHeaders.set('x-patriviz-demo-page', '1');
   }
 
   const response = NextResponse.next({
@@ -81,7 +86,19 @@ const PUBLIC_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   APP_ROUTES.home,
   APP_ROUTES.privacy,
   APP_ROUTES.terms,
+  APP_ROUTES.demo,
+  APP_ROUTES.demoAccounts,
 ]);
+
+const PUBLIC_DEMO_ACCOUNT_PATH = /^\/demo\/comptes\/[^/]+$/u;
+
+function isPublicDemoPath(pathname: string) {
+  return (
+    pathname === APP_ROUTES.demo ||
+    pathname === APP_ROUTES.demoAccounts ||
+    PUBLIC_DEMO_ACCOUNT_PATH.test(pathname)
+  );
+}
 
 const SESSION_INDEPENDENT_PATHS: ReadonlySet<string> = new Set([
   APP_ROUTES.authError,
@@ -106,6 +123,7 @@ const SESSION_INDEPENDENT_PATHS: ReadonlySet<string> = new Set([
 function isSessionIndependentPath(pathname: string) {
   return (
     PUBLIC_DOCUMENT_PATHS.has(pathname) ||
+    isPublicDemoPath(pathname) ||
     SESSION_INDEPENDENT_PATHS.has(pathname)
   );
 }
@@ -163,7 +181,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   }
 
   if (isSessionIndependentPath(request.nextUrl.pathname)) {
-    return nextWithContentSecurityPolicy(request);
+    return nextWithContentSecurityPolicy(
+      request,
+      false,
+      isPublicDemoPath(request.nextUrl.pathname),
+    );
   }
 
   return authProxy(request, event as never);

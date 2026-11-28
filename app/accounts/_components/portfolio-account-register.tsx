@@ -50,6 +50,7 @@ export type PortfolioAccountRegisterProps = {
   accountMetrics: Map<string, PortfolioAccountCardMetrics>;
   archivedAccountLinkedDataCounts: Map<string, number>;
   showsArchivedAccounts: boolean;
+  getAccountHref?: (accountId: string) => string;
 };
 
 export type PortfolioAccountRegisterRowProps = {
@@ -57,6 +58,7 @@ export type PortfolioAccountRegisterRowProps = {
   linkedDataCount: number;
   metrics: PortfolioAccountCardMetrics | null;
   showsArchivedAccounts: boolean;
+  getAccountHref?: (accountId: string) => string;
 };
 
 /**
@@ -71,6 +73,7 @@ export function PortfolioAccountRegister({
   accountMetrics,
   archivedAccountLinkedDataCounts,
   showsArchivedAccounts,
+  getAccountHref = getAccountRoute,
 }: PortfolioAccountRegisterProps) {
   return (
     <div className="min-w-0 space-y-8">
@@ -126,6 +129,7 @@ export function PortfolioAccountRegister({
                       }
                       metrics={accountMetrics.get(account.id) ?? null}
                       showsArchivedAccounts={showsArchivedAccounts}
+                      getAccountHref={getAccountHref}
                     />
                   </li>
                 ))}
@@ -150,6 +154,7 @@ export function PortfolioAccountRegisterRow({
   linkedDataCount,
   metrics,
   showsArchivedAccounts,
+  getAccountHref = getAccountRoute,
 }: PortfolioAccountRegisterRowProps) {
   if (showsArchivedAccounts) {
     return (
@@ -161,6 +166,7 @@ export function PortfolioAccountRegisterRow({
           className="min-[90rem]:col-span-5 min-[90rem]:grid-cols-subgrid"
           hidesMetricLabelsAt="archived"
           metrics={metrics}
+          getAccountHref={getAccountHref}
         />
         <div
           aria-label={`Actions pour ${account.name}`}
@@ -178,7 +184,13 @@ export function PortfolioAccountRegisterRow({
     );
   }
 
-  return <AccountDetailLink account={account} metrics={metrics} />;
+  return (
+    <AccountDetailLink
+      account={account}
+      metrics={metrics}
+      getAccountHref={getAccountHref}
+    />
+  );
 }
 
 function RegisterHeader({ archived }: { archived: boolean }) {
@@ -206,17 +218,19 @@ function AccountDetailLink({
   className = '',
   hidesMetricLabelsAt = 'active',
   metrics,
+  getAccountHref,
 }: {
   account: PortfolioAccountSummary;
   className?: string;
   hidesMetricLabelsAt?: RegisterLayoutBreakpoint;
   metrics: PortfolioAccountCardMetrics | null;
+  getAccountHref: (accountId: string) => string;
 }) {
   return (
     <Link
       aria-label={`Ouvrir ${account.name}`}
       className={`${ACTIVE_REGISTER_GRID_CLASS} group min-h-16 px-4 py-3.5 transition-colors duration-200 ease-out hover:bg-app-accent-muted focus-visible:bg-app-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-app-accent-soft active:bg-app-surface-active motion-reduce:transition-none ${className}`}
-      href={getAccountRoute(account.id)}
+      href={getAccountHref(account.id)}
     >
       <AccountIdentity account={account} />
       <AccountLatestValue

@@ -106,8 +106,10 @@ Google sign-in requires an invitation managed by the configured owner. Set
 `ADMIN_EMAIL` before deploying: this address is always allowed, even when the
 invitation table is empty, and is the only account that can edit invitations.
 All invited accounts receive the former Pro limits without a subscription.
-Only `/`, `/terms`, and `/privacy-policy` are public pages. Former public pages
-require an authenticated invited account. Checkout and Customer Portal return
+Only `/`, `/terms`, `/privacy-policy`, and the read-only fictional `/demo`
+portfolio are public. `/demo/comptes` and its six account details use static
+fictional data and are reachable directly, without a landing-page link. All
+other former public pages require an authenticated invited account. Checkout and Customer Portal return
 HTTP 410 in private mode; the Stripe code and historical records remain for
 past operations.
 All routes send `X-Robots-Tag: noindex, nofollow`, the HTML layout declares

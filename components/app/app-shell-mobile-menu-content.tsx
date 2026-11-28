@@ -38,6 +38,8 @@ import { cn } from '@/lib/utils';
 
 const navItemIcons = {
   [APP_ROUTES.dashboard]: LayoutDashboard,
+  [APP_ROUTES.demo]: LayoutDashboard,
+  [APP_ROUTES.demoAccounts]: BriefcaseBusiness,
   [APP_ROUTES.accounts]: BriefcaseBusiness,
   [APP_ROUTES.admin]: ShieldCheck,
 } as const;
@@ -59,6 +61,7 @@ type AppShellMobileMenuContentProps = {
   signOutAction: ReactNode;
   userEmail: string;
   userName: string | null;
+  demo?: boolean;
 };
 
 /**
@@ -69,6 +72,7 @@ type AppShellMobileMenuContentProps = {
  */
 export function AppShellMobileMenuContent({
   className,
+  demo = false,
   isAdmin,
   items,
   onOpenChange,
@@ -106,7 +110,9 @@ export function AppShellMobileMenuContent({
               {APP_SHELL_COPY.navigationTitle}
             </SheetTitle>
             <SheetDescription className="text-sm leading-7 text-muted-foreground">
-              {APP_SHELL_COPY.mobileMenuDescription}
+              {demo
+                ? 'Explorez les comptes et le tableau de bord fictifs.'
+                : APP_SHELL_COPY.mobileMenuDescription}
             </SheetDescription>
           </SheetHeader>
 
@@ -134,34 +140,45 @@ export function AppShellMobileMenuContent({
                 );
               })}
 
-              <MobileMenuLink
-                href={APP_ROUTES.settings}
-                icon={Settings}
-                label={APP_SHELL_COPY.settings}
-                onNavigate={() => onOpenChange(false)}
-              />
+              {demo ? null : (
+                <MobileMenuLink
+                  href={APP_ROUTES.settings}
+                  icon={Settings}
+                  label={APP_SHELL_COPY.settings}
+                  onNavigate={() => onOpenChange(false)}
+                />
+              )}
             </nav>
 
-            <div className="space-y-4 border-t border-border pt-6">
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-white">
-                  {userName ?? 'Session active'}
-                </p>
-                <p className="text-sm text-muted-foreground">{userEmail}</p>
-                {isAdmin ? (
-                  <div className="pt-3">
-                    <Badge variant="surface">
-                      <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-                      {adminRoleLabel}
-                    </Badge>
-                  </div>
-                ) : null}
-              </div>
+            {demo ? (
+              <p className="border-t border-border pt-6 text-sm text-muted-foreground">
+                Démonstration en lecture seule · Données fictives
+              </p>
+            ) : (
+              <div className="space-y-4 border-t border-border pt-6">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-white">
+                    {userName ?? 'Session active'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{userEmail}</p>
+                  {isAdmin ? (
+                    <div className="pt-3">
+                      <Badge variant="surface">
+                        <ShieldCheck
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
+                        {adminRoleLabel}
+                      </Badge>
+                    </div>
+                  ) : null}
+                </div>
 
-              <div className="border-t border-border pt-4">
-                <div className="space-y-2 rounded-xl">{signOutAction}</div>
+                <div className="border-t border-border pt-4">
+                  <div className="space-y-2 rounded-xl">{signOutAction}</div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>

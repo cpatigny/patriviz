@@ -5,29 +5,19 @@ import { mockResizeObserver } from '@/tests/support/dom';
 
 import DemoPage, { metadata } from './page';
 
+jest.mock('next/navigation', () => ({ usePathname: () => '/demo' }));
+jest.mock('@/components/app/legal-acceptance-gate', () => ({
+  LegalAcceptanceGate: () => null,
+}));
+jest.mock('@/components/auth/sign-out-button', () => ({
+  SignOutButton: () => null,
+}));
+
 jest.mock('@/app/dashboard/_services/dashboard-server-data', () => ({
   loadDashboardCockpitServerData: jest.fn(),
   loadDashboardCompactAllocationServerData: jest.fn(),
   loadDashboardKpiServerData: jest.fn(),
   loadDashboardSecondaryServerData: jest.fn(),
-}));
-
-jest.mock('@/components/auth/sign-in-link-button', () => ({
-  SignInLinkButton: ({
-    className,
-    label = 'Connexion',
-  }: {
-    className?: string;
-    label?: string;
-  }) => (
-    <a className={className} href="/login">
-      {label}
-    </a>
-  ),
-}));
-
-jest.mock('@/components/app/public-header-server', () => ({
-  PublicHeaderServer: () => <nav>Patriviz</nav>,
 }));
 
 jest.mock('@/app/dashboard/_components/dashboard-kpi-section', () => ({
@@ -70,37 +60,23 @@ describe('DemoPage', () => {
     expect(metadata.alternates?.canonical).toBe('/demo');
   });
 
-  it('renders a read-only public demo with a signup CTA', async () => {
+  it('renders a read-only dashboard with navigation into fictional accounts', async () => {
     render(await DemoPage());
 
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Explorez un patrimoine fictif.',
+        name: 'Vue d’ensemble',
       }),
     ).toBeVisible();
-    expect(screen.getByText('Démo avec données fictives')).toBeVisible();
+    expect(screen.getAllByText(/Données fictives/u).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Comptes' })).toHaveAttribute(
+      'href',
+      '/demo/comptes',
+    );
     expect(
-      screen
-        .getByText('KPI démo')
-        .compareDocumentPosition(
-          screen.getByText('Passer du fictif à votre patrimoine'),
-        ) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      screen.getByText('Passer du fictif à votre patrimoine'),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('link', { name: 'Créer mon tableau de bord' }),
-    ).toHaveAttribute('href', '/login');
-    expect(
-      screen.getByText(
-        'Renseigner une première valorisation pour alimenter le tableau de bord.',
-      ),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('link', { name: "Retour à l'accueil" }),
-    ).toHaveAttribute('href', '/');
+      screen.queryByRole('link', { name: /Créer mon tableau de bord/u }),
+    ).toBeNull();
     const sectionTexts = screen
       .getAllByText(
         /KPI démo|Évolution du patrimoine démo|Activité démo|Performance annuelle démo|Plus-values démo|Allocation démo|Apports nets démo|Détail indicateurs démo/u,

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { APP_ROUTES } from '../../lib/constants/routes';
+import { APP_ROUTES, getDemoAccountRoute } from '../../lib/constants/routes';
 
 const AUTH_COOKIE_PATTERN =
   /authjs\.(?:callback-url|csrf-token|session-token)/u;
@@ -28,7 +28,14 @@ test('the initial home document stays anonymous while retaining nonce CSP', asyn
 test('public pages and protected redirects expose site-wide noindex headers', async ({
   request,
 }) => {
-  for (const pathname of ['/', '/terms', '/privacy-policy', '/dashboard']) {
+  for (const pathname of [
+    '/',
+    '/terms',
+    '/privacy-policy',
+    '/demo',
+    '/demo/comptes',
+    '/dashboard',
+  ]) {
     const response = await request.get(pathname, { maxRedirects: 0 });
     expect(response.headers()['x-robots-tag'], pathname).toBe(
       'noindex, nofollow',
@@ -107,7 +114,6 @@ test('an unclassified route redirects an anonymous visitor to the private entry'
 });
 
 for (const pathname of [
-  '/demo',
   '/support',
   '/legal-notice',
   '/cookies-policy',
@@ -119,6 +125,24 @@ for (const pathname of [
     expect(
       new URL(response.headers()['location'] ?? '', response.url()).pathname,
     ).toBe('/');
+  });
+}
+
+for (const pathname of [
+  APP_ROUTES.demo,
+  APP_ROUTES.demoAccounts,
+  getDemoAccountRoute('demo-pea'),
+]) {
+  test(`${pathname} remains public for anonymous visitors`, async ({
+    request,
+  }) => {
+    const response = await request.get(pathname, { maxRedirects: 0 });
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()['set-cookie'] ?? '').not.toMatch(
+      AUTH_COOKIE_PATTERN,
+    );
+    expect(response.headers()['x-robots-tag']).toBe('noindex, nofollow');
   });
 }
 

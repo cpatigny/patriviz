@@ -14,12 +14,14 @@ import { AccountsListToolbar } from './accounts-list-toolbar';
 import { AccountsRegisterSkeleton } from './accounts-register-skeleton';
 
 type AccountsListInteractiveRegionProps = {
+  basePath?: string;
   activeCount: number;
   archivedCount: number;
   children?: ReactNode;
-  emptyStateProps?: Omit<AccountsEmptyStateProps, 'onClearSearch'>;
+  emptyStateProps?: Omit<AccountsEmptyStateProps, 'onClearSearch'> | undefined;
   searchQuery: string;
   showsArchivedAccounts: boolean;
+  showArchivedToggle?: boolean;
 };
 
 /**
@@ -27,12 +29,14 @@ type AccountsListInteractiveRegionProps = {
  * server-rendered, URL-addressable results.
  */
 export function AccountsListInteractiveRegion({
+  basePath = '/accounts',
   activeCount,
   archivedCount,
   children,
   emptyStateProps,
   searchQuery,
   showsArchivedAccounts,
+  showArchivedToggle = true,
 }: AccountsListInteractiveRegionProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -41,6 +45,7 @@ export function AccountsListInteractiveRegion({
   const [isTransitionPending, startTransition] = useTransition();
   const currentStatus = showsArchivedAccounts ? 'archived' : undefined;
   const displayedHref = getAccountsListHref({
+    basePath,
     search: searchParams.get('search') ?? undefined,
     status: searchParams.get('status') === 'archived' ? 'archived' : undefined,
   });
@@ -65,6 +70,7 @@ export function AccountsListInteractiveRegion({
     const normalizedQuery = draftSearchQuery.trim();
     navigate(
       getAccountsListHref({
+        basePath,
         search: normalizedQuery,
         status: currentStatus,
       }),
@@ -73,12 +79,13 @@ export function AccountsListInteractiveRegion({
 
   function handleClearSearch() {
     setDraftSearchQuery('');
-    navigate(getAccountsListHref({ status: currentStatus }));
+    navigate(getAccountsListHref({ basePath, status: currentStatus }));
   }
 
   return (
     <>
       <AccountsListToolbar
+        basePath={basePath}
         activeCount={activeCount}
         archivedCount={archivedCount}
         draftSearchQuery={draftSearchQuery}
@@ -90,42 +97,65 @@ export function AccountsListInteractiveRegion({
         onSearchSubmit={handleSearchSubmit}
         searchQuery={searchQuery}
         showsArchivedAccounts={showsArchivedAccounts}
+        showArchivedToggle={showArchivedToggle}
       />
 
-      <div
-        aria-busy={isSearchPending}
-        className="relative min-h-40"
-        data-testid="accounts-register-transition"
+      <AccountsListResults
+        emptyStateProps={emptyStateProps}
+        isSearchPending={isSearchPending}
+        onClearSearch={handleClearSearch}
       >
-        <div
-          aria-hidden={isSearchPending ? true : undefined}
-          className={cn(
-            'transition-opacity duration-200 motion-reduce:transition-none',
-            isSearchPending && 'pointer-events-none opacity-20',
-          )}
-          inert={isSearchPending ? true : undefined}
-        >
-          {emptyStateProps ? (
-            <AccountsEmptyState
-              {...emptyStateProps}
-              onClearSearch={handleClearSearch}
-            />
-          ) : (
-            children
-          )}
-        </div>
-        {isSearchPending ? (
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 z-10 bg-background/90"
-          >
-            <AccountsRegisterSkeleton />
-          </div>
-        ) : null}
-        <span className="sr-only" aria-live="polite">
-          {isSearchPending ? 'Mise à jour de la liste des comptes…' : ''}
-        </span>
-      </div>
+        {children}
+      </AccountsListResults>
     </>
+  );
+}
+
+function AccountsListResults({
+  children,
+  emptyStateProps,
+  isSearchPending,
+  onClearSearch,
+}: {
+  children?: ReactNode;
+  emptyStateProps?: Omit<AccountsEmptyStateProps, 'onClearSearch'> | undefined;
+  isSearchPending: boolean;
+  onClearSearch: () => void;
+}) {
+  return (
+    <div
+      aria-busy={isSearchPending}
+      className="relative min-h-40"
+      data-testid="accounts-register-transition"
+    >
+      <div
+        aria-hidden={isSearchPending ? true : undefined}
+        className={cn(
+          'transition-opacity duration-200 motion-reduce:transition-none',
+          isSearchPending && 'pointer-events-none opacity-20',
+        )}
+        inert={isSearchPending ? true : undefined}
+      >
+        {emptyStateProps ? (
+          <AccountsEmptyState
+            {...emptyStateProps}
+            onClearSearch={onClearSearch}
+          />
+        ) : (
+          children
+        )}
+      </div>
+      {isSearchPending ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 z-10 bg-background/90"
+        >
+          <AccountsRegisterSkeleton />
+        </div>
+      ) : null}
+      <span className="sr-only" aria-live="polite">
+        {isSearchPending ? 'Mise à jour de la liste des comptes…' : ''}
+      </span>
+    </div>
   );
 }

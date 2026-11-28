@@ -17,6 +17,7 @@ export const APP_ROUTES = {
   authError: '/auth/error',
   login: '/login',
   demo: '/demo',
+  demoAccounts: '/demo/comptes',
   admin: '/admin',
   adminAllowedEmails: '/admin/allowed-emails',
   dashboard: '/dashboard',
@@ -63,6 +64,11 @@ export const APP_ROUTES = {
  */
 export function getAccountRoute(accountId: string) {
   return `${APP_ROUTES.accounts}/${accountId}`;
+}
+
+/** Builds a public detail URL for an account in the fictional demo. */
+export function getDemoAccountRoute(accountId: string) {
+  return `${APP_ROUTES.demoAccounts}/${accountId}`;
 }
 
 /**

@@ -53,6 +53,23 @@ jest.mock('@/components/app/legal-acceptance-gate', () => ({
 }));
 
 describe('AppShell', () => {
+  it('reuses the app sidebar for the public demo without private account actions', async () => {
+    const { DemoShell } = await import('@/app/demo/demo-shell');
+    render(
+      <DemoShell>
+        <div>Démo</div>
+      </DemoShell>,
+    );
+
+    const sidebar = screen.getByRole('complementary', {
+      name: 'Espace Patriviz',
+    });
+    expect(sidebar.querySelector('a[href="/demo"]')).not.toBeNull();
+    expect(sidebar.querySelector('a[href="/demo/comptes"]')).not.toBeNull();
+    expect(sidebar.querySelector('a[href="/settings"]')).toBeNull();
+    expect(sidebar.querySelector('a[href="/admin"]')).toBeNull();
+    expect(sidebar).not.toHaveTextContent('Se déconnecter');
+  });
   it('keeps the Patriviz mark beside the wordmark in the application identity', async () => {
     const { AppShell } = await import('./app-shell');
 
