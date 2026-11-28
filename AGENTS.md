@@ -14,7 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Patriviz is a private French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts. Only `/`, `/terms`, `/privacy-policy`, and the fictional read-only `/demo` portfolio are public; Google access to real data requires an owner-managed invitation.
 - UI, copy, and workflows should reflect a serious financial product rather than a generic consumer app.
-- The public `/demo` routes are an unlisted portfolio preview with static fictional data. Keep them separate from authenticated data and mutation paths. When changing dashboard sections, KPI cards, charts, allocation/activity views, or related demo entry points, review whether `/demo` must be updated in the same change.
+- The public `/demo` routes are an unlisted portfolio preview with static fictional data. Keep them separate from authenticated data and mutation paths. Review `/demo` for every app change. Whenever a changed feature, layout, copy, or calculation is represented in the demo, update the demo and its tests in the same change so it always reflects the private app. Prefer shared presentation components to prevent the two views from drifting apart.
 
 ## Security and Configuration
 

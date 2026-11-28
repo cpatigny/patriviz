@@ -22,3 +22,14 @@ test('an anonymous visitor explores fictional accounts without entering the priv
   await page.goto('/accounts');
   await expect(page).toHaveURL(/\/$/u);
 });
+
+test('account analysis stays within the mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/demo/comptes/demo-pea');
+  await expect(page.getByText('Répartition du compte')).toBeVisible();
+  await expect(page.locator('.recharts-surface')).toHaveCount(2);
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
