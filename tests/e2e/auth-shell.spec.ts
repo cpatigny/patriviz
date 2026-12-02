@@ -24,7 +24,7 @@ import {
   seedPortfolioValuationSnapshot,
 } from '../support/test-auth-db';
 
-const PUBLIC_HERO_HEADING = 'Accès privé à votre suivi patrimonial';
+const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
 const ACCOUNT_KPI_LABELS = [
   'Patrimoine brut',
   'Après fiscalité estimée',
@@ -129,9 +129,7 @@ test('the private entry shows the access denied state', async ({ page }) => {
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(
-    page.getByRole('heading', {
-      name: /accès privé à votre suivi patrimonial/i,
-    }),
+    page.getByRole('heading', { level: 1, name: PUBLIC_HERO_HEADING }),
   ).toBeVisible();
   await expect(page.getByRole('main').getByRole('alert')).toContainText(
     'n’est pas autorisée',
@@ -150,9 +148,9 @@ test('authenticated users visiting / see the private entry', async ({
   await page.goto(APP_ROUTES.home);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Accès privé',
-  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: PUBLIC_HERO_HEADING }),
+  ).toBeVisible();
 });
 
 test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard', async ({

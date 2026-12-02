@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   description: SITE_DESCRIPTION,
+  other: { 'darkreader-lock': '1' },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

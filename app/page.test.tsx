@@ -9,9 +9,34 @@ jest.mock('@/components/auth/sign-in-button', () => ({
 }));
 
 describe('private entry', () => {
-  it('offers only invited Google access and public legal documents', async () => {
+  it('presents the product with fictional data and keeps access invitation-only', async () => {
     render(await HomePage());
-    expect(screen.getByRole('heading', { name: /accès privé/i })).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Votre patrimoine, enfin lisible.' }),
+    ).toBeVisible();
+    expect(screen.getByText('Exemple fictif')).toBeVisible();
+    expect(screen.getByText('Accès sur invitation')).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Patriviz en situation' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Explorer le tableau de bord' }),
+    ).toHaveAttribute('href', '/demo');
+    expect(
+      screen.getByRole('link', { name: 'Parcourir les comptes' }),
+    ).toHaveAttribute('href', '/demo/comptes');
+    expect(
+      screen.getByRole('link', { name: 'Ouvrir le PEA fictif' }),
+    ).toHaveAttribute('href', '/demo/comptes/demo-pea');
+    expect(
+      screen.getByRole('link', { name: 'Explorer l’allocation' }),
+    ).toHaveAttribute('href', '/demo?analysis=allocation');
+    expect(
+      screen.getByRole('link', { name: 'Ouvrir la démo' }),
+    ).toHaveAttribute('href', '/demo');
+    expect(
+      screen.getByRole('link', { name: /explorer la démo/i }),
+    ).toHaveAttribute('href', '/demo');
     expect(
       screen.getByRole('button', { name: /continuer avec google/i }),
     ).toHaveAttribute('data-redirect-to', '/dashboard');
@@ -21,7 +46,10 @@ describe('private entry', () => {
     expect(
       screen.getByRole('link', { name: /politique de confidentialité/i }),
     ).toHaveAttribute('href', '/privacy-policy');
-    expect(screen.queryByText(/4,99 €|6,99 €|tarifs|démo/iu)).toBeNull();
+    expect(
+      screen.getByText(/avant de vous connecter, vous pouvez consulter les/i),
+    ).toBeVisible();
+    expect(screen.queryByText(/4,99 €|6,99 €|tarifs/iu)).toBeNull();
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 

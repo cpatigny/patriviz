@@ -6,9 +6,13 @@ test('public entry offers Google sign-in and the two legal documents', async ({
   await page.goto('/');
   await expect(
     page.getByRole('heading', {
-      name: /accès privé à votre suivi patrimonial/i,
+      level: 1,
+      name: 'Votre patrimoine, enfin lisible.',
     }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Explorer la démo' }),
+  ).toHaveAttribute('href', '/demo');
   await expect(
     page.getByRole('button', { name: /continuer avec google/i }),
   ).toBeVisible();
@@ -41,7 +45,7 @@ test('denied Google access is explained without exposing account details', async
 
 for (const theme of ['light', 'dark']) {
   for (const width of [390, 1536]) {
-    test(`private entry remains readable in ${theme} at ${width}px`, async ({
+    test(`public landing remains readable in ${theme} at ${width}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -58,7 +62,12 @@ for (const theme of ['light', 'dark']) {
       ).toBe(true);
       const footer = await page.locator('footer').boundingBox();
       expect(footer).not.toBeNull();
-      expect(footer!.y + footer!.height).toBeCloseTo(844, 0);
+      const documentHeight = await page.evaluate(
+        () => document.documentElement.scrollHeight,
+      );
+      expect(
+        Math.abs(footer!.y + footer!.height - documentHeight),
+      ).toBeLessThan(2);
     });
   }
 }

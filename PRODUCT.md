@@ -46,7 +46,7 @@ Le produit ne prétend pas automatiser ou conseiller à la place de l’utilisat
 - Nom : Patriviz.
 - Voix : claire, précise, honnête et pédagogique ; sérieuse sans être institutionnelle ou alarmiste.
 - Promesse centrale : rendre un patrimoine lisible tout en laissant l’utilisateur maître de ses données.
-- La hero actuelle de la landing et la présentation des tarifs constituent des références qualitatives à préserver, sous réserve d’ajustements légers de cohérence.
+- L’accueil présente le produit avec un aperçu fictif, puis réserve la connexion Google aux adresses invitées. Il ne propose ni inscription publique ni tarif.
 - L’identité ne doit pas dériver vers une banque grand public chaleureuse, un terminal de trading agressif ou un SaaS générique fondé sur des promesses d’automatisation.
 
 ## Evidence on Hand

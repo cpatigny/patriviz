@@ -74,6 +74,7 @@ describe('RootLayout', () => {
   it('declares installable web app metadata with theme-aware viewport colors', async () => {
     const { metadata, viewport } = await import('./layout');
 
+    expect(metadata.other).toEqual({ 'darkreader-lock': '1' });
     expect(metadata.appleWebApp).toEqual(
       expect.objectContaining({
         capable: true,
