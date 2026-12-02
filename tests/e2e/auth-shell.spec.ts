@@ -24,7 +24,7 @@ import {
   seedPortfolioValuationSnapshot,
 } from '../support/test-auth-db';
 
-const PUBLIC_HERO_HEADING = 'Accès privé à votre suivi patrimonial';
+const PUBLIC_HERO_HEADING = 'Votre patrimoine, enfin lisible.';
 const ACCOUNT_KPI_LABELS = [
   'Patrimoine brut',
   'Après fiscalité estimée',

@@ -69,9 +69,9 @@ Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler 
 - Les analyses détaillées utilisent onglets, accordéons ou navigation dédiée plutôt qu’un empilement intégral.
 - Les thèmes clair et sombre sont contrôlés sur desktop et mobile.
 
-## Pages publiques d’acquisition
+## Accueil public et pages de présentation
 
-- La landing juxtapose promesse et synthèse fictive, puis explique la variation par les apports externes et les gains, détaille un PEA et propose un démarrage progressif. Les tarifs conservent leurs intervalles et destinations existants.
+- L’accueil juxtapose une présentation courte du produit et une synthèse fictive, puis montre quatre vues de la démo avec des aperçus natifs HTML/CSS : tableau de bord, registre des comptes, détail d’un PEA et allocation. Les chiffres proviennent des données fictives de la démo ; chaque aperçu mène à sa vue publique en lecture seule. La connexion Google reste réservée aux personnes invitées. L’accueil ne propose ni inscription publique ni tarif.
 - Les pages de compte présentent des positions et des explications adjacentes ; consolidation, méthode manuelle, comparaison et documentation utilisent leurs propres compositions. La procédure CSV est numérotée, les listes informatives ne le sont pas.
 - La comparaison Excel reprend les actions vertes de l’accueil et montre le même exemple fictif en tableur puis dans Patriviz, avant le comparatif. Elle conserve un tableau sémantique sur ordinateur et présente chaque critère avec deux valeurs nommées sur mobile. Le démarrage est expliqué en trois étapes ; une action finale suit la FAQ. Les sections FAQ et liens utiles portent directement leur titre, sans surtitre décoratif.
 - Le suivi de patrimoine relie trois comptes à leur total et à une répartition légendée. Le guide tableau de bord réutilise l’aperçu fictif de l’accueil avec trois explications de lecture. Le suivi manuel montre une valorisation avant/après et son effet sur le total, sans confondre variation et performance. Ces pages partagent les actions vertes, les conditions de démarrage et un rappel final des actions.
@@ -80,6 +80,6 @@ Le système doit paraître sérieux, calme et maîtrisé. Il ne doit ressembler 
 - Les pages de comptes partagent les actions vertes mais différencient la lecture : positions PEA, opérations CTO, poids des supports d’assurance-vie, répartition PEA/CTO du portefeuille boursier. Les valeurs illustratives restent cohérentes et explicitement fictives.
 - Les guides CSV et plus-values montrent respectivement les étapes avant application et trois mesures non additionnables, avant leur article avec sommaire. Le guide sans connexion bancaire relie les données choisies au suivi et explique la mise à jour volontaire.
 - Le répertoire d’outils organise le choix par question et données disponibles. Les calculateurs spécialisés mettent l’exemple avant la saisie et proposent des ancres de lecture. La documentation des méthodes sépare formule, exemple et limites.
-- Le header public conserve le logo, le choix de thème et l’accès au compte ; l’ordre Fonctionnalités, Démo, Guides, Tarifs est commun aux pages. Les liens Guides gardent leur destination contextuelle.
+- L’en-tête de l’accueil conserve le logo, le choix du thème et, sur desktop, le rappel de l’accès sur invitation. La navigation interne de la démo reste distincte de l’accueil.
 
 Ces faits décrivent l’implémentation, pas une validation visuelle finale. La comparaison aux compositions approuvées et la vérification visuelle interactive après les dernières corrections restent à confirmer.
