@@ -309,6 +309,7 @@ export function PortfolioTransactionPrimaryFields({
   const amountFieldId = `${idPrefix}-portfolio-transaction-amount`;
   const quantityFieldId = `${idPrefix}-portfolio-transaction-quantity`;
   const usesSplitAmountAndQuantityRow = showsAmountInput && showsQuantityInput;
+  const fieldClassName = 'grid min-w-0 self-start gap-1.5 space-y-0';
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -329,6 +330,7 @@ export function PortfolioTransactionPrimaryFields({
 
       {showsAmountInput ? (
         <AccountFormField
+          className={fieldClassName}
           id={amountFieldId}
           label={getPortfolioTransactionAmountLabel(accountKind, kind)}
           required
@@ -357,6 +359,7 @@ export function PortfolioTransactionPrimaryFields({
 
       {showsQuantityInput ? (
         <AccountFormField
+          className={fieldClassName}
           id={quantityFieldId}
           label={positionCapabilities.holdingLabel}
           required

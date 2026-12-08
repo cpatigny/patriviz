@@ -66,7 +66,20 @@ test('authenticated users can add a cash movement from an account detail page', 
     .click();
   await page.getByRole('combobox', { name: 'Type d’opération' }).click();
   await page.getByRole('option', { name: 'Versement' }).click();
-  await page.getByLabel('Montant').fill('500');
+  const amount = page.getByRole('spinbutton', { name: /Montant/ });
+  const date = page.getByRole('textbox', { name: /Date de l’opération/ });
+  await expect
+    .poll(async () => {
+      const [amountBox, dateBox] = await Promise.all([
+        amount.boundingBox(),
+        date.boundingBox(),
+      ]);
+      return amountBox && dateBox
+        ? Math.abs(amountBox.y - dateBox.y)
+        : Infinity;
+    })
+    .toBeLessThan(1);
+  await amount.fill('500');
   await page.getByLabel('Libellé').fill('Virement entrant');
   await page.getByRole('button', { name: 'Ajouter' }).click();
   await openAccountDetailTab(page, 'Opérations');
