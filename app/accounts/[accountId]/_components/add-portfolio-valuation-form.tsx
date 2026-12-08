@@ -23,7 +23,9 @@ import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-b
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
+  PortfolioPositionLatestValuationSummary,
 } from '@/lib/types/portfolio';
+import { isValidDateOnlyString } from '@/lib/validation/date-only';
 
 import {
   getTodayDateInputValue,
@@ -67,6 +69,12 @@ type AddPortfolioValuationFormProps = {
   currentPlan?: BillingPlan;
   initialValues: PortfolioValuationFormValues;
   isAccountOnboarding?: boolean;
+  loadPreviousValuations?:
+    | ((
+        accountId: string,
+        valuedAt: string,
+      ) => Promise<PortfolioPositionLatestValuationSummary[]>)
+    | undefined;
   onCancel?: () => void;
   onSuccess?: (
     state: PortfolioValuationFormState,
@@ -85,6 +93,7 @@ export function AddPortfolioValuationForm({
   currentPlan = BILLING_PLANS.free,
   initialValues,
   isAccountOnboarding = false,
+  loadPreviousValuations,
   onCancel,
   onSuccess,
   positions,
@@ -122,6 +131,48 @@ export function AddPortfolioValuationForm({
     todayDateInputValue,
     value: valuedAt,
   });
+  const { accountId } = initialValues;
+  const referenceDate =
+    !dateBoundaryError && isValidDateOnlyString(valuedAt) ? valuedAt : null;
+  const [previousValuations, setPreviousValuations] = useState<{
+    accountId: string;
+    date: string;
+    byPositionId: ReadonlyMap<string, PortfolioPositionLatestValuationSummary>;
+  }>();
+
+  useEffect(() => {
+    if (!loadPreviousValuations || !referenceDate) {
+      return;
+    }
+
+    let active = true;
+    void loadPreviousValuations(accountId, referenceDate).then(
+      (valuations) => {
+        if (active) {
+          setPreviousValuations({
+            accountId,
+            date: referenceDate,
+            byPositionId: new Map(
+              valuations.map((valuation) => [
+                valuation.portfolioPositionId,
+                valuation,
+              ]),
+            ),
+          });
+        }
+      },
+      () => {
+        if (active) {
+          setPreviousValuations(undefined);
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [accountId, loadPreviousValuations, referenceDate]);
+
   useActionStateFeedback(state, {
     onSuccess: () => {
       slowTiming.markOnSuccess();
@@ -208,6 +259,12 @@ export function AddPortfolioValuationForm({
             }))
           }
           positions={positions}
+          previousValuationsByPositionId={
+            previousValuations?.accountId === accountId &&
+            previousValuations.date === referenceDate
+              ? previousValuations.byPositionId
+              : undefined
+          }
           valueError={state.valueError}
           valuesByPositionId={valuesByPositionId}
         />
