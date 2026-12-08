@@ -26,6 +26,7 @@ import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portf
 import {
   deletePrismaPortfolioValuationSnapshot,
   findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
+  listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile,
   updatePrismaPortfolioValuationSnapshot,
   upsertPrismaPortfolioValuationSnapshots,
 } from '@/lib/portfolio/portfolio-valuation-repository';
@@ -40,7 +41,10 @@ import {
   parseUpdatePortfolioValuationFormData,
   UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS,
 } from '@/lib/validation/portfolio-valuations';
-import { isDateOnlyOnOrAfterDate } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrAfterDate,
+  parseDateOnlyToUtcDate,
+} from '@/lib/validation/date-only';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import {
@@ -82,6 +86,50 @@ const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
 const SLOW_VALUATION_MUTATION_LOG_THRESHOLD_MS = 3_000;
 const VALUATION_BEFORE_ACCOUNT_OPENED_MESSAGE =
   'La date de valorisation ne peut pas être antérieure à l’ouverture du compte';
+
+/**
+ * Loads the last saved value per position strictly before the chosen day.
+ *
+ * @param accountId Account displayed in the valuation form.
+ * @param valuedAt Selected day in YYYY-MM-DD format.
+ * @returns Reference values scoped to the current profile's account.
+ */
+export async function loadPreviousPortfolioValuationsAction(
+  accountId: string,
+  valuedAt: string,
+) {
+  if (
+    typeof accountId !== 'string' ||
+    !/^[a-z0-9_-]{1,64}$/iu.test(accountId) ||
+    typeof valuedAt !== 'string' ||
+    valuedAt.length !== 10
+  ) {
+    return [];
+  }
+
+  const before = parseDateOnlyToUtcDate(valuedAt);
+  if (!before) {
+    return [];
+  }
+
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadPreviousPortfolioValuationsAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+  });
+  if (!rateLimit.ok) {
+    return [];
+  }
+
+  return listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
+    currentProfile.profile.id,
+    accountId,
+    before,
+  );
+}
 
 /**
  * Records one or more manual valuation snapshots for positions owned by the

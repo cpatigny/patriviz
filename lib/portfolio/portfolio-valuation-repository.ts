@@ -183,11 +183,13 @@ export async function getPrismaPortfolioValuationFreshnessByAccountIdForProfile(
  * @param profileId Identifier of the profile that must own the account.
  * @param accountId Identifier of the account whose latest position valuations
  * are needed.
+ * @param before Optional exclusive cutoff for a historical reference.
  * @returns Latest valuation rows keyed by position id.
  */
 export async function listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
   profileId: string,
   accountId: string,
+  before?: Date,
 ): Promise<PortfolioPositionLatestValuationSummary[]> {
   const rows = await prisma.$queryRaw<LatestPortfolioPositionValuationRow[]>`
     SELECT DISTINCT ON (snapshot."portfolioPositionId")
@@ -201,6 +203,7 @@ export async function listPrismaLatestPortfolioPositionValuationsByAccountIdForP
       ON account."id" = position."portfolioAccountId"
     WHERE account."profileId" = ${profileId}
       AND account."id" = ${accountId}
+      ${before ? Prisma.sql`AND snapshot."valuedAt" < ${before}` : Prisma.empty}
     ORDER BY
       snapshot."portfolioPositionId" ASC,
       snapshot."valuedAt" DESC,

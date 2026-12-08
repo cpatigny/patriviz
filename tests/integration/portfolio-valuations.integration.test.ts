@@ -10,6 +10,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
+import { listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS,
   createPortfolioValuationSnapshots,
@@ -33,6 +34,69 @@ describe('portfolio valuation integration', () => {
 
   afterAll(async () => {
     await disconnectTestDb();
+  });
+
+  it('selects the latest values strictly before the chosen day within the owning profile', async () => {
+    const owner = await seedUser({ email: 'owner@example.com', name: 'Owner' });
+    const other = await seedUser({ email: 'other@example.com', name: 'Other' });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'ETF',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    });
+    const laterPosition = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Action',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    });
+    const cutoff = new Date('2025-12-15');
+    const previousDate = new Date('2025-12-10');
+    await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: new Date('2025-12-01'),
+      value: '450',
+    });
+    await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: previousDate,
+      value: '500',
+    });
+    await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: cutoff,
+      value: '600',
+    });
+    await seedPortfolioValuationSnapshot({
+      positionId: laterPosition.id,
+      valuedAt: new Date('2025-12-31'),
+      value: '700',
+    });
+
+    await expect(
+      listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
+        owner.profileId,
+        account.id,
+        cutoff,
+      ),
+    ).resolves.toEqual([
+      {
+        portfolioPositionId: position.id,
+        valuedAt: previousDate,
+        value: '500',
+      },
+    ]);
+    await expect(
+      listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
+        other.profileId,
+        account.id,
+        cutoff,
+      ),
+    ).resolves.toEqual([]);
   });
 
   it('creates several manual valuation snapshots for accessible positions', async () => {

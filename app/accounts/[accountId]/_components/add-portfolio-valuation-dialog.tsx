@@ -21,7 +21,10 @@ import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
 import { getTodayDateInputValue } from './portfolio-date-field';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
-import { createPortfolioValuationSnapshotAction } from '../_actions/valuation-actions';
+import {
+  createPortfolioValuationSnapshotAction,
+  loadPreviousPortfolioValuationsAction,
+} from '../_actions/valuation-actions';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 /**
@@ -133,6 +136,9 @@ export function AddPortfolioValuationDialog({
                   valuedAt: initialValuedAt ?? getTodayDateInputValue(),
                 }}
                 positions={positions}
+                loadPreviousValuations={
+                  open ? loadPreviousPortfolioValuationsAction : undefined
+                }
                 onCancel={() => setOpen(false)}
                 onSuccess={(state, timing) => {
                   timing.markCloseRequested();

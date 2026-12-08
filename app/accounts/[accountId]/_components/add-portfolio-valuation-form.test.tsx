@@ -80,6 +80,57 @@ describe('AddPortfolioValuationForm', () => {
     expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
   });
 
+  it('shows a reference only for positions with an earlier value and updates it with the date', async () => {
+    const loadPreviousValuations = async (
+      _accountId: string,
+      valuedAt: string,
+    ) =>
+      valuedAt === initialValues.valuedAt
+        ? [
+            {
+              portfolioPositionId: 'position-1',
+              valuedAt: new Date('2026-04-30'),
+              value: '1024.60',
+            },
+          ]
+        : [];
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        loadPreviousValuations={loadPreviousValuations}
+        positions={seededPositions}
+      />,
+    );
+
+    const reference = await screen.findByRole('button', {
+      name: /Avant.*1\s024,60\s€.*30\/04\/2026/,
+    });
+    const valuedPosition = screen.getByRole('spinbutton', { name: /Amundi/ });
+    expect(valuedPosition).toHaveValue(null);
+    expect(valuedPosition).toHaveAccessibleDescription(/Avant.*1\s024,60\s€/);
+    expect(
+      screen.getByRole('spinbutton', { name: /Air Liquide/ }),
+    ).not.toHaveAttribute('aria-describedby');
+    expect(screen.getAllByRole('button', { name: /Avant/ })).toHaveLength(1);
+
+    fireEvent.click(reference);
+    expect(await screen.findByText('Valorisation du 30/04/2026')).toBeVisible();
+    fireEvent.click(reference);
+
+    const dateInput = screen.getByRole('textbox', {
+      name: 'Date de valorisation (requis)',
+    });
+    fireEvent.change(dateInput, { target: { value: '20/04/2026' } });
+    fireEvent.blur(dateInput);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: /Avant/ }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it('explains support valuation impact without cash wording', () => {
     render(
       <AddPortfolioValuationForm

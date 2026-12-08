@@ -47,6 +47,8 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   const valuationDate = new Date(
     Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1),
   );
+  const previousDate = new Date(valuationDate);
+  previousDate.setUTCDate(0);
   const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
     day: '2-digit',
     month: '2-digit',
@@ -69,12 +71,17 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     kind: PORTFOLIO_ACCOUNT_KINDS.pea,
     institution: 'Boursobank',
   });
-  await seedPortfolioPosition({
+  const position = await seedPortfolioPosition({
     accountId: account.id,
     label: 'Amundi MSCI World ETF',
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
     symbol: 'CW8',
     isin: 'LU1681043599',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: previousDate,
+    value: '425.50',
   });
 
   await page.goto(getAccountRoute(account.id));
@@ -90,19 +97,27 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   const valuationDialog = page.getByRole('dialog', {
     name: 'Ajouter des valorisations',
   });
-  await valuationDialog.locator('[data-slot="popover-trigger"]').click();
+  await valuationDialog
+    .getByRole('button', {
+      name: /Ouvrir le calendrier pour Date de valorisation/,
+    })
+    .click();
   await page
     .getByRole('grid', { name: expectedCalendarMonth })
     .getByRole('button')
     .filter({ hasText: /^1$/ })
     .click();
-  await page
-    .getByLabel('Valeur totale de la ligne pour Amundi MSCI World ETF')
-    .fill('500');
+  const valueInput = valuationDialog.getByLabel(
+    'Valeur totale de la ligne pour Amundi MSCI World ETF',
+  );
+  await expect(valueInput).toHaveAccessibleDescription(/Avant.*425,50\s€/);
+  await expect(valueInput).toHaveValue('');
+  await valueInput.fill('500');
   const valuationResponse = page.waitForResponse(
     (response) =>
       response.url().includes(getAccountRoute(account.id)) &&
-      response.request().method() === 'POST',
+      response.request().method() === 'POST' &&
+      response.request().postData()?.includes('positionValues') === true,
   );
   await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
   expect((await valuationResponse).ok()).toBe(true);

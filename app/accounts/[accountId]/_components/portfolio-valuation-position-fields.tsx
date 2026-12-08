@@ -10,13 +10,23 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
-import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
+import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
 import { getPortfolioPositionAssetTypeLabel } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
+  PortfolioPositionLatestValuationSummary,
 } from '@/lib/types/portfolio';
 
 import { PortfolioValuationBasisHelp } from './account-detail-section-primitives';
@@ -33,6 +43,9 @@ type PortfolioValuationPositionFieldsProps = {
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
   positions: PortfolioPositionHoldingSummary[];
+  previousValuationsByPositionId?:
+    | ReadonlyMap<string, PortfolioPositionLatestValuationSummary>
+    | undefined;
   valueError: string | null;
   valuesByPositionId: Record<string, string>;
 };
@@ -50,6 +63,7 @@ export function PortfolioValuationPositionFields({
   onInputRef,
   onValueChange,
   positions,
+  previousValuationsByPositionId,
   valueError,
   valuesByPositionId,
 }: PortfolioValuationPositionFieldsProps) {
@@ -172,6 +186,7 @@ export function PortfolioValuationPositionFields({
         onInputRef={onInputRef}
         onValueChange={onValueChange}
         positions={positionRows}
+        previousValuationsByPositionId={previousValuationsByPositionId}
         rowHeaderLabel={valuationCopy.rowHeaderLabel}
         valueError={valueError}
         valuesByPositionId={valuesByPositionId}
@@ -205,6 +220,7 @@ function PortfolioValuationPositionRowsTable({
   onInputRef,
   onValueChange,
   positions,
+  previousValuationsByPositionId,
   rowHeaderLabel,
   valueError,
   valuesByPositionId,
@@ -213,6 +229,7 @@ function PortfolioValuationPositionRowsTable({
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
   positions: PortfolioValuationPositionRowData[];
+  previousValuationsByPositionId: PortfolioValuationPositionFieldsProps['previousValuationsByPositionId'];
   rowHeaderLabel: string;
   valueError: string | null;
   valuesByPositionId: Record<string, string>;
@@ -237,6 +254,7 @@ function PortfolioValuationPositionRowsTable({
             onInputRef={onInputRef}
             onValueChange={onValueChange}
             position={position}
+            previousValuation={previousValuationsByPositionId?.get(position.id)}
             value={valuesByPositionId[position.id] ?? ''}
             valueError={valueError}
           />
@@ -252,6 +270,7 @@ function PortfolioValuationPositionRow({
   onInputRef,
   onValueChange,
   position,
+  previousValuation,
   value,
   valueError,
 }: {
@@ -260,9 +279,20 @@ function PortfolioValuationPositionRow({
   onInputRef: (index: number, element: HTMLInputElement | null) => void;
   onValueChange: (positionId: string, value: string) => void;
   position: PortfolioValuationPositionRowData;
+  previousValuation: PortfolioPositionLatestValuationSummary | undefined;
   value: string;
   valueError: string | null;
 }) {
+  const previousValueId = previousValuation
+    ? `portfolio-valuation-previous-${position.id}`
+    : undefined;
+  const describedBy = [
+    valueError ? 'portfolio-valuation-values-error' : null,
+    previousValueId,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <div className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
       <div className="min-w-0 space-y-1">
@@ -306,12 +336,48 @@ function PortfolioValuationPositionRow({
           disabled={disabled}
           onChange={(event) => onValueChange(position.id, event.target.value)}
           aria-invalid={Boolean(valueError)}
-          aria-describedby={
-            valueError ? 'portfolio-valuation-values-error' : undefined
-          }
+          aria-describedby={describedBy || undefined}
           className="text-left"
         />
+        {previousValuation ? (
+          <PreviousValuationHint
+            id={previousValueId}
+            valuation={previousValuation}
+          />
+        ) : null}
       </div>
+    </div>
+  );
+}
+
+function PreviousValuationHint({
+  id,
+  valuation,
+}: {
+  id: string | undefined;
+  valuation: PortfolioPositionLatestValuationSummary;
+}) {
+  const amount = formatMoneyCurrency(
+    valuation.value,
+    DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  );
+  const date = formatFullUtcDate(valuation.valuedAt);
+
+  return (
+    <div className="flex justify-end sm:mt-1">
+      <Popover>
+        <PopoverTrigger
+          id={id}
+          type="button"
+          aria-label={`Avant · ${amount}, relevé le ${date}`}
+          className="rounded-sm text-right text-xs text-muted-foreground tabular-nums focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          Avant · {amount}
+        </PopoverTrigger>
+        <PopoverContent align="end" side="top" className="w-fit text-xs">
+          Valorisation du {date}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
