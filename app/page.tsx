@@ -47,9 +47,9 @@ export default async function HomePage({ searchParams }: HomePageProps = {}) {
             Votre patrimoine, enfin lisible.
           </h1>
           <p className="mt-6 max-w-[48ch] text-pretty text-base leading-8 text-muted-foreground sm:text-lg">
-            Retrouvez vos comptes, vos placements et leur évolution au même
-            endroit. Patriviz relie vos données aux indicateurs qui vous aident
-            à comprendre votre patrimoine.
+            Suivez vos comptes et placements dans un seul tableau de bord.
+            Visualisez leur évolution, leur répartition et leurs plus-values,
+            sans connexion bancaire.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -61,15 +61,14 @@ export default async function HomePage({ searchParams }: HomePageProps = {}) {
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
             <p className="text-xs leading-5 text-muted-foreground">
-              Données fictives · Lecture seule
+              Données fictives
             </p>
           </div>
 
           <div className="mt-8 max-w-md border-t border-border pt-6">
             <h2 className="text-base font-semibold">Accès sur invitation</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Votre adresse Google doit avoir été autorisée pour accéder à votre
-              espace personnel.
+              Connectez-vous avec l’adresse Google invitée.
             </p>
             {denied ? (
               <p
@@ -80,25 +79,11 @@ export default async function HomePage({ searchParams }: HomePageProps = {}) {
               </p>
             ) : null}
             <div className="mt-5">
-              <SignInButton redirectTo={APP_ROUTES.dashboard} />
+              <SignInButton
+                buttonClassName="lg:w-auto lg:px-5"
+                redirectTo={APP_ROUTES.dashboard}
+              />
             </div>
-            <p className="mt-4 text-xs leading-5 text-muted-foreground">
-              Avant de vous connecter, vous pouvez consulter les{' '}
-              <Link
-                href={APP_ROUTES.terms}
-                className="underline underline-offset-4 hover:text-foreground"
-              >
-                conditions d’utilisation
-              </Link>{' '}
-              et la{' '}
-              <Link
-                href={APP_ROUTES.privacy}
-                className="underline underline-offset-4 hover:text-foreground"
-              >
-                politique de confidentialité
-              </Link>
-              .
-            </p>
           </div>
         </div>
         <LandingProductPreview />
