@@ -16,15 +16,12 @@ test('public entry offers Google sign-in and the two legal documents', async ({
   await expect(
     page.getByRole('button', { name: /continuer avec google/i }),
   ).toBeVisible();
+  const footer = page.getByRole('contentinfo');
   await expect(
-    page
-      .getByRole('main')
-      .getByRole('link', { name: /conditions d’utilisation/i }),
+    footer.getByRole('link', { name: /conditions d’utilisation/i }),
   ).toHaveAttribute('href', '/terms');
   await expect(
-    page
-      .getByRole('main')
-      .getByRole('link', { name: /politique de confidentialité/i }),
+    footer.getByRole('link', { name: /politique de confidentialité/i }),
   ).toHaveAttribute('href', '/privacy-policy');
   await expect(page.getByText(/4,99 €|6,99 €|choisir pro/iu)).toHaveCount(0);
 });

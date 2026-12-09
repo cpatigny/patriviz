@@ -15,7 +15,11 @@ describe('private entry', () => {
       screen.getByRole('heading', { name: 'Votre patrimoine, enfin lisible.' }),
     ).toBeVisible();
     expect(screen.getByText('Exemple fictif')).toBeVisible();
+    expect(screen.getByText('Données fictives', { exact: true })).toBeVisible();
     expect(screen.getByText('Accès sur invitation')).toBeVisible();
+    expect(
+      screen.getByText('Connectez-vous avec l’adresse Google invitée.'),
+    ).toBeVisible();
     expect(
       screen.getByRole('heading', { name: 'Patriviz en situation' }),
     ).toBeVisible();
@@ -41,14 +45,11 @@ describe('private entry', () => {
       screen.getByRole('button', { name: /continuer avec google/i }),
     ).toHaveAttribute('data-redirect-to', '/dashboard');
     expect(
-      screen.getByRole('link', { name: /conditions d’utilisation/i }),
-    ).toHaveAttribute('href', '/terms');
+      screen.queryByRole('link', { name: /conditions d’utilisation/i }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /politique de confidentialité/i }),
-    ).toHaveAttribute('href', '/privacy-policy');
-    expect(
-      screen.getByText(/avant de vous connecter, vous pouvez consulter les/i),
-    ).toBeVisible();
+      screen.queryByRole('link', { name: /politique de confidentialité/i }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/4,99 €|6,99 €|tarifs/iu)).toBeNull();
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
