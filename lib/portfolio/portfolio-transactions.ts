@@ -34,6 +34,7 @@ import {
   moneyAmountToMinorUnits,
   roundScaledBigInt,
   scaledBigIntToDecimalString,
+  fitsPortfolioDecimal,
 } from './money';
 import {
   buildPersistPortfolioTransactionInput,
@@ -1226,7 +1227,7 @@ function normalizeOptionalText(value?: string | null) {
 function normalizeMoneyAmount(value?: string | null) {
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return null;
   }
 
@@ -1249,7 +1250,9 @@ function normalizePositiveInteger(value?: string | null) {
     return null;
   }
 
-  return Number(normalizedValue) > 0 ? normalizedValue : null;
+  return fitsPortfolioDecimal(normalizedValue, 8) && Number(normalizedValue) > 0
+    ? normalizedValue
+    : null;
 }
 
 /**
@@ -1273,7 +1276,7 @@ function normalizeOptionalFeeAmount(value?: string | null) {
     return null;
   }
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return undefined;
   }
 
@@ -1296,7 +1299,10 @@ function normalizeScaledDecimal(
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
   const regex = new RegExp(`^\\d+(?:\\.\\d{1,${scale}})?$`);
 
-  if (!regex.test(normalizedValue)) {
+  if (
+    !regex.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, scale)
+  ) {
     return null;
   }
 
@@ -1349,7 +1355,10 @@ function calculateTradeTransactionAmount(
     feeInMinorUnits,
   );
 
-  if (netMinorUnits <= BigInt(0)) {
+  if (
+    netMinorUnits <= BigInt(0) ||
+    netMinorUnits > BigInt(Number.MAX_SAFE_INTEGER)
+  ) {
     return null;
   }
 
@@ -1383,7 +1392,8 @@ function calculateUnitPriceFromGrossAmount(amount: string, quantity: string) {
     quantityInScale8,
   );
 
-  return unitPriceInScale8 > BigInt(0)
+  return unitPriceInScale8 > BigInt(0) &&
+    unitPriceInScale8 < BigInt(10) ** BigInt(20)
     ? scaledBigIntToDecimalString(unitPriceInScale8, 8)
     : null;
 }
@@ -1419,7 +1429,10 @@ function calculateTradeTransactionAmountFromGrossAmount(
     feeInMinorUnits,
   );
 
-  if (netMinorUnits <= BigInt(0)) {
+  if (
+    netMinorUnits <= BigInt(0) ||
+    netMinorUnits > BigInt(Number.MAX_SAFE_INTEGER)
+  ) {
     return null;
   }
 

@@ -7,6 +7,24 @@ const MAX_SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 const MIN_SAFE_INTEGER_BIGINT = BigInt(Number.MIN_SAFE_INTEGER);
 
 /**
+ * Bounds user-entered non-negative decimals before BigInt conversion.
+ * Monetary values must remain exact as JS cents. Quantities and unit
+ * prices must fit the portfolio's Decimal(20, 8) fields.
+ * @param value Plain decimal string using a dot separator.
+ * @param scale Number of fractional digits in the destination field.
+ * @returns Whether the amount fits both persistence and calculations.
+ */
+export function fitsPortfolioDecimal(value: string, scale = 2) {
+  if (value.length > 32 || !/^\d+(?:\.\d+)?$/.test(value)) return false;
+  const [whole = '', fraction = ''] = value.split('.');
+  if (fraction.length > scale || whole.replace(/^0+/, '').length > 20 - scale)
+    return false;
+  return (
+    scale !== 2 || moneyAmountToMinorUnits(value) <= MAX_SAFE_INTEGER_BIGINT
+  );
+}
+
+/**
  * Converts a decimal string to a fixed-scale integer without floating-point
  * arithmetic.
  *

@@ -3,6 +3,7 @@
  * imports.
  */
 
+import { fitsPortfolioDecimal } from '../money';
 import { parse } from 'csv-parse/sync';
 
 import {
@@ -193,7 +194,7 @@ export function normalizePortfolioImportCsvDate(value: string) {
 export function normalizePortfolioImportCsvPositiveMoney(value: string) {
   const normalizedValue = value.trim().replace(',', '.');
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return null;
   }
 
@@ -225,7 +226,10 @@ export function normalizePortfolioImportOptionalPositiveDecimal(
 
   const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
 
-  if (!decimalPattern.test(normalizedValue)) {
+  if (
+    !decimalPattern.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, fractionDigits)
+  ) {
     return 'INVALID';
   }
 
@@ -257,7 +261,10 @@ export function normalizePortfolioImportOptionalNonNegativeDecimal(
 
   const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
 
-  if (!decimalPattern.test(normalizedValue)) {
+  if (
+    !decimalPattern.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, fractionDigits)
+  ) {
     return 'INVALID';
   }
 

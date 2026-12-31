@@ -3,6 +3,7 @@
  * actions.
  */
 
+import { normalizeValuationValue } from '@/lib/portfolio/portfolio-valuation-normalization';
 import { z } from 'zod';
 
 import {
@@ -59,8 +60,7 @@ const createPortfolioValuationValueSchema = z
   .string()
   .trim()
   .transform((rawValue) => rawValue.replace(',', '.'))
-  .refine((rawValue) => /^\d+(?:\.\d{1,2})?$/.test(rawValue))
-  .refine((rawValue) => Number(rawValue) > 0);
+  .refine((rawValue) => normalizeValuationValue(rawValue) !== null);
 
 /**
  * Parses one multi-position valuation payload submitted from the account
