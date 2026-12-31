@@ -947,7 +947,6 @@ describe('portfolio valuation actions', () => {
     });
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
-
 });
 
 function createValuationFormData() {
