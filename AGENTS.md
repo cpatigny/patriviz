@@ -127,14 +127,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Git Workflow
 
 - Treat `main` as the production branch.
-- Treat `staging` as the pre-production validation branch for final testing before production.
-- Do not commit directly to `main` unless the user explicitly asks for a direct production commit.
-- Do not push directly to `main` unless the user explicitly asks for a direct production push.
-- Do not commit or push directly to `staging` unless the user explicitly asks for it.
-- For normal work, create a task branch using the `codex/` prefix, commit there, push the branch, and open a pull request to `staging`.
-- Always create task branches from the intended pull request base branch. For normal PRs to `staging`, fetch and branch from `origin/staging`; do not branch from `main` and then target `staging`, because that includes production-only merge commits in the PR diff.
-- After the user validates the change on staging, open a follow-up pull request from `staging` to `main` for production release.
-- If the user explicitly asks to bypass staging for a small urgent fix, open the task branch pull request directly to `main` and call out that staging was bypassed.
+- Create a task branch with the `codex/` prefix from up-to-date `origin/main` and open its PR directly against `main`. The private app no longer uses staging.
+- Do not commit or push directly to production. Use English commit and PR text.
+- Only merge with explicit user approval, using a merge commit unless requested otherwise.
 - When creating a pull request, always include an English description with `Summary`, `Changes`, and `Checks` sections.
 - Before opening a pull request, run the relevant checks for the change.
 - Vercel production deploys only from `main`, so only merge pull requests after CI is green.
