@@ -2,6 +2,25 @@
  * @fileoverview Shared DOM helpers for Jest component tests.
  */
 
+import { jest } from '@jest/globals';
+
+/** Install a fresh non-matching media query mock for responsive components. */
+export function mockMatchMedia() {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: jest.fn((query: string) => ({
+      addEventListener: jest.fn(),
+      addListener: jest.fn(),
+      dispatchEvent: jest.fn(),
+      matches: false,
+      media: query,
+      onchange: null,
+      removeEventListener: jest.fn(),
+      removeListener: jest.fn(),
+    })),
+  });
+}
+
 /**
  * Installs a minimal ResizeObserver test double for chart components rendered
  * in jsdom.

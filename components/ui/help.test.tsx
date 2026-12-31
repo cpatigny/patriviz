@@ -1,24 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { mockMatchMedia } from '@/tests/support/dom';
 
 import { HelpPopover, HelpTooltip, ResponsiveHelp } from './help';
 
 describe('help triggers', () => {
-  beforeEach(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: jest.fn((query: string) => ({
-        addEventListener: jest.fn(),
-        addListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-        matches: false,
-        media: query,
-        onchange: null,
-        removeEventListener: jest.fn(),
-        removeListener: jest.fn(),
-      })),
-    });
-  });
+  beforeEach(mockMatchMedia);
 
   it('renders tooltip and popover variants with accessible names', async () => {
     render(

@@ -1,5 +1,6 @@
-import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { mockMatchMedia } from '@/tests/support/dom';
 
 import {
   Drawer,
@@ -11,21 +12,7 @@ import {
 } from '@/components/ui/drawer';
 
 describe('Drawer', () => {
-  beforeAll(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: jest.fn((query: string) => ({
-        addEventListener: jest.fn(),
-        addListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-        matches: false,
-        media: query,
-        onchange: null,
-        removeEventListener: jest.fn(),
-        removeListener: jest.fn(),
-      })),
-    });
-  });
+  beforeAll(mockMatchMedia);
 
   it('renders drawer content with accessible title and description', () => {
     render(
