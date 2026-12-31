@@ -44,8 +44,7 @@ import {
 } from './portfolio-transaction-form-fields';
 import {
   getTodayDateInputValue,
-  isDateInputAfterMaximum,
-  isDateInputBeforeMinimum,
+  getPortfolioHistoryDateBoundaryError,
   PortfolioDateField,
 } from './portfolio-date-field';
 import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
@@ -72,9 +71,6 @@ const INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE: PortfolioTransactionFormState = {
   message: null,
   status: 'idle',
 };
-const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
-  'La date ne peut pas être antérieure à l’ouverture du compte.';
-const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 /**
  * Renders the arbitrage dialog trigger when the account wrapper supports it.
@@ -219,11 +215,11 @@ function AddPortfolioArbitrageForm({
     sourcePosition,
   );
   const todayDateInputValue = getTodayDateInputValue();
-  const dateBoundaryError = getPortfolioHistoryDateBoundaryError(
-    executedAt,
+  const dateBoundaryError = getPortfolioHistoryDateBoundaryError({
+    value: executedAt,
     accountOpenedAt,
     todayDateInputValue,
-  );
+  });
 
   useActionStateFeedback(state, {
     onSuccess: () => onSuccess(state),
@@ -625,22 +621,6 @@ function getArbitrageFeeAmountMax(amount: string) {
   }
 
   return formatMoneyInputMinorUnits(minorUnits - 1);
-}
-
-function getPortfolioHistoryDateBoundaryError(
-  value: string,
-  accountOpenedAt: string | undefined,
-  todayDateInputValue: string,
-) {
-  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
-    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
-  }
-
-  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
-    return FUTURE_HISTORY_DATE_MESSAGE;
-  }
-
-  return null;
 }
 
 function parseMoneyInputMinorUnits(value: string) {

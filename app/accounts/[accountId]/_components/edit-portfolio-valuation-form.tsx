@@ -18,8 +18,7 @@ import type {
 
 import {
   getTodayDateInputValue,
-  isDateInputAfterMaximum,
-  isDateInputBeforeMinimum,
+  getPortfolioHistoryDateBoundaryError,
   PortfolioDateField,
 } from './portfolio-date-field';
 import {
@@ -40,9 +39,6 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   status: 'idle',
   valueError: null,
 };
-const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
-  'La date ne peut pas être antérieure à l’ouverture du compte.';
-const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 type EditPortfolioValuationFormValues = {
   accountId: string;
@@ -210,24 +206,4 @@ export function EditPortfolioValuationForm({
       />
     </form>
   );
-}
-
-function getPortfolioHistoryDateBoundaryError({
-  accountOpenedAt,
-  todayDateInputValue,
-  value,
-}: {
-  accountOpenedAt: string | undefined;
-  todayDateInputValue: string;
-  value: string;
-}) {
-  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
-    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
-  }
-
-  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
-    return FUTURE_HISTORY_DATE_MESSAGE;
-  }
-
-  return null;
 }
