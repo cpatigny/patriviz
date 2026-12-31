@@ -12,6 +12,19 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import {
+  archivePrismaPortfolioAccount,
+  restorePrismaPortfolioAccount,
+} from '@/lib/portfolio/portfolio-account-repository';
+import {
+  deletePrismaPortfolioTransaction,
+  findPrismaEditablePortfolioTransactionByIdForProfileAndAccount,
+} from '@/lib/portfolio/portfolio-transaction-repository';
+import {
+  deletePrismaPortfolioValuationSnapshot,
+  findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
+} from '@/lib/portfolio/portfolio-valuation-repository';
+import { prisma } from '@/lib/prisma';
+import {
   archivePortfolioAccount,
   createPortfolioAccount,
   deletePortfolioAccount,
@@ -23,6 +36,7 @@ import {
   createPortfolioAccountDb,
   disconnectTestDb,
   resetTestAuthState,
+  seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
@@ -35,7 +49,70 @@ describe('portfolio account integration', () => {
   });
 
   afterAll(async () => {
+    await prisma.$disconnect();
     await disconnectTestDb();
+  });
+
+  it('preserves transactions and valuations when deletion is attempted after archiving', async () => {
+    const { profileId } = await seedUser({
+      email: 'archived-history@example.com',
+      name: 'Owner',
+    });
+    const { id: accountId } = await seedPortfolioAccount({
+      profileId,
+      name: 'PEA',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const { id: positionId } = await seedPortfolioPosition({
+      accountId,
+      label: 'ETF',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    });
+    const { id: transactionId } = await seedPortfolioTransaction({
+      accountId,
+      executedAt: new Date('2025-01-03'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+      amount: '500',
+    });
+    const { id: snapshotId } = await seedPortfolioValuationSnapshot({
+      positionId,
+      valuedAt: new Date('2025-01-03'),
+      value: '510',
+    });
+    const scope = { profileId, accountId };
+    const readTransaction = () =>
+      findPrismaEditablePortfolioTransactionByIdForProfileAndAccount(
+        profileId,
+        accountId,
+        transactionId,
+      );
+    const readSnapshot = () =>
+      findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount(
+        profileId,
+        accountId,
+        snapshotId,
+      );
+
+    await expect(readTransaction()).resolves.toMatchObject({
+      id: transactionId,
+    });
+    await expect(readSnapshot()).resolves.toMatchObject({ id: snapshotId });
+    await expect(archivePrismaPortfolioAccount(scope)).resolves.toBe(true);
+    await expect(readTransaction()).resolves.toBeNull();
+    await expect(readSnapshot()).resolves.toBeNull();
+
+    // A stale form may have loaded the record before the account was archived.
+    await expect(
+      deletePrismaPortfolioTransaction({ ...scope, transactionId }),
+    ).resolves.toBe(false);
+    await expect(
+      deletePrismaPortfolioValuationSnapshot({ ...scope, snapshotId }),
+    ).resolves.toBe(false);
+    await expect(restorePrismaPortfolioAccount(scope)).resolves.toBe(true);
+    await expect(readTransaction()).resolves.toMatchObject({
+      id: transactionId,
+    });
+    await expect(readSnapshot()).resolves.toMatchObject({ id: snapshotId });
   });
 
   it('creates a normalized portfolio account for a profile', async () => {

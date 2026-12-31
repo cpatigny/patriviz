@@ -1756,35 +1756,6 @@ describe('portfolio transaction actions', () => {
     expect(deletePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
   });
 
-  it('blocks deleting a transaction for an archived account', async () => {
-    requireCurrentProfileMock.mockResolvedValue({
-      email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-      },
-      userId: 'user-1',
-    });
-    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
-      null,
-    );
-
-    const { deletePortfolioTransactionAction } =
-      await import('./transaction-actions');
-    const formData = new FormData();
-    formData.set('accountId', 'account-1');
-    formData.set('transactionId', 'transaction-1');
-
-    await expect(
-      deletePortfolioTransactionAction(undefined, formData),
-    ).resolves.toEqual({
-      message: 'Cette opération est introuvable',
-      status: 'error',
-    });
-
-    expect(deletePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
-  });
-
   it('deletes a transaction linked to an archived position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',

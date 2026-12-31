@@ -948,31 +948,6 @@ describe('portfolio valuation actions', () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('blocks deleting a valuation snapshot for an archived account', async () => {
-    requireCurrentProfileMock.mockResolvedValue({
-      email: 'owner@example.com',
-      profile: { displayName: 'Owner', id: 'profile-1' },
-      userId: 'user-1',
-    });
-    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
-      null,
-    );
-
-    const { deletePortfolioValuationSnapshotAction } =
-      await import('./valuation-actions');
-    const formData = new FormData();
-    formData.set('accountId', 'account-1');
-    formData.set('snapshotId', 'snapshot-1');
-
-    await expect(
-      deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
-    ).resolves.toEqual({
-      message: 'Cette valorisation est introuvable',
-      status: 'error',
-    });
-
-    expect(deletePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
-  });
 });
 
 function createValuationFormData() {

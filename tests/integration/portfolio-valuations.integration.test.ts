@@ -351,10 +351,13 @@ describe('portfolio valuation integration', () => {
       ),
     ).resolves.toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: editedSnapshot.id, value: '500.00' }),
+        expect.objectContaining({
+          id: editedSnapshot.id,
+          value: editedSnapshot.value,
+        }),
         expect.objectContaining({
           id: conflictingSnapshot.id,
-          value: '650.00',
+          value: conflictingSnapshot.value,
         }),
       ]),
     );
