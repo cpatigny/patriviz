@@ -19,6 +19,10 @@ const portfolioTransactionFindManyMock =
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    $transaction(run: (tx: unknown) => unknown) {
+      return run(this);
+    },
+    portfolioCorporateAction: { findMany: async () => [{ id: 'split-1' }] },
     portfolioAccount: {
       findMany: portfolioAccountFindManyMock,
     },
@@ -99,7 +103,7 @@ describe('findProfileDataExport', () => {
       { id: 'position-1', label: 'Owner CW8' },
     ]);
     portfolioValuationSnapshotFindManyMock.mockResolvedValue([
-      { id: 'valuation-1', value: 123 },
+      { id: 'valuation-1', portfolioPositionId: 'position-1', value: 123 },
     ]);
     portfolioTransactionFindManyMock.mockResolvedValue([
       { id: 'transaction-1', description: 'Owner deposit' },
@@ -125,17 +129,39 @@ describe('findProfileDataExport', () => {
                 valuationSnapshots: [{ id: 'valuation-1' }],
               },
             ],
+            corporateActions: [{ id: 'split-1' }],
             transactions: [{ id: 'transaction-1' }],
           },
         ],
       },
-      schemaVersion: 1,
+      schemaVersion: 2,
       user: {
         email: 'owner@example.com',
         id: 'user-1',
       },
     });
 
+    expect(portfolioTransactionFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderBy: [
+          { executedAt: 'asc' },
+          { intradayOrder: 'asc' },
+          { createdAt: 'asc' },
+          { id: 'asc' },
+        ],
+        select: expect.objectContaining({
+          intradayOrder: true,
+          corporateActionId: true,
+        }),
+      }),
+    );
+    expect(portfolioAccountFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          termDepositContract: expect.anything(),
+        }),
+      }),
+    );
     expect(userFindFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
