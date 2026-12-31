@@ -385,6 +385,7 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
       valuationSnapshots,
       activePositions,
       account.kind,
+      { corporateActions },
     );
     const aggregate = calculatePortfolioAccountAnalyticsAggregate({
       account,
@@ -409,6 +410,7 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
     await replaceFreshPortfolioAccountTimelineAggregates({
       account,
       accountValuationTimeline,
+      corporateActions,
       positions,
       profileId: input.profileId,
       transactions,
@@ -636,6 +638,9 @@ function getPortfolioAnalyticsRebuildErrorMessage(error: unknown) {
 }
 
 async function replaceFreshPortfolioAccountTimelineAggregates(input: {
+  corporateActions: Awaited<
+    ReturnType<typeof listPrismaPortfolioCorporateActionsByAccountIdForProfile>
+  >;
   account: Awaited<ReturnType<typeof findPrismaPortfolioAccountByIdForProfile>>;
   accountValuationTimeline: ReturnType<
     typeof calculatePortfolioAccountValuationTimeline
@@ -667,6 +672,7 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
       {
         accountKind: input.account.kind,
         positions: activePositions,
+        corporateActions: input.corporateActions,
         transactions: input.transactions,
         valuationSnapshots: input.valuationSnapshots,
       },
@@ -896,20 +902,25 @@ async function loadAccountTimelineInputsFromHistory(input: {
   account: ActivePortfolioAccount;
   profileId: string;
 }) {
-  const [positions, transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioPositionsByAccountIdForProfile(
-      input.profileId,
-      input.account.id,
-    ),
-    listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
-      input.profileId,
-      input.account.id,
-    ),
-    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-      input.profileId,
-      input.account.id,
-    ),
-  ]);
+  const [positions, transactions, valuationSnapshots, corporateActions] =
+    await Promise.all([
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+      listPrismaPortfolioCorporateActionsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+    ]);
   const activePositions = positions.filter((position) => !position.isArchived);
   const activePositionIds = new Set(
     activePositions.map((position) => position.id),
@@ -923,6 +934,7 @@ async function loadAccountTimelineInputsFromHistory(input: {
           {
             accountKind: input.account.kind,
             accountName: input.account.name,
+            corporateActions,
             positions: activePositions,
             transactions,
             valuationSnapshots: valuationSnapshots.filter((snapshot) =>
@@ -942,6 +954,7 @@ async function loadAccountTimelineInputsFromHistory(input: {
         valuationSnapshots,
         activePositions,
         input.account.kind,
+        { corporateActions },
       ),
     },
   };

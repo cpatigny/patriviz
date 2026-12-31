@@ -3,6 +3,8 @@
  * identifiers and labels.
  */
 
+import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
+
 export const PORTFOLIO_ACCOUNT_KINDS = {
   pea: 'PEA',
   peaPme: 'PEA_PME',
@@ -415,11 +417,11 @@ export const DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY = 'EUR';
 
 export const PORTFOLIO_CALCULATION_ROW_LIMITS = {
   accountTaxLots: 5_000,
-  accountTransactions: 20_000,
-  accountValuationSnapshots: 10_000,
+  accountTransactions: PORTFOLIO_SAFETY_CAPS.transactions,
+  accountValuationSnapshots: PORTFOLIO_SAFETY_CAPS.valuations,
   profileTaxLots: 20_000,
-  profileTransactions: 50_000,
-  profileValuationSnapshots: 30_000,
+  profileTransactions: PORTFOLIO_SAFETY_CAPS.transactions,
+  profileValuationSnapshots: PORTFOLIO_SAFETY_CAPS.valuations,
 } as const;
 
 export const PORTFOLIO_VALUATION_SOURCES = {

@@ -22,6 +22,10 @@ import type {
   PortfolioValuationSource,
 } from '@/lib/types/portfolio';
 
+import {
+  createValuationCoverageCursor,
+  reconcilePortfolioDisposals,
+} from './portfolio-disposal-valuations';
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import {
   calculatePortfolioPositionHoldings,
@@ -398,33 +402,21 @@ export function calculatePortfolioValuationDateCoverage(
   accountKind?: PortfolioAccountKind,
   transactions: readonly PortfolioTransactionSummary[] = [],
 ) {
-  const groupedPositionIds = new Map<string, Set<string>>();
-
-  for (const snapshot of snapshots) {
-    const dayKey = getDayKey(snapshot.valuedAt);
-    const positionIds = groupedPositionIds.get(dayKey);
-
-    if (positionIds) {
-      positionIds.add(snapshot.portfolioPositionId);
-      continue;
-    }
-
-    groupedPositionIds.set(dayKey, new Set([snapshot.portfolioPositionId]));
-  }
-
+  const getExpected = createValuationCoverageCursor(
+    { transactions, valuationSnapshots: snapshots },
+    positions.map((position) => position.id),
+    Boolean(accountKind),
+  );
   const coverageByDate = new Map<string, PortfolioValuationDateCoverage>();
-
-  for (const [dayKey, positionIds] of groupedPositionIds) {
-    const trackedPositionIds = getExpectedValuationPositionIdsForDay(
-      accountKind,
-      positions,
-      transactions,
-      snapshots,
-      dayKey,
-    );
-    const valuedPositionsCount = [...positionIds].filter((positionId) =>
-      trackedPositionIds.has(positionId),
-    ).length;
+  for (const [dayKey, marks] of groupSnapshotsByDate(
+    [...snapshots].sort(compareSnapshotsAscending),
+  )) {
+    const trackedPositionIds = getExpected(dayKey, marks);
+    const valuedPositionsCount = new Set(
+      marks
+        .map((mark) => mark.portfolioPositionId)
+        .filter((id) => trackedPositionIds.has(id)),
+    ).size;
     const totalPositionsCount = trackedPositionIds.size;
 
     coverageByDate.set(dayKey, {
@@ -550,11 +542,24 @@ export function calculatePortfolioAccountValuationTimeline(
   const resolvedAccountKind = accountKind ?? PORTFOLIO_ACCOUNT_KINDS.brokerage;
   const includeValuationCoverage = options.includeValuationCoverage ?? true;
   const corporateActions = getTimelineCorporateActions(options);
-  const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
+  const sortedSnapshots = [
+    ...reconcilePortfolioDisposals({
+      transactions,
+      corporateActions,
+      valuationSnapshots: snapshots,
+    }),
+  ].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
     compareTransactionsAscending,
   );
   const groupedSnapshots = groupSnapshotsByDate(sortedSnapshots);
+  const getExpected = includeValuationCoverage
+    ? createValuationCoverageCursor(
+        { transactions, corporateActions, valuationSnapshots: snapshots },
+        positions.map((p) => p.id),
+        Boolean(accountKind),
+      )
+    : null;
   const latestValuesByPositionId = new Map<
     string,
     PortfolioValuationSnapshotSummary
@@ -586,7 +591,9 @@ export function calculatePortfolioAccountValuationTimeline(
     }
 
     for (const snapshot of datedSnapshots) {
-      latestValuesByPositionId.set(snapshot.portfolioPositionId, snapshot);
+      if (snapshot.value === '0.00')
+        latestValuesByPositionId.delete(snapshot.portfolioPositionId);
+      else latestValuesByPositionId.set(snapshot.portfolioPositionId, snapshot);
     }
 
     const carriedSnapshots = [...latestValuesByPositionId.values()].sort(
@@ -596,17 +603,10 @@ export function calculatePortfolioAccountValuationTimeline(
     const positionValueTotal = sumMoneyAmounts(
       carriedSnapshots.map((snapshot) => snapshot.value),
     );
-    const valuationCoverage = includeValuationCoverage
+    const valuationCoverage = getExpected
       ? getTimelinePointValuationCoverage(
-          getExpectedValuationPositionIdsForDay(
-            accountKind,
-            positions,
-            sortedTransactions,
-            sortedSnapshots,
-            valuedAtKey,
-            corporateActions,
-          ),
-          datedSnapshots,
+          getExpected(valuedAtKey, datedSnapshots),
+          datedSnapshots.filter((snapshot) => !snapshot.derivedFromDisposal),
         )
       : getSkippedTimelinePointValuationCoverage();
 
@@ -972,30 +972,6 @@ function compareWealthTimelineAccounts(
   );
 }
 
-function getExpectedValuationPositionIdsForDay(
-  accountKind: PortfolioAccountKind | undefined,
-  positions: readonly PortfolioPositionSummary[],
-  transactions: readonly PortfolioTransactionSummary[],
-  snapshots: readonly PortfolioValuationSnapshotSummary[],
-  dayKey: string,
-  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
-) {
-  if (positions.length === 0) {
-    return new Set(snapshots.map((snapshot) => snapshot.portfolioPositionId));
-  }
-
-  return new Set(
-    getExpectedPortfolioValuationPositionsAtDate(
-      accountKind,
-      positions,
-      transactions,
-      snapshots,
-      new Date(`${dayKey}T00:00:00.000Z`),
-      corporateActions,
-    ).map((position) => position.id),
-  );
-}
-
 /**
  * Summarizes how complete the direct valuation entries are for one timeline
  * date.
@@ -1053,13 +1029,10 @@ function isPositionHoldingTransaction(
  * Groups valuation snapshots by ISO calendar day while preserving input order
  * within each group.
  */
-function groupSnapshotsByDate(
-  snapshots: readonly PortfolioValuationSnapshotSummary[],
+function groupSnapshotsByDate<T extends PortfolioValuationSnapshotSummary>(
+  snapshots: readonly T[],
 ) {
-  const groupedSnapshots = new Map<
-    string,
-    PortfolioValuationSnapshotSummary[]
-  >();
+  const groupedSnapshots = new Map<string, T[]>();
 
   for (const snapshot of snapshots) {
     const dayKey = getDayKey(snapshot.valuedAt);

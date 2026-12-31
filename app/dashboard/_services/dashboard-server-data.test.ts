@@ -1401,7 +1401,7 @@ describe('dashboard server data split loaders', () => {
     });
   });
 
-  it('falls back to scoped support reads without full allocation calculations', async () => {
+  it('uses the scoped ledger to exclude sold holdings in compact allocation fallback', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA Core', 'PEA'),
     ]);
@@ -1444,7 +1444,7 @@ describe('dashboard server data split loaders', () => {
     ).not.toHaveBeenCalled();
     expect(
       listPrismaPortfolioCalculationTransactionsByProfileIdMock,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalledWith('profile-1');
     expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
     expect(data.assetTypeAllocation).toMatchObject({
       families: [

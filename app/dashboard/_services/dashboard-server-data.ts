@@ -45,6 +45,7 @@ import {
   isCompletePortfolioMaterializedAnnualPerformance,
   selectPortfolioAnnualPerformanceInput,
 } from '@/lib/portfolio/portfolio-annual-performance';
+import { reconcilePortfolioDisposals } from '@/lib/portfolio/portfolio-disposal-valuations';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import {
   calculatePortfolioInvestmentValueTimeline,
@@ -573,10 +574,15 @@ async function loadFallbackDashboardAssetTypeAllocation(input: {
     PortfolioDashboardTransactionAggregateRow
   >;
 }) {
-  const [allPositions, latestPositionValuations] = await Promise.all([
-    listDashboardPositions(input.profileId),
-    listDashboardLatestPositionValuations(input.profileId),
-  ]);
+  const [transactions, allPositions, latestPositionValuations] =
+    await Promise.all([
+      recoverPortfolioCalculationRows(
+        listDashboardCalculationTransactions(input.profileId),
+        'dashboard.allocation.transactions',
+      ),
+      listDashboardPositions(input.profileId),
+      listDashboardLatestPositionValuations(input.profileId),
+    ]);
   const activePositions = filterActivePortfolioPositions(allPositions);
   const latestValuationSnapshots = groupLatestValuationSnapshotsByAccountId(
     activePositions,
@@ -585,7 +591,10 @@ async function loadFallbackDashboardAssetTypeAllocation(input: {
 
   return createDashboardAssetTypeAllocationData(
     activePositions,
-    Array.from(latestValuationSnapshots.values()).flat(),
+    reconcilePortfolioDisposals({
+      transactions,
+      valuationSnapshots: Array.from(latestValuationSnapshots.values()).flat(),
+    }),
     input.accounts.map((account) => ({
       accountId: account.id,
       accountKind: account.kind,

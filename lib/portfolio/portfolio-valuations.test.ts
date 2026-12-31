@@ -633,6 +633,72 @@ describe('portfolio valuations', () => {
     });
   });
 
+  it('carries only unsold units and never resurrects an old mark after a round trip', () => {
+    const trades = [
+      createTransaction({
+        id: 'buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'p',
+        amount: '1000.00',
+        quantity: '10',
+        executedAt: new Date('2026-01-01'),
+      }),
+      createTransaction({
+        id: 'partial',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'p',
+        amount: '480.00',
+        quantity: '4',
+        executedAt: new Date('2026-02-01'),
+      }),
+      createTransaction({
+        id: 'exit',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'p',
+        amount: '720.00',
+        quantity: '6',
+        executedAt: new Date('2026-03-01'),
+      }),
+      createTransaction({
+        id: 'rebuy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'p',
+        amount: '100.00',
+        quantity: '1',
+        executedAt: new Date('2026-03-02'),
+      }),
+    ];
+    const marks = [
+      createSnapshot({
+        id: 'old',
+        portfolioPositionId: 'p',
+        positionLabel: 'ETF',
+        valuedAt: new Date('2026-01-15'),
+        value: '1200.00',
+      }),
+      createSnapshot({
+        id: 'other',
+        portfolioPositionId: 'other',
+        positionLabel: 'Other',
+        valuedAt: new Date('2026-03-03'),
+        value: '50.00',
+      }),
+    ];
+    const points = calculatePortfolioAccountValuationTimeline(
+      trades,
+      marks,
+      [createPosition({ id: 'p', label: 'ETF' })],
+      PORTFOLIO_ACCOUNT_KINDS.pea,
+    );
+    expect(points.map((point) => point.positionValueTotal)).toEqual([
+      '50.00',
+      '0.00',
+      '720.00',
+      '1200.00',
+    ]);
+    expect(points[2]?.valuationCoverage.isComplete).toBe(false);
+    expect(marks[0]?.value).toBe('1200.00');
+  });
   it('excludes positions sold before the valuation date from expected coverage', () => {
     const positions: PortfolioPositionSummary[] = [
       createPosition({ id: 'position-held', label: 'Amundi MSCI World ETF' }),

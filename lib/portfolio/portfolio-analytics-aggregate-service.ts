@@ -13,6 +13,7 @@ import type {
   PortfolioValuationSnapshotSummary,
   PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
+import { reconcilePortfolioDisposals } from './portfolio-disposal-valuations';
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
   calculatePortfolioRealizedGainLoss,
@@ -108,6 +109,11 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   const latestValuationSummary = createLatestAccountAggregateValuationSummary(
     currentLatestAccountValuation,
   );
+  const reconciledSnapshots = reconcilePortfolioDisposals({
+    transactions,
+    corporateActions,
+    valuationSnapshots,
+  });
   const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
@@ -136,7 +142,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     taxLots,
     taxProfile,
     transactions,
-    valuationSnapshots,
+    valuationSnapshots: reconciledSnapshots,
   });
   const unrealizedGainTaxTrackingSummary =
     createUnrealizedGainTaxTrackingSummary({
@@ -179,7 +185,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
         },
       ],
       positions: activePositions,
-      valuationSnapshots,
+      valuationSnapshots: reconciledSnapshots,
     }),
     cashBalance,
     feesTotal: incomeAndFees.feesTotal,

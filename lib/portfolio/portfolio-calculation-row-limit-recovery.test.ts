@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
+import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 const writeServerLogMock = jest.fn();
 
 jest.mock('@/lib/observability/server-logger', () => ({
@@ -7,6 +9,18 @@ jest.mock('@/lib/observability/server-logger', () => ({
 }));
 
 describe('recoverPortfolioCalculationRows', () => {
+  it('can calculate every allowed transaction and snapshot even on a single account', () => {
+    const limits = PORTFOLIO_CALCULATION_ROW_LIMITS;
+    expect(
+      Math.min(limits.accountTransactions, limits.profileTransactions),
+    ).toBeGreaterThanOrEqual(PORTFOLIO_SAFETY_CAPS.transactions);
+    expect(
+      Math.min(
+        limits.accountValuationSnapshots,
+        limits.profileValuationSnapshots,
+      ),
+    ).toBeGreaterThanOrEqual(PORTFOLIO_SAFETY_CAPS.valuations);
+  });
   beforeEach(() => {
     writeServerLogMock.mockReset();
   });
@@ -24,7 +38,7 @@ describe('recoverPortfolioCalculationRows', () => {
     expect(writeServerLogMock).not.toHaveBeenCalled();
   });
 
-  it('logs and returns an empty input for row-limit failures', async () => {
+  it('logs and propagates row-limit failures without producing false totals', async () => {
     const { recoverPortfolioCalculationRows } =
       await import('./portfolio-calculation-row-limit-recovery');
     const { PortfolioCalculationRowLimitExceededError } =
@@ -40,9 +54,9 @@ describe('recoverPortfolioCalculationRows', () => {
         ),
         'dashboard.transactions',
       ),
-    ).resolves.toEqual([]);
+    ).rejects.toBeInstanceOf(PortfolioCalculationRowLimitExceededError);
     expect(writeServerLogMock).toHaveBeenCalledWith({
-      event: 'portfolio_calculation.row_limit_recovered',
+      event: 'portfolio_calculation.row_limit_exceeded',
       fields: {
         context: 'dashboard.transactions',
         limit: 20_000,

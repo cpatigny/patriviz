@@ -449,26 +449,9 @@ export function calculatePortfolioPositionHoldings(
   const latestValuationAtByPositionId =
     getLatestValuationAtByPositionId(valuationSnapshots);
 
-  const holdingEvents = [
-    ...transactions.map((transaction) => ({
-      date: transaction.executedAt,
-      id: transaction.id,
-      order: transaction.intradayOrder ?? 0,
-      transaction,
-      type: 'TRANSACTION' as const,
-    })),
-    ...corporateActions.map((corporateAction) => ({
-      corporateAction,
-      date: corporateAction.effectiveAt,
-      id: corporateAction.id,
-      order: corporateAction.intradayOrder,
-      type: 'CORPORATE_ACTION' as const,
-    })),
-  ].sort(
-    (left, right) =>
-      left.date.getTime() - right.date.getTime() ||
-      left.order - right.order ||
-      left.id.localeCompare(right.id),
+  const holdingEvents = orderPortfolioHoldingEvents(
+    transactions,
+    corporateActions,
   );
 
   for (const event of holdingEvents) {
@@ -742,7 +725,10 @@ function isPositionHoldingTransaction(
   );
 }
 
-function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
+/** Identifies ledger changes distinct from income, fees and cash flows. */
+export function isPositionHoldingTransactionKind(
+  kind: PortfolioTransactionKind,
+) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
@@ -918,7 +904,10 @@ function applyQuantityHoldingTransaction(
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
 }
 
-function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
+/** Identifies disposals whose proceeds cannot be carried as position value. */
+export function isPositionDecreasingTransactionKind(
+  kind: PortfolioTransactionKind,
+) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
     kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
@@ -927,4 +916,32 @@ function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
 
 function scaledIntegerToDecimalString(value: bigint, scale: number) {
   return scaledBigIntToDecimalString(value, scale);
+}
+
+/** Orders corporate actions and trades exactly as in the holdings ledger. */
+export function orderPortfolioHoldingEvents(
+  transactions: readonly PortfolioTransactionSummary[],
+  corporateActions: readonly PortfolioCorporateActionSummary[],
+) {
+  return [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((corporateAction) => ({
+      corporateAction,
+      date: corporateAction.effectiveAt,
+      id: corporateAction.id,
+      order: corporateAction.intradayOrder,
+      type: 'CORPORATE_ACTION' as const,
+    })),
+  ].sort(
+    (left, right) =>
+      left.date.getTime() - right.date.getTime() ||
+      left.order - right.order ||
+      left.id.localeCompare(right.id),
+  );
 }

@@ -2,6 +2,7 @@
  * @fileoverview Pure portfolio performance helpers for dashboard analytics.
  */
 
+import { reconcilePortfolioDisposals } from './portfolio-disposal-valuations';
 import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -145,9 +146,15 @@ export function calculatePortfolioInvestmentValueTimeline(
   accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
   options: { maxTimelinePoints?: number } = {},
 ): PortfolioInvestmentValueTimelinePoint[] {
-  const investableAccounts = accounts.filter(
-    (account) => !isAccountExcludedFromUnrealizedGainLoss(account.accountKind),
-  );
+  const investableAccounts = accounts
+    .map((account) => ({
+      ...account,
+      valuationSnapshots: reconcilePortfolioDisposals(account),
+    }))
+    .filter(
+      (account) =>
+        !isAccountExcludedFromUnrealizedGainLoss(account.accountKind),
+    );
   const dayKeys = selectInvestmentTimelineDayKeys(
     getSortedValuationDayKeys(investableAccounts),
     options.maxTimelinePoints,
@@ -223,7 +230,7 @@ export function calculatePortfolioUnrealizedGainLoss(
 
       const latestValuationsByPositionId = getLatestValuationsByPositionId(
         account.positions,
-        account.valuationSnapshots,
+        reconcilePortfolioDisposals(account),
       );
       const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
         account.accountKind,

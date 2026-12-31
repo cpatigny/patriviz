@@ -21,6 +21,78 @@ import {
 const ESTIMATED_AT = new Date('2026-06-08T10:00:00.000Z');
 
 describe('portfolio analytics aggregate service', () => {
+  it.each([false, true])(
+    'removes disposed ETF value from wealth and PEA tax basis after replacement (archived %s)',
+    (isArchived) => {
+      const transactions = [
+        createTransaction({ id: 'cash' }),
+        createTransaction({
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          id: 'buy',
+          portfolioPositionId: 'position-1',
+          quantity: '10',
+        }),
+        createTransaction({
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          id: 'sell',
+          portfolioPositionId: 'position-1',
+          amount: '1200.00',
+          quantity: '10',
+          executedAt: new Date('2026-03-01'),
+        }),
+      ];
+      const input = {
+        account: createAccount({ kind: PORTFOLIO_ACCOUNT_KINDS.pea }),
+        positions: [createPosition({ isArchived })],
+        estimatedAt: ESTIMATED_AT,
+        taxLots: [],
+        transactions,
+        valuationSnapshots: [createSnapshot({ value: '1200.00' })],
+      };
+      expect(calculatePortfolioAccountAnalyticsAggregate(input)).toMatchObject({
+        latestTotalValue: '1200.00',
+        latestPositionValue: '0.00',
+        cashBalance: '1200.00',
+        realizedGainLossAmount: '200.00',
+        assetAllocation: { totalValue: '1200.00' },
+      });
+      const result = calculatePortfolioAccountAnalyticsAggregate({
+        ...input,
+        positions: [...input.positions, createPosition({ id: 'position-2' })],
+        transactions: [
+          ...transactions,
+          createTransaction({
+            id: 'replacement',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-2',
+            quantity: '4',
+            amount: '1200.00',
+            executedAt: new Date('2026-03-02'),
+          }),
+        ],
+        valuationSnapshots: [
+          ...input.valuationSnapshots,
+          createSnapshot({
+            id: 'snapshot-2',
+            portfolioPositionId: 'position-2',
+            valuedAt: new Date('2026-03-03'),
+            value: '1200.00',
+          }),
+        ],
+      });
+      expect(
+        result.taxTrackingSummary?.accountEstimates[0]?.taxableGainCents,
+      ).toBe(20000);
+      expect(result).toMatchObject({
+        latestTotalValue: '1200.00',
+        cashBalance: '0.00',
+        assetAllocation: { totalValue: '1200.00' },
+        realizedGainLossAmount: '200.00',
+        unrealizedGainLossAmount: '0.00',
+      });
+    },
+  );
+
   it('calculates zero account analytics for an empty account', () => {
     expect(
       calculatePortfolioAccountAnalyticsAggregate({
