@@ -43,21 +43,6 @@ export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
 export const MAX_SELECTABLE_MONEY_CHART_SERIES = 5;
 
 /**
- * Shared palette for fixed allocation charts where more than five categories
- * can be visible at once.
- */
-export const MONEY_ALLOCATION_CHART_COLORS = [
-  '#2dd4bf',
-  '#f97316',
-  '#38bdf8',
-  '#a78bfa',
-  '#facc15',
-  '#fb7185',
-  '#84cc16',
-  '#f472b6',
-] as const;
-
-/**
  * Shared inner spacing for money line charts.
  */
 export const MONEY_LINE_CHART_MARGIN = {
@@ -383,7 +368,7 @@ export function MoneyLineChartXAxis() {
       dataKey="valuedAt"
       domain={getMoneyLineChartXAxisDomain}
       minTickGap={28}
-      tickFormatter={(value) => formatMoneyChartDate(Number(value))}
+      tickFormatter={(value) => formatCompactUtcDate(Number(value))}
       tickLine={false}
       type="number"
     />
@@ -421,7 +406,7 @@ export function MoneyLineChartYAxis({
     <YAxis
       axisLine={false}
       tickFormatter={(value) =>
-        formatMoneyChartCompactCurrency(Number(value), currency)
+        formatCompactMoneyCurrency(Number(value), currency)
       }
       tickMargin={
         compact
@@ -525,53 +510,12 @@ function isSameLocalDay(left: Date, right: Date) {
   );
 }
 
-/**
- * Formats a dated chart tick with compact French day/month/year display.
- *
- * @param timestamp UTC timestamp in milliseconds.
- * @returns Localized day/month/two-digit-year label.
- */
-export function formatMoneyChartDate(timestamp: number) {
-  return formatCompactUtcDate(timestamp);
-}
-
-/**
- * Formats a full UTC date for chart headings and tooltips.
- *
- * @param value Date to format.
- * @returns Localized day/month/year label.
- */
-export function formatMoneyChartFullDate(value: Date) {
-  return formatFullUtcDate(value);
-}
-
-/**
- * Formats a money amount with the requested account currency.
- *
- * @param amount Decimal string or number to format.
- * @param currency ISO currency code.
- * @returns Localized currency amount.
- */
-export function formatMoneyChartCurrency(
-  amount: number | string,
-  currency: string,
-) {
-  return formatMoneyCurrency(amount, currency);
-}
-
-/**
- * Formats a compact money amount for chart axes.
- *
- * @param value Numeric money value.
- * @param currency ISO currency code.
- * @returns Localized compact currency amount.
- */
-export function formatMoneyChartCompactCurrency(
-  value: number,
-  currency: string,
-) {
-  return formatCompactMoneyCurrency(value, currency);
-}
+export {
+  formatCompactUtcDate as formatMoneyChartDate,
+  formatFullUtcDate as formatMoneyChartFullDate,
+  formatMoneyCurrency as formatMoneyChartCurrency,
+  formatCompactMoneyCurrency as formatMoneyChartCompactCurrency,
+};
 
 /**
  * Shared legend row for money charts.

@@ -198,7 +198,8 @@ function PaginationControl({
   );
 }
 
-function getPaginationPages(
+/** Returns the same page window for link-based and stateful navigation. */
+export function getPaginationPages(
   currentPage: number,
   pageCount: number,
 ): Array<number | 'ellipsis'> {
