@@ -6,7 +6,6 @@
 import {
   PORTFOLIO_CORPORATE_ACTION_KINDS,
   PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
-  PORTFOLIO_CORPORATE_ACTION_SOURCES,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
 import type {
@@ -110,9 +109,4 @@ export function resolvePortfolioCorporateActionResultingQuantity(
     ),
     source: PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES.calculated,
   } as const;
-}
-
-/** Returns the default source for manually submitted actions. */
-export function getManualPortfolioCorporateActionSource() {
-  return PORTFOLIO_CORPORATE_ACTION_SOURCES.manual;
 }

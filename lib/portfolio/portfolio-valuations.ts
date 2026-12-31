@@ -61,18 +61,6 @@ export type CreatePortfolioValuationSnapshotErrorCode =
   (typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS];
 
 /**
- * User-submitted fields required to create or replace one manual valuation
- * snapshot.
- */
-export type CreatePortfolioValuationSnapshotInput = {
-  accountId: string;
-  positionId?: string | null | undefined;
-  profileId: string;
-  valuedAt?: string | null | undefined;
-  value?: string | null | undefined;
-};
-
-/**
  * User-submitted fields required to create or replace several valuation
  * snapshots on the same day.
  */
@@ -97,13 +85,6 @@ export type PersistPortfolioValuationSnapshotInput = {
 };
 
 /**
- * Persistence port that creates or replaces one position valuation for a day.
- */
-export type UpsertPortfolioValuationSnapshot = (
-  input: PersistPortfolioValuationSnapshotInput,
-) => Promise<PortfolioValuationSnapshotSummary>;
-
-/**
  * Persistence port that creates or replaces several position valuations as one
  * atomic batch.
  */
@@ -126,13 +107,6 @@ export type FindAccessiblePortfolioPositionForValuation = (
   label: string;
   symbol: string | null;
 } | null>;
-
-/**
- * Command result for a single valuation snapshot creation.
- */
-export type CreatePortfolioValuationSnapshotResult =
-  | { ok: true; snapshot: PortfolioValuationSnapshotSummary }
-  | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
 /**
  * Command result for a batch valuation snapshot creation.
@@ -208,76 +182,6 @@ export type PortfolioValuationDateCoverage = {
   totalPositionsCount: number;
   valuedPositionsCount: number;
 };
-
-/**
- * Records one manual daily valuation for a position owned by the current
- * profile inside the targeted account, updating the existing same-day snapshot
- * when one already exists.
- *
- * @param findAccessiblePortfolioPosition Looks up the position while enforcing
- * profile and account ownership.
- * @param upsertPortfolioValuationSnapshot Persists the normalized manual
- * valuation, replacing an existing snapshot for the same position and day.
- * @param input User-submitted valuation fields and ownership scope.
- * @returns A successful snapshot result or a validation/access error code.
- */
-export async function createPortfolioValuationSnapshot(
-  findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
-  upsertPortfolioValuationSnapshot: UpsertPortfolioValuationSnapshot,
-  input: CreatePortfolioValuationSnapshotInput,
-): Promise<CreatePortfolioValuationSnapshotResult> {
-  const positionId = input.positionId?.trim() ?? '';
-
-  if (!positionId) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidPositionId,
-    };
-  }
-
-  const valuedAt = normalizeValuationDate(input.valuedAt);
-
-  if (!valuedAt) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValuedAt,
-    };
-  }
-
-  const normalizedValue = normalizeValuationValue(input.value);
-
-  if (!normalizedValue) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValue,
-    };
-  }
-
-  const accessiblePosition = await findAccessiblePortfolioPosition(
-    input.profileId,
-    input.accountId,
-    positionId,
-  );
-
-  if (!accessiblePosition) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
-    };
-  }
-
-  const snapshot = await upsertPortfolioValuationSnapshot({
-    portfolioPositionId: accessiblePosition.id,
-    source: PORTFOLIO_VALUATION_SOURCES.manual,
-    valuedAt,
-    value: normalizedValue,
-  });
-
-  return {
-    ok: true,
-    snapshot,
-  };
-}
 
 /**
  * Records several manual daily valuations sharing one valuation date.

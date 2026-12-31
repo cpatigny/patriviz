@@ -68,54 +68,6 @@ export type PortfolioIncomeAndFeesSummary = {
 type PortfolioTransactionCashFlowDirection = 'credit' | 'debit' | 'neutral';
 
 /**
- * Derives the current holding for one position before a submitted transaction
- * is applied.
- *
- * @param accountKind Account kind controlling amount or quantity ledger mode.
- * @param positionId Position whose current holding should be derived.
- * @param transactions Account ledger rows to inspect.
- * @param ignoredTransactionId Existing transaction id to omit during edits.
- * @returns Normalized amount or quantity held before the submitted operation.
- */
-export function calculatePositionHoldingBeforeSubmittedTransaction(
-  accountKind: PortfolioAccountKind,
-  assetType: PortfolioPositionSummary['assetType'] | null,
-  positionId: string,
-  transactions: readonly PortfolioTransactionSummary[],
-  ignoredTransactionId: string | null,
-) {
-  const tradeInputMode = assetType
-    ? getPortfolioPositionCapabilities(accountKind, assetType).tradeInputMode
-    : getDefaultPortfolioAccountTradeInputMode(accountKind);
-  const initialHolding = getInitialHoldingValue(tradeInputMode);
-  const holdingsByPositionId = new Map([[positionId, initialHolding]]);
-
-  for (const transaction of transactions) {
-    if (
-      transaction.id === ignoredTransactionId ||
-      transaction.portfolioPositionId !== positionId ||
-      !isPositionHoldingTransactionKind(transaction.kind)
-    ) {
-      continue;
-    }
-
-    const linkedTransaction = {
-      ...transaction,
-      portfolioPositionId: positionId,
-    };
-
-    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
-      applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
-      continue;
-    }
-
-    applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
-  }
-
-  return holdingsByPositionId.get(positionId) ?? initialHolding;
-}
-
-/**
  * Derives the current cash balance of one account from its transaction ledger.
  *
  * @param transactions Account ledger rows to inspect.

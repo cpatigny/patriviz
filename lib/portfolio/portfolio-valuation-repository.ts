@@ -95,35 +95,6 @@ export type PortfolioLatestAccountValuationSummary = {
 };
 
 /**
- * Lists valuation snapshots for one profile-owned account in reverse
- * chronological order.
- *
- * @param profileId Identifier of the profile that must own the account.
- * @param accountId Identifier of the account whose position valuations should
- * be listed.
- * @returns Persisted valuation snapshots enriched with position metadata.
- */
-export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
-  profileId: string,
-  accountId: string,
-): Promise<PortfolioValuationSnapshotSummary[]> {
-  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
-    where: {
-      portfolioPosition: {
-        portfolioAccountId: accountId,
-        portfolioAccount: {
-          profileId,
-        },
-      },
-    },
-    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    select: portfolioValuationSnapshotSelect,
-  });
-
-  return snapshots.map(mapPortfolioValuationSnapshotRecord);
-}
-
-/**
  * Counts valuation snapshots owned by one profile across active accounts.
  *
  * @param profileId Identifier of the profile whose setup progress is counted.
@@ -349,34 +320,6 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountI
 }
 
 /**
- * Lists valuation snapshots for one position inside a profile-owned account.
- *
- * @param input Scoped profile, account, and position identifiers.
- * @returns Persisted valuation snapshots enriched with position metadata.
- */
-export async function listPrismaPortfolioValuationSnapshotsByPositionIdForProfileAndAccount(input: {
-  accountId: string;
-  positionId: string;
-  profileId: string;
-}): Promise<PortfolioValuationSnapshotSummary[]> {
-  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
-    where: {
-      portfolioPositionId: input.positionId,
-      portfolioPosition: {
-        portfolioAccountId: input.accountId,
-        portfolioAccount: {
-          profileId: input.profileId,
-        },
-      },
-    },
-    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    select: portfolioValuationSnapshotSelect,
-  });
-
-  return snapshots.map(mapPortfolioValuationSnapshotRecord);
-}
-
-/**
  * Lists the narrower valuation snapshot shape needed by position analysis for
  * one position inside a profile-owned account.
  *
@@ -568,44 +511,6 @@ export async function getPrismaPortfolioValuationHistoryPresenceByAccountIdForPr
 }
 
 /**
- * Lists valuation snapshots for all active accounts owned by one profile,
- * retaining the parent account id so callers can group rows without
- * per-account queries.
- *
- * @param profileId Identifier of the profile whose active account valuations
- * should be listed.
- * @returns Persisted valuation snapshots mapped into account-scoped rows.
- */
-export async function listPrismaPortfolioValuationSnapshotsByProfileId(
-  profileId: string,
-): Promise<PortfolioValuationSnapshotSummaryWithAccountId[]> {
-  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
-    where: {
-      portfolioPosition: {
-        portfolioAccount: {
-          ...getActivePortfolioAccountOwnershipFilter(profileId),
-        },
-      },
-    },
-    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    select: {
-      ...portfolioValuationSnapshotSelect,
-      portfolioPosition: {
-        select: {
-          ...portfolioValuationSnapshotSelect.portfolioPosition.select,
-          portfolioAccountId: true,
-        },
-      },
-    },
-  });
-
-  return snapshots.map((snapshot) => ({
-    ...mapPortfolioValuationSnapshotRecord(snapshot),
-    portfolioAccountId: snapshot.portfolioPosition.portfolioAccountId,
-  }));
-}
-
-/**
  * Lists the narrower valuation snapshot shape needed by portfolio calculations
  * across all active accounts owned by one profile.
  *
@@ -744,25 +649,6 @@ async function countPrismaPortfolioValuationSnapshotDateGroups(
   `;
 
   return normalizeCount(row?.groupCount);
-}
-
-/**
- * Creates or updates the manual daily valuation snapshot for an existing
- * position.
- *
- * @param input Normalized valuation payload ready for persistence.
- * @returns The created or updated valuation snapshot summary row.
- */
-export async function upsertPrismaPortfolioValuationSnapshot(
-  input: PersistPortfolioValuationSnapshotInput,
-): Promise<PortfolioValuationSnapshotSummary> {
-  const [snapshot] = await upsertPrismaPortfolioValuationSnapshots([input]);
-
-  if (!snapshot) {
-    throw new Error('Expected one persisted valuation snapshot');
-  }
-
-  return snapshot;
 }
 
 /**
@@ -962,22 +848,6 @@ export async function deletePrismaPortfolioValuationSnapshot(
   });
 
   return result.count > 0;
-}
-
-/**
- * Counts how many valuation snapshots still reference one position.
- *
- * @param positionId Identifier of the position shell to inspect.
- * @returns Number of persisted valuation snapshots linked to the position.
- */
-export async function countPrismaPortfolioValuationSnapshotsForPosition(
-  positionId: string,
-) {
-  return prisma.portfolioValuationSnapshot.count({
-    where: {
-      portfolioPositionId: positionId,
-    },
-  });
 }
 
 const portfolioValuationSnapshotSelect = {

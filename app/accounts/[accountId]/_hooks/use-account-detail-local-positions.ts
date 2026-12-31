@@ -6,7 +6,11 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+  isPositionIncreasingTransactionKind,
+} from '@/lib/portfolio/portfolio-holding-kinds';
 import {
   addMoneyAmounts,
   addScaledDecimals,
@@ -519,29 +523,4 @@ function shouldSubtractTransactionHolding(
   const decreasingTransaction = isPositionDecreasingTransactionKind(kind);
 
   return mode === 'apply' ? decreasingTransaction : !decreasingTransaction;
-}
-
-function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionIncreasingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
-  );
 }

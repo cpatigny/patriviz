@@ -76,12 +76,6 @@ export async function listPrismaActivePortfolioAccountsByProfileId(
 }
 
 /**
- * Backward-compatible active account listing helper.
- */
-export const listPrismaPortfolioAccountsByProfileId =
-  listPrismaActivePortfolioAccountsByProfileId;
-
-/**
  * Lists archived portfolio accounts for a single profile in stable UI order.
  *
  * @param profileId Persisted profile owner whose archived accounts should be

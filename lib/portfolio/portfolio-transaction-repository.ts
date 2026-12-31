@@ -370,33 +370,6 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
 }
 
 /**
- * Lists transactions for one position inside a profile-owned account.
- *
- * @param input Scoped profile, account, and position identifiers.
- * @returns Persisted position-linked transactions in reverse chronological
- * UI order.
- */
-export async function listPrismaPortfolioTransactionsByPositionIdForProfileAndAccount(input: {
-  accountId: string;
-  positionId: string;
-  profileId: string;
-}): Promise<PortfolioTransactionSummary[]> {
-  const transactions = await prisma.portfolioTransaction.findMany({
-    where: {
-      portfolioAccountId: input.accountId,
-      portfolioPositionId: input.positionId,
-      portfolioAccount: {
-        profileId: input.profileId,
-      },
-    },
-    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    select: portfolioTransactionSelect,
-  });
-
-  return transactions.map(mapPortfolioTransactionRecord);
-}
-
-/**
  * Lists the narrower transaction ledger shape needed by position analysis for
  * one position inside a profile-owned account.
  *

@@ -49,16 +49,6 @@ export function parsePortfolioImportCsvRecords(
 }
 
 /**
- * Returns the exact V1 CSV header expected by a portfolio import kind.
- *
- * @param kind Portfolio import kind.
- * @returns Semicolon-separated CSV header.
- */
-export function getPortfolioImportExpectedHeader(kind: PortfolioImportKind) {
-  return PORTFOLIO_IMPORT_HEADERS[kind];
-}
-
-/**
  * Detects the Patriviz portfolio import kind from the first CSV line.
  *
  * @param text Raw CSV content.
@@ -111,28 +101,6 @@ export function readPortfolioImportCsvValue(
   );
 
   return entry?.[1]?.trim() ?? '';
-}
-
-/**
- * Reads the first non-empty CSV field from several candidate headers.
- *
- * @param record Parsed CSV record.
- * @param headers Candidate header labels.
- * @returns Trimmed value, or an empty string when absent.
- */
-export function readFirstPortfolioImportCsvValue(
-  record: PortfolioImportCsvRecord,
-  headers: readonly string[],
-) {
-  for (const header of headers) {
-    const value = readPortfolioImportCsvValue(record, header);
-
-    if (value) {
-      return value;
-    }
-  }
-
-  return '';
 }
 
 /**
