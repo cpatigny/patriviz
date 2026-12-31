@@ -25,6 +25,9 @@ jest.mock('server-only', () => ({}));
 describe('profile data lifecycle', () => {
   beforeEach(resetTestAuthState);
   afterAll(async () => {
+    if (globalThis.redisClient?.isOpen) await globalThis.redisClient.quit();
+    globalThis.redisClient = undefined;
+    globalThis.redisConnectionPromise = undefined;
     await prisma.$disconnect();
     await disconnectTestDb();
   });

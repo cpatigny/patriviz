@@ -16,16 +16,27 @@ import {
 } from '@/lib/auth/sensitive-auth-store';
 
 jest.mock('server-only', () => ({}));
+let mockSession: string | null = 'session-a';
+jest.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === 'authjs.session-token' && mockSession
+        ? { value: mockSession }
+        : undefined,
+  }),
+}));
 
 describe('sensitive auth store integration', () => {
   const userId = `integration:${Date.now()}:sensitive-auth`;
   const key = createSensitiveAuthRedisKey({
     environment: 'test',
+    sessionToken: 'session-a',
     purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
     userId,
   });
   const otherPurposeKey = createSensitiveAuthRedisKey({
     environment: 'test',
+    sessionToken: 'session-a',
     purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
     userId,
   });
@@ -51,6 +62,11 @@ describe('sensitive auth store integration', () => {
       }),
     ).resolves.toBe(true);
 
+    mockSession = 'session-b';
+    const input = { userId, purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion };
+    await expect(findSensitiveAuthReadinessByUserId(input)).resolves.toBeNull();
+    await expect(consumeSensitiveAuthByUserId(input)).resolves.toBe(false);
+    mockSession = 'session-a';
     await expect(
       findSensitiveAuthReadinessByUserId({
         purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,

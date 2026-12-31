@@ -81,7 +81,7 @@ describe('admin account data export route', () => {
     });
     findProfileDataExportMock.mockResolvedValue({
       profile: { id: 'target-profile' },
-      schemaVersion: 1,
+      schemaVersion: 2,
       user: { email: 'target@example.com' },
     });
   });

@@ -73,7 +73,7 @@ export async function resetTestSensitiveAuthState() {
   const redis = await getTestRedisClient();
   const keyBatches = await Promise.all(
     getTestSensitiveAuthEnvironments().map((environment) =>
-      redis.keys(`patriviz:${environment}:sensitive-auth:v1:*`),
+      redis.keys(`patriviz:${environment}:sensitive-auth:v2:*`),
     ),
   );
   const keys = keyBatches.flat();
@@ -106,6 +106,7 @@ export async function resetTestPortfolioCacheState() {
 export async function seedSensitiveAuthReadiness(input: {
   purpose?: (typeof TEST_SENSITIVE_AUTH_PURPOSES)[number] | undefined;
   userId: string;
+  sessionToken: string;
   verifiedAt?: Date | undefined;
 }) {
   const redis = await getTestRedisClient();
@@ -127,6 +128,7 @@ export async function seedSensitiveAuthReadiness(input: {
             environment,
             purpose,
             userId: input.userId,
+            sessionToken: input.sessionToken,
           }),
           verifiedAt.toISOString(),
           { PX: ttlMs },

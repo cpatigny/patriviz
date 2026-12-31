@@ -13,6 +13,7 @@ import { writeServerLog } from '@/lib/observability/server-logger';
 import { getRedisClient } from '@/lib/redis';
 
 import { ACCOUNT_DELETION_REAUTH_WINDOW_MS } from './account-deletion-policy';
+import { currentSensitiveSession } from './sensitive-auth-session';
 import { createSensitiveAuthRedisKey } from './sensitive-auth-keys';
 
 export type SensitiveAuthReadiness = {
@@ -34,6 +35,14 @@ type SensitiveAuthStoreInput = {
   userId: string;
 };
 
+/** Bind each read and consumption to the session that completed OAuth. */
+async function currentMarkerKey(input: SensitiveAuthStoreInput) {
+  const sessionToken = await currentSensitiveSession();
+  return sessionToken
+    ? createSensitiveAuthRedisKey({ ...input, sessionToken })
+    : null;
+}
+
 /**
  * Stores a recent step-up verification for the current active user.
  *
@@ -44,8 +53,9 @@ export async function markSensitiveAuthCompletedByUserId(
   input: SensitiveAuthStoreInput,
 ) {
   try {
+    const key = await currentMarkerKey(input);
+    if (!key) return false;
     const redis = await getRedisClient();
-    const key = createSensitiveAuthRedisKey(input);
     const verifiedAt = new Date();
     const result = await redis.set(key, verifiedAt.toISOString(), {
       PX: ACCOUNT_DELETION_REAUTH_WINDOW_MS,
@@ -68,8 +78,9 @@ export async function findSensitiveAuthReadinessByUserId(
   input: SensitiveAuthStoreInput,
 ) {
   try {
+    const key = await currentMarkerKey(input);
+    if (!key) return null;
     const redis = await getRedisClient();
-    const key = createSensitiveAuthRedisKey(input);
     const [rawVerifiedAt, ttlMs] = await Promise.all([
       redis.get(key),
       redis.pTTL(key),
@@ -106,10 +117,10 @@ export async function consumeSensitiveAuthByUserId(
   input: SensitiveAuthStoreInput,
 ) {
   try {
+    const key = await currentMarkerKey(input);
+    if (!key) return false;
     const redis = await getRedisClient();
-    const consumedValue = await redis.getDel(
-      createSensitiveAuthRedisKey(input),
-    );
+    const consumedValue = await redis.getDel(key);
 
     return Boolean(consumedValue);
   } catch (error) {

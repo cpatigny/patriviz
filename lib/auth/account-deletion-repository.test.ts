@@ -79,8 +79,11 @@ const transactionMock = {
 };
 const prismaMock = {
   $transaction: jest.fn(
-    async (callback: (client: typeof transactionMock) => Promise<unknown>) =>
-      callback({ ...transactionMock, $queryRaw: queryRawMock }),
+    async (
+      callback: (
+        client: typeof transactionMock & { $queryRaw: typeof queryRawMock },
+      ) => Promise<unknown>,
+    ) => callback({ ...transactionMock, $queryRaw: queryRawMock }),
   ),
   user: {
     findFirst: userFindFirstMock,
