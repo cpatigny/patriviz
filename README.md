@@ -508,6 +508,11 @@ npm run test:integration
 
 ### End-to-end tests
 
+CI distributes entire spec files across four independent runners. Each runs
+its own production build, PostgreSQL, Redis and one browser worker. All four
+results must pass. To reproduce a single shard, use
+`npm run test:e2e -- --shard=1/4`. Omit the flag for the full suite.
+
 Playwright uses the same `.env.test` database setup:
 
 ```bash
