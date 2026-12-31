@@ -3,14 +3,16 @@
  * outbound arbitrages.
  */
 
+import { decimalStringToScaledBigInt } from './money';
 import {
-  PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
-  PORTFOLIO_TRANSACTION_KINDS,
-} from '@/lib/constants/portfolio';
+  isPositionHoldingTransactionKind,
+  isPositionIncreasingTransactionKind,
+} from './portfolio-holding-kinds';
+import { compareSnapshotsDescending } from './portfolio-snapshot-order';
+import { PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
-  PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
   PortfolioCorporateActionSummary,
@@ -186,7 +188,7 @@ function replayRealizedEvent(input: {
   if (transaction.corporateActionId) return;
   if (!transaction.portfolioPositionId) return;
   const position = input.positionsById.get(transaction.portfolioPositionId);
-  if (!position || !isRealizedLedgerTransactionKind(transaction.kind)) return;
+  if (!position || !isPositionHoldingTransactionKind(transaction.kind)) return;
   const state = getPositionLedgerState(
     input.statesByPositionId,
     transaction.portfolioPositionId,
@@ -238,7 +240,7 @@ function applyCorporateAction(
     (state.quantity * BigInt(action.ratioNumerator) +
       BigInt(Math.floor(action.ratioDenominator / 2))) /
     BigInt(action.ratioDenominator);
-  const resulting = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  const resulting = decimalStringToScaledBigInt(action.resultingQuantity, 8);
   if (resulting > theoretical) {
     state.invalid = true;
     return;
@@ -346,7 +348,7 @@ function applyIncreasingTransaction(
   }
 
   state.costBasisCents += amountCents;
-  state.quantity += scaledDecimalToBigInt(transaction.quantity, 8);
+  state.quantity += decimalStringToScaledBigInt(transaction.quantity, 8);
   state.lastMovementDayKey = getDayKey(transaction.executedAt);
 }
 
@@ -407,7 +409,7 @@ function calculateQuantityRemovedCostBasis(
     return { ok: false };
   }
 
-  const soldQuantity = scaledDecimalToBigInt(transaction.quantity, 8);
+  const soldQuantity = decimalStringToScaledBigInt(transaction.quantity, 8);
 
   if (state.quantity <= BigInt(0) || soldQuantity > state.quantity) {
     return { ok: false };
@@ -498,45 +500,6 @@ function groupValuationSnapshotsByPositionId(
   }
 
   return grouped;
-}
-
-function isRealizedLedgerTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionIncreasingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
-  );
-}
-
-function scaledDecimalToBigInt(value: string, scale: number) {
-  const [integerPart = '0', decimalPart = ''] = value.split('.');
-  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
-
-  return (
-    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
-    BigInt(normalizedDecimalPart || '0')
-  );
-}
-
-function compareSnapshotsDescending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return (
-    right.valuedAt.getTime() - left.valuedAt.getTime() ||
-    right.createdAt.getTime() - left.createdAt.getTime() ||
-    right.id.localeCompare(left.id)
-  );
 }
 
 function getDayKey(date: Date) {

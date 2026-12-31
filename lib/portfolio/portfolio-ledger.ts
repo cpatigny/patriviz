@@ -4,6 +4,10 @@
  */
 
 import {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+} from './portfolio-holding-kinds';
+import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
@@ -27,17 +31,27 @@ import {
 } from './portfolio-position-capabilities';
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 import {
-  addMoneyAmounts as addMoneyAmountsInternal,
-  decimalStringToScaledBigInt,
-  minorUnitsToMoneyAmount as minorUnitsToMoneyAmountInternal,
-  moneyAmountToMinorUnits as moneyAmountToMinorUnitsInternal,
-  subtractMoneyAmounts as subtractMoneyAmountsInternal,
+  addMoneyAmounts,
+  decimalStringToScaledBigInt as scaledDecimalToBigInt,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+  subtractMoneyAmounts,
   scaledBigIntToDecimalString,
 } from './money';
 import {
   calculatePortfolioCorporateActionQuantity,
   getPortfolioCorporateActionQuantityDifference,
 } from './portfolio-corporate-action-math';
+
+export {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+  scaledDecimalToBigInt,
+  addMoneyAmounts,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+  subtractMoneyAmounts,
+};
 
 /**
  * Income and fee totals derived from transaction history.
@@ -618,60 +632,6 @@ function getLegacyCorporateActionTheoreticalQuantity(
 }
 
 /**
- * Converts a normalized decimal string into a scaled integer for exact
- * comparison.
- *
- * @param value Decimal string to scale.
- * @param scale Number of decimal digits to preserve.
- * @returns BigInt integer representation.
- */
-export function scaledDecimalToBigInt(value: string, scale: number) {
-  return decimalStringToScaledBigInt(value, scale);
-}
-
-/**
- * Converts a normalized money string to minor units.
- *
- * @param value Money string using dot decimal notation.
- * @returns Integer number of cents.
- */
-export function moneyAmountToMinorUnits(value: string) {
-  return moneyAmountToMinorUnitsInternal(value);
-}
-
-/**
- * Converts integer minor units to a normalized money string.
- *
- * @param value Integer number of cents.
- * @returns Money string with two decimals.
- */
-export function minorUnitsToMoneyAmount(value: bigint | number) {
-  return minorUnitsToMoneyAmountInternal(value);
-}
-
-/**
- * Adds two normalized money amounts.
- *
- * @param left First money amount.
- * @param right Second money amount.
- * @returns Sum as a normalized money string.
- */
-export function addMoneyAmounts(left: string, right: string) {
-  return addMoneyAmountsInternal(left, right);
-}
-
-/**
- * Subtracts one normalized money amount from another.
- *
- * @param left Base money amount.
- * @param right Money amount to subtract.
- * @returns Difference as a normalized money string.
- */
-export function subtractMoneyAmounts(left: string, right: string) {
-  return subtractMoneyAmountsInternal(left, right);
-}
-
-/**
  * Adds two normalized decimals at a fixed scale.
  *
  * @param left First decimal value.
@@ -680,7 +640,7 @@ export function subtractMoneyAmounts(left: string, right: string) {
  * @returns Sum as a scaled decimal string.
  */
 export function addScaledDecimals(left: string, right: string, scale: number) {
-  return scaledIntegerToDecimalString(
+  return scaledBigIntToDecimalString(
     scaledDecimalToBigInt(left, scale) + scaledDecimalToBigInt(right, scale),
     scale,
   );
@@ -699,7 +659,7 @@ export function subtractScaledDecimals(
   right: string,
   scale: number,
 ) {
-  return scaledIntegerToDecimalString(
+  return scaledBigIntToDecimalString(
     scaledDecimalToBigInt(left, scale) - scaledDecimalToBigInt(right, scale),
     scale,
   );
@@ -722,19 +682,6 @@ function isPositionHoldingTransaction(
     transaction.portfolioPositionId &&
     positionsById.has(transaction.portfolioPositionId) &&
     isPositionHoldingTransactionKind(transaction.kind),
-  );
-}
-
-/** Identifies ledger changes distinct from income, fees and cash flows. */
-export function isPositionHoldingTransactionKind(
-  kind: PortfolioTransactionKind,
-) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 
@@ -902,20 +849,6 @@ function applyQuantityHoldingTransaction(
     : addScaledDecimals(previousValue, transaction.quantity, 8);
 
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
-}
-
-/** Identifies disposals whose proceeds cannot be carried as position value. */
-export function isPositionDecreasingTransactionKind(
-  kind: PortfolioTransactionKind,
-) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function scaledIntegerToDecimalString(value: bigint, scale: number) {
-  return scaledBigIntToDecimalString(value, scale);
 }
 
 /** Orders corporate actions and trades exactly as in the holdings ledger. */

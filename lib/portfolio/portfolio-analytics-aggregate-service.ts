@@ -560,28 +560,20 @@ function consolidatePortfolioRealizedGainLoss(
   );
 
   return {
-    amount: sumNullableRealizedMoney(
+    amount: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.amount),
     ),
-    directFeesTotal: sumNullableRealizedMoney(
+    directFeesTotal: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.directFeesTotal),
     ),
     excludedCount,
-    removedCostBasisTotal: sumNullableRealizedMoney(
+    removedCostBasisTotal: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.removedCostBasisTotal),
     ),
-    salesProceedsTotal: sumNullableRealizedMoney(
+    salesProceedsTotal: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.salesProceedsTotal),
     ),
     status: transactionCount > 0 && excludedCount > 0 ? 'partial' : 'complete',
     transactionCount,
   };
-}
-
-function sumNullableRealizedMoney(values: readonly (string | null)[]) {
-  const presentValues = values.filter(
-    (value): value is string => value !== null,
-  );
-
-  return presentValues.length > 0 ? sumAggregateMoney(presentValues) : null;
 }

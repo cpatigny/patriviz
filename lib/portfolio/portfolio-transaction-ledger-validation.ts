@@ -3,12 +3,16 @@
  */
 
 import {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+} from './portfolio-holding-kinds';
+import { decimalStringToScaledBigInt } from './money';
+import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
-  PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -18,7 +22,6 @@ import {
 } from './portfolio-transaction-errors';
 import type { PersistPortfolioTransactionInput } from './portfolio-transactions';
 import { getPortfolioPositionTradeInputMode } from './portfolio-transaction-persistence-input';
-import { scaledDecimalToBigInt } from './portfolio-ledger';
 
 /**
  * Validates a normalized decreasing transaction against the proposed
@@ -241,24 +244,7 @@ function getPortfolioTransactionHoldingMovement(
     return null;
   }
 
-  const value = scaledDecimalToBigInt(rawValue, scale);
+  const value = decimalStringToScaledBigInt(rawValue, scale);
 
   return isPositionDecreasingTransactionKind(transaction.kind) ? -value : value;
-}
-
-function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
 }

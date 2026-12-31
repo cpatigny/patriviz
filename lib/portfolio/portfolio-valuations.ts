@@ -4,6 +4,10 @@
  */
 
 import {
+  compareSnapshotsAscending,
+  compareSnapshotsDescending,
+} from './portfolio-snapshot-order';
+import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_VALUATION_SOURCES,
@@ -32,10 +36,10 @@ import {
   getPortfolioTransactionCashFlowDirection,
 } from './portfolio-ledger';
 import {
-  addMoneyAmounts as addMoneyAmountsInternal,
+  addMoneyAmounts,
   minorUnitsToMoneyAmount,
   moneyAmountToMinorUnits,
-  sumMoneyAmounts as sumMoneyAmountsInternal,
+  sumMoneyAmounts,
 } from './money';
 import {
   normalizeValuationDate,
@@ -1056,40 +1060,8 @@ function groupSnapshotsByDate<T extends PortfolioValuationSnapshotSummary>(
   return groupedSnapshots;
 }
 
-/**
- * Adds database decimal money strings without floating-point arithmetic.
- */
-function sumMoneyAmounts(values: readonly string[]) {
-  return sumMoneyAmountsInternal(values);
-}
-
-/**
- * Adds two database decimal money strings without floating-point arithmetic.
- */
-function addMoneyAmounts(left: string, right: string) {
-  return addMoneyAmountsInternal(left, right);
-}
-
 function getDayKey(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-function compareSnapshotsAscending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return (
-    left.valuedAt.getTime() - right.valuedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
-}
-
-function compareSnapshotsDescending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return compareSnapshotsAscending(right, left);
 }
 
 function compareTransactionsAscending(

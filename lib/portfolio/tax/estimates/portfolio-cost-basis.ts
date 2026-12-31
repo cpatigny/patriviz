@@ -3,10 +3,15 @@
  * performance analytics and tax estimates.
  */
 
+import { decimalStringToScaledBigInt } from '../../money';
+import {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+  isPositionIncreasingTransactionKind,
+} from '../../portfolio-holding-kinds';
 import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -107,7 +112,7 @@ function applyCorporateActionToCostBasis(
     (previous.quantity * BigInt(action.ratioNumerator) +
       BigInt(Math.floor(action.ratioDenominator / 2))) /
     BigInt(action.ratioDenominator);
-  const resulting = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  const resulting = decimalStringToScaledBigInt(action.resultingQuantity, 8);
   const retainedCostBasis =
     resulting < theoretical && theoretical > BigInt(0)
       ? Number((BigInt(previous.costBasisCents) * resulting) / theoretical)
@@ -252,7 +257,7 @@ function applyAmountOnlyCostBasisTransaction(
   costBasisByPositionId: Map<string, PortfolioPositionCostBasis>,
   transaction: PortfolioTransactionSummary & { portfolioPositionId: string },
 ) {
-  if (!isCostBasisTransactionKind(transaction.kind)) {
+  if (!isPositionHoldingTransactionKind(transaction.kind)) {
     return;
   }
 
@@ -281,8 +286,11 @@ function applyQuantityCostBasisTransaction(
   costBasisByPositionId: Map<string, PortfolioPositionCostBasis>,
   transaction: PortfolioTransactionSummary & { portfolioPositionId: string },
 ) {
-  if (!isCostBasisTransactionKind(transaction.kind) || !transaction.quantity) {
-    if (isCostBasisTransactionKind(transaction.kind)) {
+  if (
+    !isPositionHoldingTransactionKind(transaction.kind) ||
+    !transaction.quantity
+  ) {
+    if (isPositionHoldingTransactionKind(transaction.kind)) {
       markPositionCostBasisUnmeasurable(
         costBasisByPositionId,
         transaction.portfolioPositionId,
@@ -299,7 +307,7 @@ function applyQuantityCostBasisTransaction(
     isMeasurable: true,
     quantity: BigInt(0),
   };
-  const quantity = scaledDecimalToBigInt(transaction.quantity, 8);
+  const quantity = decimalStringToScaledBigInt(transaction.quantity, 8);
 
   if (isPositionIncreasingTransactionKind(transaction.kind)) {
     const amountCents = moneyAmountToCents(transaction.amount);
@@ -437,45 +445,6 @@ function getInvestablePositionIds(
           position.assetType !== PORTFOLIO_POSITION_ASSET_TYPES.cash,
       )
       .map((position) => position.id),
-  );
-}
-
-function isCostBasisTransactionKind(kind: PortfolioTransactionSummary['kind']) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionIncreasingTransactionKind(
-  kind: PortfolioTransactionSummary['kind'],
-) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
-  );
-}
-
-function isPositionDecreasingTransactionKind(
-  kind: PortfolioTransactionSummary['kind'],
-) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function scaledDecimalToBigInt(value: string, scale: number) {
-  const [integerPart = '0', decimalPart = ''] = value.split('.');
-  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
-
-  return (
-    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
-    BigInt(normalizedDecimalPart || '0')
   );
 }
 

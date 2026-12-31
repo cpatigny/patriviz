@@ -40,6 +40,7 @@ describe('portfolio money helpers', () => {
   });
 
   it('preserves fixed-scale decimal quantities', () => {
+    expect(decimalStringToScaledBigInt('-1.5', 1)).toBe(BigInt(-15));
     expect(decimalStringToScaledBigInt('1.23', 8)).toBe(BigInt(123000000));
   });
 });

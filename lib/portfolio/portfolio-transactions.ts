@@ -1311,7 +1311,8 @@ function calculateTradeTransactionAmount(
   feeAmount: string | null,
 ) {
   const grossInScale16 =
-    scaledDecimalToBigInt(quantity, 8) * scaledDecimalToBigInt(unitPrice, 8);
+    decimalStringToScaledBigInt(quantity, 8) *
+    decimalStringToScaledBigInt(unitPrice, 8);
   const grossInMinorUnits = roundScaledBigInt(grossInScale16, 16, 2);
   const feeInMinorUnits = feeAmount
     ? moneyAmountToMinorUnits(feeAmount)
@@ -1353,7 +1354,7 @@ function calculateSecurityTradeTransactionAmount(
 
 function calculateUnitPriceFromGrossAmount(amount: string, quantity: string) {
   const grossInMinorUnits = moneyAmountToMinorUnits(amount);
-  const quantityInScale8 = scaledDecimalToBigInt(quantity, 8);
+  const quantityInScale8 = decimalStringToScaledBigInt(quantity, 8);
 
   if (quantityInScale8 <= BigInt(0)) {
     return null;
@@ -1451,11 +1452,4 @@ function calculateArbitrageTargetAmount(
   return targetMinorUnits > BigInt(0)
     ? minorUnitsToMoneyAmount(targetMinorUnits)
     : null;
-}
-
-/**
- * Converts one decimal string into a scaled bigint for exact arithmetic.
- */
-function scaledDecimalToBigInt(value: string, scale: number) {
-  return decimalStringToScaledBigInt(value, scale);
 }
