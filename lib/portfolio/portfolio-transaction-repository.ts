@@ -328,18 +328,7 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
       },
       orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: getPortfolioCalculationRowProbeLimit(limit),
-      select: {
-        id: true,
-        kind: true,
-        portfolioAccountId: true,
-        portfolioPositionId: true,
-        amount: true,
-        assetType: true,
-        quantity: true,
-        feeAmount: true,
-        executedAt: true,
-        createdAt: true,
-      },
+      select: calculationTransactionSelect,
     }),
     prisma.portfolioCorporateAction.findMany({
       where: {
@@ -429,18 +418,7 @@ export async function listPrismaPortfolioCalculationTransactionsByPositionIdForP
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     take: getPortfolioCalculationRowProbeLimit(limit),
-    select: {
-      id: true,
-      kind: true,
-      portfolioAccountId: true,
-      portfolioPositionId: true,
-      amount: true,
-      assetType: true,
-      quantity: true,
-      feeAmount: true,
-      executedAt: true,
-      createdAt: true,
-    },
+    select: calculationTransactionSelect,
   });
 
   return assertPortfolioCalculationRowsWithinLimit(
@@ -769,18 +747,7 @@ export async function listPrismaPortfolioCalculationTransactionsByProfileId(
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     take: getPortfolioCalculationRowProbeLimit(limit),
-    select: {
-      id: true,
-      kind: true,
-      portfolioAccountId: true,
-      portfolioPositionId: true,
-      amount: true,
-      assetType: true,
-      quantity: true,
-      feeAmount: true,
-      executedAt: true,
-      createdAt: true,
-    },
+    select: calculationTransactionSelect,
   });
 
   return assertPortfolioCalculationRowsWithinLimit(
@@ -1287,6 +1254,22 @@ export async function deletePrismaPortfolioTransaction(
   });
 }
 
+/** Preserve same-day ledger order and split linkage for all calculation scopes. */
+const calculationTransactionSelect = {
+  id: true,
+  intradayOrder: true,
+  corporateActionId: true,
+  kind: true,
+  portfolioAccountId: true,
+  portfolioPositionId: true,
+  amount: true,
+  assetType: true,
+  quantity: true,
+  feeAmount: true,
+  executedAt: true,
+  createdAt: true,
+} as const;
+
 const portfolioTransactionSelect = {
   id: true,
   kind: true,
@@ -1679,6 +1662,8 @@ function mapPortfolioTransactionRecord(
 }
 
 function mapPortfolioCalculationTransactionRecord(transaction: {
+  intradayOrder: number;
+  corporateActionId: string | null;
   amount: { toString(): string };
   assetType: PortfolioTransactionSummary['assetType'];
   createdAt: Date;
@@ -1692,6 +1677,8 @@ function mapPortfolioCalculationTransactionRecord(transaction: {
 }): PortfolioCalculationTransactionSummaryWithAccountId {
   return {
     id: transaction.id,
+    intradayOrder: transaction.intradayOrder,
+    corporateActionId: transaction.corporateActionId,
     amount: transaction.amount.toString(),
     assetIsin: null,
     assetLabel: null,

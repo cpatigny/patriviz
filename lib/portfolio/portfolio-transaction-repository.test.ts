@@ -281,7 +281,8 @@ describe('portfolio transaction repository', () => {
         executedAt: new Date('2026-01-01T00:00:00.000Z'),
         feeAmount: null,
         id: 'buy-1',
-        intradayOrder: 0,
+        intradayOrder: 4,
+        corporateActionId: null,
         kind: 'BUY',
         portfolioPositionId: 'position-1',
         quantity: { toString: () => '37.00000000' },
@@ -309,8 +310,21 @@ describe('portfolio transaction repository', () => {
         'account-1',
       );
 
+    expect(portfolioTransactionFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          intradayOrder: true,
+          corporateActionId: true,
+        }),
+      }),
+    );
     expect(ledger).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({
+          id: 'buy-1',
+          intradayOrder: 4,
+          corporateActionId: null,
+        }),
         expect.objectContaining({
           amount: '7.00',
           corporateActionId: 'action-1',
