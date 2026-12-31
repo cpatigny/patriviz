@@ -5,7 +5,7 @@ describe('fictional account detail data', () => {
     const detail = getDemoAccountDetailData('demo-pea');
     expect(detail).toBeDefined();
     expect(detail!.timeline[0]?.totalValue).toBe('79850.00');
-    expect(detail!.cashBalance).toBe('10000.00');
+    expect(detail!.cashBalance).toBe('4200.00');
     expect(detail!.positions).toHaveLength(2);
     expect(detail!.valuationSnapshots).toHaveLength(6);
     expect(detail!.transactions[0]?.description).toBe('Achat ETF MSCI World');

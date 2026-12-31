@@ -8,7 +8,13 @@ export type DemoAccount = {
   invested: number;
   description: string;
   positions: readonly { name: string; category: string; value: number }[];
-  transactions: readonly { date: string; label: string; amount: number }[];
+  transactions: readonly {
+    date: string;
+    label: string;
+    amount: number;
+    kind: 'buy' | 'cashDeposit' | 'dividend' | 'valuation';
+    support?: string;
+  }[];
 };
 
 export const demoAccounts: readonly DemoAccount[] = [
@@ -31,11 +37,17 @@ export const demoAccounts: readonly DemoAccount[] = [
     ],
     transactions: [
       {
-        date: '12 juillet 2026',
+        date: '2026-07-12',
+        kind: 'valuation',
         label: 'Valorisation du contrat',
         amount: 1_280,
       },
-      { date: '2 juin 2026', label: 'Versement programmé', amount: 500 },
+      {
+        date: '2026-06-02',
+        kind: 'cashDeposit',
+        label: 'Versement programmé',
+        amount: 500,
+      },
     ],
   },
   {
@@ -50,14 +62,25 @@ export const demoAccounts: readonly DemoAccount[] = [
       {
         name: 'ETF MSCI World',
         category: 'Actions internationales',
-        value: 51_850,
+        value: 57_650,
       },
       { name: 'ETF Europe', category: 'Actions européennes', value: 18_000 },
-      { name: 'Liquidités', category: 'Espèces', value: 10_000 },
+      { name: 'Liquidités', category: 'Espèces', value: 4_200 },
     ],
     transactions: [
-      { date: '1 juillet 2026', label: 'Achat ETF MSCI World', amount: -1_500 },
-      { date: '2 juin 2026', label: 'Versement', amount: 2_000 },
+      {
+        date: '2026-07-01',
+        kind: 'buy',
+        support: 'ETF MSCI World',
+        label: 'Achat ETF MSCI World',
+        amount: -1_500,
+      },
+      {
+        date: '2026-06-02',
+        kind: 'cashDeposit',
+        label: 'Versement',
+        amount: 2_000,
+      },
     ],
   },
   {
@@ -69,12 +92,25 @@ export const demoAccounts: readonly DemoAccount[] = [
     description:
       'Un compte-titres avec actions et obligations internationales.',
     positions: [
-      { name: 'ETF S&P 500', category: 'Actions américaines', value: 31_300 },
+      { name: 'ETF S&P 500', category: 'Actions américaines', value: 28_500 },
       { name: 'ETF obligations', category: 'Obligations', value: 19_000 },
+      { name: 'Liquidités', category: 'Espèces', value: 2800 },
     ],
     transactions: [
-      { date: '12 juillet 2026', label: 'Dividendes reçus', amount: 85 },
-      { date: '4 juin 2026', label: 'Achat ETF obligations', amount: -1_000 },
+      {
+        date: '2026-07-12',
+        kind: 'dividend',
+        support: 'ETF S&P 500',
+        label: 'Dividendes reçus',
+        amount: 85,
+      },
+      {
+        date: '2026-06-04',
+        kind: 'buy',
+        support: 'ETF obligations',
+        label: 'Achat ETF obligations',
+        amount: -1_000,
+      },
     ],
   },
   {
@@ -89,8 +125,18 @@ export const demoAccounts: readonly DemoAccount[] = [
       { name: 'LDDS', category: 'Épargne disponible', value: 12_200 },
     ],
     transactions: [
-      { date: '1 juillet 2026', label: 'Intérêts estimés', amount: 75 },
-      { date: '8 juin 2026', label: 'Virement entrant', amount: 300 },
+      {
+        date: '2026-07-01',
+        kind: 'cashDeposit',
+        label: 'Virement entrant',
+        amount: 75,
+      },
+      {
+        date: '2026-06-08',
+        kind: 'cashDeposit',
+        label: 'Virement entrant',
+        amount: 300,
+      },
     ],
   },
   {
@@ -105,8 +151,18 @@ export const demoAccounts: readonly DemoAccount[] = [
       { name: 'Fonds en euros', category: 'Fonds sécurisé', value: 7_500 },
     ],
     transactions: [
-      { date: '2 juillet 2026', label: 'Versement programmé', amount: 200 },
-      { date: '2 juin 2026', label: 'Versement programmé', amount: 200 },
+      {
+        date: '2026-07-02',
+        kind: 'cashDeposit',
+        label: 'Versement programmé',
+        amount: 200,
+      },
+      {
+        date: '2026-06-02',
+        kind: 'cashDeposit',
+        label: 'Versement programmé',
+        amount: 200,
+      },
     ],
   },
   {
@@ -122,11 +178,18 @@ export const demoAccounts: readonly DemoAccount[] = [
     ],
     transactions: [
       {
-        date: '12 juillet 2026',
+        date: '2026-07-12',
+        kind: 'valuation',
         label: 'Valorisation du portefeuille',
         amount: 320,
       },
-      { date: '15 juin 2026', label: 'Achat de Bitcoin', amount: -250 },
+      {
+        date: '2026-06-15',
+        kind: 'buy',
+        support: 'Bitcoin',
+        label: 'Achat de Bitcoin',
+        amount: -250,
+      },
     ],
   },
 ] as const;

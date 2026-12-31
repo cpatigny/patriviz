@@ -355,7 +355,7 @@ function DashboardCompactAllocationCard({
     ReturnType<typeof loadDashboardCompactAllocationServerData>
   >['assetTypeAllocation'];
 }) {
-  const families = data.families.slice(0, 5);
+  const families = data.families;
   return (
     <Card id="allocation" className="min-w-0 scroll-mt-24 px-5 py-5 sm:px-6">
       <CardTitle size="lg">Répartition du patrimoine</CardTitle>

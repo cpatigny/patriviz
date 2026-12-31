@@ -190,7 +190,7 @@ body {
   --app-negative-border: rgb(180 35 24 / 0.28);
   --surface-hover-subtle: #edf2f7;
   --app-accent: 168 88% 26%;
-  --app-accent-label: #0c9d84;
+  --app-accent-label: #087f68;
 }
 
 .dark {
@@ -697,7 +697,7 @@ html.light {
   --app-negative-border: rgb(180 35 24 / 0.28);
   --surface-hover-subtle: #edf2f7;
   --app-accent: 168 88% 26%;
-  --app-accent-label: #0c9d84;
+  --app-accent-label: #087f68;
 }
 
 [data-slot='dropdown-menu-item']:not([data-variant='destructive']):is(

@@ -1,7 +1,27 @@
 import { demoAccounts, getDemoAccount } from './demo-accounts';
-import { demoDashboardAllocationData } from './demo-dashboard-data';
+import {
+  demoDashboardKpiData,
+  demoDashboardAllocationData,
+} from './demo-dashboard-data';
 
+import { getDemoAccountDetailData } from './demo-account-detail-data';
 describe('fictional demo accounts', () => {
+  it('uses the same balances, positions and dated income across demo screens', () => {
+    const allocation = demoDashboardAllocationData.assetTypeAllocation;
+    expect(allocation.totalValue).toBe(331500);
+    expect(allocation.families.length).toBeGreaterThan(5);
+    for (const a of demoAccounts) {
+      expect(a.positions.reduce((sum, p) => sum + p.value, 0)).toBe(a.value);
+      expect(getDemoAccountDetailData(a.id)?.cashBalance).toBe(
+        demoDashboardKpiData.cashBalanceBreakdown.find(
+          (row) => row.accountId === a.id,
+        )?.value ?? '0.00',
+      );
+    }
+    expect(getDemoAccountDetailData('demo-cto')?.transactions[0]).toMatchObject(
+      { kind: 'DIVIDEND', executedAt: new Date('2026-07-12T12:00:00.000Z') },
+    );
+  });
   it('matches the dashboard total and never resolves unknown accounts', () => {
     expect(demoAccounts).toHaveLength(6);
     expect(

@@ -10,53 +10,52 @@ import type {
   DashboardSecondaryServerData,
 } from '@/app/dashboard/_services/dashboard-server-data';
 
+import { demoAccounts } from './demo-accounts';
+import { getDemoAccountDetailData } from './demo-account-detail-data';
+import { getDemoPortfolioAccount } from './demo-register-data';
+import { calculatePortfolioAssetAllocation } from '@/lib/portfolio/portfolio-asset-allocation';
+import { createDashboardAssetTypeAllocationDataFromAggregate } from '@/app/dashboard/_components/dashboard-allocation-model';
+
 const DEMO_ESTIMATED_AT = new Date('2026-07-14T08:00:00.000Z');
 const DEMO_LATEST_VALUED_AT = new Date('2026-07-12T00:00:00.000Z');
-
-const accountRows = [
-  {
-    detail: 'Supports valorisés',
-    id: 'demo-life-insurance',
-    label: 'Assurance-vie Linxea Spirit',
-    percentage: 38.7,
-    totalValue: 128_450,
-  },
-  {
-    detail: 'Titres et supports',
-    id: 'demo-pea',
-    label: 'PEA Bourse Direct',
-    percentage: 24.1,
-    totalValue: 79_850,
-  },
-  {
-    detail: 'Titres et supports',
-    id: 'demo-cto',
-    label: 'CTO Fortuneo',
-    percentage: 15.2,
-    totalValue: 50_300,
-  },
-  {
-    detail: 'Solde bancaire',
-    id: 'demo-bank-savings',
-    label: 'Livrets réglementés',
-    percentage: 10.3,
-    totalValue: 34_200,
-  },
-  {
-    detail: 'Supports valorisés',
-    id: 'demo-per',
-    label: 'PER individuel',
-    percentage: 7.5,
-    totalValue: 24_900,
-  },
-  {
-    detail: 'Titres et supports',
-    id: 'demo-crypto',
-    label: 'Portefeuille crypto',
-    percentage: 4.2,
-    totalValue: 13_800,
-  },
-] as const;
+const totalWealth = demoAccounts.reduce((sum, a) => sum + a.value, 0);
+const details = demoAccounts.map(
+  (account) => getDemoAccountDetailData(account.id)!,
+);
+const cashBreakdown = details
+  .filter((d) => Number(d.cashBalance) > 0)
+  .map(({ account, cashBalance }) => ({
+    accountId: account.id,
+    accountKind: getDemoPortfolioAccount(account.id)!.kind,
+    accountName: account.name,
+    cashBalance,
+  }));
+const cashTotal = cashBreakdown.reduce(
+  (sum, a) => sum + Number(a.cashBalance),
+  0,
+);
+const accountRows = demoAccounts.map(({ id, name, kind, value }) => ({
+  id,
+  label: name,
+  detail: kind,
+  percentage: (value * 100) / totalWealth,
+  totalValue: value,
+}));
+const allocation = calculatePortfolioAssetAllocation({
+  positions: details.flatMap((d) => d.positions),
+  valuationSnapshots: details.flatMap((d) => d.valuationSnapshots),
+  cashBreakdown: [
+    ...cashBreakdown,
+    ...demoAccounts
+      .filter((a) => a.id === 'demo-bank-savings')
+      .map((a) => ({
+        accountId: a.id,
+        accountKind: getDemoPortfolioAccount(a.id)!.kind,
+        accountName: a.name,
+        cashBalance: a.value.toFixed(2),
+      })),
+  ],
+});
 
 type DemoWealthSeed = readonly [
   date: string,
@@ -139,7 +138,7 @@ const demoInvestmentSeeds = [
   ['2026-04-01', 242_000, 260_000],
   ['2026-05-04', 244_000, 269_500],
   ['2026-06-01', 246_000, 279_250],
-  ['2026-07-12', 248_050, 290_400],
+  ['2026-07-12', 247_950, 290_300],
 ] as const satisfies readonly DemoInvestmentSeed[];
 
 const demoCapitalInvestmentSeeds = [
@@ -177,26 +176,20 @@ const demoCapitalInvestmentSeeds = [
 ] as const satisfies readonly DemoInvestmentSeed[];
 
 export const demoDashboardKpiData = {
-  cashBalanceBreakdown: [
-    {
-      accountId: 'demo-pea',
-      accountName: 'PEA Bourse Direct',
-      secondaryLabel: 'PEA',
-      value: '4200.00',
-    },
-    {
-      accountId: 'demo-cto',
-      accountName: 'CTO Fortuneo',
-      secondaryLabel: 'CTO',
-      value: '2800.00',
-    },
-  ],
+  cashBalanceBreakdown: cashBreakdown.map(
+    ({ accountId, accountName, cashBalance }) => ({
+      accountId,
+      accountName,
+      secondaryLabel: accountId === 'demo-pea' ? 'PEA' : 'CTO',
+      value: cashBalance,
+    }),
+  ),
   currentWealth: {
     balanceValueTotal: '34200.00',
-    cashBalance: '7000.00',
-    positionValueTotal: '161950.00',
-    supportValueTotal: '128450.00',
-    totalValue: '331500.00',
+    cashBalance: cashTotal.toFixed(2),
+    positionValueTotal: '136950.00',
+    supportValueTotal: '153350.00',
+    totalValue: totalWealth.toFixed(2),
     valuedAccountsCount: 6,
     valuedAt: DEMO_LATEST_VALUED_AT,
   },
@@ -373,14 +366,14 @@ export const demoDashboardKpiData = {
   },
   unrealizedGainLoss: {
     amount: '42350.00',
-    costBasisTotal: '248050.00',
-    currentValueTotal: '290400.00',
+    costBasisTotal: '247950.00',
+    currentValueTotal: '290300.00',
     excludedCashAccountNames: [],
     excludedCashValueTotal: '0.00',
     excludedUnmeasurablePositions: [],
     excludedUnmeasurablePositionsCount: 0,
     excludedUnmeasurableValueTotal: '0.00',
-    rate: 0.1714,
+    rate: 42350 / 247950,
   },
   unrealizedGainLossBreakdown: [
     {
@@ -644,273 +637,8 @@ export const demoDashboardAllocationData = {
     ],
     totalValue: 331_500,
   },
-  assetTypeAllocation: {
-    families: [
-      {
-        detail: 'ETF actions monde et Europe',
-        family: 'etf',
-        label: 'ETF',
-        percentage: 35.4,
-        totalValue: '117300.00',
-      },
-      {
-        detail: 'Fonds euros et supports sécurisés',
-        family: 'euroFunds',
-        label: 'Fonds euros',
-        percentage: 21.3,
-        totalValue: '70600.00',
-      },
-      {
-        detail: 'Livrets et cash disponible',
-        family: 'cash',
-        label: 'Liquidités',
-        percentage: 12.4,
-        totalValue: '41200.00',
-      },
-      {
-        detail: 'Actions détenues en direct',
-        family: 'stocks',
-        label: 'Actions',
-        percentage: 12.1,
-        totalValue: '40100.00',
-      },
-      {
-        detail: 'SCPI et immobilier papier',
-        family: 'realEstate',
-        label: 'Immobilier',
-        percentage: 9.1,
-        totalValue: '30200.00',
-      },
-      {
-        detail: 'Obligations et fonds obligataires',
-        family: 'bonds',
-        label: 'Obligations',
-        percentage: 5.5,
-        totalValue: '18300.00',
-      },
-      {
-        detail: 'Bitcoin et Ethereum',
-        family: 'crypto',
-        label: 'Crypto',
-        percentage: 4.2,
-        totalValue: '13800.00',
-      },
-    ],
-    hiddenSupportCount: 0,
-    supports: [
-      {
-        assetType: 'ETF',
-        detail: 'PEA',
-        family: 'etf',
-        id: 'demo-cw8',
-        isin: 'LU1681043599',
-        label: 'Amundi MSCI World',
-        percentage: 24.6,
-        symbol: 'CW8',
-        totalValue: '81600.00',
-      },
-      {
-        assetType: 'ETF',
-        detail: 'CTO',
-        family: 'etf',
-        id: 'demo-sp500',
-        isin: 'IE00B5BMR087',
-        label: 'ETF S&P 500',
-        percentage: 7.5,
-        symbol: 'SP5',
-        totalValue: '24700.00',
-      },
-      {
-        assetType: 'ETF',
-        detail: 'PEA',
-        family: 'etf',
-        id: 'demo-nasdaq-100',
-        isin: 'FR0011871110',
-        label: 'ETF Nasdaq 100',
-        percentage: 3.3,
-        symbol: 'PANX',
-        totalValue: '11000.00',
-      },
-      {
-        assetType: 'EURO_FUND',
-        detail: 'Assurance-vie',
-        family: 'euroFunds',
-        id: 'demo-euro-fund-suravenir',
-        isin: null,
-        label: 'Suravenir Rendement',
-        percentage: 15.7,
-        symbol: null,
-        totalValue: '52000.00',
-      },
-      {
-        assetType: 'EURO_FUND',
-        detail: 'Assurance-vie',
-        family: 'euroFunds',
-        id: 'demo-euro-fund-generation',
-        isin: null,
-        label: 'Nouvelle Génération',
-        percentage: 5.6,
-        symbol: null,
-        totalValue: '18600.00',
-      },
-      {
-        assetType: 'CASH',
-        detail: 'Livret A',
-        family: 'cash',
-        id: 'demo-cash-livret-a',
-        isin: null,
-        label: 'Livret A',
-        percentage: 5.4,
-        symbol: null,
-        totalValue: '18000.00',
-      },
-      {
-        assetType: 'CASH',
-        detail: 'LDDS',
-        family: 'cash',
-        id: 'demo-cash-ldds',
-        isin: null,
-        label: 'LDDS',
-        percentage: 3.7,
-        symbol: null,
-        totalValue: '12200.00',
-      },
-      {
-        assetType: 'CASH',
-        detail: 'PEA',
-        family: 'cash',
-        id: 'demo-cash-pea',
-        isin: null,
-        label: 'Liquidités PEA',
-        percentage: 2.1,
-        symbol: null,
-        totalValue: '7000.00',
-      },
-      {
-        assetType: 'CASH',
-        detail: 'Compte à terme',
-        family: 'cash',
-        id: 'demo-cash-term',
-        isin: null,
-        label: 'Compte à terme',
-        percentage: 1.2,
-        symbol: null,
-        totalValue: '4000.00',
-      },
-      {
-        assetType: 'STOCK',
-        detail: 'CTO',
-        family: 'stocks',
-        id: 'demo-stock-lvmh',
-        isin: null,
-        label: 'LVMH',
-        percentage: 4.3,
-        symbol: 'MC',
-        totalValue: '14200.00',
-      },
-      {
-        assetType: 'STOCK',
-        detail: 'CTO',
-        family: 'stocks',
-        id: 'demo-stock-microsoft',
-        isin: null,
-        label: 'Microsoft',
-        percentage: 3.6,
-        symbol: 'MSFT',
-        totalValue: '11800.00',
-      },
-      {
-        assetType: 'STOCK',
-        detail: 'PEA',
-        family: 'stocks',
-        id: 'demo-stock-air-liquide',
-        isin: null,
-        label: 'Air Liquide',
-        percentage: 2.8,
-        symbol: 'AI',
-        totalValue: '9200.00',
-      },
-      {
-        assetType: 'STOCK',
-        detail: 'PEA',
-        family: 'stocks',
-        id: 'demo-stock-schneider',
-        isin: null,
-        label: 'Schneider Electric',
-        percentage: 1.5,
-        symbol: 'SU',
-        totalValue: '4900.00',
-      },
-      {
-        assetType: 'SCPI',
-        detail: 'Assurance-vie',
-        family: 'realEstate',
-        id: 'demo-scpi-primovie',
-        isin: null,
-        label: 'SCPI Primovie',
-        percentage: 5.5,
-        symbol: null,
-        totalValue: '18200.00',
-      },
-      {
-        assetType: 'SCPI',
-        detail: 'Assurance-vie',
-        family: 'realEstate',
-        id: 'demo-scpi-remake',
-        isin: null,
-        label: 'SCPI Remake Live',
-        percentage: 3.6,
-        symbol: null,
-        totalValue: '12000.00',
-      },
-      {
-        assetType: 'BOND',
-        detail: 'CTO',
-        family: 'bonds',
-        id: 'demo-bond-world',
-        isin: null,
-        label: 'ETF obligations monde',
-        percentage: 3.3,
-        symbol: null,
-        totalValue: '11000.00',
-      },
-      {
-        assetType: 'BOND',
-        detail: 'Assurance-vie',
-        family: 'bonds',
-        id: 'demo-bond-dated',
-        isin: null,
-        label: 'Fonds obligataire daté',
-        percentage: 2.2,
-        symbol: null,
-        totalValue: '7300.00',
-      },
-      {
-        assetType: 'CRYPTO',
-        detail: 'Portefeuille crypto',
-        family: 'crypto',
-        id: 'demo-crypto-btc',
-        isin: null,
-        label: 'Bitcoin',
-        percentage: 2.8,
-        symbol: 'BTC',
-        totalValue: '9200.00',
-      },
-      {
-        assetType: 'CRYPTO',
-        detail: 'Portefeuille crypto',
-        family: 'crypto',
-        id: 'demo-crypto-eth',
-        isin: null,
-        label: 'Ethereum',
-        percentage: 1.4,
-        symbol: 'ETH',
-        totalValue: '4600.00',
-      },
-    ],
-    totalSupportCount: 19,
-    totalValue: 331_500,
-  },
+  assetTypeAllocation:
+    createDashboardAssetTypeAllocationDataFromAggregate(allocation),
 } satisfies DashboardAllocationServerData;
 
 function createDemoInvestmentTimeline(seeds: readonly DemoInvestmentSeed[]) {
