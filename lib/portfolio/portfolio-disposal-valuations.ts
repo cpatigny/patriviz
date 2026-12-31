@@ -2,6 +2,7 @@
  * @fileoverview Reconcile end-of-day position values with dated disposals.
  * Derived values never go back to the manual valuation table.
  */
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioCorporateActionSummary,
   PortfolioTransactionSummary,
@@ -155,10 +156,13 @@ function createDisposalLedger() {
       units: before,
     };
     const previousCents = moneyAmountToMinorUnits(previous.value);
-    // Amount-only movements have no unit price. Deduct the stated amount
-    // when a residual balance exists and never carry a negative mark.
+    // Sales store net cash proceeds. Arbitrage outflows already include the fee.
     const residual = !trade.quantity
-      ? previousCents - change
+      ? previousCents -
+        change -
+        (trade.kind === PORTFOLIO_TRANSACTION_KINDS.sell && trade.feeAmount
+          ? moneyAmountToMinorUnits(trade.feeAmount)
+          : BigInt(0))
       : after > 0 && price.units > 0
         ? (price.cents * after + price.units / BigInt(2)) / price.units
         : BigInt(0);

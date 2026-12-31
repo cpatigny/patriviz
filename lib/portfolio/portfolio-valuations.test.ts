@@ -26,6 +26,44 @@ import {
 } from '@/tests/support/portfolio-builders';
 
 describe('portfolio valuations', () => {
+  it.each([
+    { kind: 'SELL', amount: '990.00' },
+    { kind: 'ARBITRAGE_OUT', amount: '1000.00' },
+  ] as const)(
+    'deducts the gross disposal exactly once for $kind with fees',
+    ({ kind, amount }) => {
+      const support = { portfolioPositionId: 'position-1', quantity: null };
+      const [latest] = calculatePortfolioAccountValuationTimeline(
+        [
+          createTransaction({
+            ...support,
+            id: 'purchase',
+            kind: 'BUY',
+            amount: '10000.00',
+            executedAt: new Date('2026-01-01'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'disposal',
+            kind,
+            amount,
+            feeAmount: '10.00',
+            executedAt: new Date('2026-03-01'),
+          }),
+        ],
+        [
+          createSnapshot({
+            valuedAt: new Date('2026-02-01'),
+            value: '12000.00',
+          }),
+        ],
+        [createPosition()],
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      );
+      expect(latest?.positionValueTotal).toBe('11000.00');
+    },
+  );
+
   it('preserves amount-only gains when a sale equals the original contribution', () => {
     const movement = {
       portfolioPositionId: 'position-1',
