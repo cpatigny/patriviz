@@ -182,7 +182,10 @@ export function filterMoneyChartTimelineByRange<
     ...timeline.map((point) => point.valuedAt.getTime()),
   );
   const cutoff = new Date(latestTimestamp);
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - selectedRange.months);
+  const day = cutoff.getUTCDate();
+  // Day zero of the following month avoids rolling a 31st into the next month.
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - selectedRange.months + 1, 0);
+  cutoff.setUTCDate(Math.min(day, cutoff.getUTCDate()));
 
   return timeline.filter(
     (point) => point.valuedAt.getTime() >= cutoff.getTime(),
