@@ -1,5 +1,4 @@
 /** @fileoverview Reuse only successful CI evidence for an identical GitHub PR merge. */
-const { appendFileSync } = require('node:fs');
 
 /** Direct pushes, changed bases and missing evidence always run full CI. */
 async function hasVerifiedMerge({ sha, before, repository, read }) {
@@ -60,9 +59,10 @@ if (require.main === module) {
     repository,
     read,
   })
-    .then((reuse) =>
-      appendFileSync(process.env.GITHUB_OUTPUT, 'reuse=' + reuse + '\n'),
-    )
+    .then(async (reuse) => {
+      const { appendFile } = await import('node:fs/promises');
+      await appendFile(process.env.GITHUB_OUTPUT, 'reuse=' + reuse + '\n');
+    })
     .catch(() =>
       console.warn('No verified merge evidence available. Running full CI.'),
     );
