@@ -3,11 +3,13 @@
  * surface.
  */
 
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
 import { deleteUserAccountInTransaction } from '@/lib/auth/account-deletion-repository';
 import {
+  recordPrivateAdminDecision,
   findAdminBillingOperationsByTargetUserId,
   type AdminBillingOperationSummary,
 } from '@/lib/billing/admin-billing-operation-repository';
@@ -588,8 +590,19 @@ export async function updateAdminAccountStatus(
         };
       }
 
+      const legacy = isLegacyBillingEnabled();
+      if (!legacy && targetUser.status !== input.status) {
+        await recordPrivateAdminDecision(transaction, {
+          action: 'BAN',
+          adminUserId: input.currentUserId,
+          internalNote: input.internalNote ?? null,
+          reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
+          targetProfileId: targetUser.profileId,
+          targetUserId: targetUser.id,
+        });
+      }
       const cancellationResult =
-        targetUser.status === input.status
+        !legacy || targetUser.status === input.status
           ? ({ canceled: false, ok: true } as const)
           : await cancelAdminBillingSubscriptionForProfile({
               action: 'BAN',
@@ -739,7 +752,7 @@ export async function deleteAdminAccount(
     };
   }
 
-  return prisma.$transaction(async (transaction) => {
+  const outcome = await prisma.$transaction(async (transaction) => {
     const targetUser = await lockAdminTargetUserForMutation(
       transaction,
       input.userId,
@@ -748,7 +761,7 @@ export async function deleteAdminAccount(
     if (!targetUser) {
       return {
         code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
-        ok: false,
+        ok: false as const,
       };
     }
 
@@ -761,27 +774,30 @@ export async function deleteAdminAccount(
     if (policyRejection) {
       return {
         code: policyRejection,
-        ok: false,
+        ok: false as const,
       };
     }
 
-    const cancellationResult = await cancelAdminBillingSubscriptionForProfile({
-      action: 'ADMIN_DELETE',
-      adminUserId: input.currentUserId,
-      internalNote: 'Suppression administrateur du compte utilisateur.',
-      reason: ADMIN_BILLING_OPERATION_REASONS.other,
-      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
-      targetProfileId: targetUser.profileId,
-      targetUserId: targetUser.id,
-    });
+    if (isLegacyBillingEnabled()) {
+      const cancellationResult = await cancelAdminBillingSubscriptionForProfile(
+        {
+          action: 'ADMIN_DELETE',
+          adminUserId: input.currentUserId,
+          internalNote: 'Suppression administrateur du compte utilisateur.',
+          reason: ADMIN_BILLING_OPERATION_REASONS.other,
+          refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+          targetProfileId: targetUser.profileId,
+          targetUserId: targetUser.id,
+        },
+      );
 
-    if (!cancellationResult.ok) {
-      return {
-        code: DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
-        ok: false,
-      };
+      if (!cancellationResult.ok) {
+        return {
+          code: DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
+          ok: false as const,
+        };
+      }
     }
-
     const deletionResult = await deleteUserAccountInTransaction(transaction, {
       cancelBillingSubscription: false,
       deletedAt: new Date(),
@@ -793,12 +809,24 @@ export async function deleteAdminAccount(
     if (!deletionResult.ok) {
       return {
         code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
-        ok: false,
+        ok: false as const,
       };
     }
 
-    return { ok: true };
+    if (!isLegacyBillingEnabled()) {
+      await recordPrivateAdminDecision(transaction, {
+        action: 'ADMIN_DELETE',
+        adminUserId: input.currentUserId,
+        reason: ADMIN_BILLING_OPERATION_REASONS.other,
+        targetProfileId: targetUser.profileId,
+        targetUserId: targetUser.id,
+      });
+    }
+    return deletionResult;
   });
+  if (!outcome.ok) return outcome;
+  await outcome.invalidateCaches();
+  return { ok: true };
 }
 
 /**

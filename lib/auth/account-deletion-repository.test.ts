@@ -5,6 +5,16 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 jest.mock('server-only', () => ({}));
+const legacyBilling = jest.fn(() => false);
+jest.mock('@/lib/config/private-app-mode', () => ({
+  isLegacyBillingEnabled: legacyBilling,
+}));
+const invalidateDashboard = jest.fn();
+const invalidateAccount = jest.fn();
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidateDashboardCachesForProfile: invalidateDashboard,
+  invalidateAccountCachesForProfile: invalidateAccount,
+}));
 
 type DeleteManyMock = (args: unknown) => Promise<unknown>;
 type FindFirstMock = (args: unknown) => Promise<unknown>;
@@ -21,7 +31,11 @@ const cancelBillingSubscriptionForProfileMock =
 const eraseStripeCustomerForProfileMock = jest.fn() as jest.MockedFunction<
   (profileId: string) => Promise<{ ok: boolean; status: string }>
 >;
+const queryRawMock = jest.fn<() => Promise<{ id: string }[]>>();
 const transactionMock = {
+  portfolioCorporateAction: { deleteMany: jest.fn<DeleteManyMock>() },
+  portfolioProfileAnalyticsAggregate: { deleteMany: jest.fn<DeleteManyMock>() },
+  portfolioProfileTimelineAggregate: { deleteMany: jest.fn<DeleteManyMock>() },
   analyticsJourney: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
@@ -66,7 +80,7 @@ const transactionMock = {
 const prismaMock = {
   $transaction: jest.fn(
     async (callback: (client: typeof transactionMock) => Promise<unknown>) =>
-      callback(transactionMock),
+      callback({ ...transactionMock, $queryRaw: queryRawMock }),
   ),
   user: {
     findFirst: userFindFirstMock,
@@ -94,6 +108,10 @@ jest.mock('@/lib/config/server-env', () => ({
 describe('account deletion repository', () => {
   beforeEach(() => {
     prismaMock.$transaction.mockClear();
+    queryRawMock.mockResolvedValue([{ id: 'profile-1' }]);
+    legacyBilling.mockReturnValue(false);
+    invalidateDashboard.mockClear();
+    invalidateAccount.mockClear();
     cancelBillingSubscriptionForProfileMock.mockReset();
     cancelBillingSubscriptionForProfileMock.mockResolvedValue({
       canceled: false,
@@ -122,6 +140,11 @@ describe('account deletion repository', () => {
 
   it('removes owned data before anonymizing the user and profile', async () => {
     userFindFirstMock.mockResolvedValue({
+      profile: {
+        id: 'profile-1',
+        portfolioAccounts: [{ id: 'account-1' }],
+        taxCapitalLossCarryforwards: [],
+      },
       email: 'owner@example.com',
       id: 'user-1',
       profileId: 'profile-1',
@@ -139,7 +162,26 @@ describe('account deletion repository', () => {
     expect(transactionMock.session.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1' },
     });
-    expect(eraseStripeCustomerForProfileMock).toHaveBeenCalledWith('profile-1');
+    expect(eraseStripeCustomerForProfileMock).not.toHaveBeenCalled();
+    expect(cancelBillingSubscriptionForProfileMock).not.toHaveBeenCalled();
+    expect(
+      transactionMock.portfolioProfileAnalyticsAggregate.deleteMany,
+    ).toHaveBeenCalledWith({ where: { profileId: 'profile-1' } });
+    expect(
+      transactionMock.portfolioProfileTimelineAggregate.deleteMany,
+    ).toHaveBeenCalledWith({ where: { profileId: 'profile-1' } });
+    expect(
+      transactionMock.portfolioCorporateAction.deleteMany,
+    ).toHaveBeenCalledWith({
+      where: { portfolioAccount: { profileId: 'profile-1' } },
+    });
+    expect(invalidateDashboard).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'profile-1' }),
+    );
+    expect(invalidateAccount).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      accountId: 'account-1',
+    });
     expect(
       transactionMock.portfolioValuationSnapshot.deleteMany,
     ).toHaveBeenCalledWith({
@@ -229,6 +271,8 @@ describe('account deletion repository', () => {
   });
 
   it('stops deletion when Stripe subscription cancellation fails', async () => {
+    legacyBilling.mockReturnValue(true);
+    userFindFirstMock.mockResolvedValue({ id: 'user-1' });
     cancelBillingSubscriptionForProfileMock.mockResolvedValue({ ok: false });
     const { deleteUserAccount } = await import('./account-deletion-repository');
 
@@ -249,10 +293,16 @@ describe('account deletion repository', () => {
 
   it('continues local account deletion when best-effort Stripe customer erasure fails', async () => {
     userFindFirstMock.mockResolvedValue({
+      profile: {
+        id: 'profile-1',
+        portfolioAccounts: [{ id: 'account-1' }],
+        taxCapitalLossCarryforwards: [],
+      },
       email: 'owner@example.com',
       id: 'user-1',
       profileId: 'profile-1',
     });
+    legacyBilling.mockReturnValue(true);
     eraseStripeCustomerForProfileMock.mockResolvedValue({
       ok: false,
       status: 'failed',

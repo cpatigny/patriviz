@@ -9,6 +9,7 @@ import {
   it,
   jest,
 } from '@jest/globals';
+import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
 import { findProfileDataExport } from '@/lib/auth/data-export-repository';
 import { prisma } from '@/lib/prisma';
 import {
@@ -26,6 +27,74 @@ describe('profile data lifecycle', () => {
   afterAll(async () => {
     await prisma.$disconnect();
     await disconnectTestDb();
+  });
+
+  it('erases split history and profile aggregates while preserving another profile', async () => {
+    const user = await seedUser({ email: 'delete@example.test' });
+    const other = await seedUser({ email: 'keep@example.test' });
+    const { id: portfolioAccountId } = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'PEA',
+      kind: 'PEA',
+    });
+    const { id: portfolioPositionId } = await seedPortfolioPosition({
+      accountId: portfolioAccountId,
+      label: 'ETF',
+      assetType: 'ETF',
+    });
+    await prisma.portfolioCorporateAction.create({
+      data: {
+        portfolioAccountId,
+        portfolioPositionId,
+        kind: 'SPLIT',
+        effectiveAt: new Date('2026-03-10'),
+        intradayOrder: 1,
+        ratioNumerator: 2,
+        ratioDenominator: 1,
+        resultingQuantity: 4,
+        resultingQuantitySource: 'REPORTED',
+      },
+    });
+    for (const { profileId } of [user, other]) {
+      await prisma.portfolioProfileAnalyticsAggregate.create({
+        data: { profileId, version: 1, latestTotalValue: 1200 },
+      });
+      await prisma.portfolioProfileTimelineAggregate.create({
+        data: {
+          profileId,
+          version: 1,
+          periodKey: 'all',
+          kind: 'WEALTH',
+          granularity: 'DAILY',
+          value: [1200],
+        },
+      });
+    }
+    await expect(
+      deleteUserAccount({
+        profileId: user.profileId,
+        userId: user.id,
+        email: user.email,
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(
+      await prisma.portfolioCorporateAction.count({
+        where: { portfolioAccountId },
+      }),
+    ).toBe(0);
+    for (const { profileId } of [user, other]) {
+      const expected = profileId === user.profileId ? 0 : 1;
+      expect(
+        await prisma.portfolioProfileAnalyticsAggregate.count({
+          where: { profileId },
+        }),
+      ).toBe(expected);
+      expect(
+        await prisma.portfolioProfileTimelineAggregate.count({
+          where: { profileId },
+        }),
+      ).toBe(expected);
+    }
   });
 
   it('exports tied pages exactly once, including contract, split and intraday order', async () => {
