@@ -1,6 +1,4 @@
-/** @jest-environment node */
 import { describe, expect, it } from '@jest/globals';
-import { JSDOM } from 'jsdom';
 import { renderWithdrawalReceiptHtml } from './withdrawal-email-template';
 
 const declaration = {
@@ -15,8 +13,10 @@ const declaration = {
 
 describe('withdrawal receipt HTML', () => {
   it('shows the immutable declaration with readable Paris dates and no payment confirmation', () => {
-    const document = new JSDOM(renderWithdrawalReceiptHtml(declaration)).window
-      .document;
+    const document = new DOMParser().parseFromString(
+      renderWithdrawalReceiptHtml(declaration),
+      'text/html',
+    );
     expect(document.documentElement.lang).toBe('fr');
     expect(document.querySelector('h1')?.textContent).toBe(
       'Votre rétractation est enregistrée',
@@ -46,7 +46,7 @@ describe('withdrawal receipt HTML', () => {
   it('escapes every interpolated value instead of accepting markup or tracking resources', () => {
     const malicious =
       '<img src="https://attacker.test/pixel" onerror="alert(1)"> & \' "';
-    const document = new JSDOM(
+    const document = new DOMParser().parseFromString(
       renderWithdrawalReceiptHtml({
         ...declaration,
         id: malicious,
@@ -54,7 +54,8 @@ describe('withdrawal receipt HTML', () => {
         name: malicious,
         email: malicious,
       }),
-    ).window.document;
+      'text/html',
+    );
     expect(document.querySelectorAll('img, script, [onerror]')).toHaveLength(0);
     expect(document.body.textContent?.split(malicious)).toHaveLength(5);
   });

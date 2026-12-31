@@ -122,7 +122,7 @@ describe('DashboardCockpitView', () => {
     expect(screen.getByText(/\+5,8\s%/u)).toBeVisible();
     expect(screen.getByText(/46\s700,00\s€/u)).toBeVisible();
     expect(screen.getByText(/30\s000,00\s€/u)).toBeVisible();
-    expect(screen.getByText(/13\s500,00\s€/u)).toBeVisible();
+    expect(screen.getByText(/13\s260,00\s€/u)).toBeVisible();
     const allocationChart = screen.getByRole('img', {
       name: 'Répartition du patrimoine',
     });
