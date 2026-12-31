@@ -535,6 +535,33 @@ export async function updateAdminAccountRole(
   });
 }
 
+/** Persist the local ban reason even when commercial billing is retired. */
+async function recordAccountBan(
+  transaction: Prisma.TransactionClient,
+  input: UpdateAdminAccountStatusInput,
+  targetUser: { id: string; profileId: string },
+) {
+  const operation = {
+    action: 'BAN' as const,
+    adminUserId: input.currentUserId,
+    internalNote: input.internalNote ?? null,
+    reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
+    targetProfileId: targetUser.profileId,
+    targetUserId: targetUser.id,
+  };
+  if (!isLegacyBillingEnabled()) {
+    await recordPrivateAdminDecision(transaction, operation);
+    return true;
+  }
+  const cancellation = await cancelAdminBillingSubscriptionForProfile({
+    ...operation,
+    refundPolicy:
+      input.refundPolicy ??
+      ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+  });
+  return cancellation.ok;
+}
+
 /**
  * Updates a persisted user's access status from the admin user-management
  * surface while preserving owner/admin safety invariants.
@@ -590,33 +617,10 @@ export async function updateAdminAccountStatus(
         };
       }
 
-      const legacy = isLegacyBillingEnabled();
-      if (!legacy && targetUser.status !== input.status) {
-        await recordPrivateAdminDecision(transaction, {
-          action: 'BAN',
-          adminUserId: input.currentUserId,
-          internalNote: input.internalNote ?? null,
-          reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
-          targetProfileId: targetUser.profileId,
-          targetUserId: targetUser.id,
-        });
-      }
-      const cancellationResult =
-        !legacy || targetUser.status === input.status
-          ? ({ canceled: false, ok: true } as const)
-          : await cancelAdminBillingSubscriptionForProfile({
-              action: 'BAN',
-              adminUserId: input.currentUserId,
-              internalNote: input.internalNote ?? null,
-              reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
-              refundPolicy:
-                input.refundPolicy ??
-                ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
-              targetProfileId: targetUser.profileId,
-              targetUserId: targetUser.id,
-            });
-
-      if (!cancellationResult.ok) {
+      if (
+        targetUser.status !== input.status &&
+        !(await recordAccountBan(transaction, input, targetUser))
+      ) {
         return {
           code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
           ok: false,
