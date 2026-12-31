@@ -18,10 +18,7 @@ import {
 } from '@/lib/billing/billing-usage';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
-import {
-  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
-  recomputePortfolioAnalyticsForTouchedAccounts,
-} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import { recomputeAccountAnalytics } from '@/app/accounts/_services/recompute-account-analytics';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
   deletePrismaPortfolioValuationSnapshot,
@@ -258,7 +255,7 @@ export async function createPortfolioValuationSnapshotAction(
   }
 
   timing.start('analyticsRecomputeMs');
-  await recomputePortfolioAnalyticsAfterValuationMutation(
+  await recomputeAccountAnalytics(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
@@ -353,7 +350,7 @@ export async function updatePortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  await recomputePortfolioAnalyticsAfterValuationMutation(
+  await recomputeAccountAnalytics(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
@@ -462,10 +459,7 @@ export async function deletePortfolioValuationSnapshotAction(
   }
 
   timing.start('analyticsRecomputeMs');
-  await recomputePortfolioAnalyticsAfterValuationMutation(
-    currentProfile.profile.id,
-    accountId,
-  );
+  await recomputeAccountAnalytics(currentProfile.profile.id, accountId);
   timing.end('analyticsRecomputeMs');
   timing.start('cacheInvalidationMs');
   await invalidateValuationMutationCaches(accountId, currentProfile.profile);
@@ -534,17 +528,6 @@ function writeSlowValuationMutationTiming(
       ...fields,
     },
     level: 'warn',
-  });
-}
-
-async function recomputePortfolioAnalyticsAfterValuationMutation(
-  profileId: string,
-  accountId: string,
-) {
-  await recomputePortfolioAnalyticsForTouchedAccounts({
-    accountIds: [accountId],
-    profileId,
-    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
   });
 }
 

@@ -33,10 +33,7 @@ import {
   type PortfolioImportBatchWithRows,
   type PortfolioImportRowStatusCounts,
 } from '@/lib/portfolio/imports/portfolio-import-repository';
-import {
-  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
-  recomputePortfolioAnalyticsForTouchedAccounts,
-} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import { recomputeAccountAnalytics } from '@/app/accounts/_services/recompute-account-analytics';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
   applyPortfolioValuationsImportBatch,
@@ -423,7 +420,7 @@ async function handlePortfolioImportApplyResult(input: {
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
   }
 
-  await recomputePortfolioAnalyticsAfterImportMutation(profile.id, accountId);
+  await recomputeAccountAnalytics(profile.id, accountId);
   await invalidatePortfolioCachesForAccount({ accountId, profile });
 
   const preview = await loadPortfolioImportBatchPreview({
@@ -699,17 +696,6 @@ function createImportRateLimitScope(
   kind: PortfolioImportKind | null,
 ) {
   return [accountId, kind].filter(Boolean).join(':') || undefined;
-}
-
-async function recomputePortfolioAnalyticsAfterImportMutation(
-  profileId: string,
-  accountId: string,
-) {
-  await recomputePortfolioAnalyticsForTouchedAccounts({
-    accountIds: [accountId],
-    profileId,
-    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
-  });
 }
 
 function getPortfolioImportLogCounts(

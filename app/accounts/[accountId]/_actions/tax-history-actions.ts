@@ -15,10 +15,7 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { PORTFOLIO_TAX_LOT_KINDS } from '@/lib/constants/portfolio';
-import {
-  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
-  recomputePortfolioAnalyticsForTouchedAccounts,
-} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import { recomputeAccountAnalytics } from '@/app/accounts/_services/recompute-account-analytics';
 import {
   createPrismaPortfolioTaxLot,
   deletePrismaPortfolioTaxLot,
@@ -117,10 +114,7 @@ export async function createPortfolioTaxHistoryAction(
     });
   }
 
-  await recomputePortfolioAnalyticsAfterTaxHistoryMutation(
-    currentProfile.profile.id,
-    accountId,
-  );
+  await recomputeAccountAnalytics(currentProfile.profile.id, accountId);
   await revalidateTaxHistoryPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -180,10 +174,7 @@ export async function updatePortfolioTaxHistoryAction(
     });
   }
 
-  await recomputePortfolioAnalyticsAfterTaxHistoryMutation(
-    currentProfile.profile.id,
-    accountId,
-  );
+  await recomputeAccountAnalytics(currentProfile.profile.id, accountId);
   await revalidateTaxHistoryPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -240,7 +231,7 @@ export async function deletePortfolioTaxHistoryAction(
     });
   }
 
-  await recomputePortfolioAnalyticsAfterTaxHistoryMutation(
+  await recomputeAccountAnalytics(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
@@ -327,17 +318,6 @@ async function revalidateTaxHistoryPaths(
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
-}
-
-async function recomputePortfolioAnalyticsAfterTaxHistoryMutation(
-  profileId: string,
-  accountId: string,
-) {
-  await recomputePortfolioAnalyticsForTouchedAccounts({
-    accountIds: [accountId],
-    profileId,
-    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
-  });
 }
 
 function getPersistableTaxLotData<

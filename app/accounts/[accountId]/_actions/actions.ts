@@ -20,10 +20,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
-import {
-  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
-  recomputePortfolioAnalyticsForTouchedAccounts,
-} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import { recomputeAccountAnalytics } from '@/app/accounts/_services/recompute-account-analytics';
 import {
   archivePrismaPortfolioPosition,
   countPrismaPortfolioTransactionsForPosition,
@@ -161,7 +158,7 @@ export async function createPortfolioPositionAction(
     return getCreatePortfolioPositionServiceErrorState(result.code, formData);
   }
 
-  await recomputePortfolioAnalyticsAfterPositionMutation(
+  await recomputeAccountAnalytics(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
@@ -233,7 +230,7 @@ export async function updatePortfolioPositionAction(
     return getUpdatePortfolioPositionServiceErrorState(result.code, formData);
   }
 
-  await recomputePortfolioAnalyticsAfterPositionMutation(
+  await recomputeAccountAnalytics(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
@@ -311,7 +308,7 @@ export async function deletePortfolioPositionAction(
     });
   }
 
-  await recomputePortfolioAnalyticsAfterPositionMutation(
+  await recomputeAccountAnalytics(
     currentProfile.profile.id,
     parsedFormData.data.accountId,
   );
@@ -373,7 +370,7 @@ export async function archivePortfolioPositionAction(
   );
 
   if (result.ok) {
-    await recomputePortfolioAnalyticsAfterPositionMutation(
+    await recomputeAccountAnalytics(
       currentProfile.profile.id,
       parsedFormData.data.accountId,
     );
@@ -433,7 +430,7 @@ export async function restorePortfolioPositionAction(
   );
 
   if (result.ok) {
-    await recomputePortfolioAnalyticsAfterPositionMutation(
+    await recomputeAccountAnalytics(
       currentProfile.profile.id,
       parsedFormData.data.accountId,
     );
@@ -448,17 +445,6 @@ export async function restorePortfolioPositionAction(
 
 function readActionScope(formData: FormData, key: string) {
   return formData.get(key)?.toString().trim() || undefined;
-}
-
-async function recomputePortfolioAnalyticsAfterPositionMutation(
-  profileId: string,
-  accountId: string,
-) {
-  await recomputePortfolioAnalyticsForTouchedAccounts({
-    accountIds: [accountId],
-    profileId,
-    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
-  });
 }
 
 function getPortfolioPositionRateLimitErrorState(
