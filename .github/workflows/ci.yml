@@ -158,7 +158,7 @@ jobs:
 
       - name: Install Playwright browsers
         timeout-minutes: 15
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run Playwright tests
         run: npm run test:e2e
