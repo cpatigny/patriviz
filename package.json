@@ -57,7 +57,8 @@
     "minimatch@>=7 <11.0.31": "11.0.31",
     "mysql2": "3.27.0",
     "picomatch@>=4 <5": "$picomatch",
-    "postcss": "8.5.26"
+    "postcss": "8.5.26",
+    "parse5": "8.1.1"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
