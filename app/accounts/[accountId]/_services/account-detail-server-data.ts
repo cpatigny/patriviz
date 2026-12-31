@@ -423,22 +423,6 @@ function memoizeRequestLoader<T>(load: () => Promise<T>) {
 }
 
 /**
- * Loads and derives the server-owned account-detail data passed to the page.
- *
- * @param input Profile, account, and current history query state.
- * @returns Account summary, tab data, fiscal data, and paginated histories.
- */
-export async function loadAccountDetailServerData(
-  input: LoadAccountDetailServerDataInput,
-): Promise<AccountDetailContentServerData> {
-  return loadAccountDetailContentServerData({
-    account: input.account,
-    dataLoaders: createAccountDetailServerDataLoaders(input),
-    profile: input.profile,
-  });
-}
-
-/**
  * Resolves the minimal data required by account header actions.
  *
  * @param input Shared account detail loaders.

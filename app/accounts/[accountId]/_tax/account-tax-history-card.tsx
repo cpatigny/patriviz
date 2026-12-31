@@ -444,21 +444,6 @@ function LazyAccountTaxImportAccordion({
   );
 }
 
-/**
- * Checks whether the account kind has fiscal history or import surfaces.
- *
- * @param accountKind Account wrapper kind.
- * @returns True when the fiscal-history card can render content.
- */
-export function supportsPortfolioAccountTaxHistory(
-  accountKind: PortfolioAccountSummary['kind'],
-) {
-  return (
-    getTaxHistoryKindOptions(accountKind).length > 0 ||
-    Boolean(getTaxImportConfig(accountKind))
-  );
-}
-
 function AccountTaxHistoryHeader({ embedded }: { embedded: boolean }) {
   return (
     <div className="space-y-2">

@@ -14,9 +14,6 @@ export const ACCOUNT_TABLE_HEAD_CLASS = 'px-4 py-4 text-muted-foreground';
 export const ACCOUNT_TABLE_LEADING_HEAD_CLASS =
   'px-6 py-4 text-muted-foreground';
 
-/** Shared desktop table cell spacing and muted text treatment. */
-export const ACCOUNT_TABLE_MUTED_CELL_CLASS = 'px-4 py-4 text-muted-foreground';
-
 /** Shared desktop table cell spacing for first columns. */
 export const ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS =
   'px-6 py-4 text-muted-foreground';

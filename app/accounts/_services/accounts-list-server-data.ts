@@ -46,7 +46,6 @@ import {
 } from './accounts-list-query';
 
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
-export const ACCOUNTS_LIST_PAGE_QUERY_PARAM = 'page';
 export const ACCOUNTS_LIST_PAGE_SIZE = 9;
 const ACCOUNT_CATEGORY_ORDER = [
   PORTFOLIO_ACCOUNT_CATEGORIES.investment,

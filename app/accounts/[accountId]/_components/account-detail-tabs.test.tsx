@@ -11,11 +11,12 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('opPage=2'),
 }));
 
-describe('AccountDetailTabs', () => {
+describe('AccountDetailNavigation', () => {
   it('renders the default positions tab immediately without an intermediate skeleton', async () => {
-    const { AccountDetailTabs } = await import('./account-detail-tabs');
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
     const { container } = render(
-      <AccountDetailTabs
+      <AccountDetailNavigation
         activePanel={<section>Supports panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
@@ -28,10 +29,11 @@ describe('AccountDetailTabs', () => {
   });
 
   it('renders the URL-selected operations tab immediately on first paint', async () => {
-    const { AccountDetailTabs } = await import('./account-detail-tabs');
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
 
     render(
-      <AccountDetailTabs
+      <AccountDetailNavigation
         activePanel={<section>Transactions panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
@@ -52,10 +54,11 @@ describe('AccountDetailTabs', () => {
   });
 
   it('uses banking labels for single-balance savings tabs', async () => {
-    const { AccountDetailTabs } = await import('./account-detail-tabs');
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
 
     render(
-      <AccountDetailTabs
+      <AccountDetailNavigation
         activePanel={<section>Mouvements panel</section>}
         accountKind="LIVRET_A"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
@@ -74,10 +77,11 @@ describe('AccountDetailTabs', () => {
   });
 
   it('keeps the fiscal destination available through the shared navigation for eligible accounts', async () => {
-    const { AccountDetailTabs } = await import('./account-detail-tabs');
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
 
     render(
-      <AccountDetailTabs
+      <AccountDetailNavigation
         activePanel={<section>Fiscalité du compte</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.fiscal}
@@ -91,10 +95,11 @@ describe('AccountDetailTabs', () => {
   });
 
   it('marks the clicked tab active while the server navigation is pending', async () => {
-    const { AccountDetailTabs } = await import('./account-detail-tabs');
+    const { AccountDetailNavigation } =
+      await import('./account-detail-navigation');
 
     render(
-      <AccountDetailTabs
+      <AccountDetailNavigation
         activePanel={<section>Supports panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}

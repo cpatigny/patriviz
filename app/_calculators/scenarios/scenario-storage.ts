@@ -101,29 +101,6 @@ export function writeStoredScenarios(
   }
 }
 
-/**
- * Removes every saved calculator scenario from localStorage.
- *
- * @returns True when storage was reachable.
- */
-export function clearStoredScenarios(
-  key: string = CALCULATOR_SCENARIO_STORAGE_KEY,
-) {
-  const storage = getLocalStorage();
-
-  if (!storage) {
-    return false;
-  }
-
-  try {
-    storage.removeItem(key);
-
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function getLocalStorage() {
   if (typeof window === 'undefined') {
     return null;

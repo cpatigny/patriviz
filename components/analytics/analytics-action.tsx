@@ -33,14 +33,6 @@ type AnalyticsActionLinkProps = Omit<
     onClick?: React.MouseEventHandler<HTMLAnchorElement> | undefined;
   };
 
-type AnalyticsActionButtonProps = Omit<
-  React.ComponentProps<'button'>,
-  'onClick'
-> &
-  PublicActionAnalyticsProps & {
-    onClick?: React.MouseEventHandler<HTMLButtonElement> | undefined;
-  };
-
 type AnalyticsTrackedActionLinkProps = Omit<
   React.ComponentProps<typeof ActionLink>,
   'onClick'
@@ -125,38 +117,6 @@ export function AnalyticsTrackedActionLink({
 }: AnalyticsTrackedActionLinkProps) {
   return (
     <ActionLink
-      {...props}
-      onClick={(event) => {
-        capturePublicAction({
-          action,
-          calculatorType,
-          destinationPathname,
-          pathname,
-          source,
-        });
-        onClick?.(event);
-      }}
-    />
-  );
-}
-
-/**
- * Button wrapper for public pages that captures only enum metadata.
- *
- * @param props Button props and strict analytics metadata.
- * @returns A tracked button.
- */
-export function AnalyticsActionButton({
-  action,
-  calculatorType,
-  destinationPathname,
-  onClick,
-  pathname,
-  source,
-  ...props
-}: AnalyticsActionButtonProps) {
-  return (
-    <button
       {...props}
       onClick={(event) => {
         capturePublicAction({

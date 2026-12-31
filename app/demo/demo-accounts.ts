@@ -198,12 +198,3 @@ export const demoAccounts: readonly DemoAccount[] = [
 export function getDemoAccount(id: string): DemoAccount | undefined {
   return demoAccounts.find((account) => account.id === id);
 }
-
-/** Formats fictional euro values consistently across the demo. */
-export function formatDemoEuro(value: number): string {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}

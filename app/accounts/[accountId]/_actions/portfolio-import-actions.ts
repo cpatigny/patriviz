@@ -30,7 +30,6 @@ import { writeServerLog } from '@/lib/observability/server-logger';
 import {
   getPrismaPortfolioImportBatchWithRowsForProfile,
   updatePrismaPortfolioImportBatchStatus,
-  updatePrismaPortfolioImportRowsStatus,
   type PortfolioImportBatchWithRows,
   type PortfolioImportRowStatusCounts,
 } from '@/lib/portfolio/imports/portfolio-import-repository';
@@ -523,68 +522,6 @@ export async function rejectPortfolioImportBatchAction(
     batch: null,
     focusField: null,
     message: 'Import rejeté. Aucune donnée patrimoniale n’a été modifiée.',
-  });
-}
-
-/**
- * Ignores one staged import row before applying the batch.
- *
- * @param previousState Previous action state from `useActionState`.
- * @param formData Browser form payload containing the batch and row ids.
- * @returns Updated preview for the batch.
- */
-export async function rejectPortfolioImportRowAction(
-  previousState: PortfolioImportActionState = getInitialPortfolioImportActionState(),
-  formData: FormData,
-): Promise<PortfolioImportActionState> {
-  void previousState;
-
-  const currentProfile = await requireCurrentProfile({
-    enforceGlobalLegalAcceptance: true,
-  });
-  const batchId = readRequiredFormString(formData, 'batchId');
-  const rowId = readRequiredFormString(formData, 'rowId');
-  const rateLimit = await enforceCurrentProfileRateLimit({
-    action: 'rejectPortfolioImportRowAction',
-    currentProfile,
-    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
-    scope: rowId || batchId || undefined,
-  });
-
-  if (!rateLimit.ok) {
-    return getPortfolioImportErrorState(rateLimit.message);
-  }
-
-  if (!batchId || !rowId) {
-    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
-  }
-
-  const updatedRows = await updatePrismaPortfolioImportRowsStatus({
-    batchId,
-    profileId: currentProfile.profile.id,
-    rowIds: [rowId],
-    status: PORTFOLIO_IMPORT_ROW_STATUSES.ignored,
-  });
-
-  if (updatedRows === 0) {
-    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
-  }
-
-  const preview = await loadPortfolioImportBatchPreview({
-    batchId,
-    profileId: currentProfile.profile.id,
-  });
-
-  writePortfolioImportLog('portfolio_import.row_ignored', {
-    batchId,
-    rowId,
-    ...getPortfolioImportLogCounts(preview),
-  });
-
-  return actionSuccessState({
-    batch: preview,
-    focusField: null,
-    message: 'Ligne ignorée pour cet import.',
   });
 }
 
