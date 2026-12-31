@@ -35,6 +35,10 @@ for (const width of [390, 1280]) {
         'href',
         `https://patriviz.com${route}`,
       );
+      // Session resolution replaces the anonymous menu and its theme trigger.
+      await expect(
+        page.locator('header a[href="/dashboard"]').first(),
+      ).toBeVisible();
       for (const theme of ['Clair', 'Sombre'] as const) {
         await chooseTheme(page, theme);
         expect(
