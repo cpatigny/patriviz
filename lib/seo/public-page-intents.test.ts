@@ -19,6 +19,9 @@ import {
 } from './public-page-intents';
 import type * as PublicPageIntentsModule from './public-page-intents';
 
+jest.mock('@/lib/auth/app-shell-runtime', () => ({
+  getAuthenticatedAppUser: async () => ({ id: 'test-user' }),
+}));
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => null,
 }));
