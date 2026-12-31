@@ -53,9 +53,9 @@
     "browserslist": "4.28.8",
     "deepmerge": "$deepmerge",
     "deepmerge-ts": "8.0.2",
-    "glob@>=9 <14.0.2": "14.0.6",
-    "minimatch@>=7 <11.0.1": "11.0.8",
-    "mysql2": "3.24.2",
+    "glob@>=9 <15.0.14": "15.0.20",
+    "minimatch@>=7 <11.0.31": "11.0.31",
+    "mysql2": "3.27.0",
     "picomatch@>=4 <5": "$picomatch",
     "postcss": "8.5.26"
   },
