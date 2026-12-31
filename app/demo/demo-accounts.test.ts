@@ -1,11 +1,28 @@
 import { demoAccounts, getDemoAccount } from './demo-accounts';
 import {
   demoDashboardKpiData,
+  demoDashboardActivityData,
+  demoDashboardCockpitData,
   demoDashboardAllocationData,
 } from './demo-dashboard-data';
 
 import { getDemoAccountDetailData } from './demo-account-detail-data';
 describe('fictional demo accounts', () => {
+  it('reconciles income, fees and year-end valuations', () => {
+    const { incomeBreakdown, incomeAndFees } = demoDashboardActivityData;
+    expect(
+      incomeBreakdown.reduce((sum, row) => sum + Number(row.value), 0),
+    ).toBe(Number(incomeAndFees.incomeTotal));
+    const { annualPerformanceRows, ytdReconciliation: ytd } =
+      demoDashboardCockpitData;
+    expect(
+      Number(ytd.income) + Number(ytd.marketEffect) - Number(ytd.fees),
+    ).toBe(Number(annualPerformanceRows[0]!.gainLossAmount));
+    for (const [i, row] of annualPerformanceRows.slice(1).entries()) {
+      expect(annualPerformanceRows[i]?.startValuedAt).toBe(row.endValuedAt);
+      expect(annualPerformanceRows[i]?.startValue).toBe(row.endValue);
+    }
+  });
   it('uses the same balances, positions and dated income across demo screens', () => {
     const allocation = demoDashboardAllocationData.assetTypeAllocation;
     expect(allocation.totalValue).toBe(331500);
