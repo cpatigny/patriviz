@@ -172,49 +172,39 @@ function getProposedPortfolioTransactionLedger(
   ignoredTransactionId: string | null,
 ) {
   if (!ignoredTransactionId) {
-    // New movements are appended after the day's existing trades and splits.
-    return [
-      ...transactions,
-      {
-        ...createPortfolioTransactionSummaryFromInput(input),
-        intradayOrder: Number.MAX_SAFE_INTEGER,
-      },
-    ];
+    return [...transactions, createPortfolioTransactionSummaryFromInput(input)];
   }
 
   return transactions.map((transaction) =>
     transaction.id === ignoredTransactionId
-      ? {
-          ...createPortfolioTransactionSummaryFromInput(
-            input,
-            ignoredTransactionId,
-            {
-              createdAt: transaction.createdAt,
-              updatedAt: transaction.updatedAt,
-            },
-          ),
-          intradayOrder: transaction.intradayOrder ?? 0,
-        }
+      ? createPortfolioTransactionSummaryFromInput(input, transaction)
       : transaction,
   );
 }
 
-function createPortfolioTransactionSummaryFromInput(
+/**
+ * Projects a proposed movement into the ledger used by service and persistence checks.
+ * New movements follow the day's trades and splits. Edits retain their original order.
+ *
+ * @param input Normalized movement awaiting persistence.
+ * @param existing Persisted movement when replacing a row.
+ * @returns A provisional row for chronological validation only.
+ */
+export function createPortfolioTransactionSummaryFromInput(
   input: PersistPortfolioTransactionInput,
-  id = '',
-  timestamps: { createdAt: Date; updatedAt: Date } = {
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
+  existing?: PortfolioTransactionSummary,
 ): PortfolioTransactionSummary {
   return {
-    id,
+    id: existing?.id ?? '',
+    intradayOrder: existing
+      ? (existing.intradayOrder ?? 0)
+      : Number.MAX_SAFE_INTEGER,
     amount: input.amount,
     assetIsin: input.assetIsin,
     assetLabel: input.assetLabel,
     assetSymbol: input.assetSymbol,
     assetType: input.assetType,
-    createdAt: timestamps.createdAt,
+    createdAt: existing?.createdAt ?? new Date(),
     currency: input.currency,
     description: input.description,
     executedAt: input.executedAt,
@@ -224,7 +214,7 @@ function createPortfolioTransactionSummaryFromInput(
     quantity: input.quantity,
     transactionGroupId: input.transactionGroupId ?? null,
     unitPrice: input.unitPrice,
-    updatedAt: timestamps.updatedAt,
+    updatedAt: existing?.updatedAt ?? new Date(),
   };
 }
 

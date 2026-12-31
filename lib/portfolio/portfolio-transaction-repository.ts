@@ -26,6 +26,7 @@ import {
   validatePersistedPositionOpeningIsFirstAndUnique,
   validatePersistedSellDoesNotExceedHolding,
 } from './portfolio-transactions';
+import { createPortfolioTransactionSummaryFromInput } from './portfolio-transaction-ledger-validation';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 import {
   assertPortfolioCalculationRowsWithinLimit,
@@ -967,10 +968,8 @@ export async function preparePrismaTransactionImport(
       const intradayOrder = nextOrder.get(day) ?? 0;
       nextOrder.set(day, intradayOrder + 1);
       const summary = {
-        ...createPortfolioTransactionSummaryFromInput(
-          input,
-          'pending-' + pending.length,
-        ),
+        ...createPortfolioTransactionSummaryFromInput(input),
+        id: 'pending-' + pending.length,
         intradayOrder,
       };
       pending.push({
@@ -1135,17 +1134,7 @@ export async function updatePrismaPortfolioTransaction(
       input.portfolioAccountId,
       transactions.map((transaction) =>
         transaction.id === transactionId
-          ? {
-              ...createPortfolioTransactionSummaryFromInput(
-                input,
-                transactionId,
-                {
-                  createdAt: transaction.createdAt,
-                  updatedAt: transaction.updatedAt,
-                },
-              ),
-              intradayOrder: transaction.intradayOrder ?? 0,
-            }
+          ? createPortfolioTransactionSummaryFromInput(input, transaction)
           : transaction,
       ),
     );
@@ -1565,36 +1554,6 @@ function getPortfolioTransactionDeletionIds(
         deletedTransaction.transactionGroupId,
     )
     .map((transaction) => transaction.id);
-}
-
-function createPortfolioTransactionSummaryFromInput(
-  input: PersistPortfolioTransactionInput,
-  id = '',
-  timestamps: { createdAt: Date; updatedAt: Date } = {
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-): PortfolioTransactionSummary {
-  return {
-    id,
-    intradayOrder: Number.MAX_SAFE_INTEGER,
-    amount: input.amount,
-    assetIsin: input.assetIsin,
-    assetLabel: input.assetLabel,
-    assetSymbol: input.assetSymbol,
-    assetType: input.assetType,
-    createdAt: timestamps.createdAt,
-    currency: input.currency,
-    description: input.description,
-    executedAt: input.executedAt,
-    feeAmount: input.feeAmount,
-    kind: input.kind,
-    portfolioPositionId: input.portfolioPositionId,
-    quantity: input.quantity,
-    transactionGroupId: input.transactionGroupId ?? null,
-    unitPrice: input.unitPrice,
-    updatedAt: timestamps.updatedAt,
-  };
 }
 
 async function validatePortfolioTransactionPositionScope(

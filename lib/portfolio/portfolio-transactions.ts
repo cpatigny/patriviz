@@ -51,6 +51,7 @@ import {
   type CreatePortfolioTransactionErrorCode,
 } from './portfolio-transaction-errors';
 import {
+  createPortfolioTransactionSummaryFromInput,
   validatePortfolioTransactionLedgerNeverNegative,
   validatePersistedPositionOpeningIsFirstAndUnique,
   validatePersistedSellDoesNotExceedHolding,
@@ -686,35 +687,6 @@ function mapPortfolioTransactionPersistenceError(error: unknown) {
   }
 
   throw error;
-}
-
-function createPortfolioTransactionSummaryFromInput(
-  input: PersistPortfolioTransactionInput,
-  id = '',
-  timestamps: { createdAt: Date; updatedAt: Date } = {
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-): PortfolioTransactionSummary {
-  return {
-    id,
-    amount: input.amount,
-    assetIsin: input.assetIsin,
-    assetLabel: input.assetLabel,
-    assetSymbol: input.assetSymbol,
-    assetType: input.assetType,
-    createdAt: timestamps.createdAt,
-    currency: input.currency,
-    description: input.description,
-    executedAt: input.executedAt,
-    feeAmount: input.feeAmount,
-    kind: input.kind,
-    portfolioPositionId: input.portfolioPositionId,
-    quantity: input.quantity,
-    transactionGroupId: input.transactionGroupId ?? null,
-    unitPrice: input.unitPrice,
-    updatedAt: timestamps.updatedAt,
-  };
 }
 
 function getIgnoredTransactionId(input: CreatePortfolioTransactionInput) {
