@@ -9,7 +9,12 @@ describe('CI fiscal workflow coverage', () => {
   it('runs fiscal checks and browser E2E coverage in CI', () => {
     const workflow = readFileSync(CI_WORKFLOW_PATH, 'utf8');
 
-    expect(workflow).toContain('npm run check:fiscal');
+    expect(workflow).toContain('npm run check:tax-freshness');
+    expect(workflow).toContain('workflow_dispatch:');
+    expect(workflow).toContain("needs.verify.result == 'success'");
+    expect(
+      readFileSync(join(process.cwd(), 'playwright.config.ts'), 'utf8'),
+    ).toContain('npm run build &&');
     expect(workflow).toContain('npm run test:run');
     expect(workflow).toContain('npm run test:integration');
     expect(workflow).toContain('npm run test:e2e');

@@ -5,9 +5,37 @@ on:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  merge-evidence:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: node scripts/verified-merge.cjs
+
   verify:
+    needs: merge-evidence
+    if: ${{ !cancelled() && needs.merge-evidence.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -85,8 +113,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Fiscal feature checks
-        run: npm run check:fiscal
+      # The full Jest suite includes all fiscal suites.
+      - name: Fiscal source freshness
+        run: npm run check:tax-freshness
 
       - name: Unit tests
         run: npm run test:run
@@ -94,12 +123,10 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
-      - name: Build
-        run: npm run build
-
   playwright:
     runs-on: ubuntu-latest
     needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
     timeout-minutes: 60
     services:
       postgres:
@@ -164,6 +191,23 @@ jobs:
 
       - name: Run Playwright tests
         run: npm run test:e2e
+
+      # Playwright builds the production app before starting the test server.
+      - name: Identify the tested merge tree
+        if: github.event_name == 'pull_request'
+        id: tree
+        run: |
+          git rev-parse 'HEAD^{tree}' > verified-tree.txt
+          echo "sha=$(cat verified-tree.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Record successful PR coverage
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-pr-${{ github.event.number }}-${{ steps.tree.outputs.sha }}
+          path: verified-tree.txt
+          retention-days: 7
+          overwrite: true
 
       - name: Upload Playwright failure artifacts
         if: failure()
