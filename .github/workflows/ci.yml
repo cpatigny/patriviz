@@ -42,6 +42,7 @@ jobs:
       CRON_SECRET: test-cron-secret-with-at-least-32-chars
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/patriviz_test?schema=public
       LEGAL_AUDIT_SECRET: test-legal-audit-secret-with-32-chars
+      PATRIVIZ_TEST_REDIS_PORT: '6379'
       REDIS_URL: redis://127.0.0.1:6379
       STRIPE_ESSENTIAL_PRICE_ID: price_test_essential
       STRIPE_PRO_PRICE_ID: price_test_pro
@@ -132,6 +133,7 @@ jobs:
       CRON_SECRET: test-cron-secret-with-at-least-32-chars
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/patriviz_test?schema=public
       LEGAL_AUDIT_SECRET: test-legal-audit-secret-with-32-chars
+      PATRIVIZ_TEST_REDIS_PORT: '6379'
       REDIS_URL: redis://127.0.0.1:6379
       STRIPE_ESSENTIAL_PRICE_ID: price_test_essential
       STRIPE_PRO_PRICE_ID: price_test_pro

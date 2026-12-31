@@ -52,7 +52,7 @@ Usage:
   ${command} -- --email=you@example.com
   ${command} -- --profile-id=<profile id>
 
-If the database contains exactly one signed-in profile, the profile selector can be omitted.`);
+Specify exactly one profile selector.`);
 }
 
 /**

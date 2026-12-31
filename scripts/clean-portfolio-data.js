@@ -19,7 +19,7 @@ if (hasHelpFlag(process.argv)) {
 cleanPortfolioData()
   .then((summary) => {
     console.log(
-      `Deleted portfolio data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} fiscal history items.`,
+      `${process.argv.includes('--confirm') ? 'Applied' : 'Preview (rolled back)'} - Deleted portfolio data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} fiscal history items.`,
     );
   })
   .catch((error) => {
@@ -49,7 +49,9 @@ async function cleanPortfolioData() {
 
     await client.query('BEGIN');
     const deleted = await deletePortfolioDataForProfile(client, profileId);
-    await client.query('COMMIT');
+    await client.query(
+      process.argv.includes('--confirm') ? 'COMMIT' : 'ROLLBACK',
+    );
 
     return {
       profileId,
@@ -72,9 +74,10 @@ async function cleanPortfolioData() {
 function printUsage() {
   console.log(`Deletes all portfolio data for one profile while preserving auth, profile, and allowlist records.
 
+Preview by default. Append --confirm to commit changes.
 Usage:
   npm run dev:clean-portfolio -- --email=you@example.com
   npm run dev:clean-portfolio -- --profile-id=<profile id>
 
-If the database contains exactly one signed-in profile, the profile selector can be omitted.`);
+Specify exactly one profile selector.`);
 }

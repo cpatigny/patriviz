@@ -307,6 +307,12 @@ curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/le
 
 ### Demo portfolio data
 
+Development utilities only accept the loopback database `patriviz_dev`. Select one
+profile explicitly. Both cleanup commands preview row counts in a rolled-back
+transaction unless you append `--confirm`. Tests require a separate local
+`patriviz_test` database and a dedicated local Redis instance on port 6380.
+Set `PATRIVIZ_TEST_REDIS_PORT` together with `REDIS_URL` for another isolated port.
+
 For local UI testing, you can seed deterministic demo accounts into an existing
 signed-in profile. Pass the email used to sign in, or a profile id:
 

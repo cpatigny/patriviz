@@ -5,6 +5,7 @@
  */
 
 require('dotenv/config');
+const { assertLocalDatabase } = require('./local-targets.js');
 
 const { Pool } = require('pg');
 
@@ -23,6 +24,9 @@ function createDevDatabasePool() {
     throw new Error('DATABASE_URL is not set');
   }
 
+  if (process.env.NODE_ENV === 'production')
+    throw new Error('Development tools cannot run in production');
+  assertLocalDatabase(connectionString, 'development');
   return new Pool({ connectionString });
 }
 
@@ -68,6 +72,8 @@ function getCliOption(argv, name) {
 async function resolveTargetProfileId(client, argv) {
   const profileId = getCliOption(argv, 'profile-id');
 
+  if (argv.filter((arg) => /^--(profile-id|email)=/.test(arg)).length !== 1)
+    throw new Error('Select exactly one profile using --email or --profile-id');
   if (profileId) {
     await assertProfileExists(client, profileId);
     return profileId;
@@ -77,14 +83,6 @@ async function resolveTargetProfileId(client, argv) {
 
   if (email) {
     return findProfileIdByEmail(client, email);
-  }
-
-  const result = await client.query(
-    'SELECT DISTINCT "profileId" FROM "User" ORDER BY "profileId"',
-  );
-
-  if (result.rows.length === 1) {
-    return result.rows[0].profileId;
   }
 
   throw new Error(
