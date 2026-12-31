@@ -35,6 +35,9 @@ describe('ThemeModeSelector', () => {
         }),
       ).not.toBeDisabled(),
     );
+    expect(
+      screen.getByRole('button', { name: APP_SHELL_COPY.themeButtonLabel }),
+    ).toHaveAttribute('aria-haspopup', 'menu');
     fireEvent.click(
       screen.getByRole('button', { name: APP_SHELL_COPY.themeButtonLabel }),
     );

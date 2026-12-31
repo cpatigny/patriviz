@@ -71,6 +71,7 @@ export function ThemeModeSelectorClient({
             variant="ghost"
             size="icon-lg"
             aria-label={APP_SHELL_COPY.themeButtonLabel}
+            disabled={!mounted}
             className={cn(
               'relative border border-border bg-background/70 text-foreground hover:bg-muted hover:text-foreground',
               !mounted ? 'pointer-events-none' : undefined,

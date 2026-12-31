@@ -2,15 +2,39 @@
 
 /** @fileoverview Client boundary for fictional account register tabs. */
 import { PositionsSection } from '@/app/accounts/[accountId]/_components/positions-section';
-import { TransactionsSection } from '@/app/accounts/[accountId]/_components/transactions-section';
-import { ValuationHistorySection } from '@/app/accounts/[accountId]/_components/valuations-section';
-import { AccountFiscalCard } from '@/app/accounts/[accountId]/_tax/account-fiscal-card';
+import dynamic from 'next/dynamic';
 import {
   ACCOUNT_DETAIL_TAB_VALUES,
   type AccountDetailTabValue,
 } from '@/app/accounts/[accountId]/_components/account-detail-tab-values';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 import type { getDemoAccountDetailData } from '../../demo-account-detail-data';
+
+/** Load secondary tab bundles only when the visitor opens their contents. */
+function loading() {
+  return <p role="status">Chargement de la section…</p>;
+}
+const TransactionsSection = dynamic(
+  () =>
+    import('@/app/accounts/[accountId]/_components/transactions-section').then(
+      (m) => m.TransactionsSection,
+    ),
+  { loading },
+);
+const ValuationHistorySection = dynamic(
+  () =>
+    import('@/app/accounts/[accountId]/_components/valuations-section').then(
+      (m) => m.ValuationHistorySection,
+    ),
+  { loading },
+);
+const AccountFiscalCard = dynamic(
+  () =>
+    import('@/app/accounts/[accountId]/_tax/account-fiscal-card').then(
+      (m) => m.AccountFiscalCard,
+    ),
+  { loading },
+);
 
 type DemoAccountActivePanelProps = {
   account: PortfolioAccountSummary;

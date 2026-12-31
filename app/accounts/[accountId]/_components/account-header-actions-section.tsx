@@ -62,14 +62,13 @@ export async function AccountHeaderActionsSection({
     );
   }
 
-  const [accountDetailData, accountDeletionBlockingDataCount, billingUsage] =
-    await Promise.all([
-      loadAccountHeaderActionsServerData({
-        dataLoaders: accountDetailDataLoaders,
-      }),
-      accountDeletionBlockingDataCountPromise,
-      billingUsagePromise,
-    ]);
+  const [accountDetailData, , billingUsage] = await Promise.all([
+    loadAccountHeaderActionsServerData({
+      dataLoaders: accountDetailDataLoaders,
+    }),
+    accountDeletionBlockingDataCountPromise,
+    billingUsagePromise,
+  ]);
   const currentPlan = billingUsage.entitlements.accessPlan;
   const canUsePortfolioImports =
     billingUsage.entitlements.portfolioImportsIncluded;
@@ -77,7 +76,6 @@ export async function AccountHeaderActionsSection({
     accountDetailData.positionShells.length > 0 ||
     accountDetailData.hasAnyTransactions ||
     accountDetailData.hasAnyValuationSnapshots;
-  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
 
   return (
     <div

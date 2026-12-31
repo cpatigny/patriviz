@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { chooseTheme } from './public-theme-helper';
 import { signInWithSeededSession } from './auth-helpers';
@@ -24,7 +25,7 @@ for (const width of [390, 1280]) {
       context,
     }) => {
       await signInWithSeededSession(context, {
-        email: `reading-${width}-${route.slice(1)}@example.test`,
+        email: `reading-${width}-${randomUUID()}@example.test`,
       });
       await page.setViewportSize({ width, height: 900 });
       const response = await page.goto(route);
