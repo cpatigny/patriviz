@@ -305,7 +305,7 @@ describe('portfolio valuation integration', () => {
     ]);
   });
 
-  it('merges a valuation update into the existing snapshot for the target date', async () => {
+  it('rolls back a failed date merge before replacing the conflicting snapshot', async () => {
     const owner = await seedUser({
       email: 'valuation-date-merge@example.com',
       name: 'Valuation Date Merge',
@@ -331,6 +331,33 @@ describe('portfolio valuation integration', () => {
       valuedAt: new Date('2025-12-31T00:00:00.000Z'),
       value: '650.00',
     });
+
+    // A failed update must restore the conflicting row deleted earlier in the transaction.
+    await expect(
+      createPortfolioValuationDb().updatePortfolioValuationSnapshotRecord({
+        accountId: account.id,
+        portfolioPositionId: position.id,
+        profileId: owner.profileId,
+        snapshotId: editedSnapshot.id,
+        valuedAt: conflictingSnapshot.valuedAt,
+        value: '-1.00',
+      }),
+    ).rejects.toMatchObject({
+      constraint: 'PortfolioValuationSnapshot_value_non_negative',
+    });
+    await expect(
+      createPortfolioValuationDb().listPortfolioValuationSnapshotsByAccountId(
+        account.id,
+      ),
+    ).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: editedSnapshot.id, value: '500.00' }),
+        expect.objectContaining({
+          id: conflictingSnapshot.id,
+          value: '650.00',
+        }),
+      ]),
+    );
 
     await expect(
       updatePortfolioValuationSnapshot(
