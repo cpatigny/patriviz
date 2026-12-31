@@ -87,7 +87,7 @@ function nextDay(eventDate?: Date, valuationDate?: Date) {
  * @returns Positions used for historical valuation.
  */
 export function positionsForValuationHistory<
-  T extends { id: string; isArchived: boolean },
+  T extends { id: string; isArchived?: boolean },
 >(
   positions: readonly T[],
   transactions: readonly PortfolioTransactionSummary[],
