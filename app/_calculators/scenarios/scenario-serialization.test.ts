@@ -11,6 +11,7 @@ import {
   type SharedScenarioPayload,
 } from './scenario-types';
 import { createScenarioEnvelope } from './scenario-utils';
+import { scenarioStorageKey } from './scenario-owner';
 import { readStoredScenarios, writeStoredScenarios } from './scenario-storage';
 
 const periodInput = {
@@ -126,6 +127,26 @@ describe('calculator scenario storage', () => {
     ).toBe('limit_reached');
   });
 
+  it('isolates saved scenarios between profiles without assigning legacy data', () => {
+    const item = createScenarioEnvelope({
+      calculator: 'portfolio-performance',
+      name: 'Private',
+      scenarioInput: periodInput,
+    });
+    writeStoredScenarios([item]);
+    expect(readStoredScenarios(scenarioStorageKey('a')).scenarios).toHaveLength(
+      0,
+    );
+    expect(writeStoredScenarios([item], scenarioStorageKey('a')).status).toBe(
+      'saved',
+    );
+    expect(readStoredScenarios(scenarioStorageKey('b')).scenarios).toHaveLength(
+      0,
+    );
+    expect(readStoredScenarios(scenarioStorageKey('a')).scenarios).toHaveLength(
+      1,
+    );
+  });
   it('refuses to write scenarios that would be rejected on reload', () => {
     const invalidScenario = createScenarioEnvelope({
       calculator: 'portfolio-performance',

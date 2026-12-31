@@ -53,6 +53,9 @@ import { PUBLIC_PAGE_INTENTS } from '@/lib/seo/public-page-intents';
 import sitemap from '@/app/sitemap';
 import { mockResizeObserver } from '@/tests/support/dom';
 
+jest.mock('@/lib/auth/app-shell-runtime', () => ({
+  getAuthenticatedAppUser: async () => ({ id: 'test-user' }),
+}));
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => <div data-testid="public-header" />,
 }));

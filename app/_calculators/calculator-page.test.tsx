@@ -7,6 +7,9 @@ import {
   buildCalculatorPageMetadata,
 } from './performance-calculator-page';
 
+jest.mock('@/lib/auth/app-shell-runtime', () => ({
+  getAuthenticatedAppUser: async () => ({ id: 'test-user' }),
+}));
 jest.mock('@/components/app/public-header-server', () => ({
   PublicHeaderServer: () => null,
 }));

@@ -4,15 +4,22 @@
  * @fileoverview Client-side state for calculator session and saved scenarios.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
+import { ScenarioOwner, scenarioStorageKey } from './scenario-owner';
 import {
   readStoredScenarios,
   type ScenarioStorageReadResult,
   writeStoredScenarios,
 } from './scenario-storage';
 import {
-  CALCULATOR_SCENARIO_STORAGE_KEY,
   MAX_SAVED_SCENARIOS,
   MAX_SESSION_VARIANTS,
   type CalculatorScenarioEnvelope,
@@ -54,11 +61,6 @@ type StorageStatus = ScenarioStorageReadResult['status'];
  * @returns Scenario controls for calculator action UI.
  */
 export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
-  const [savedScenarios, setSavedScenarios] = useState<
-    CalculatorScenarioEnvelope[]
-  >([]);
-  const [storageStatus, setStorageStatus] =
-    useState<StorageStatus>('available');
   const [activeSavedScenario, setActiveSavedScenario] =
     useState<CalculatorScenarioEnvelope | null>(null);
   const [activeSource, setActiveSource] = useState<CalculatorScenarioSource>(
@@ -74,6 +76,12 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
   const [message, setMessage] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ScenarioConflict | null>(null);
 
+  const {
+    savedScenarios,
+    storageStatus,
+    refreshSavedScenarios,
+    persistScenarios,
+  } = useScenarioStorage(activeSavedScenario, setConflict, setMessage);
   const hasUnsavedChanges = useMemo(() => {
     if (activeSource === 'shared' && sharedBaselineInput) {
       return (
@@ -103,18 +111,6 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
     hasUnsavedChanges,
   });
 
-  const refreshSavedScenarios = useCallback(() => {
-    const result = readStoredScenarios();
-    setSavedScenarios(result.scenarios);
-    setStorageStatus(result.status);
-  }, []);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(refreshSavedScenarios, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [refreshSavedScenarios]);
-
   useEffect(() => {
     if (previousInitialSource.current === input.initialSource) {
       return;
@@ -137,27 +133,6 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
 
     return () => window.clearTimeout(timeoutId);
   }, [input.currentInput, input.initialSource]);
-
-  const persistScenarios = useCallback(
-    (nextScenarios: CalculatorScenarioEnvelope[]) => {
-      const result = writeStoredScenarios(nextScenarios);
-
-      if (result.status === 'saved') {
-        setSavedScenarios(result.scenarios);
-        setStorageStatus('available');
-        return true;
-      }
-
-      setStorageStatus(
-        result.status === 'limit_reached' || result.status === 'invalid_payload'
-          ? 'available'
-          : 'unavailable',
-      );
-      setMessage(getStorageFailureMessage(result.status));
-      return false;
-    },
-    [],
-  );
 
   const saveCurrentScenario = useCallback(
     (name: string) => {
@@ -402,39 +377,6 @@ export function useCalculatorScenarios(input: UseCalculatorScenariosInput) {
     setConflict(null);
   }, [conflict, openSavedScenario]);
 
-  useEffect(() => {
-    function handleStorage(event: StorageEvent) {
-      if (event.key !== CALCULATOR_SCENARIO_STORAGE_KEY) {
-        return;
-      }
-
-      const result = readStoredScenarios();
-      setSavedScenarios(result.scenarios);
-      setStorageStatus(result.status);
-
-      if (!activeSavedScenario) {
-        return;
-      }
-
-      const updatedScenario = result.scenarios.find(
-        (scenario) => scenario.id === activeSavedScenario.id,
-      );
-
-      if (
-        updatedScenario &&
-        updatedScenario.updatedAt !== activeSavedScenario.updatedAt &&
-        normalizeScenarioInput(updatedScenario.input) !==
-          normalizeScenarioInput(activeSavedScenario.input)
-      ) {
-        setConflict({ scenario: updatedScenario });
-      }
-    }
-
-    window.addEventListener('storage', handleStorage);
-
-    return () => window.removeEventListener('storage', handleStorage);
-  }, [activeSavedScenario]);
-
   return {
     activeSavedScenario,
     activeSource,
@@ -499,4 +441,90 @@ function getStorageFailureMessage(status: string) {
   }
 
   return 'Le stockage local n’est pas disponible dans ce navigateur.';
+}
+
+/** Own persistence, cross-tab conflicts and profile-scoped browser storage. */
+function useScenarioStorage(
+  activeSavedScenario: CalculatorScenarioEnvelope | null,
+  setConflict: (conflict: ScenarioConflict) => void,
+  setMessage: (message: string) => void,
+) {
+  const storageKey = scenarioStorageKey(useContext(ScenarioOwner));
+  const [savedScenarios, setSavedScenarios] = useState<
+    CalculatorScenarioEnvelope[]
+  >([]);
+  const [storageStatus, setStorageStatus] =
+    useState<StorageStatus>('available');
+  const refreshSavedScenarios = useCallback(() => {
+    const result = readStoredScenarios(storageKey);
+    setSavedScenarios(result.scenarios);
+    setStorageStatus(result.status);
+  }, [storageKey]);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(refreshSavedScenarios, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [refreshSavedScenarios]);
+
+  const persistScenarios = useCallback(
+    (nextScenarios: CalculatorScenarioEnvelope[]) => {
+      const result = writeStoredScenarios(nextScenarios, storageKey);
+
+      if (result.status === 'saved') {
+        setSavedScenarios(result.scenarios);
+        setStorageStatus('available');
+        return true;
+      }
+
+      setStorageStatus(
+        result.status === 'limit_reached' || result.status === 'invalid_payload'
+          ? 'available'
+          : 'unavailable',
+      );
+      setMessage(getStorageFailureMessage(result.status));
+      return false;
+    },
+    [storageKey, setMessage],
+  );
+
+  useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== storageKey) {
+        return;
+      }
+
+      const result = readStoredScenarios(storageKey);
+      setSavedScenarios(result.scenarios);
+      setStorageStatus(result.status);
+
+      if (!activeSavedScenario) {
+        return;
+      }
+
+      const updatedScenario = result.scenarios.find(
+        (scenario) => scenario.id === activeSavedScenario.id,
+      );
+
+      if (
+        updatedScenario &&
+        updatedScenario.updatedAt !== activeSavedScenario.updatedAt &&
+        normalizeScenarioInput(updatedScenario.input) !==
+          normalizeScenarioInput(activeSavedScenario.input)
+      ) {
+        setConflict({ scenario: updatedScenario });
+      }
+    }
+
+    window.addEventListener('storage', handleStorage);
+
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [activeSavedScenario, storageKey, setConflict]);
+
+  return {
+    savedScenarios,
+    storageStatus,
+    refreshSavedScenarios,
+    persistScenarios,
+  };
 }
