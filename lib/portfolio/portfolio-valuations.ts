@@ -590,11 +590,7 @@ export function calculatePortfolioAccountValuationTimeline(
       transactionCursor += 1;
     }
 
-    for (const snapshot of datedSnapshots) {
-      if (snapshot.value === '0.00')
-        latestValuesByPositionId.delete(snapshot.portfolioPositionId);
-      else latestValuesByPositionId.set(snapshot.portfolioPositionId, snapshot);
-    }
+    carryPositionMarks(latestValuesByPositionId, datedSnapshots);
 
     const carriedSnapshots = [...latestValuesByPositionId.values()].sort(
       comparePositionSnapshots,
@@ -630,6 +626,17 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+function carryPositionMarks(
+  latest: Map<string, PortfolioValuationSnapshotSummary>,
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  for (const snapshot of snapshots) {
+    if ('derivedFromDisposal' in snapshot && snapshot.value === '0.00')
+      latest.delete(snapshot.portfolioPositionId);
+    else latest.set(snapshot.portfolioPositionId, snapshot);
+  }
 }
 
 function getTimelineCorporateActions(options: {

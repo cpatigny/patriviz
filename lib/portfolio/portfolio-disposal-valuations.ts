@@ -54,74 +54,145 @@ export function reconcilePortfolioDisposals({
       a.createdAt.getTime() - b.createdAt.getTime() ||
       a.id.localeCompare(b.id),
   );
-  const held = new Map<string, bigint>();
-  const last = new Map<string, DerivedSnapshot>();
+  const ledger = createDisposalLedger();
   const projected: DerivedSnapshot[] = [];
   let cursor = 0;
   let mark = 0;
   while (cursor < events.length || mark < snapshots.length) {
-    const day = Math.min(
-      events[cursor]?.date.getTime() ?? Infinity,
-      snapshots[mark]?.valuedAt.getTime() ?? Infinity,
-    );
+    const day = nextDay(events[cursor]?.date, snapshots[mark]?.valuedAt);
     const adjustments = new Map<string, DerivedSnapshot>();
     while (events[cursor]?.date.getTime() === day) {
       const event = events[cursor++]!;
-      if (event.type === 'CORPORATE_ACTION') {
-        held.set(
-          event.corporateAction.portfolioPositionId,
-          decimalStringToScaledBigInt(
-            event.corporateAction.resultingQuantity,
-            8,
-          ),
-        );
-        continue;
-      }
-      const trade = event.transaction;
-      const id = trade.portfolioPositionId;
-      if (
-        !id ||
-        trade.corporateActionId ||
-        !isPositionHoldingTransactionKind(trade.kind)
-      )
-        continue;
-      const { change, before, after, disposal } = applyTrade(held, id, trade);
-      const previous = last.get(id);
-      if (!disposal || !previous) continue;
-      const previousCents = moneyAmountToMinorUnits(previous.value);
-      // Amount-only movements have no unit price. Deduct the stated amount
-      // when a residual balance exists and never carry a negative mark.
-      const residual =
-        after <= 0
-          ? BigInt(0)
-          : trade.quantity
-            ? (previousCents * after + before / BigInt(2)) / before
-            : previousCents - change;
-      const adjustment: DerivedSnapshot = {
-        ...previous,
-        derivedFromDisposal: true,
-        valuedAt: trade.executedAt,
-        value: minorUnitsToMoneyAmount(residual > 0 ? residual : BigInt(0)),
-      };
-      last.set(id, adjustment);
-      adjustments.set(id, adjustment);
+      ledger.apply(event, adjustments);
     }
     while (snapshots[mark]?.valuedAt.getTime() === day) {
       const snapshot = snapshots[mark++]!;
-      const id = snapshot.portfolioPositionId;
-      const balance = held.get(id);
-      // A same-day statement is authoritative only for a remaining holding.
-      const value: DerivedSnapshot =
-        balance !== undefined && balance <= 0
-          ? { ...snapshot, value: '0.00', derivedFromDisposal: true }
-          : snapshot;
-      adjustments.delete(id);
-      last.set(id, value);
-      projected.push(value);
+      projected.push(ledger.mark(snapshot, adjustments));
     }
     projected.push(...adjustments.values());
   }
   return projected;
+}
+
+function nextDay(eventDate?: Date, valuationDate?: Date) {
+  return Math.min(
+    eventDate?.getTime() ?? Infinity,
+    valuationDate?.getTime() ?? Infinity,
+  );
+}
+
+/** Keep archived marks only to replay the sale that released their cash.
+ * @param positions Profile or account positions.
+ * @param transactions Corresponding profile or account ledger.
+ * @returns Positions used for historical valuation.
+ */
+export function positionsForValuationHistory<
+  T extends { id: string; isArchived: boolean },
+>(
+  positions: readonly T[],
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  const sold = new Set(
+    transactions
+      .filter(
+        (t) =>
+          !t.corporateActionId && isPositionDecreasingTransactionKind(t.kind),
+      )
+      .map((t) => t.portfolioPositionId),
+  );
+  return positions.filter(
+    (position) => !position.isArchived || sold.has(position.id),
+  );
+}
+
+/** Maintain exact per-position marks and quantities in chronological order. */
+function createDisposalLedger() {
+  const held = new Map<string, bigint>();
+  // Keep the original implied price as an exact ratio across sales and splits.
+  const prices = new Map<string, { cents: bigint; units: bigint }>();
+  const last = new Map<string, DerivedSnapshot>();
+
+  function apply(
+    event: ReturnType<typeof orderPortfolioHoldingEvents>[number],
+    adjustments: Map<string, DerivedSnapshot>,
+  ) {
+    if (event.type === 'CORPORATE_ACTION') {
+      const action = event.corporateAction;
+      const price = prices.get(action.portfolioPositionId);
+      if (price) {
+        price.cents *= BigInt(action.ratioDenominator);
+        price.units *= BigInt(action.ratioNumerator);
+      }
+      held.set(
+        event.corporateAction.portfolioPositionId,
+        decimalStringToScaledBigInt(event.corporateAction.resultingQuantity, 8),
+      );
+      return;
+    }
+    const trade = event.transaction;
+    const id = trade.portfolioPositionId;
+    if (
+      !id ||
+      trade.corporateActionId ||
+      !isPositionHoldingTransactionKind(trade.kind)
+    )
+      return;
+    adjustTrade(id, trade, adjustments);
+  }
+  function adjustTrade(
+    id: string,
+    trade: PortfolioTransactionSummary,
+    adjustments: Map<string, DerivedSnapshot>,
+  ) {
+    const { change, before, after, disposal } = applyTrade(held, id, trade);
+    const previous = last.get(id);
+    if (!disposal || !previous) return;
+    if (after <= 0) prices.delete(id);
+    const price = prices.get(id) ?? {
+      cents: moneyAmountToMinorUnits(previous.value),
+      units: before,
+    };
+    const previousCents = moneyAmountToMinorUnits(previous.value);
+    // Amount-only movements have no unit price. Deduct the stated amount
+    // when a residual balance exists and never carry a negative mark.
+    const residual =
+      after <= 0
+        ? BigInt(0)
+        : trade.quantity
+          ? price.units > 0
+            ? (price.cents * after + price.units / BigInt(2)) / price.units
+            : BigInt(0)
+          : previousCents - change;
+    const adjustment: DerivedSnapshot = {
+      ...previous,
+      derivedFromDisposal: true,
+      valuedAt: trade.executedAt,
+      value: minorUnitsToMoneyAmount(residual > 0 ? residual : BigInt(0)),
+    };
+    last.set(id, adjustment);
+    adjustments.set(id, adjustment);
+  }
+  function mark(
+    snapshot: PortfolioValuationSnapshotSummary,
+    adjustments: Map<string, DerivedSnapshot>,
+  ) {
+    const id = snapshot.portfolioPositionId;
+    const balance = held.get(id);
+    // A same-day statement is authoritative only for a remaining holding.
+    const value: DerivedSnapshot =
+      balance !== undefined && balance <= 0
+        ? { ...snapshot, value: '0.00', derivedFromDisposal: true }
+        : snapshot;
+    if (balance && balance > 0)
+      prices.set(id, {
+        cents: moneyAmountToMinorUnits(value.value),
+        units: balance,
+      });
+    adjustments.delete(id);
+    last.set(id, value);
+    return value;
+  }
+  return { apply, mark };
 }
 
 /** Track quantity-based supports at 8 places and amount-only supports in cents. */

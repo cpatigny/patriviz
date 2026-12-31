@@ -88,6 +88,10 @@ jest.mock(
   }),
 );
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByProfileId: jest.fn(async () => []),
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   countPrismaActivePortfolioPositionsByProfileId: countPositionsMock,
   listPrismaPortfolioPositionsByProfileId: jest.fn(async () => []),

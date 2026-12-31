@@ -98,6 +98,10 @@ jest.mock('@/lib/portfolio/portfolio-performance', () => ({
     calculatePortfolioUnrealizedGainLossMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByProfileId: jest.fn(async () => []),
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByProfileId:
     listPrismaPortfolioPositionsByProfileIdMock,
@@ -120,6 +124,9 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
+  ...jest.requireActual<typeof import('@/lib/portfolio/portfolio-valuations')>(
+    '@/lib/portfolio/portfolio-valuations',
+  ),
   calculatePortfolioAccountValuationTimeline:
     calculatePortfolioAccountValuationTimelineMock,
 }));
@@ -664,7 +671,7 @@ describe('AccountsPage', () => {
         }),
       ],
       'LIFE_INSURANCE',
-      { includeValuationCoverage: false },
+      { corporateActions: [], includeValuationCoverage: false },
     );
     expect(
       within(

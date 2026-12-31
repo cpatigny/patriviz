@@ -216,12 +216,12 @@ export async function listPrismaLatestPortfolioPositionValuationsByAccountIdForP
 }
 
 /**
- * Lists the latest valuation snapshot for each non-archived position in active
+ * Lists the latest valuation snapshot for each position, including sold ones, in active
  * profile accounts.
  *
  * @param profileId Identifier of the profile whose active latest valuations
  * are needed.
- * @returns Latest valuation rows scoped to active accounts and positions.
+ * @returns Latest valuations for active accounts before sale reconciliation.
  */
 export async function listPrismaLatestActivePortfolioPositionValuationsByProfileId(
   profileId: string,
@@ -238,7 +238,6 @@ export async function listPrismaLatestActivePortfolioPositionValuationsByProfile
       ON account."id" = position."portfolioAccountId"
     WHERE account."profileId" = ${profileId}
       AND account."isArchived" = false
-      AND position."isArchived" = false
     ORDER BY
       snapshot."portfolioPositionId" ASC,
       snapshot."valuedAt" DESC,

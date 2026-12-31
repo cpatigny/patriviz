@@ -42,6 +42,20 @@ export async function deletePrismaPortfolioCorporateActionsByProfileIdInTransact
   });
 }
 
+/** Lists splits for the active portfolio without an account-by-account query.
+ * @param profileId Owner of the portfolio.
+ * @returns Corporate actions scoped to active accounts.
+ */
+export async function listPrismaPortfolioCorporateActionsByProfileId(
+  profileId: string,
+) {
+  const rows = await prisma.portfolioCorporateAction.findMany({
+    where: { portfolioAccount: { profileId, isArchived: false } },
+    select: portfolioCorporateActionSelect,
+  });
+  return rows.map(mapPortfolioCorporateActionRecord);
+}
+
 /** Lists corporate actions for one profile-owned account. */
 export async function listPrismaPortfolioCorporateActionsByAccountIdForProfile(
   profileId: string,
