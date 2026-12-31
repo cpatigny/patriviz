@@ -111,6 +111,7 @@ function createDisposalLedger() {
   // Keep the original implied price as an exact ratio across sales and splits.
   const prices = new Map<string, { cents: bigint; units: bigint }>();
   const last = new Map<string, DerivedSnapshot>();
+  const amountOnly = new Set<string>();
 
   function apply(
     event: ReturnType<typeof orderPortfolioHoldingEvents>[number],
@@ -144,6 +145,7 @@ function createDisposalLedger() {
     trade: PortfolioTransactionSummary,
     adjustments: Map<string, DerivedSnapshot>,
   ) {
+    if (!trade.quantity) amountOnly.add(id);
     const { change, before, after, disposal } = applyTrade(held, id, trade);
     const previous = last.get(id);
     if (!disposal || !previous) return;
@@ -155,14 +157,11 @@ function createDisposalLedger() {
     const previousCents = moneyAmountToMinorUnits(previous.value);
     // Amount-only movements have no unit price. Deduct the stated amount
     // when a residual balance exists and never carry a negative mark.
-    const residual =
-      after <= 0
-        ? BigInt(0)
-        : trade.quantity
-          ? price.units > 0
-            ? (price.cents * after + price.units / BigInt(2)) / price.units
-            : BigInt(0)
-          : previousCents - change;
+    const residual = !trade.quantity
+      ? previousCents - change
+      : after > 0 && price.units > 0
+        ? (price.cents * after + price.units / BigInt(2)) / price.units
+        : BigInt(0);
     const adjustment: DerivedSnapshot = {
       ...previous,
       derivedFromDisposal: true,
@@ -177,7 +176,8 @@ function createDisposalLedger() {
     adjustments: Map<string, DerivedSnapshot>,
   ) {
     const id = snapshot.portfolioPositionId;
-    const balance = held.get(id);
+    // Net contributions do not prove an amount-only support was closed.
+    const balance = amountOnly.has(id) ? undefined : held.get(id);
     // A same-day statement is authoritative only for a remaining holding.
     const value: DerivedSnapshot =
       balance !== undefined && balance <= 0
@@ -239,8 +239,8 @@ export function createValuationCoverageCursor(
   let cursor = 0;
   const held = new Map<string, bigint>();
   const known = new Set<string>();
+  const amountOnly = new Set<string>();
   return (day: string, marks: readonly PortfolioValuationSnapshotSummary[]) => {
-    for (const mark of marks) known.add(mark.portfolioPositionId);
     while (
       cursor < events.length &&
       events[cursor]!.date.toISOString().slice(0, 10) <= day
@@ -261,9 +261,15 @@ export function createValuationCoverageCursor(
           !trade.corporateActionId &&
           isPositionHoldingTransactionKind(trade.kind)
         ) {
+          if (!trade.quantity) amountOnly.add(trade.portfolioPositionId);
           applyTrade(held, trade.portfolioPositionId, trade);
         }
       }
+    }
+    for (const mark of marks) {
+      known.add(mark.portfolioPositionId);
+      if (amountOnly.has(mark.portfolioPositionId))
+        held.set(mark.portfolioPositionId, moneyAmountToMinorUnits(mark.value));
     }
     return new Set(
       positionIds.filter((id) =>

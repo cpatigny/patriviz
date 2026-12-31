@@ -26,6 +26,50 @@ import {
 } from '@/tests/support/portfolio-builders';
 
 describe('portfolio valuations', () => {
+  it('preserves amount-only gains when a sale equals the original contribution', () => {
+    const movement = {
+      portfolioPositionId: 'position-1',
+      quantity: null,
+      amount: '10000.00',
+    };
+    const timeline = calculatePortfolioAccountValuationTimeline(
+      [
+        createTransaction({
+          ...movement,
+          id: 'buy',
+          kind: 'BUY',
+          executedAt: new Date('2026-01-01'),
+        }),
+        createTransaction({
+          ...movement,
+          id: 'sell',
+          kind: 'SELL',
+          executedAt: new Date('2026-03-01'),
+        }),
+      ],
+      [
+        createSnapshot({ valuedAt: new Date('2026-02-01'), value: '12000.00' }),
+        createSnapshot({
+          id: 'updated',
+          valuedAt: new Date('2026-04-01'),
+          value: '2010.00',
+        }),
+      ],
+      [createPosition()],
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    );
+    expect(timeline).toMatchObject([
+      {
+        positionValueTotal: '2010.00',
+        valuationCoverage: { isComplete: true, totalPositionsCount: 1 },
+      },
+      {
+        positionValueTotal: '2000.00',
+        valuationCoverage: { isComplete: false, totalPositionsCount: 1 },
+      },
+      { positionValueTotal: '12000.00' },
+    ]);
+  });
   it('creates several valuation snapshots for one shared valuation date', async () => {
     const findAccessiblePortfolioPosition = async (
       profileId: string,
