@@ -5,7 +5,6 @@
 
 import 'server-only';
 
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -69,16 +68,6 @@ export function readCurrentArchivedLegalDocument(
     path: archivePath,
     version,
   };
-}
-
-/**
- * Builds the stable hash stored with each legal acceptance row.
- *
- * @param content Exact archived legal document bytes.
- * @returns SHA-256 hex digest.
- */
-export function createLegalDocumentHash(content: Uint8Array) {
-  return createHash('sha256').update(content).digest('hex');
 }
 
 function readLegalArchiveBytes(kind: LegalDocumentKind, version: string) {

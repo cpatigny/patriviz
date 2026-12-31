@@ -66,15 +66,7 @@ export function getHeavyPortfolioExplainCoverage() {
   return { ...HEAVY_PORTFOLIO_EXPLAIN_COVERAGE };
 }
 
-/**
- * Returns raw heavy EXPLAIN query descriptors for unit coverage and execution.
- *
- * @param {Parameters<typeof buildExplainQueries>[0]} input Query inputs.
- * @returns Raw query descriptors.
- */
-export function listHeavyPortfolioExplainQueriesForTest(input) {
-  return buildExplainQueries(input);
-}
+export { buildExplainQueries as listHeavyPortfolioExplainQueriesForTest };
 
 async function main(argv) {
   if (hasHelpFlag(argv)) {

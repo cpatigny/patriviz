@@ -24,15 +24,6 @@ export function getBrowserLocation() {
 }
 
 /**
- * Returns browser session storage when available.
- *
- * @returns Session storage, or null when no browser window exists.
- */
-export function getBrowserSessionStorage() {
-  return getBrowserWindow()?.sessionStorage ?? null;
-}
-
-/**
  * Replaces the current browser history entry without triggering navigation.
  *
  * @param url Relative URL to keep in the address bar.

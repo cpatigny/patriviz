@@ -74,9 +74,9 @@ export function parseUpdateAdminUserRoleFormData(formData: FormData):
         | typeof UPDATE_ADMIN_USER_ROLE_ERRORS.invalidUserId;
       ok: false;
     } {
-  const userId = parseRequiredFormString(formData.get('userId'));
+  const userId = parseFormString(formData.get('userId'));
   const role = formData.get('role');
-  const confirmation = parseRequiredFormString(formData.get('confirmation'));
+  const confirmation = parseFormString(formData.get('confirmation'));
 
   if (!userId) {
     return {
@@ -127,14 +127,14 @@ export function parseUpdateAdminUserStatusFormData(formData: FormData):
         | typeof UPDATE_ADMIN_USER_STATUS_ERRORS.invalidUserId;
       ok: false;
     } {
-  const userId = parseRequiredFormString(formData.get('userId'));
+  const userId = parseFormString(formData.get('userId'));
   const status = formData.get('status');
-  const confirmation = parseRequiredFormString(formData.get('confirmation'));
+  const confirmation = parseFormString(formData.get('confirmation'));
   const banReason = parseAdminBillingOperationReason(formData.get('banReason'));
   const refundPolicy = parseAdminBillingOperationRefundPolicy(
     formData.get('refundPolicy'),
   );
-  const internalNote = parseOptionalFormString(formData.get('internalNote'));
+  const internalNote = parseFormString(formData.get('internalNote'));
 
   if (!userId) {
     return {
@@ -199,8 +199,8 @@ export function parseForceSignOutAdminUserFormData(formData: FormData):
         | typeof FORCE_SIGN_OUT_ADMIN_USER_ERRORS.invalidUserId;
       ok: false;
     } {
-  const userId = parseRequiredFormString(formData.get('userId'));
-  const confirmation = parseRequiredFormString(formData.get('confirmation'));
+  const userId = parseFormString(formData.get('userId'));
+  const confirmation = parseFormString(formData.get('confirmation'));
 
   if (!userId) {
     return {
@@ -239,8 +239,8 @@ export function parseDeleteAdminUserFormData(formData: FormData):
         | typeof DELETE_ADMIN_USER_ERRORS.invalidUserId;
       ok: false;
     } {
-  const userId = parseRequiredFormString(formData.get('userId'));
-  const confirmation = parseRequiredFormString(formData.get('confirmation'));
+  const userId = parseFormString(formData.get('userId'));
+  const confirmation = parseFormString(formData.get('confirmation'));
 
   if (!userId) {
     return {
@@ -265,7 +265,7 @@ export function parseDeleteAdminUserFormData(formData: FormData):
   };
 }
 
-function parseRequiredFormString(value: FormDataEntryValue | null) {
+function parseFormString(value: FormDataEntryValue | null) {
   if (typeof value !== 'string') {
     return null;
   }
@@ -309,16 +309,6 @@ function getBanMetadataRejection({
   return internalNote
     ? null
     : UPDATE_ADMIN_USER_STATUS_ERRORS.invalidInternalNote;
-}
-
-function parseOptionalFormString(value: FormDataEntryValue | null) {
-  if (typeof value !== 'string') {
-    return null;
-  }
-
-  const trimmedValue = value.trim();
-
-  return trimmedValue.length > 0 ? trimmedValue : null;
 }
 
 function parseAdminBillingOperationReason(

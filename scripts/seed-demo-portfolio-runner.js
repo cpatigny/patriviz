@@ -23,16 +23,6 @@ const {
 const DEMO_CURRENCY = 'EUR';
 
 /**
- * Checks whether the current command asks for usage output instead of a seed.
- *
- * @param {readonly string[]} argv Process argument list.
- * @returns {boolean} Whether a help flag is present.
- */
-function hasSeedHelpFlag(argv) {
-  return hasHelpFlag(argv);
-}
-
-/**
  * Prints usage guidance without opening a database connection.
  *
  * @param {'base' | 'extra'} mode Demo dataset exposed by the entrypoint.
@@ -314,7 +304,7 @@ async function insertTermDepositContract(client, accountId, contract) {
 }
 
 module.exports = {
-  hasSeedHelpFlag,
+  hasSeedHelpFlag: hasHelpFlag,
   printSeedUsage,
   seedDemoPortfolio,
 };

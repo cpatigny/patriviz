@@ -41,13 +41,6 @@ function hasHelpFlag(argv) {
 }
 
 /**
- * Checks whether a boolean command-line option is present.
- *
- * @param {readonly string[]} argv Process argument list.
- * @param {string} name Option name without the leading dashes.
- * @returns {boolean} Whether the option is present.
- */
-/**
  * Reads a `--name=value` command-line option.
  *
  * @param {readonly string[]} argv Process argument list.

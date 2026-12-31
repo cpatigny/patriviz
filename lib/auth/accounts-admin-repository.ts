@@ -254,48 +254,6 @@ export async function listAdminAccountPage(
 }
 
 /**
- * Returns persisted login identities with their linked Profile owner and
- * account metadata.
- *
- * @returns Admin-facing account rows enriched with their current access state.
- */
-export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
-  const users = await prisma.user.findMany({
-    orderBy: [{ role: 'asc' }, { email: 'asc' }],
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      role: true,
-      status: true,
-      profile: {
-        select: {
-          id: true,
-          displayName: true,
-          taxCapitalLossCarryforwards: {
-            orderBy: { taxYear: 'asc' },
-            select: {
-              amount: true,
-              notes: true,
-              taxYear: true,
-            },
-          },
-          taxCapitalLossCarryforwardAmount: true,
-          taxCapitalLossCarryforwardTaxYear: true,
-          taxHouseholdStatus: true,
-          taxMarginalIncomeRate: true,
-        },
-      },
-    },
-    where: {
-      deletedAt: null,
-    },
-  });
-
-  return users.map(mapAdminAccountEntry);
-}
-
-/**
  * Loads a single active user for the admin detail page with non-financial
  * operational counts only.
  *

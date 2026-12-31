@@ -29,36 +29,3 @@ export async function getPersistedUserRole(userId?: string | null) {
 
   return user?.role ?? USER_ROLES.user;
 }
-
-/**
- * Returns the profile display name stored for a signed-in user id.
- *
- * @param userId Candidate persisted Auth.js user id.
- * @returns Persisted profile display name, or `null` when none is configured.
- */
-export async function getPersistedUserDisplayName(userId?: string | null) {
-  const normalizedUserId = userId?.trim();
-
-  if (!normalizedUserId) {
-    return null;
-  }
-
-  const user = await prisma.user.findFirst({
-    where: {
-      deletedAt: null,
-      id: normalizedUserId,
-      profile: {
-        deletedAt: null,
-      },
-    },
-    select: {
-      profile: {
-        select: {
-          displayName: true,
-        },
-      },
-    },
-  });
-
-  return user?.profile.displayName ?? null;
-}

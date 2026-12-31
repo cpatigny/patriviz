@@ -218,17 +218,6 @@ export const PORTFOLIO_ACCOUNT_CATEGORY_LABELS = {
   [PORTFOLIO_ACCOUNT_CATEGORIES.crypto]: 'Crypto',
 } as const;
 
-export const PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS = {
-  [PORTFOLIO_ACCOUNT_CATEGORIES.investment]:
-    'Enveloppes de placement et comptes-titres.',
-  [PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings]:
-    'Plans d’épargne salariale et retraite collective.',
-  [PORTFOLIO_ACCOUNT_CATEGORIES.bankSavings]:
-    'Livrets, plans bancaires et comptes à terme.',
-  [PORTFOLIO_ACCOUNT_CATEGORIES.crypto]:
-    'Plateformes, wallets et expositions crypto.',
-} as const;
-
 export const PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES = {
   securityQuantity: 'SECURITY_QUANTITY',
   amountOnly: 'AMOUNT_ONLY',
@@ -426,8 +415,4 @@ export const PORTFOLIO_CALCULATION_ROW_LIMITS = {
 
 export const PORTFOLIO_VALUATION_SOURCES = {
   manual: 'MANUAL',
-} as const;
-
-export const PORTFOLIO_VALUATION_SOURCE_LABELS = {
-  [PORTFOLIO_VALUATION_SOURCES.manual]: 'Saisie manuelle',
 } as const;
