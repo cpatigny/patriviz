@@ -80,7 +80,6 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountSummary,
   PortfolioPositionLatestValuationSummary,
-  PortfolioTaxLotSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
@@ -109,12 +108,7 @@ import {
   createDashboardYtdReconciliation,
 } from './dashboard-cockpit-model';
 
-type AccountScopedDashboardRow =
-  | PortfolioPositionSummaryWithAccountId
-  | PortfolioCalculationTransactionSummaryWithAccountId
-  | PortfolioCalculationValuationSnapshotSummaryWithAccountId
-  | (PortfolioValuationSnapshotSummary & { portfolioAccountId: string })
-  | PortfolioTaxLotSummary;
+type AccountScopedDashboardRow = { portfolioAccountId: string };
 
 export type DashboardServerData = Awaited<
   ReturnType<typeof loadDashboardServerData>
