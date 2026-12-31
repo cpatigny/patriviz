@@ -125,15 +125,17 @@ describe('portfolio import repository', () => {
         data: expect.objectContaining({
           rowCount: 1,
           rows: {
-            create: [
-              expect.objectContaining({
-                normalizedData: { value: '1000.00' },
-                rawData: { value: '1000,00' },
-                rowHash: 'row-hash',
-                rowIndex: 1,
-                status: 'READY',
-              }),
-            ],
+            createMany: {
+              data: [
+                expect.objectContaining({
+                  normalizedData: { value: '1000.00' },
+                  rawData: { value: '1000,00' },
+                  rowHash: 'row-hash',
+                  rowIndex: 1,
+                  status: 'READY',
+                }),
+              ],
+            },
           },
         }),
       }),

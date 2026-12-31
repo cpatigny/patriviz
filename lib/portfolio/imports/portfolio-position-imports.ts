@@ -35,6 +35,7 @@ import {
   readPortfolioImportCsvValue,
   type PortfolioImportCsvRecord,
 } from './portfolio-import-csv';
+import { finishPortfolioImport } from './portfolio-import-result';
 import { hashPortfolioImportRow } from './portfolio-import-hash';
 import {
   applyPrismaPortfolioImportBatchTransaction,
@@ -140,29 +141,7 @@ export async function applyPortfolioPositionsImportBatch(input: {
         transaction,
       });
 
-      await context.updateRowsStatus({
-        rowIds: rowResults.appliedRowIds,
-        status: 'APPLIED',
-      });
-
-      for (const invalidRow of rowResults.invalidRows) {
-        await context.updateRowsStatus({
-          errorMessage: invalidRow.errorMessage,
-          rowIds: [invalidRow.rowId],
-          status: 'ERROR',
-        });
-      }
-
-      await context.updateBatchStatus(
-        rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
-      );
-
-      return {
-        appliedRows: rowResults.appliedRowIds.length,
-        batchId: input.batchId,
-        failedRows: rowResults.failedRows,
-        ok: true,
-      } as const;
+      return finishPortfolioImport(context, rowResults);
     },
   );
 
@@ -401,6 +380,15 @@ async function applyPositionImportRows(input: {
   const invalidRows: Array<{ errorMessage: string; rowId: string }> = [];
   let failedRows = 0;
 
+  const existing = await input.transaction.portfolioPosition.findMany({
+    where: {
+      portfolioAccountId: input.portfolioAccountId,
+      portfolioAccount: { profileId: input.profileId, isArchived: false },
+      isArchived: false,
+    },
+    select: { label: true, isin: true },
+  });
+  const scope = createPositionDuplicateScope(existing);
   for (const row of input.batch.rows) {
     if (row.status === 'ERROR' || row.status === 'NEEDS_RESOLUTION') {
       failedRows += 1;
@@ -415,7 +403,11 @@ async function applyPositionImportRows(input: {
       row.normalizedData,
     );
 
-    if (!normalizedData.success) {
+    if (
+      !normalizedData.success ||
+      normalizedData.data.accountId !== input.portfolioAccountId ||
+      normalizedData.data.profileId !== input.profileId
+    ) {
       invalidRows.push({
         errorMessage: 'Donnée de support normalisée invalide.',
         rowId: row.id,
@@ -424,6 +416,15 @@ async function applyPositionImportRows(input: {
       continue;
     }
 
+    const duplicate = getPositionImportDuplicateMessage(
+      scope,
+      normalizedData.data,
+    );
+    if (duplicate) {
+      invalidRows.push({ errorMessage: duplicate, rowId: row.id });
+      failedRows++;
+      continue;
+    }
     const result = await createPortfolioPosition(
       (profileId, accountId) =>
         findPortfolioImportAccountInTransaction(input.transaction, {
@@ -447,6 +448,7 @@ async function applyPositionImportRows(input: {
       continue;
     }
 
+    rememberPositionImportDuplicateKeys(scope, normalizedData.data);
     appliedRowIds.push(row.id);
   }
 

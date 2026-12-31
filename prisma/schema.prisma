@@ -784,6 +784,7 @@ model PortfolioTransaction {
   portfolioAccountId  String
   portfolioPositionId String?
   transactionGroupId  String?
+  importExternalId    String?
   corporateActionId   String?
   kind                PortfolioTransactionKind
   amount              Decimal                     @db.Decimal(20, 2)
@@ -808,6 +809,7 @@ model PortfolioTransaction {
   @@index([portfolioAccountId, executedAt, createdAt])
   @@index([portfolioAccountId, kind, executedAt])
   @@index([portfolioPositionId, executedAt, createdAt])
+  @@unique([portfolioAccountId, importExternalId])
   @@index([transactionGroupId])
   @@index([corporateActionId])
   @@index([portfolioAccountId, executedAt, intradayOrder])

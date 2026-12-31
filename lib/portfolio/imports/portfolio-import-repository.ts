@@ -6,7 +6,14 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import { PORTFOLIO_IMPORT_ROW_STATUSES } from '@/lib/constants/portfolio';
+import {
+  getQuotaTransaction,
+  runQuotaWrite,
+} from '@/lib/billing/quota-transaction';
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_IMPORT_ROW_STATUSES,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioImportKind,
   PortfolioImportRowStatus,
@@ -76,6 +83,7 @@ export type CleanupExpiredPortfolioImportBatchesResult = {
 
 export type PortfolioAppliedImportRowKeys = {
   externalIds: Set<string>;
+  externallyIdentifiedTransactions?: Set<string>;
   rowHashes: Set<string>;
 };
 
@@ -106,6 +114,8 @@ export type CreatePortfolioImportBatchInput = {
 
 export type ApplyPortfolioImportBatchTransactionContext = {
   batch: PortfolioImportBatchWithRows;
+  openedAt: Date;
+  currency: string;
   updateBatchStatus: (status: PortfolioImportStatus) => Promise<boolean>;
   updateRowsStatus: (input: {
     errorMessage?: string | null;
@@ -163,17 +173,19 @@ export async function createPrismaPortfolioImportBatch(
         profileId: input.profileId,
         rowCount: input.rows.length,
         rows: {
-          create: input.rows.map((row) => ({
-            errorMessage: row.errorMessage ?? null,
-            externalId: row.externalId ?? null,
-            ...(row.normalizedData
-              ? { normalizedData: row.normalizedData }
-              : {}),
-            rawData: row.rawData,
-            rowHash: row.rowHash ?? null,
-            rowIndex: row.rowIndex,
-            status: row.status,
-          })),
+          createMany: {
+            data: input.rows.map((row) => ({
+              errorMessage: row.errorMessage ?? null,
+              externalId: row.externalId ?? null,
+              ...(row.normalizedData
+                ? { normalizedData: row.normalizedData }
+                : {}),
+              rawData: row.rawData,
+              rowHash: row.rowHash ?? null,
+              rowIndex: row.rowIndex,
+              status: row.status,
+            })),
+          },
         },
         status: input.status ?? 'STAGED',
       },
@@ -292,7 +304,7 @@ export async function getPrismaPortfolioImportBatchWithRowsForProfile(input: {
   batchId: string;
   profileId: string;
 }): Promise<PortfolioImportBatchWithRows | null> {
-  return prisma.portfolioImportBatch.findFirst({
+  return (getQuotaTransaction() ?? prisma).portfolioImportBatch.findFirst({
     select: portfolioImportBatchWithRowsSelect,
     where: {
       id: input.batchId,
@@ -313,7 +325,8 @@ export async function listPrismaAppliedPortfolioImportRowKeys(input: {
   portfolioAccountId: string;
   profileId: string;
 }): Promise<PortfolioAppliedImportRowKeys> {
-  const rows = await prisma.portfolioImportRow.findMany({
+  const db = getQuotaTransaction() ?? prisma;
+  const rows = await db.portfolioImportRow.findMany({
     select: {
       externalId: true,
       rowHash: true,
@@ -328,10 +341,33 @@ export async function listPrismaAppliedPortfolioImportRowKeys(input: {
     },
   });
 
+  const externallyIdentifiedTransactions = new Set<string>();
+  const persistedIds: (string | null)[] = [];
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    const where = {
+      portfolioAccountId: input.portfolioAccountId,
+      portfolioAccount: { profileId: input.profileId },
+    };
+    const transactions = await db.portfolioTransaction.findMany({
+      where: { ...where, importExternalId: { not: null } },
+      select: { id: true, importExternalId: true },
+    });
+    const actions = await db.portfolioCorporateAction.findMany({
+      where: { ...where, source: 'IMPORT', externalId: { not: null } },
+      select: { externalId: true },
+    });
+    for (const row of transactions) {
+      persistedIds.push(row.importExternalId);
+      externallyIdentifiedTransactions.add(row.id);
+    }
+    for (const row of actions) persistedIds.push(row.externalId);
+  }
   return {
+    externallyIdentifiedTransactions,
     externalIds: new Set(
       rows
         .map((row) => row.externalId)
+        .concat(persistedIds)
         .filter((value): value is string => Boolean(value)),
     ),
     rowHashes: new Set(
@@ -359,13 +395,18 @@ export async function applyPrismaPortfolioImportBatchTransaction<T>(
     transaction: Prisma.TransactionClient,
   ) => Promise<T>,
 ): Promise<T | null> {
-  return prisma.$transaction(async (transaction) => {
-    const [batchLock] = await transaction.$queryRaw<Array<{ id: string }>>`
-      SELECT "id"
-      FROM "PortfolioImportBatch"
-      WHERE "id" = ${input.batchId}
-        AND "profileId" = ${input.profileId}
-      FOR UPDATE
+  return runQuotaWrite(async (transaction) => {
+    const [batchLock] = await transaction.$queryRaw<
+      Array<{ id: string; openedAt: Date; currency: string }>
+    >`
+      SELECT b."id", a."openedAt", a."currency"
+      FROM "PortfolioImportBatch" b
+      JOIN "PortfolioAccount" a ON a."id" = b."portfolioAccountId"
+      WHERE b."id" = ${input.batchId}
+        AND b."profileId" = ${input.profileId}
+        AND a."profileId" = ${input.profileId}
+        AND a."isArchived" = false AND b."status" = 'STAGED'
+      FOR UPDATE OF a, b
     `;
 
     if (!batchLock) {
@@ -387,13 +428,15 @@ export async function applyPrismaPortfolioImportBatchTransaction<T>(
       },
     });
 
-    if (!batch) {
+    if (!batch || batch.status !== 'STAGED') {
       return null;
     }
 
     return applyBatch(
       {
         batch,
+        openedAt: batchLock.openedAt,
+        currency: batchLock.currency,
         updateBatchStatus(status) {
           return updatePrismaPortfolioImportBatchStatusInTransaction(
             transaction,
@@ -468,6 +511,7 @@ export async function updatePrismaPortfolioImportBatchStatus(input: {
   const result = await prisma.portfolioImportBatch.updateMany({
     data: { status: input.status },
     where: {
+      status: 'STAGED',
       id: input.batchId,
       profileId: input.profileId,
     },
@@ -518,6 +562,7 @@ async function updatePrismaPortfolioImportBatchStatusInTransaction(
   const result = await transaction.portfolioImportBatch.updateMany({
     data: { status: input.status },
     where: {
+      status: 'STAGED',
       id: input.batchId,
       profileId: input.profileId,
     },

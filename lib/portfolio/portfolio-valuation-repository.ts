@@ -7,6 +7,7 @@ import 'server-only';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import type {
   PortfolioPositionAssetType,
   PortfolioPositionLatestValuationSummary,
@@ -774,7 +775,7 @@ export async function upsertPrismaPortfolioValuationSnapshot(
 export async function upsertPrismaPortfolioValuationSnapshots(
   inputs: readonly PersistPortfolioValuationSnapshotInput[],
 ): Promise<PortfolioValuationSnapshotSummary[]> {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     return upsertPrismaPortfolioValuationSnapshotsInTransaction(
       transaction,
       inputs,

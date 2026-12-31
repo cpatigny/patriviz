@@ -10,6 +10,7 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import type {
   PortfolioAccountKind,
   PortfolioTransactionKind,
@@ -868,49 +869,9 @@ export async function findPrismaEditablePortfolioTransactionByIdForProfileAndAcc
 export async function createPrismaPortfolioTransaction(
   input: PersistPortfolioTransactionInput,
 ): Promise<PortfolioTransactionSummary> {
-  return prisma.$transaction(async (transaction) => {
-    const account = await lockPortfolioTransactionAccount(transaction, input);
-    await validatePortfolioTransactionPositionScope(transaction, input);
-    const transactions = await listPortfolioTransactionRecordsForLockedAccount(
-      transaction,
-      input.portfolioAccountId,
-    );
-    const positionOpeningCheck =
-      validatePersistedPositionOpeningIsFirstAndUnique(input, transactions);
-
-    if (!positionOpeningCheck.ok) {
-      throw new PortfolioTransactionPersistenceError(positionOpeningCheck.code);
-    }
-
-    const holdingCheck = validatePersistedSellDoesNotExceedHolding(
-      input,
-      account.kind,
-      transactions,
-    );
-
-    if (!holdingCheck.ok) {
-      throw new PortfolioTransactionPersistenceError(holdingCheck.code);
-    }
-
-    await assertPortfolioTransactionLedgerNeverNegative(
-      transaction,
-      account.kind,
-      input.portfolioAccountId,
-      [...transactions, createPortfolioTransactionSummaryFromInput(input)],
-    );
-
-    const intradayOrder = await getNextPortfolioLedgerIntradayOrder(
-      transaction,
-      input.portfolioAccountId,
-      input.executedAt,
-    );
-    const persistedTransaction = await transaction.portfolioTransaction.create({
-      data: { ...getPortfolioTransactionPersistenceData(input), intradayOrder },
-      select: portfolioTransactionSelect,
-    });
-
-    return mapPortfolioTransactionRecord(persistedTransaction);
-  });
+  return runQuotaWrite((transaction) =>
+    createPrismaPortfolioTransactionInTransaction(transaction, input),
+  );
 }
 
 /**
@@ -970,6 +931,104 @@ export async function createPrismaPortfolioTransactionInTransaction(
 }
 
 /**
+ * Buffers validated transactions for a locked CSV import. Reload after an
+ * intervening split because it changes the effective quantity ledger.
+ * @param transaction Transaction holding the batch and active account locks.
+ * @param scope Authenticated profile and destination account.
+ * @returns Ledger, appender and atomic bulk flush for this segment.
+ */
+export async function preparePrismaTransactionImport(
+  transaction: Prisma.TransactionClient,
+  scope: { profileId: string; portfolioAccountId: string },
+) {
+  const account = await lockPortfolioTransactionAccount(transaction, scope);
+  const transactions =
+    await listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction(
+      transaction,
+      scope.profileId,
+      scope.portfolioAccountId,
+    );
+  const actions = await transaction.portfolioCorporateAction.findMany({
+    where: { portfolioAccountId: account.id },
+    select: {
+      id: true,
+      portfolioPositionId: true,
+      effectiveAt: true,
+      intradayOrder: true,
+      resultingQuantity: true,
+      cashInLieuAmount: true,
+    },
+  });
+  const ledger = mergeCorporateActionsIntoTransactionLedger(
+    transactions,
+    actions,
+  );
+  const nextOrder = new Map<number, number>();
+  for (const row of [...transactions, ...actions]) {
+    const day = (
+      'executedAt' in row ? row.executedAt : row.effectiveAt
+    ).getTime();
+    nextOrder.set(
+      day,
+      Math.max(nextOrder.get(day) ?? 0, (row.intradayOrder ?? 0) + 1),
+    );
+  }
+  const pending: Prisma.PortfolioTransactionCreateManyInput[] = [];
+  const checkedPositions = new Set<string>();
+  return {
+    account,
+    ledger,
+    async append(
+      input: PersistPortfolioTransactionInput,
+      importExternalId: string | null,
+    ) {
+      if (
+        input.portfolioAccountId !== account.id ||
+        input.profileId !== scope.profileId
+      )
+        throw new PortfolioTransactionPersistenceError(
+          CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound,
+        );
+      if (
+        input.portfolioPositionId &&
+        !checkedPositions.has(input.portfolioPositionId)
+      ) {
+        await validatePortfolioTransactionPositionScope(transaction, input);
+        checkedPositions.add(input.portfolioPositionId);
+      }
+      const day = input.executedAt.getTime();
+      const intradayOrder = nextOrder.get(day) ?? 0;
+      nextOrder.set(day, intradayOrder + 1);
+      const summary = {
+        ...createPortfolioTransactionSummaryFromInput(
+          input,
+          'pending-' + pending.length,
+        ),
+        intradayOrder,
+      };
+      pending.push({
+        ...getPortfolioTransactionPersistenceData(input),
+        intradayOrder,
+        importExternalId,
+      });
+      transactions.push(summary);
+      ledger.push(summary);
+      return summary;
+    },
+    async flush() {
+      if (!pending.length) return;
+      const check = validatePortfolioTransactionLedgerNeverNegative(
+        account.kind,
+        mergeCorporateActionsIntoTransactionLedger(transactions, actions),
+      );
+      if (!check.ok) throw new PortfolioTransactionPersistenceError(check.code);
+      await transaction.portfolioTransaction.createMany({ data: pending });
+      pending.length = 0;
+    },
+  };
+}
+
+/**
  * Persists one support-to-support arbitrage as two transaction rows under the
  * same locked account ledger.
  *
@@ -981,7 +1040,7 @@ export async function createPrismaPortfolioArbitrage(
 ): Promise<
   readonly [PortfolioTransactionSummary, PortfolioTransactionSummary]
 > {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     const account = await lockPortfolioTransactionAccount(
       transaction,
       input.source,
@@ -1109,10 +1168,17 @@ export async function updatePrismaPortfolioTransaction(
       input.portfolioAccountId,
       transactions.map((transaction) =>
         transaction.id === transactionId
-          ? createPortfolioTransactionSummaryFromInput(input, transactionId, {
-              createdAt: transaction.createdAt,
-              updatedAt: transaction.updatedAt,
-            })
+          ? {
+              ...createPortfolioTransactionSummaryFromInput(
+                input,
+                transactionId,
+                {
+                  createdAt: transaction.createdAt,
+                  updatedAt: transaction.updatedAt,
+                },
+              ),
+              intradayOrder: transaction.intradayOrder ?? 0,
+            }
           : transaction,
       ),
     );
@@ -1337,7 +1403,10 @@ function getPortfolioTransactionPersistenceData(
 
 async function lockPortfolioTransactionAccount(
   transaction: Prisma.TransactionClient,
-  input: PersistPortfolioTransactionInput,
+  input: Pick<
+    PersistPortfolioTransactionInput,
+    'portfolioAccountId' | 'profileId'
+  >,
 ) {
   const accounts = await transaction.$queryRaw<
     Array<{ id: string; kind: PortfolioAccountKind }>
@@ -1525,6 +1594,7 @@ function createPortfolioTransactionSummaryFromInput(
 ): PortfolioTransactionSummary {
   return {
     id,
+    intradayOrder: Number.MAX_SAFE_INTEGER,
     amount: input.amount,
     assetIsin: input.assetIsin,
     assetLabel: input.assetLabel,

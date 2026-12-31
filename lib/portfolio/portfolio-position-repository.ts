@@ -10,6 +10,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -402,7 +403,7 @@ async function findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchi
 export async function createPrismaPortfolioPosition(
   input: PersistPortfolioPositionInput,
 ): Promise<PortfolioPositionSummary | null> {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     const account = await lockActivePortfolioPositionAccountForMutation(
       transaction,
       input,

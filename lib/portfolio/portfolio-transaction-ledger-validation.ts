@@ -172,19 +172,29 @@ function getProposedPortfolioTransactionLedger(
   ignoredTransactionId: string | null,
 ) {
   if (!ignoredTransactionId) {
-    return [...transactions, createPortfolioTransactionSummaryFromInput(input)];
+    // New movements are appended after the day's existing trades and splits.
+    return [
+      ...transactions,
+      {
+        ...createPortfolioTransactionSummaryFromInput(input),
+        intradayOrder: Number.MAX_SAFE_INTEGER,
+      },
+    ];
   }
 
   return transactions.map((transaction) =>
     transaction.id === ignoredTransactionId
-      ? createPortfolioTransactionSummaryFromInput(
-          input,
-          ignoredTransactionId,
-          {
-            createdAt: transaction.createdAt,
-            updatedAt: transaction.updatedAt,
-          },
-        )
+      ? {
+          ...createPortfolioTransactionSummaryFromInput(
+            input,
+            ignoredTransactionId,
+            {
+              createdAt: transaction.createdAt,
+              updatedAt: transaction.updatedAt,
+            },
+          ),
+          intradayOrder: transaction.intradayOrder ?? 0,
+        }
       : transaction,
   );
 }

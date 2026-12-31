@@ -6,6 +6,7 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 import type {
   PortfolioTaxLotKind,
@@ -146,7 +147,7 @@ export async function listPrismaPortfolioTaxLotsByProfileId(
 export async function createPrismaPortfolioTaxLot(
   input: PersistPortfolioTaxLotInput,
 ): Promise<PortfolioTaxLotSummary | null> {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     const account = await transaction.portfolioAccount.findFirst({
       select: { id: true },
       where: {

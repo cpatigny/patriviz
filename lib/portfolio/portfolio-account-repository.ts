@@ -12,6 +12,7 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import { getUtcDateOnlyTime } from '@/lib/validation/date-only';
 import type {
   PortfolioAccountDetail,
@@ -199,7 +200,7 @@ export async function findPrismaArchivedPortfolioAccountByIdForProfile(
 export async function createPrismaPortfolioAccount(
   input: PersistPortfolioAccountInput,
 ): Promise<PortfolioAccountSummary> {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     const account = await transaction.portfolioAccount.create({
       data: {
         profileId: input.profileId,
