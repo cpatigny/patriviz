@@ -22,9 +22,8 @@ import {
 } from '@/components/ui/dialog-form';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
-import { StatusAlert } from '@/components/ui/status-alert';
+import { PortfolioFormErrorAlert } from './portfolio-form-error-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
-import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { isPortfolioArbitrageAllowedForAccountKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
@@ -299,7 +298,7 @@ function AddPortfolioArbitrageForm({
         }}
       >
         <input type="hidden" name="accountId" value={accountId} />
-        <ArbitrageFormErrorAlert alertId={alertId} state={state} />
+        <PortfolioFormErrorAlert alertId={alertId} state={state} />
 
         <ArbitragePositionFields
           accountKind={accountKind}
@@ -367,31 +366,6 @@ function AddPortfolioArbitrageForm({
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function ArbitrageFormErrorAlert({
-  alertId,
-  state,
-}: {
-  alertId: string;
-  state: PortfolioTransactionFormState;
-}) {
-  if (
-    state.status !== 'error' ||
-    !state.message ||
-    isBillingQuotaErrorMessage(state.message)
-  ) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      id={alertId}
-      className="rounded-xl !px-4 !py-4"
-      variant="error"
-      description={state.message}
-    />
   );
 }
 
