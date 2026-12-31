@@ -303,9 +303,7 @@ export function AddPortfolioCorporateActionDialog({
                 </FormFieldLabel>
                 <Select<string>
                   name="intradayOrder"
-                  defaultValue={getIntradayPlacementValue(
-                    initial.intradayOrder,
-                  )}
+                  defaultValue={String(initial.intradayOrder)}
                 >
                   <SelectTrigger
                     id="intraday-order"
@@ -787,10 +785,6 @@ function getInitialCorporateActionFormValues(
 
 function formatOptionalQuantity(quantity: string | null | undefined) {
   return quantity ? formatQuantity(quantity) : '—';
-}
-
-function getIntradayPlacementValue(intradayOrder: number) {
-  return String(intradayOrder);
 }
 
 function isCustomIntradayOrder(intradayOrder: number) {

@@ -360,9 +360,7 @@ export function getPortfolioValuationFormCopy(
 
   return {
     includeUnheldDescription:
-      behavior.presentationFamily === 'support'
-        ? 'Utile pour compléter une ancienne date de valorisation.'
-        : 'Utile pour compléter une ancienne date de valorisation.',
+      'Utile pour compléter une ancienne date de valorisation.',
     rowHeaderLabel: 'Support',
     selectionDescription:
       'Les supports que les opérations enregistrées indiquent comme vendus ou soldés à ce jour sont masqués par défaut.',

@@ -519,7 +519,7 @@ function PeriodPerformanceForm({
       calculator={getPeriodCalculatorKind(focus)}
       currentInput={scenarioInput}
       defaultName={getPeriodScenarioDefaultName(focus, startDate, endDate)}
-      getResultSummary={(input) => getPeriodScenarioResultSummary(focus, input)}
+      getResultSummary={getPeriodScenarioResultSummary}
       initialSource={scenarioSource}
       inputReady={!hasInvalidDateDraft}
       onApplyInput={applyScenarioInput}
@@ -2526,10 +2526,7 @@ function getPeriodScenarioDefaultName(
     : 'Performance du portefeuille';
 }
 
-function getPeriodResultSummary(
-  focus: 'global' | 'modified-dietz',
-  input: ReturnType<typeof parsePeriodInput>,
-) {
+function getPeriodResultSummary(input: ReturnType<typeof parsePeriodInput>) {
   if (!input) {
     return {
       label: 'Non calculable',
@@ -2542,10 +2539,7 @@ function getPeriodResultSummary(
 
   return result.status === 'complete'
     ? {
-        label:
-          focus === 'modified-dietz'
-            ? PERCENT_FORMATTER.format(result.performanceRate)
-            : PERCENT_FORMATTER.format(result.performanceRate),
+        label: PERCENT_FORMATTER.format(result.performanceRate),
         status: 'Calculable',
         value: result.performanceRate,
       }
@@ -2556,18 +2550,17 @@ function getPeriodResultSummary(
       };
 }
 
-function getPeriodScenarioResultSummary(
-  focus: 'global' | 'modified-dietz',
-  input: CalculatorScenarioInput,
-) {
+function getPeriodScenarioResultSummary(input: CalculatorScenarioInput) {
   return getPeriodResultSummary(
-    focus,
     isPeriodScenarioInput(input) ? parsePeriodInput(input) : null,
   );
 }
 
-function getXirrResultSummary(
-  result: ReturnType<typeof calculatePublicXirrFromSpecializedForm> | null,
+function getRateResultSummary(
+  result:
+    | ReturnType<typeof calculatePublicXirrFromSpecializedForm>
+    | ReturnType<typeof calculatePublicTwr>
+    | null,
 ) {
   return result?.status === 'available'
     ? {
@@ -2586,41 +2579,23 @@ function getXirrResultSummary(
 
 function getXirrScenarioResultSummary(input: CalculatorScenarioInput) {
   if (!isXirrScenarioInput(input)) {
-    return getXirrResultSummary(null);
+    return getRateResultSummary(null);
   }
 
   const parsedFlows = parseXirrFlows(input.flows);
   const hasFinalValue =
     parsedFlows?.some((flow) => flow.kind === 'final_value') ?? false;
 
-  return getXirrResultSummary(
+  return getRateResultSummary(
     parsedFlows && hasFinalValue
       ? calculatePublicXirrFromSpecializedForm(parsedFlows)
       : null,
   );
 }
 
-function getTwrResultSummary(
-  result: ReturnType<typeof calculatePublicTwr> | null,
-) {
-  return result?.status === 'available'
-    ? {
-        label: PERCENT_FORMATTER.format(result.value),
-        status: 'Calculable',
-        value: result.value,
-      }
-    : {
-        label: 'Non calculable',
-        status: result
-          ? getUnavailableLabel(result.status)
-          : 'Données incomplètes',
-        value: null,
-      };
-}
-
 function getTwrScenarioResultSummary(input: CalculatorScenarioInput) {
   if (!isTwrScenarioInput(input)) {
-    return getTwrResultSummary(null);
+    return getRateResultSummary(null);
   }
 
   const parsedInput = parseTwrInput(
@@ -2629,7 +2604,7 @@ function getTwrScenarioResultSummary(input: CalculatorScenarioInput) {
     input.steps,
   );
 
-  return getTwrResultSummary(
+  return getRateResultSummary(
     parsedInput ? calculatePublicTwr(parsedInput) : null,
   );
 }
