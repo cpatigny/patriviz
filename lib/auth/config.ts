@@ -13,6 +13,35 @@ import {
 } from '@/lib/auth/sign-in-policy';
 import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
 import type { Session, User } from 'next-auth';
+import { normalizeEmail } from './email';
+
+type GoogleSignInContext = {
+  user: { email?: string | null | undefined };
+  account?: { provider: string; providerAccountId: string } | null | undefined;
+  profile?:
+    | {
+        email?: string | null | undefined;
+        email_verified?: boolean | null | undefined;
+        sub?: string | null | undefined;
+      }
+    | undefined;
+};
+
+/**
+ * Auth.js can supply the persisted user for an existing link. Check the
+ * current verified Google claims independently before trusting that email.
+ */
+function verifiedGoogleEmail({ user, account, profile }: GoogleSignInContext) {
+  if (
+    account?.provider !== 'google' ||
+    !profile?.sub ||
+    profile.sub !== account.providerAccountId ||
+    profile.email_verified !== true
+  )
+    return null;
+  const email = normalizeEmail(profile.email);
+  return email && email === normalizeEmail(user.email) ? email : null;
+}
 
 /**
  * Minimal function contracts the auth policy needs. Keeping these narrow makes
@@ -50,18 +79,16 @@ export function createAuthCallbacks(dependencies: AuthPolicyDependencies = {}) {
 
       return session;
     },
-    async signIn({ user }: { user: { email?: string | null } }) {
+    async signIn(context: GoogleSignInContext) {
+      const email = verifiedGoogleEmail(context);
       if (
-        !user.email ||
+        !email ||
         !dependencies.isAllowedGoogleEmail ||
-        !(await dependencies.isAllowedGoogleEmail(user.email))
+        !(await dependencies.isAllowedGoogleEmail(email))
       ) {
         return ACCESS_DENIED_REDIRECT;
       }
-      return resolvePublicSignInResult(
-        dependencies.isUserBannedByEmail,
-        user.email,
-      );
+      return resolvePublicSignInResult(dependencies.isUserBannedByEmail, email);
     },
   };
 }
