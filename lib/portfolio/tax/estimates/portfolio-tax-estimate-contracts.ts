@@ -126,6 +126,8 @@ export type PortfolioAccountTaxEstimate = {
  * separate from estimable after-tax values.
  */
 export type PortfolioTaxEstimateSummary = {
+  /** First instant when the cached estimate must be recalculated. */
+  validUntil?: string | undefined;
   accountEstimates: PortfolioAccountTaxEstimate[];
   estimatedAfterTaxValueForEstimableAccountsCents: number;
   grossTotalValueCents: number;

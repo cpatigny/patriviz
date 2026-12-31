@@ -1,3 +1,5 @@
+import { aggregateJsonSchema } from './portfolio-analytics-schemas';
+import { nextAnalyticsCutover } from './portfolio-analytics-validity';
 import { describe, expect, it } from '@jest/globals';
 
 import {
@@ -21,6 +23,54 @@ import {
 const ESTIMATED_AT = new Date('2026-06-08T10:00:00.000Z');
 
 describe('portfolio analytics aggregate service', () => {
+  it('expires no later than the next PEA anniversary and fiscal year', () => {
+    expect(
+      nextAnalyticsCutover(new Date('2026-03-20'), new Date('2021-03-21'), []),
+    ).toBe('2026-03-21T00:00:00.000Z');
+    expect(
+      nextAnalyticsCutover(new Date('2026-03-21'), new Date('2021-03-21'), []),
+    ).toBe('2027-01-01T00:00:00.000Z');
+  });
+
+  it.each([
+    { sellOrder: 1, buyOrder: 2, remaining: '0.00' },
+    { sellOrder: 2, buyOrder: 1, remaining: '1200.00' },
+  ])(
+    'uses the marked unit price until the lot closes (sale order $sellOrder)',
+    ({ sellOrder, buyOrder, remaining }) => {
+      const support = { portfolioPositionId: 'position-1', quantity: '10' };
+      const trades = { ...support, executedAt: new Date('2026-03-01') };
+      const result = calculatePortfolioAccountAnalyticsAggregate({
+        account: createAccount({ kind: PORTFOLIO_ACCOUNT_KINDS.pea }),
+        positions: [createPosition()],
+        estimatedAt: ESTIMATED_AT,
+        taxLots: [],
+        transactions: [
+          createTransaction({ id: 'cash', amount: '2000.00' }),
+          createTransaction({
+            ...support,
+            id: 'buy',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          }),
+          createTransaction({
+            ...trades,
+            id: 'a-rebuy',
+            intradayOrder: buyOrder,
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          }),
+          createTransaction({
+            ...trades,
+            id: 'z-sale',
+            intradayOrder: sellOrder,
+            kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1200.00' })],
+      });
+      expect(result.latestPositionValue).toBe(remaining);
+      if (sellOrder === 1) expect(result.unrealizedGainLossAmount).toBeNull();
+    },
+  );
   it.each([false, true])(
     'removes disposed ETF value from wealth and PEA tax basis after replacement (archived %s)',
     (isArchived) => {
@@ -80,6 +130,7 @@ describe('portfolio analytics aggregate service', () => {
           }),
         ],
       });
+      expect(aggregateJsonSchema.safeParse(result).success).toBe(true);
       expect(
         result.taxTrackingSummary?.accountEstimates[0]?.taxableGainCents,
       ).toBe(20000);

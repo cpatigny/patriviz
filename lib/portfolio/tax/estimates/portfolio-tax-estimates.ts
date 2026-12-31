@@ -4461,7 +4461,7 @@ function isAccountAtLeastYears(
   estimatedAt = new Date(),
 ) {
   const threshold = new Date(openedAt);
-  threshold.setFullYear(openedAt.getFullYear() + years);
+  threshold.setUTCFullYear(openedAt.getUTCFullYear() + years);
 
   return estimatedAt.getTime() >= threshold.getTime();
 }

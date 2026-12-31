@@ -13,6 +13,7 @@ import type {
   PortfolioValuationSnapshotSummary,
   PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
+import { nextAnalyticsCutover } from './portfolio-analytics-validity';
 import { reconcilePortfolioDisposals } from './portfolio-disposal-valuations';
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
@@ -144,6 +145,12 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     transactions,
     valuationSnapshots: reconciledSnapshots,
   });
+  if (taxTrackingSummary)
+    taxTrackingSummary.validUntil = nextAnalyticsCutover(
+      estimatedAt,
+      account.openedAt,
+      taxLots,
+    );
   const unrealizedGainTaxTrackingSummary =
     createUnrealizedGainTaxTrackingSummary({
       account,
@@ -338,7 +345,16 @@ export function calculatePortfolioProfileAnalyticsAggregate({
     realizedGainLossTransactionCount: realizedGainLoss.transactionCount,
     taxTrackingSummary:
       taxEstimates.length > 0
-        ? calculatePortfolioTaxEstimate(taxEstimates)
+        ? {
+            ...calculatePortfolioTaxEstimate(taxEstimates),
+            validUntil: accountAggregates
+              .flatMap((a) =>
+                a.taxTrackingSummary?.validUntil
+                  ? [a.taxTrackingSummary.validUntil]
+                  : [],
+              )
+              .sort()[0],
+          }
         : null,
     unrealizedGainLossAmount: nullableAggregateMoneySum(
       accountAggregates.map((aggregate) => aggregate.unrealizedGainLossAmount),

@@ -62,10 +62,13 @@ type UpdateManyMock = (args: unknown) => Promise<{ count: number }>;
 type UpsertMock = (args: unknown) => Promise<unknown>;
 
 type TransactionClientMock = {
+  $queryRaw: () => Promise<{ id: string }[]>;
+  portfolioProfileAnalyticsAggregate: typeof prisma.portfolioProfileAnalyticsAggregate;
   portfolioAccount: {
     findFirst: jest.MockedFunction<FindFirstMock>;
   };
   portfolioAccountAnalyticsAggregate: {
+    findFirst: FindFirstMock;
     upsert: jest.MockedFunction<UpsertMock>;
   };
 };
@@ -73,6 +76,9 @@ type TransactionClientMock = {
 describe('portfolio analytics aggregate repository', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.portfolioProfileAnalyticsAggregate.findFirst.mockResolvedValue({
+      id: 'claim',
+    });
     prisma.$transaction.mockImplementation(async (callback) =>
       callback(createTransactionClient()),
     );
@@ -168,6 +174,7 @@ describe('portfolio analytics aggregate repository', () => {
 
     await expect(
       upsertFreshPrismaPortfolioAccountAnalyticsAggregate({
+        generation: 'rebuilding:current',
         computedAt: new Date('2026-06-08T10:00:00.000Z'),
         data: {
           assetAllocation: { totalValue: '42.00' },
@@ -217,6 +224,7 @@ describe('portfolio analytics aggregate repository', () => {
 
     await expect(
       upsertFreshPrismaPortfolioAccountAnalyticsAggregate({
+        generation: 'rebuilding:current',
         portfolioAccountId: 'account-1',
         profileId: 'profile-2',
       }),
@@ -235,6 +243,7 @@ describe('portfolio analytics aggregate repository', () => {
 
     await expect(
       upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
+        generation: 'rebuilding:current',
         data: {
           cashBalance: '1500.00',
         },
@@ -257,6 +266,30 @@ describe('portfolio analytics aggregate repository', () => {
         where: { profileId: 'profile-1' },
       }),
     );
+  });
+
+  it('rejects late profile writes after erasure and after a newer claim', async () => {
+    prisma.$transaction.mockImplementationOnce(async (callback) =>
+      callback({ ...createTransactionClient(), $queryRaw: async () => [] }),
+    );
+    await expect(
+      upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
+        generation: 'rebuilding:current',
+        profileId: 'profile-1',
+      }),
+    ).rejects.toThrow('no longer available');
+    prisma.portfolioProfileAnalyticsAggregate.findFirst.mockResolvedValueOnce(
+      null,
+    );
+    await expect(
+      upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
+        profileId: 'profile-1',
+        generation: 'rebuilding:old',
+      }),
+    ).rejects.toThrow('superseded');
+    expect(
+      prisma.portfolioProfileAnalyticsAggregate.upsert,
+    ).not.toHaveBeenCalled();
   });
 
   it('marks account aggregates stale within one profile only', async () => {
@@ -326,6 +359,7 @@ describe('portfolio analytics aggregate repository', () => {
 
     await expect(
       markPrismaPortfolioAccountAnalyticsAggregateFailed({
+        generation: 'rebuilding:current',
         error: 'recompute failed',
         portfolioAccountId: 'account-1',
         profileId: 'profile-1',
@@ -358,6 +392,7 @@ describe('portfolio analytics aggregate repository', () => {
 
     await expect(
       markPrismaPortfolioProfileAnalyticsAggregateFailed({
+        generation: 'rebuilding:current',
         error: 'profile recompute failed',
         profileId: 'profile-1',
       }),
@@ -397,6 +432,22 @@ describe('portfolio analytics aggregate repository', () => {
     });
   });
 
+  it.each([
+    { computedAt: new Date('2025-03-01') },
+    { computedAt: null },
+    { assetAllocation: { totalValue: 'invalid' } },
+    { annualPerformance: { rows: [{}] } },
+    { taxTrackingSummary: { accountEstimates: [null] } },
+  ])('rejects expired or broken JSON payloads %j', async (override) => {
+    prisma.portfolioProfileAnalyticsAggregate.findFirst.mockResolvedValueOnce(
+      createProfileAggregateRow(override),
+    );
+    await expect(
+      findUsablePrismaPortfolioProfileAnalyticsAggregate({
+        profileId: 'profile-1',
+      }),
+    ).resolves.toBeNull();
+  });
   it('reads profile aggregates by profile id', async () => {
     prisma.portfolioProfileAnalyticsAggregate.findUnique.mockResolvedValueOnce(
       createProfileAggregateRow(),
@@ -419,10 +470,14 @@ describe('portfolio analytics aggregate repository', () => {
 
 function createTransactionClient(): TransactionClientMock {
   return {
+    $queryRaw: async () => [{ id: 'profile-1' }],
+    portfolioProfileAnalyticsAggregate:
+      prisma.portfolioProfileAnalyticsAggregate,
     portfolioAccount: {
       findFirst: jest.fn() as jest.MockedFunction<FindFirstMock>,
     },
     portfolioAccountAnalyticsAggregate: {
+      findFirst: async () => ({ id: 'claim' }),
       upsert: jest.fn() as jest.MockedFunction<UpsertMock>,
     },
   };
@@ -450,7 +505,7 @@ function createBaseAggregateRow(): TestAggregateRow {
     annualPerformance: null,
     assetAllocation: null,
     cashBalance: createDecimal('0.00'),
-    computedAt: new Date('2026-06-08T10:00:00.000Z'),
+    computedAt: new Date(),
     feesTotal: createDecimal('0.00'),
     id: 'aggregate-1',
     incomeTotal: createDecimal('0.00'),
