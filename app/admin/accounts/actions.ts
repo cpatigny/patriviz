@@ -283,7 +283,7 @@ export async function updateAdminUserStatusAction(
     };
   }
 
-  const sensitiveAuthResult = await checkRecentAdminSensitiveAuth(
+  const sensitiveAuthResult = await consumeRecentAdminSensitiveAuth(
     currentProfile.userId,
   );
 
@@ -307,11 +307,6 @@ export async function updateAdminUserStatusAction(
       status: 'error',
     };
   }
-
-  await consumeSensitiveAuthByUserId({
-    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
-    userId: currentProfile.userId,
-  });
 
   revalidatePath(APP_ROUTES.adminAccounts);
 
@@ -566,6 +561,11 @@ export async function recoverAccountAccessAction(
   _previousState: RecoverAccountAccessState,
   formData: FormData,
 ): Promise<RecoverAccountAccessState> {
+  if (!isLegacyBillingEnabled())
+    return {
+      status: 'error',
+      message: 'Les abonnements ne sont pas disponibles.',
+    };
   const user = await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile({
     enforceGlobalLegalAcceptance: true,
@@ -601,7 +601,7 @@ export async function recoverAccountAccessAction(
     };
   }
 
-  const sensitiveAuthResult = await checkRecentAdminSensitiveAuth(
+  const sensitiveAuthResult = await consumeRecentAdminSensitiveAuth(
     currentProfile.userId,
   );
 
@@ -623,11 +623,6 @@ export async function recoverAccountAccessAction(
       status: 'error',
     };
   }
-
-  await consumeSensitiveAuthByUserId({
-    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
-    userId: currentProfile.userId,
-  });
 
   revalidatePath(APP_ROUTES.adminAccounts);
   revalidatePath(getAdminAccountRoute(parsedFormData.data.sourceUserId));
