@@ -494,6 +494,12 @@ npm run check:fiscal
 npm run test:e2e:fiscal
 ```
 
+### CI scheduling
+
+GitHub Actions runs verification and browser tests concurrently with separate
+PostgreSQL and Redis services. Require both results before merging. An early
+verification failure can still consume browser minutes.
+
 ### Integration tests
 
 Database-backed integration tests use the dedicated test database from
