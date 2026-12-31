@@ -407,12 +407,10 @@ async function readSources(files: string[]) {
   for (let i = 0; i < files.length; i += batchSize) {
     sources.push(
       ...(await Promise.all(
-        files
-          .slice(i, i + batchSize)
-          .map(async (file) => ({
-            file,
-            contents: await readFile(file, 'utf8'),
-          })),
+        files.slice(i, i + batchSize).map(async (file) => ({
+          file,
+          contents: await readFile(file, 'utf8'),
+        })),
       )),
     );
   }
