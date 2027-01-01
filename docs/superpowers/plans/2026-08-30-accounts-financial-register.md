@@ -661,7 +661,7 @@ Expected: every command exits `0`. Use the repository’s documented CI-safe loc
 Run:
 
 ```bash
-node C:/Users/cleme/.codex/skills/impeccable/scripts/detect.mjs --json app/accounts/page.tsx app/accounts/loading.tsx app/accounts/_components
+node "${CODEX_HOME:-$HOME/.codex}/skills/impeccable/scripts/detect.mjs" --json app/accounts/page.tsx app/accounts/loading.tsx app/accounts/_components
 ```
 
 Expected: no unreviewed high-confidence findings. Fix confirmed findings in one bounded batch and rerun affected tests, not the detector repeatedly.

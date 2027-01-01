@@ -8,7 +8,7 @@
 - Published immutable subscription CGV archive `legal/archive/subscription-terms/2026-09-12.md`; `legal/current-documents.json` points to SHA-256 `6b022bc42fe8ca8688fd458efccc03bc4a506ab637a612e8eecea31c6e44faf5`. The prior archive is unchanged. The text includes the `/settings/billing/withdrawal` route, deadline, prorata and no-consent outcomes, full statutory model form, receipt, and refund timing.
 - Every legal acceptance gate, including the global-only gate, links to withdrawal independently of accepting updated documents. The link says it applies if the visitor has an abonnement.
 - Archived privacy policy version `2026-09-12` without changing the prior archive. It identifies the Resend transactional acknowledgment (account email and immutable receipt text), five-year retention for settled withdrawal evidence and unused service consents, and retention of unresolved operations until resolution. `legal/current-documents.json` points to the formatted archive hash `62ec50e2054a1a0931a74bf8b818f2909581c4eba8735a18d69184c71bd6c73a`. The optional analytics consent version remains unchanged because its meaning did not change.
-- Added browser tests for a seeded, settled withdrawal receipt without live Stripe: owner display/download, guest rejection, and cross-account isolation. Screenshots of the receipt state are saved at `C:/Users/cleme/.codex/visualizations/2026/09/12/01a095a9-aa35-7ed0-9d1b-15f92f3ca4cf/withdrawal/withdrawal-receipt-{light,dark}-{desktop,mobile}.png`.
+- Added browser tests for a seeded, settled withdrawal receipt without live Stripe: owner display/download, guest rejection, and cross-account isolation. The desktop and mobile receipt layouts were checked in both themes.
 
 ## Verification
 

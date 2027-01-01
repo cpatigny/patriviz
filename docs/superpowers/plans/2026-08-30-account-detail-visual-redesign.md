@@ -952,7 +952,7 @@ Record all visual defects from this pass, fix them in one batch, then perform at
 - [ ] **Step 5: Run the Impeccable detector once**
 
 ```bash
-node C:/Users/cleme/.codex/skills/impeccable/scripts/detect.mjs --json app/accounts/[accountId]
+node "${CODEX_HOME:-$HOME/.codex}/skills/impeccable/scripts/detect.mjs" --json app/accounts/[accountId]
 ```
 
 Expected: no unreviewed high-confidence finding. Document any deliberate exception with its exact rationale.
