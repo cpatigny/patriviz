@@ -113,17 +113,24 @@ test('mobile account header groups import management and help on one row', async
       await expect(importer).toBeVisible();
       await expect(manage).toContainText('Gérer');
       await expect(help).toContainText('Aide');
-      const boxes = await Promise.all(
-        [importer, manage, help].map((button) => button.boundingBox()),
-      );
+      await expect(
+        page.locator('[data-hydrated-account-detail-tab]'),
+      ).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      // Read all three centers in one layout frame, even if the header moves.
+      const boxes = await importer
+        .or(manage)
+        .or(help)
+        .evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const { y, height } = button.getBoundingClientRect();
+            return { center: y + height / 2, height };
+          }),
+        );
+      expect(boxes).toHaveLength(3);
       for (const box of boxes) {
-        expect(box).not.toBeNull();
-        expect(box!.height).toBeGreaterThanOrEqual(44);
-        expect(
-          Math.abs(
-            box!.y + box!.height / 2 - boxes[0]!.y - boxes[0]!.height / 2,
-          ),
-        ).toBeLessThan(2);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(box.center - boxes[0]!.center)).toBeLessThan(2);
       }
       await manage.click();
       await expect(page.getByRole('menu')).toBeVisible();

@@ -34,8 +34,6 @@ import { listUsablePrismaPortfolioProfileTimelineAggregate } from '@/lib/portfol
 import {
   deserializeInvestmentValueTimelineAggregatePoints,
   deserializeProfileWealthTimelineAggregatePoints,
-  type SerializedPortfolioInvestmentValueTimelinePoint,
-  type SerializedPortfolioWealthTimelinePoint,
 } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
 import { calculatePortfolioNetCashContributions } from '@/lib/portfolio/portfolio-ledger';
@@ -45,6 +43,11 @@ import {
   isCompletePortfolioMaterializedAnnualPerformance,
   selectPortfolioAnnualPerformanceInput,
 } from '@/lib/portfolio/portfolio-annual-performance';
+import { listPrismaPortfolioCorporateActionsByProfileId } from '@/lib/portfolio/portfolio-corporate-action-repository';
+import {
+  positionsForValuationHistory,
+  reconcilePortfolioDisposals,
+} from '@/lib/portfolio/portfolio-disposal-valuations';
 import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import {
   calculatePortfolioInvestmentValueTimeline,
@@ -77,7 +80,6 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountSummary,
   PortfolioPositionLatestValuationSummary,
-  PortfolioTaxLotSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
@@ -106,12 +108,7 @@ import {
   createDashboardYtdReconciliation,
 } from './dashboard-cockpit-model';
 
-type AccountScopedDashboardRow =
-  | PortfolioPositionSummaryWithAccountId
-  | PortfolioCalculationTransactionSummaryWithAccountId
-  | PortfolioCalculationValuationSnapshotSummaryWithAccountId
-  | (PortfolioValuationSnapshotSummary & { portfolioAccountId: string })
-  | PortfolioTaxLotSummary;
+type AccountScopedDashboardRow = { portfolioAccountId: string };
 
 export type DashboardServerData = Awaited<
   ReturnType<typeof loadDashboardServerData>
@@ -156,8 +153,8 @@ type DashboardCompactAllocationCacheData = Awaited<
   ReturnType<typeof loadUncachedDashboardCompactAllocationServerData>
 >;
 type DashboardSecondaryCacheData = Awaited<
-  ReturnType<typeof loadUncachedDashboardSecondaryServerData>
->;
+  ReturnType<typeof loadUncachedDashboardSecondaryServerDataBundle>
+>['data'];
 
 const dashboardKpiCacheSchema = z.custom<DashboardKpiCacheData>(isCacheObject);
 const dashboardActivityCacheSchema =
@@ -175,6 +172,9 @@ const listDashboardActiveAccounts = cache(
 );
 const findDashboardProfileAggregate = cache((profileId: string) =>
   findUsablePrismaPortfolioProfileAnalyticsAggregate({ profileId }),
+);
+const listDashboardCorporateActions = cache(
+  listPrismaPortfolioCorporateActionsByProfileId,
 );
 const listDashboardPositions = cache(listPrismaPortfolioPositionsByProfileId);
 const listDashboardTransactionAggregates = cache(
@@ -518,11 +518,13 @@ async function loadUncachedDashboardAllocationServerData(profileId: string) {
   }
 
   const [
+    allCorporateActions,
     allPositions,
     transactionAggregates,
     allTransactions,
     latestPositionValuations,
   ] = await Promise.all([
+    listDashboardCorporateActions(profileId),
     listDashboardPositions(profileId),
     listDashboardTransactionAggregates(profileId),
     recoverPortfolioCalculationRows(
@@ -536,6 +538,7 @@ async function loadUncachedDashboardAllocationServerData(profileId: string) {
   );
   const accountAnalytics = createDashboardAccountAnalytics({
     accounts,
+    allCorporateActions,
     allPositions,
     allTaxLots: [],
     allTransactions,
@@ -573,7 +576,17 @@ async function loadFallbackDashboardAssetTypeAllocation(input: {
     PortfolioDashboardTransactionAggregateRow
   >;
 }) {
-  const [allPositions, latestPositionValuations] = await Promise.all([
+  const [
+    corporateActions,
+    transactions,
+    allPositions,
+    latestPositionValuations,
+  ] = await Promise.all([
+    listDashboardCorporateActions(input.profileId),
+    recoverPortfolioCalculationRows(
+      listDashboardCalculationTransactions(input.profileId),
+      'dashboard.allocation.transactions',
+    ),
     listDashboardPositions(input.profileId),
     listDashboardLatestPositionValuations(input.profileId),
   ]);
@@ -585,7 +598,11 @@ async function loadFallbackDashboardAssetTypeAllocation(input: {
 
   return createDashboardAssetTypeAllocationData(
     activePositions,
-    Array.from(latestValuationSnapshots.values()).flat(),
+    reconcilePortfolioDisposals({
+      corporateActions,
+      transactions,
+      valuationSnapshots: Array.from(latestValuationSnapshots.values()).flat(),
+    }),
     input.accounts.map((account) => ({
       accountId: account.id,
       accountKind: account.kind,
@@ -684,18 +701,6 @@ export async function loadDashboardCockpitServerData(profile: ProfileSummary) {
   };
 }
 
-async function loadUncachedDashboardSecondaryServerData(
-  profile: ProfileSummary,
-) {
-  return (
-    await loadUncachedDashboardSecondaryServerDataBundle(
-      profile,
-      undefined,
-      new Date(),
-    )
-  ).data;
-}
-
 async function loadUncachedDashboardSecondaryServerDataBundle(
   profile: ProfileSummary,
   minimumPeriodStart?: Date,
@@ -747,20 +752,16 @@ async function loadDashboardAggregateSecondaryServerData(
   const profileId = profile.id;
   const [profileAggregate, wealthRows, investmentRows] = await Promise.all([
     findDashboardProfileAggregate(profileId),
-    listUsablePrismaPortfolioProfileTimelineAggregate<SerializedPortfolioWealthTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
-        profileId,
-      },
-    ),
-    listUsablePrismaPortfolioProfileTimelineAggregate<SerializedPortfolioInvestmentValueTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
-        profileId,
-      },
-    ),
+    listUsablePrismaPortfolioProfileTimelineAggregate({
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+      profileId,
+    }),
+    listUsablePrismaPortfolioProfileTimelineAggregate({
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+      profileId,
+    }),
   ]);
 
   if (
@@ -883,6 +884,7 @@ async function loadDashboardDataSources(
 ) {
   const [
     accounts,
+    allCorporateActions,
     allPositions,
     transactionAggregates,
     allTransactions,
@@ -891,6 +893,7 @@ async function loadDashboardDataSources(
     allTaxLots,
   ] = await Promise.all([
     listDashboardActiveAccounts(profileId),
+    listDashboardCorporateActions(profileId),
     listDashboardPositions(profileId),
     listDashboardTransactionAggregates(profileId),
     recoverPortfolioCalculationRows(
@@ -912,6 +915,7 @@ async function loadDashboardDataSources(
 
   return {
     accounts,
+    allCorporateActions,
     allPositions,
     allTaxLots,
     allTransactions,
@@ -930,6 +934,7 @@ async function loadDashboardDataSources(
  * valuations, tax lots, and account timeline.
  */
 function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
+  const actionsByAccountId = groupByAccountId(dataSources.allCorporateActions);
   const positionsByAccountId = groupByAccountId(dataSources.allPositions);
   const transactionsByAccountId = groupByAccountId(dataSources.allTransactions);
   const valuationSnapshotsByAccountId = groupByAccountId(
@@ -937,7 +942,10 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
   );
   const latestValuationSnapshotsByAccountId =
     groupLatestValuationSnapshotsByAccountId(
-      dataSources.allPositions,
+      positionsForValuationHistory(
+        dataSources.allPositions,
+        dataSources.allTransactions,
+      ),
       dataSources.latestPositionValuations,
     );
   const taxLotsByAccountId = groupByAccountId(dataSources.allTaxLots);
@@ -947,7 +955,13 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
       positionsByAccountId.get(account.id) ?? [],
     );
     const transactions = transactionsByAccountId.get(account.id) ?? [];
-    const activePositionIds = new Set(positions.map((position) => position.id));
+    const corporateActions = actionsByAccountId.get(account.id) ?? [];
+    const activePositionIds = new Set(
+      positionsForValuationHistory(
+        positionsByAccountId.get(account.id) ?? [],
+        transactions,
+      ).map((position) => position.id),
+    );
     const fullValuationSnapshots =
       filterPortfolioValuationSnapshotsByPositionIds(
         valuationSnapshotsByAccountId.get(account.id) ?? [],
@@ -969,6 +983,7 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
       perAnnuityType: account.perAnnuityType,
       perContributionDeductibility: account.perContributionDeductibility,
       perDeductedContributionShareBps: account.perDeductedContributionShareBps,
+      corporateActions,
       positions,
       taxLots: taxLotsByAccountId.get(account.id) ?? [],
       taxExitMode: account.taxExitMode,
@@ -977,7 +992,7 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
         valuationSnapshots,
         positions,
         account.kind,
-        { includeValuationCoverage: false },
+        { corporateActions, includeValuationCoverage: false },
       ),
       transactions,
       valuationSnapshots,
@@ -1420,6 +1435,7 @@ function createDashboardActivitySummary(input: {
 
 async function loadDashboardRealizedGainLossByAccountId(profileId: string) {
   const dataSources = await loadDashboardDataSources(profileId);
+  const actionsByAccountId = groupByAccountId(dataSources.allCorporateActions);
   const positionsByAccountId = groupByAccountId(dataSources.allPositions);
   const transactionsByAccountId = groupByAccountId(dataSources.allTransactions);
   const valuationSnapshotsByAccountId = groupByAccountId(
@@ -1430,6 +1446,7 @@ async function loadDashboardRealizedGainLossByAccountId(profileId: string) {
     dataSources.accounts.map((account) => [
       account.id,
       calculatePortfolioRealizedGainLoss({
+        corporateActions: actionsByAccountId.get(account.id) ?? [],
         accountKind: account.kind,
         positions: positionsByAccountId.get(account.id) ?? [],
         transactions: transactionsByAccountId.get(account.id) ?? [],
@@ -1547,6 +1564,7 @@ function createDashboardCurrentPerformanceSummary(
   const currentValueInputs = accountAnalytics.map((account) => ({
     accountName: account.accountName,
     accountKind: account.accountKind,
+    corporateActions: account.corporateActions,
     positions: account.positions,
     transactions: account.transactions,
     valuationSnapshots: account.latestValuationSnapshots,
@@ -1570,6 +1588,7 @@ function createDashboardChartSummary(
   const investmentInputs = accountAnalytics.map((account) => ({
     accountName: account.accountName,
     accountKind: account.accountKind,
+    corporateActions: account.corporateActions,
     positions: account.positions,
     transactions: account.transactions,
     valuationSnapshots: account.valuationSnapshots,
@@ -1674,9 +1693,7 @@ function groupLatestValuationSnapshotsByAccountId(
   latestValuations: readonly PortfolioPositionLatestValuationSummary[],
 ) {
   const activePositionsById = new Map(
-    positions
-      .filter((position) => !position.isArchived)
-      .map((position) => [position.id, position]),
+    positions.map((position) => [position.id, position]),
   );
 
   return groupByAccountId(

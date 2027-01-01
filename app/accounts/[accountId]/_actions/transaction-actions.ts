@@ -18,10 +18,7 @@ import {
 } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
-import {
-  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
-  recomputePortfolioAnalyticsForTouchedAccounts,
-} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import { recomputeAccountAnalytics } from '@/app/accounts/_services/recompute-account-analytics';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import { isPortfolioPositionLinkedTransactionKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
@@ -223,8 +220,8 @@ export async function createPortfolioArbitrageAction(
       }
 
       return createPortfolioArbitrage(
-        findAccessiblePortfolioAccountForActions,
-        findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
+        findPrismaPortfolioAccountByIdForProfile,
+        findPrismaPortfolioPositionByIdForProfileAndAccount,
         createPrismaPortfolioArbitrage,
         buildArbitrageServiceInput(
           currentProfile.profile.id,
@@ -244,10 +241,7 @@ export async function createPortfolioArbitrageAction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
-  await recomputePortfolioAnalyticsAfterTransactionMutation(
-    currentProfile.profile.id,
-    account.id,
-  );
+  await recomputeAccountAnalytics(currentProfile.profile.id, account.id);
   await invalidatePortfolioCachesForAccount({
     accountId: account.id,
     profile: currentProfile.profile,
@@ -343,10 +337,7 @@ export async function deletePortfolioTransactionAction(
     });
   }
 
-  await recomputePortfolioAnalyticsAfterTransactionMutation(
-    currentProfile.profile.id,
-    accountId,
-  );
+  await recomputeAccountAnalytics(currentProfile.profile.id, accountId);
   await invalidatePortfolioCachesForAccount({
     accountId,
     profile: currentProfile.profile,
@@ -414,7 +405,7 @@ async function submitPortfolioTransaction(
           }
 
           return createPortfolioTransaction(
-            findAccessiblePortfolioAccountForActions,
+            findPrismaPortfolioAccountByIdForProfile,
             findAccessiblePosition,
             createPrismaPortfolioTransaction,
             transactionInput,
@@ -422,7 +413,7 @@ async function submitPortfolioTransaction(
           );
         })
       : await updatePortfolioTransaction(
-          findAccessiblePortfolioAccountForActions,
+          findPrismaPortfolioAccountByIdForProfile,
           findAccessiblePosition,
           updatePrismaPortfolioTransaction,
           {
@@ -440,7 +431,7 @@ async function submitPortfolioTransaction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
-  await recomputePortfolioAnalyticsAfterTransactionMutation(
+  await recomputeAccountAnalytics(
     actionContext.profileId,
     actionContext.account.id,
   );
@@ -625,44 +616,6 @@ function buildArbitrageServiceInput(
   };
 }
 
-async function recomputePortfolioAnalyticsAfterTransactionMutation(
-  profileId: string,
-  accountId: string,
-) {
-  await recomputePortfolioAnalyticsForTouchedAccounts({
-    accountIds: [accountId],
-    profileId,
-    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
-  });
-}
-
-/**
- * Narrows one accessible account lookup to the contract expected by the
- * transaction service.
- */
-async function findAccessiblePortfolioAccountForActions(
-  profileId: string,
-  accountId: string,
-) {
-  return findPrismaPortfolioAccountByIdForProfile(profileId, accountId);
-}
-
-/**
- * Narrows one accessible position lookup to the contract expected by the
- * transaction service.
- */
-async function findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
-  profileId: string,
-  accountId: string,
-  positionId: string,
-) {
-  return findPrismaPortfolioPositionByIdForProfileAndAccount(
-    profileId,
-    accountId,
-    positionId,
-  );
-}
-
 /**
  * Builds the position lookup used by the transaction service. Update flows may
  * keep the same archived linked position by falling back to the transaction
@@ -673,7 +626,7 @@ function createFindAccessiblePortfolioPositionForTransaction(
 ): FindAccessiblePortfolioPosition {
   return async (profileId, accountId, positionId) => {
     const activePosition =
-      await findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
+      await findPrismaPortfolioPositionByIdForProfileAndAccount(
         profileId,
         accountId,
         positionId,

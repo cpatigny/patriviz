@@ -5,6 +5,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 jest.mock('server-only', () => ({}));
+let mockSession: string | null = 'session-a';
+jest.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === 'authjs.session-token' && mockSession
+        ? { value: mockSession }
+        : undefined,
+  }),
+}));
 
 const redisMock = {
   getDel: jest.fn<(...args: unknown[]) => Promise<string | null>>(),
@@ -35,7 +44,7 @@ describe('data export token store', () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
     expect(redisMock.set).toHaveBeenCalledWith(
-      expect.stringMatching(/^patriviz:data-export-download:v1:[a-f0-9]{64}$/),
+      expect.stringMatching(/^patriviz:data-export-download:v2:[a-f0-9]{64}$/),
       JSON.stringify({
         kind: 'self',
         profileId: 'profile-1',
@@ -67,7 +76,19 @@ describe('data export token store', () => {
       targetUserId: 'target-user',
     });
     expect(redisMock.getDel).toHaveBeenCalledWith(
-      expect.stringMatching(/^patriviz:data-export-download:v1:[a-f0-9]{64}$/),
+      expect.stringMatching(/^patriviz:data-export-download:v2:[a-f0-9]{64}$/),
+    );
+  });
+
+  it('scopes one-use downloads to the verified session', async () => {
+    const { consumeDataExportDownloadToken } =
+      await import('./data-export-token-store');
+    await consumeDataExportDownloadToken('download-token');
+    mockSession = 'session-b';
+    await consumeDataExportDownloadToken('download-token');
+    mockSession = 'session-a';
+    expect(redisMock.getDel.mock.calls[0]?.[0]).not.toBe(
+      redisMock.getDel.mock.calls[1]?.[0],
     );
   });
 

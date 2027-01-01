@@ -10,6 +10,7 @@ import type {
   Prisma,
 } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { getQuotaTransaction } from './quota-transaction';
 import { lockWithdrawalBillingProfile } from './withdrawal-repository';
 
 export type BillingSubscriptionSummary = {
@@ -71,7 +72,7 @@ export async function recordBillingFirstPaymentInTransaction(
 export async function findBillingSubscriptionByProfileId(
   profileId: string,
 ): Promise<BillingSubscriptionSummary | null> {
-  return prisma.billingSubscription.findUnique({
+  return (getQuotaTransaction() ?? prisma).billingSubscription.findUnique({
     where: { profileId },
     select: billingSubscriptionSelect,
   });
@@ -354,28 +355,23 @@ export async function deleteBillingSubscriptionByProfileIdInTransaction(
  * @returns Portfolio, valuation, transaction, and fiscal-history counts.
  */
 export async function countBillingQuotaUsage(profileId: string) {
-  const [
-    portfolioAccountCount,
-    portfolioPositionCount,
-    portfolioTransactionCount,
-    portfolioCorporateActionCount,
-    taxHistoryEntryCount,
-    valuationCount,
-  ] = await prisma.$transaction([
-    prisma.portfolioAccount.count({ where: { profileId } }),
-    prisma.portfolioPosition.count({
+  const active = getQuotaTransaction();
+  const client = active ?? prisma;
+  const counts = [
+    client.portfolioAccount.count({ where: { profileId } }),
+    client.portfolioPosition.count({
       where: { portfolioAccount: { profileId } },
     }),
-    prisma.portfolioTransaction.count({
+    client.portfolioTransaction.count({
       where: { portfolioAccount: { profileId } },
     }),
-    prisma.portfolioCorporateAction.count({
+    client.portfolioCorporateAction.count({
       where: { portfolioAccount: { profileId } },
     }),
-    prisma.portfolioTaxLot.count({
+    client.portfolioTaxLot.count({
       where: { portfolioAccount: { profileId } },
     }),
-    prisma.portfolioValuationSnapshot.count({
+    client.portfolioValuationSnapshot.count({
       where: {
         portfolioPosition: {
           portfolioAccount: {
@@ -384,7 +380,15 @@ export async function countBillingQuotaUsage(profileId: string) {
         },
       },
     }),
-  ]);
+  ] as const;
+  const [
+    portfolioAccountCount,
+    portfolioPositionCount,
+    portfolioTransactionCount,
+    portfolioCorporateActionCount,
+    taxHistoryEntryCount,
+    valuationCount,
+  ] = await (active ? Promise.all(counts) : prisma.$transaction([...counts]));
 
   return {
     portfolioAccountCount,

@@ -16,7 +16,7 @@ import type {
 
 type MockPortfolioImportTransaction = {
   portfolioPosition: {
-    findFirst: (input: unknown) => Promise<{ id: string } | null>;
+    findMany: (input: unknown) => Promise<{ id: string }[]>;
   };
 };
 
@@ -263,12 +263,21 @@ describe('portfolio valuation imports', () => {
     >(async () => true);
     const transaction: MockPortfolioImportTransaction = {
       portfolioPosition: {
-        findFirst: jest.fn(async () => ({ id: 'position-1' })),
+        findMany: jest.fn(async () => [{ id: 'position-1' }]),
       },
     };
     applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
       async (_input, callback) =>
-        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+        callback(
+          {
+            batch,
+            openedAt: new Date('2020-01-01'),
+            currency: 'EUR',
+            updateBatchStatus,
+            updateRowsStatus,
+          },
+          transaction,
+        ),
     );
     upsertPrismaPortfolioValuationSnapshotsInTransactionMock.mockResolvedValue(
       [],
@@ -326,12 +335,21 @@ describe('portfolio valuation imports', () => {
     >(async () => true);
     const transaction: MockPortfolioImportTransaction = {
       portfolioPosition: {
-        findFirst: jest.fn(async () => ({ id: 'position-1' })),
+        findMany: jest.fn(async () => [{ id: 'position-1' }]),
       },
     };
     applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
       async (_input, callback) =>
-        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+        callback(
+          {
+            batch,
+            openedAt: new Date('2020-01-01'),
+            currency: 'EUR',
+            updateBatchStatus,
+            updateRowsStatus,
+          },
+          transaction,
+        ),
     );
     const { applyPortfolioValuationsImportBatch } =
       await import('./portfolio-valuation-imports');

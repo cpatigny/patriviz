@@ -1,6 +1,5 @@
 import { ANALYTICS_CONSENT_VERSION } from './consent';
 
-export const ACQUISITION_COOKIE = 'patriviz_acquisition';
 export const ACQUISITION_VALUES = {
   campaign_source: new Set([
     'google',

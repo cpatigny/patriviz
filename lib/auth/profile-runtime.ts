@@ -28,18 +28,6 @@ export class LegalAcceptanceRequiredError extends Error {
   }
 }
 
-/**
- * Checks whether an unknown error is the legal acceptance guard error.
- *
- * @param error Unknown error value caught at a runtime boundary.
- * @returns Whether the error asks the caller to show or handle the legal gate.
- */
-export function isLegalAcceptanceRequiredError(
-  error: unknown,
-): error is LegalAcceptanceRequiredError {
-  return error instanceof LegalAcceptanceRequiredError;
-}
-
 const findCurrentProfileByUserId: FindCurrentProfileByUserId = async (
   userId,
 ) => {

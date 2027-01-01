@@ -2,6 +2,7 @@
  * @fileoverview Pure estimated after-tax portfolio value helpers.
  */
 
+import { decimalStringToScaledBigInt } from '../../money';
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
@@ -1566,7 +1567,10 @@ function applyCorporateActionToTaxLotCostBasis(
     (total, lot) => total + lot.remainingQuantity,
     BigInt(0),
   );
-  const resultingQuantity = scaledDecimalToBigInt(action.resultingQuantity, 8);
+  const resultingQuantity = decimalStringToScaledBigInt(
+    action.resultingQuantity,
+    8,
+  );
   if (
     theoreticalQuantity <= BigInt(0) ||
     resultingQuantity >= theoreticalQuantity
@@ -1739,7 +1743,7 @@ function addPositionTaxLotFifoCostBasis({
     return;
   }
 
-  const quantity = scaledDecimalToBigInt(taxLot.quantity, 8);
+  const quantity = decimalStringToScaledBigInt(taxLot.quantity, 8);
 
   if (quantity <= BigInt(0)) {
     return;
@@ -1778,7 +1782,7 @@ function consumePositionTaxLotFifoCostBasis({
     return null;
   }
 
-  let quantityToConsume = scaledDecimalToBigInt(taxLot.quantity, 8);
+  let quantityToConsume = decimalStringToScaledBigInt(taxLot.quantity, 8);
   let consumedCostBasisCents = 0;
 
   if (quantityToConsume <= BigInt(0)) {
@@ -1840,16 +1844,6 @@ function getTaxLotCostBasisCents({
   return allowAmountFallback && taxLot.amount
     ? moneyAmountToCents(taxLot.amount)
     : null;
-}
-
-function scaledDecimalToBigInt(value: string, scale: number) {
-  const [integerPart = '0', decimalPart = ''] = value.split('.');
-  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
-
-  return (
-    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
-    BigInt(normalizedDecimalPart || '0')
-  );
 }
 
 function isActiveCostBasisTaxLot({
@@ -4461,7 +4455,7 @@ function isAccountAtLeastYears(
   estimatedAt = new Date(),
 ) {
   const threshold = new Date(openedAt);
-  threshold.setFullYear(openedAt.getFullYear() + years);
+  threshold.setUTCFullYear(openedAt.getUTCFullYear() + years);
 
   return estimatedAt.getTime() >= threshold.getTime();
 }

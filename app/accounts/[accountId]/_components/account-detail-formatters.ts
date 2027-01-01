@@ -45,15 +45,12 @@ const ACCOUNT_DETAIL_DESCRIPTIONS = {
     'Retrouvez les opérations passées sur ce compte crypto et suivez l’évolution de vos actifs dans le temps.',
 } as const satisfies Record<PortfolioAccountKind, string>;
 
-/**
- * Formats a persisted UTC date for French account-detail tables.
- *
- * @param value Date to display.
- * @returns Day/month/year display text.
- */
-export function formatDate(value: Date) {
-  return formatFullUtcDate(value);
-}
+export {
+  formatFullUtcDate as formatDate,
+  formatSignedMoneyCurrency as formatSignedCurrency,
+  formatUtcMonthYear as formatMonthYear,
+  formatPortfolioQuantity as formatQuantity,
+};
 
 /**
  * Formats a decimal amount with the account currency.
@@ -64,17 +61,6 @@ export function formatDate(value: Date) {
  */
 export function formatCurrency(amount: string, currency: string) {
   return formatMoneyCurrency(amount, currency);
-}
-
-/**
- * Formats a signed numeric amount with an explicit plus or minus sign.
- *
- * @param amount Signed amount.
- * @param currency ISO currency code.
- * @returns Localized signed currency display text.
- */
-export function formatSignedCurrency(amount: number, currency: string) {
-  return formatSignedMoneyCurrency(amount, currency);
 }
 
 /**
@@ -95,26 +81,6 @@ export function getDateKey(date: Date) {
  */
 export function getMonthKey(date: Date) {
   return date.toISOString().slice(0, 7);
-}
-
-/**
- * Formats a UTC month heading for grouped transaction sections.
- *
- * @param date Date from the target month.
- * @returns Localized month/year display text.
- */
-export function formatMonthYear(date: Date) {
-  return formatUtcMonthYear(date);
-}
-
-/**
- * Formats a quantity while preserving useful precision for fractional assets.
- *
- * @param quantity Decimal quantity string.
- * @returns Localized quantity display text.
- */
-export function formatQuantity(quantity: string) {
-  return formatPortfolioQuantity(quantity);
 }
 
 /**

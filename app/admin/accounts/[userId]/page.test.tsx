@@ -270,6 +270,18 @@ describe('AdminAccountDetailPage', () => {
     });
   });
 
+  it('hides paid recovery even when the private account has a Stripe history', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { default: Page } = await import('./page');
+    render(await Page({ params: Promise.resolve({ userId: 'user-1' }) }));
+    expect(
+      screen.queryByRole('button', { name: /R.cup.rer .+ user-1/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Offrir un abonnement/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('loads only this user and profile withdrawal history and links the complete history', async () => {
     const { default: Page } = await import('./page');
     render(await Page({ params: Promise.resolve({ userId: 'user-1' }) }));

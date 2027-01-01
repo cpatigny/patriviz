@@ -24,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { StatusAlert } from '@/components/ui/status-alert';
 import { Textarea } from '@/components/ui/textarea';
 import {
   Tooltip,
@@ -49,6 +48,10 @@ import { getAdminUserStatusSensitiveAction } from '@/lib/constants/sensitive-act
 import type { UserRole, UserStatus } from '@/lib/types/auth';
 import { cn } from '@/lib/utils';
 
+import {
+  AdminUserActionError,
+  AdminUserDisabledMessage,
+} from './admin-user-action-feedback';
 import { useAdminSensitiveActionDialogState } from './admin-sensitive-action-dialog-state';
 import {
   requestAdminUserManagementReauthAction,
@@ -183,14 +186,14 @@ export function AdminUserStatusForm({
           />
         </SensitiveActionDialog>
 
-        <StatusDisabledMessage
+        <AdminUserDisabledMessage
           display={helperDisplay}
           id={`status-help-${userId}`}
           message={statusAction.disabledMessage}
         />
       </div>
 
-      <ClosedStatusFormAlert requestedOpen={requestedOpen} state={state} />
+      {!requestedOpen && <AdminUserActionError outsideDialog state={state} />}
     </div>
   );
 }
@@ -272,7 +275,7 @@ function AdminUserStatusConfirmationForm({
         text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
       />
 
-      <StatusFormAlert state={state} />
+      <AdminUserActionError state={state} />
 
       <AlertDialogFooter>
         <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
@@ -419,40 +422,6 @@ function AdminUserBanReasonFields({
   );
 }
 
-function StatusFormAlert({ state }: { state: UpdateAdminUserStatusState }) {
-  if (state.status !== 'error' || !state.message) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      className="rounded-xl !px-3 !py-3"
-      variant="error"
-      description={state.message}
-    />
-  );
-}
-
-function ClosedStatusFormAlert({
-  requestedOpen,
-  state,
-}: {
-  requestedOpen: boolean;
-  state: UpdateAdminUserStatusState;
-}) {
-  if (requestedOpen || state.status !== 'error' || !state.message) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      className="mt-2 max-w-60 rounded-xl !px-3 !py-3"
-      variant="error"
-      description={state.message}
-    />
-  );
-}
-
 function getStatusReauthReturnValue({
   sensitiveActionReturnValue,
   userId,
@@ -462,34 +431,6 @@ function getStatusReauthReturnValue({
 }) {
   return (
     sensitiveActionReturnValue ?? getAdminUserStatusSensitiveAction(userId)
-  );
-}
-
-function StatusDisabledMessage({
-  display,
-  id,
-  message,
-}: {
-  display: 'inline' | 'tooltip';
-  id: string;
-  message: string | null;
-}) {
-  if (!message) {
-    return null;
-  }
-
-  if (display === 'inline') {
-    return (
-      <p id={id} className="max-w-44 text-xs leading-5 text-muted-foreground">
-        {message}
-      </p>
-    );
-  }
-
-  return (
-    <span id={id} className="sr-only">
-      {message}
-    </span>
   );
 }
 

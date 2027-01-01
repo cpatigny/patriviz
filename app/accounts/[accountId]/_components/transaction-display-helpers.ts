@@ -22,14 +22,6 @@ import {
 } from './account-detail-formatters';
 import { groupAccountDetailItems } from './account-detail-section-primitives';
 
-export function groupTransactionsByMonth(
-  transactions: readonly PortfolioTransactionSummary[],
-) {
-  return groupAccountDetailItems(transactions, (transaction) =>
-    getMonthKey(transaction.executedAt),
-  );
-}
-
 export type PortfolioOperationHistoryItem =
   | { action: PortfolioCorporateActionSummary; type: 'CORPORATE_ACTION' }
   | { transaction: PortfolioTransactionSummary; type: 'TRANSACTION' };

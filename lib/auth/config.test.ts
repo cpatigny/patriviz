@@ -19,10 +19,34 @@ describe('auth callbacks', () => {
     });
 
     await expect(
-      callbacks.signIn({ user: { email: 'outsider@example.com' } }),
+      callbacks.signIn(googleIdentity('outsider@example.com')),
     ).resolves.toBe('/?error=AccessDenied');
     await expect(
-      callbacks.signIn({ user: { email: 'owner@example.com' } }),
+      callbacks.signIn(googleIdentity('owner@example.com')),
+    ).resolves.toBe(true);
+  });
+
+  it('binds the persisted address to verified claims and the provider identity', async () => {
+    const callbacks = createAuthCallbacks({
+      isAllowedGoogleEmail: async () => true,
+    });
+    const valid = googleIdentity('owner@example.com');
+    for (const context of [
+      { user: valid.user },
+      { ...valid, profile: { ...valid.profile, email_verified: false } },
+      { ...valid, profile: { ...valid.profile, email: 'renamed@example.com' } },
+      { ...valid, profile: { ...valid.profile, sub: 'different-account' } },
+      { ...valid, account: { ...valid.account, provider: 'other' } },
+    ]) {
+      await expect(callbacks.signIn(context)).resolves.toBe(
+        '/?error=AccessDenied',
+      );
+    }
+    await expect(
+      callbacks.signIn({
+        ...valid,
+        profile: { ...valid.profile, email: 'OWNER@EXAMPLE.COM' },
+      }),
     ).resolves.toBe(true);
   });
 
@@ -50,3 +74,12 @@ describe('auth callbacks', () => {
     });
   });
 });
+
+/** Build the raw identity callback shape supplied by the Google provider. */
+function googleIdentity(email: string) {
+  return {
+    user: { email },
+    account: { provider: 'google', providerAccountId: 'google-id' },
+    profile: { email, email_verified: true, sub: 'google-id' },
+  };
+}

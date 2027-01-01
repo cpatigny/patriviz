@@ -22,9 +22,8 @@ import {
 } from '@/components/ui/dialog-form';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
-import { StatusAlert } from '@/components/ui/status-alert';
+import { PortfolioFormErrorAlert } from './portfolio-form-error-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
-import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { isPortfolioArbitrageAllowedForAccountKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
@@ -44,8 +43,7 @@ import {
 } from './portfolio-transaction-form-fields';
 import {
   getTodayDateInputValue,
-  isDateInputAfterMaximum,
-  isDateInputBeforeMinimum,
+  getPortfolioHistoryDateBoundaryError,
   PortfolioDateField,
 } from './portfolio-date-field';
 import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
@@ -72,9 +70,6 @@ const INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE: PortfolioTransactionFormState = {
   message: null,
   status: 'idle',
 };
-const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
-  'La date ne peut pas être antérieure à l’ouverture du compte.';
-const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 /**
  * Renders the arbitrage dialog trigger when the account wrapper supports it.
@@ -219,11 +214,11 @@ function AddPortfolioArbitrageForm({
     sourcePosition,
   );
   const todayDateInputValue = getTodayDateInputValue();
-  const dateBoundaryError = getPortfolioHistoryDateBoundaryError(
-    executedAt,
+  const dateBoundaryError = getPortfolioHistoryDateBoundaryError({
+    value: executedAt,
     accountOpenedAt,
     todayDateInputValue,
-  );
+  });
 
   useActionStateFeedback(state, {
     onSuccess: () => onSuccess(state),
@@ -303,7 +298,7 @@ function AddPortfolioArbitrageForm({
         }}
       >
         <input type="hidden" name="accountId" value={accountId} />
-        <ArbitrageFormErrorAlert alertId={alertId} state={state} />
+        <PortfolioFormErrorAlert alertId={alertId} state={state} />
 
         <ArbitragePositionFields
           accountKind={accountKind}
@@ -371,31 +366,6 @@ function AddPortfolioArbitrageForm({
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function ArbitrageFormErrorAlert({
-  alertId,
-  state,
-}: {
-  alertId: string;
-  state: PortfolioTransactionFormState;
-}) {
-  if (
-    state.status !== 'error' ||
-    !state.message ||
-    isBillingQuotaErrorMessage(state.message)
-  ) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      id={alertId}
-      className="rounded-xl !px-4 !py-4"
-      variant="error"
-      description={state.message}
-    />
   );
 }
 
@@ -625,22 +595,6 @@ function getArbitrageFeeAmountMax(amount: string) {
   }
 
   return formatMoneyInputMinorUnits(minorUnits - 1);
-}
-
-function getPortfolioHistoryDateBoundaryError(
-  value: string,
-  accountOpenedAt: string | undefined,
-  todayDateInputValue: string,
-) {
-  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
-    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
-  }
-
-  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
-    return FUTURE_HISTORY_DATE_MESSAGE;
-  }
-
-  return null;
 }
 
 function parseMoneyInputMinorUnits(value: string) {

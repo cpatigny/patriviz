@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { ResponsiveHelp } from '@/components/ui/help';
 import {
+  getPaginationPages,
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -574,7 +575,7 @@ function AdminAccountsPagination({
   preservedSearchQuery: string;
   preservedSearchQueryParam: string;
 }) {
-  const pages = getAdminAccountsPaginationPages(currentPage, pageCount);
+  const pages = getPaginationPages(currentPage, pageCount);
   let ellipsisCount = 0;
 
   if (pageCount <= 1) {
@@ -712,23 +713,4 @@ function getAdminAccountsPageHref({
   return queryString
     ? `${APP_ROUTES.adminAccounts}?${queryString}`
     : APP_ROUTES.adminAccounts;
-}
-
-function getAdminAccountsPaginationPages(
-  currentPage: number,
-  pageCount: number,
-): Array<number | 'ellipsis'> {
-  if (pageCount <= 5) {
-    return Array.from({ length: pageCount }, (_, index) => index + 1);
-  }
-
-  if (currentPage <= 3) {
-    return [1, 2, 3, 'ellipsis', pageCount];
-  }
-
-  if (currentPage >= pageCount - 2) {
-    return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
-  }
-
-  return [1, 'ellipsis', currentPage, 'ellipsis', pageCount];
 }

@@ -2,7 +2,7 @@
  * @fileoverview Shared constants for persisted portfolio analytics aggregates.
  */
 
-export const PORTFOLIO_ANALYTICS_AGGREGATE_VERSION = 6;
+export const PORTFOLIO_ANALYTICS_AGGREGATE_VERSION = 7;
 
 export const PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES = {
   failed: 'FAILED',
@@ -30,5 +30,3 @@ export const PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES = {
 
 export type PortfolioAnalyticsTimelineGranularity =
   (typeof PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES)[keyof typeof PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES];
-
-export const PORTFOLIO_ANALYTICS_TIMELINE_ALL_TIME_PERIOD_KEY = 'ALL';

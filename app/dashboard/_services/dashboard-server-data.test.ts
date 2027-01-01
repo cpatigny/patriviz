@@ -94,6 +94,10 @@ jest.mock(
   }),
 );
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByProfileId: jest.fn(async () => []),
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByProfileId:
     listPrismaPortfolioPositionsByProfileIdMock,
@@ -417,6 +421,58 @@ describe('dashboard server data split loaders', () => {
     expect(kpiData.unrealizedGainLoss?.rate).toBe(0.25);
   });
 
+  it('keeps sale proceeds in the fallback when the sold ETF is archived', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA', 'PEA'),
+    ]);
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [
+        createAggregate('account-pea', {
+          cashBalance: '1200.00',
+          netCashContributions: '1000.00',
+        }),
+      ],
+    );
+    const trade = {
+      portfolioAccountId: 'account-pea',
+      portfolioPositionId: 'position-1',
+      quantity: '10',
+    };
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          ...trade,
+          amount: '1000.00',
+          id: 'buy',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: new Date('2026-01-02'),
+        },
+        {
+          ...trade,
+          amount: '1200.00',
+          id: 'sell',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          executedAt: new Date('2026-03-02'),
+        },
+      ],
+    );
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition({ isArchived: true }),
+    ]);
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          portfolioPositionId: 'position-1',
+          valuedAt: new Date('2026-02-01'),
+          value: '1200.00',
+        },
+      ],
+    );
+    const { loadDashboardKpiServerData } =
+      await import('./dashboard-server-data');
+    const data = await loadDashboardKpiServerData(createProfile());
+    expect(data.currentWealth?.totalValue).toBe('1200.00');
+  });
   it('uses current cash in KPI fallback current wealth', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-life', 'Assurance vie', 'LIFE_INSURANCE'),
@@ -1401,7 +1457,7 @@ describe('dashboard server data split loaders', () => {
     });
   });
 
-  it('falls back to scoped support reads without full allocation calculations', async () => {
+  it('uses the scoped ledger to exclude sold holdings in compact allocation fallback', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA Core', 'PEA'),
     ]);
@@ -1444,7 +1500,7 @@ describe('dashboard server data split loaders', () => {
     ).not.toHaveBeenCalled();
     expect(
       listPrismaPortfolioCalculationTransactionsByProfileIdMock,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalledWith('profile-1');
     expect(listPrismaPortfolioTaxLotsByProfileIdMock).not.toHaveBeenCalled();
     expect(data.assetTypeAllocation).toMatchObject({
       families: [

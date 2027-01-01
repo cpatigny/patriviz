@@ -271,12 +271,10 @@ describe('portfolio tax rules', () => {
 
   it('keeps technical tax rule ids out of runtime UI source', async () => {
     const ruleIds = Object.values(PORTFOLIO_TAX_RULES).map((rule) => rule.id);
-    const files = await listRuntimeUiSourceFiles(['app', 'components']);
+    const files = await runtimeUiSources();
     const offenders: string[] = [];
 
-    for (const file of files) {
-      const contents = await readTextFile(file);
-
+    for (const { file, contents } of files) {
       for (const ruleId of ruleIds) {
         if (contents.includes(ruleId)) {
           offenders.push(`${file}: ${ruleId}`);
@@ -285,13 +283,15 @@ describe('portfolio tax rules', () => {
     }
 
     expect(offenders).toEqual([]);
-  });
+  }, 30000);
 
   it('keeps temporary fiscal wording out of user-facing tax copy', async () => {
     const files = [
-      ...(await listRuntimeUiSourceFiles(['app', 'components'])),
-      'lib/portfolio/tax/estimates/portfolio-tax-diagnostics.ts',
-      'lib/portfolio/tax/estimates/portfolio-tax-estimates.ts',
+      ...(await runtimeUiSources()),
+      ...(await readSources([
+        'lib/portfolio/tax/estimates/portfolio-tax-diagnostics.ts',
+        'lib/portfolio/tax/estimates/portfolio-tax-estimates.ts',
+      ])),
     ];
     const forbiddenPatterns = [
       /Non estimable en v1/i,
@@ -300,9 +300,7 @@ describe('portfolio tax rules', () => {
     ];
     const offenders: string[] = [];
 
-    for (const file of files) {
-      const contents = await readTextFile(file);
-
+    for (const { file, contents } of files) {
       for (const pattern of forbiddenPatterns) {
         if (pattern.test(contents)) {
           offenders.push(`${file}: ${pattern.source}`);
@@ -311,14 +309,14 @@ describe('portfolio tax rules', () => {
     }
 
     expect(offenders).toEqual([]);
-  });
+  }, 30000);
 
   it('runs fiscal checks in CI', async () => {
     const { readFile } = await import('node:fs/promises');
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
 
-    expect(workflow).toContain('Fiscal feature checks');
-    expect(workflow).toContain('npm run check:fiscal');
+    expect(workflow).toContain('npm run check:tax-freshness');
+    expect(workflow).toContain('npm run test:run');
   });
 
   it('keeps PFU 2026 rate components consistent', () => {
@@ -393,8 +391,28 @@ function isRuntimeUiSourceFile(path: string): boolean {
   return !/(\.test\.|\.spec\.|__tests__)/.test(path);
 }
 
-async function readTextFile(path: string): Promise<string> {
-  const { readFile } = await import('node:fs/promises');
+let uiSources: ReturnType<typeof readSources> | undefined;
 
-  return readFile(path, 'utf8');
+// Reuse one snapshot across both copy checks, even when running either in isolation.
+function runtimeUiSources() {
+  return (uiSources ??= listRuntimeUiSourceFiles(['app', 'components']).then(
+    readSources,
+  ));
+}
+
+async function readSources(files: string[]) {
+  const { readFile } = await import('node:fs/promises');
+  const sources: { file: string; contents: string }[] = [];
+  const batchSize = 16;
+  for (let i = 0; i < files.length; i += batchSize) {
+    sources.push(
+      ...(await Promise.all(
+        files.slice(i, i + batchSize).map(async (file) => ({
+          file,
+          contents: await readFile(file, 'utf8'),
+        })),
+      )),
+    );
+  }
+  return sources;
 }

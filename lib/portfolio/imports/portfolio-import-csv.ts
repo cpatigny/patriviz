@@ -3,6 +3,7 @@
  * imports.
  */
 
+import { fitsPortfolioDecimal } from '../money';
 import { parse } from 'csv-parse/sync';
 
 import {
@@ -45,16 +46,6 @@ export function parsePortfolioImportCsvRecords(
     skip_empty_lines: true,
     trim: true,
   });
-}
-
-/**
- * Returns the exact V1 CSV header expected by a portfolio import kind.
- *
- * @param kind Portfolio import kind.
- * @returns Semicolon-separated CSV header.
- */
-export function getPortfolioImportExpectedHeader(kind: PortfolioImportKind) {
-  return PORTFOLIO_IMPORT_HEADERS[kind];
 }
 
 /**
@@ -110,28 +101,6 @@ export function readPortfolioImportCsvValue(
   );
 
   return entry?.[1]?.trim() ?? '';
-}
-
-/**
- * Reads the first non-empty CSV field from several candidate headers.
- *
- * @param record Parsed CSV record.
- * @param headers Candidate header labels.
- * @returns Trimmed value, or an empty string when absent.
- */
-export function readFirstPortfolioImportCsvValue(
-  record: PortfolioImportCsvRecord,
-  headers: readonly string[],
-) {
-  for (const header of headers) {
-    const value = readPortfolioImportCsvValue(record, header);
-
-    if (value) {
-      return value;
-    }
-  }
-
-  return '';
 }
 
 /**
@@ -193,7 +162,7 @@ export function normalizePortfolioImportCsvDate(value: string) {
 export function normalizePortfolioImportCsvPositiveMoney(value: string) {
   const normalizedValue = value.trim().replace(',', '.');
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return null;
   }
 
@@ -225,7 +194,10 @@ export function normalizePortfolioImportOptionalPositiveDecimal(
 
   const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
 
-  if (!decimalPattern.test(normalizedValue)) {
+  if (
+    !decimalPattern.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, fractionDigits)
+  ) {
     return 'INVALID';
   }
 
@@ -257,7 +229,10 @@ export function normalizePortfolioImportOptionalNonNegativeDecimal(
 
   const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
 
-  if (!decimalPattern.test(normalizedValue)) {
+  if (
+    !decimalPattern.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, fractionDigits)
+  ) {
     return 'INVALID';
   }
 

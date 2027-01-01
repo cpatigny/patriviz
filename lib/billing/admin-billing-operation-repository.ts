@@ -64,6 +64,31 @@ export type UpdateAdminBillingOperationInput = {
 };
 
 /**
+ * Preserve moderation decisions in private mode, in the mutation transaction.
+ * @param tx Transaction owning the account change.
+ * @param input Local audit metadata only.
+ * @returns Identifier of the completed decision.
+ */
+export function recordPrivateAdminDecision(
+  tx: Prisma.TransactionClient,
+  input: CreateAdminBillingOperationInput,
+) {
+  const id = randomUUID();
+  return tx.adminBillingOperation.create({
+    data: {
+      ...input,
+      id,
+      idempotencyKey: getAdminBillingOperationIdempotencyKey(id),
+      internalNote: normalizeOptionalText(input.internalNote),
+      refundPolicy: 'NOT_APPLICABLE',
+      status: 'COMPLETED',
+      completedAt: new Date(),
+    },
+    select: { id: true },
+  });
+}
+
+/**
  * Creates the durable operation row before any Stripe side effect is attempted.
  *
  * @param input Admin action metadata and target identity.

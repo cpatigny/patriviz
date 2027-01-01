@@ -3,6 +3,8 @@
  * identifiers and labels.
  */
 
+import { PORTFOLIO_SAFETY_CAPS } from '@/lib/billing/portfolio-safety-caps';
+
 export const PORTFOLIO_ACCOUNT_KINDS = {
   pea: 'PEA',
   peaPme: 'PEA_PME',
@@ -216,17 +218,6 @@ export const PORTFOLIO_ACCOUNT_CATEGORY_LABELS = {
   [PORTFOLIO_ACCOUNT_CATEGORIES.crypto]: 'Crypto',
 } as const;
 
-export const PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS = {
-  [PORTFOLIO_ACCOUNT_CATEGORIES.investment]:
-    'Enveloppes de placement et comptes-titres.',
-  [PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings]:
-    'Plans d’épargne salariale et retraite collective.',
-  [PORTFOLIO_ACCOUNT_CATEGORIES.bankSavings]:
-    'Livrets, plans bancaires et comptes à terme.',
-  [PORTFOLIO_ACCOUNT_CATEGORIES.crypto]:
-    'Plateformes, wallets et expositions crypto.',
-} as const;
-
 export const PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES = {
   securityQuantity: 'SECURITY_QUANTITY',
   amountOnly: 'AMOUNT_ONLY',
@@ -415,17 +406,13 @@ export const DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY = 'EUR';
 
 export const PORTFOLIO_CALCULATION_ROW_LIMITS = {
   accountTaxLots: 5_000,
-  accountTransactions: 20_000,
-  accountValuationSnapshots: 10_000,
+  accountTransactions: PORTFOLIO_SAFETY_CAPS.transactions,
+  accountValuationSnapshots: PORTFOLIO_SAFETY_CAPS.valuations,
   profileTaxLots: 20_000,
-  profileTransactions: 50_000,
-  profileValuationSnapshots: 30_000,
+  profileTransactions: PORTFOLIO_SAFETY_CAPS.transactions,
+  profileValuationSnapshots: PORTFOLIO_SAFETY_CAPS.valuations,
 } as const;
 
 export const PORTFOLIO_VALUATION_SOURCES = {
   manual: 'MANUAL',
-} as const;
-
-export const PORTFOLIO_VALUATION_SOURCE_LABELS = {
-  [PORTFOLIO_VALUATION_SOURCES.manual]: 'Saisie manuelle',
 } as const;

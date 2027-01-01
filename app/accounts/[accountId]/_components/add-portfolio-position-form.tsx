@@ -19,9 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { StatusAlert } from '@/components/ui/status-alert';
+import { PortfolioFormErrorAlert } from './portfolio-form-error-alert';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
-import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
@@ -402,7 +401,7 @@ function PortfolioPositionFormView({
       onSubmit={resetUpgradeDialogDismissal}
     >
       <PositionFormHiddenInputs accountId={accountId} positionId={positionId} />
-      <PositionFormErrorAlert alertId={alertId} state={state} />
+      <PortfolioFormErrorAlert alertId={alertId} state={state} />
 
       <PositionIdentificationSection
         alertId={alertId}
@@ -494,31 +493,6 @@ function PositionFormHiddenInputs({
         <input type="hidden" name="positionId" value={positionId} />
       ) : null}
     </>
-  );
-}
-
-function PositionFormErrorAlert({
-  alertId,
-  state,
-}: {
-  alertId: string;
-  state: PortfolioPositionFormState;
-}) {
-  if (
-    state.status !== 'error' ||
-    !state.message ||
-    isBillingQuotaErrorMessage(state.message)
-  ) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      id={alertId}
-      className="rounded-xl !px-4 !py-4"
-      variant="error"
-      description={state.message}
-    />
   );
 }
 

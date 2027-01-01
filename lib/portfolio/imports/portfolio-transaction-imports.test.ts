@@ -17,6 +17,7 @@ import type {
 } from './portfolio-import-repository';
 
 type MockPortfolioImportTransaction = {
+  $executeRaw?: () => Promise<number>;
   portfolioAccount: {
     findFirst: (input: unknown) => Promise<{ id: string; kind: 'PEA' } | null>;
   };
@@ -102,8 +103,13 @@ jest.mock('../portfolio-corporate-action-repository', () => ({
     createPrismaPortfolioCorporateActionInTransactionMock,
 }));
 jest.mock('../portfolio-transaction-repository', () => ({
-  createPrismaPortfolioTransactionInTransaction:
-    createPrismaPortfolioTransactionInTransactionMock,
+  preparePrismaTransactionImport: jest.fn(async (transaction: unknown) => ({
+    account: createAccount(),
+    ledger: [],
+    append: (input: unknown) =>
+      createPrismaPortfolioTransactionInTransactionMock(transaction, input),
+    flush: async () => {},
+  })),
   listPrismaPortfolioTransactionsByAccountIdForProfile:
     listPrismaPortfolioTransactionsByAccountIdForProfileMock,
   listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction: jest.fn(
@@ -335,6 +341,7 @@ describe('portfolio transaction imports', () => {
       ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
     >(async () => true);
     const transaction: MockPortfolioImportTransaction = {
+      $executeRaw: async () => 0,
       portfolioAccount: {
         findFirst: jest.fn(async () => ({
           id: 'account-1',
@@ -356,7 +363,16 @@ describe('portfolio transaction imports', () => {
     };
     applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
       async (_input, callback) =>
-        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+        callback(
+          {
+            batch,
+            openedAt: new Date('2020-01-01'),
+            currency: 'EUR',
+            updateBatchStatus,
+            updateRowsStatus,
+          },
+          transaction,
+        ),
     );
     createPrismaPortfolioTransactionInTransactionMock.mockResolvedValue(
       createTransaction(),
@@ -420,6 +436,7 @@ describe('portfolio transaction imports', () => {
       ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
     >(async () => true);
     const transaction: MockPortfolioImportTransaction = {
+      $executeRaw: async () => 0,
       portfolioAccount: {
         findFirst: jest.fn(async () => ({
           id: 'account-1',
@@ -439,7 +456,16 @@ describe('portfolio transaction imports', () => {
     };
     applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
       async (_input, callback) =>
-        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+        callback(
+          {
+            batch,
+            openedAt: new Date('2020-01-01'),
+            currency: 'EUR',
+            updateBatchStatus,
+            updateRowsStatus,
+          },
+          transaction,
+        ),
     );
     createPrismaPortfolioCorporateActionInTransactionMock.mockResolvedValue(
       {} as never,
@@ -499,6 +525,7 @@ describe('portfolio transaction imports', () => {
       ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
     >(async () => true);
     const transaction: MockPortfolioImportTransaction = {
+      $executeRaw: async () => 0,
       portfolioAccount: {
         findFirst: jest.fn(async () => ({
           id: 'account-1',
@@ -514,7 +541,16 @@ describe('portfolio transaction imports', () => {
     };
     applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
       async (_input, callback) =>
-        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+        callback(
+          {
+            batch,
+            openedAt: new Date('2020-01-01'),
+            currency: 'EUR',
+            updateBatchStatus,
+            updateRowsStatus,
+          },
+          transaction,
+        ),
     );
     const { applyPortfolioTransactionsImportBatch } =
       await import('./portfolio-transaction-imports');

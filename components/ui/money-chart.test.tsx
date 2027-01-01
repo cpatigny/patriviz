@@ -15,6 +15,22 @@ import {
 } from './money-chart';
 
 describe('filterMoneyChartTimelineByRange', () => {
+  it.each([
+    ['1M', '2026-03-31', '2026-02-28'],
+    ['1M', '2024-03-31', '2024-02-29'],
+    ['6M', '2026-08-31', '2026-02-28'],
+    ['1Y', '2024-02-29', '2023-02-28'],
+    ['1M', '2026-01-15', '2025-12-15'],
+  ] as const)('clamps %s ending %s to %s inclusively', (range, end, start) => {
+    const cutoff = new Date(start + 'T12:34:56.789Z');
+    const latest = { valuedAt: new Date(end + 'T12:34:56.789Z') };
+    const first = { valuedAt: cutoff };
+    const earlier = { valuedAt: new Date(cutoff.getTime() - 1) };
+    expect(
+      filterMoneyChartTimelineByRange([earlier, first, latest], range),
+    ).toEqual([first, latest]);
+  });
+
   it.each<{
     expectedLabels: string[];
     range: MoneyChartTimeRange;

@@ -1,3 +1,4 @@
+import targets from './local-targets.js';
 import * as nextEnv from '@next/env';
 
 const { loadEnvConfig } = nextEnv.default ?? nextEnv;
@@ -9,3 +10,4 @@ if (!process.env.NODE_ENV) {
 }
 
 loadEnvConfig(process.cwd());
+targets.assertTestTargets(process.env);

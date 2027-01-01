@@ -36,6 +36,9 @@ import {
   type PublicPageIntentPath,
 } from '@/lib/seo/public-page-intents';
 
+import { createHash } from 'node:crypto';
+import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
+import { ScenarioOwner } from './scenarios/scenario-owner';
 import { PerformanceCalculatorClient } from './performance-calculator-client';
 import { CalculatorEducation } from './calculator-education';
 
@@ -323,7 +326,10 @@ export async function PerformanceCalculatorPage({
   pageKey: CalculatorPageKey;
 }) {
   const config = CALCULATOR_PAGES[pageKey];
-
+  const { id } = await getAuthenticatedAppUser();
+  const owner = createHash('sha256')
+    .update('calculator:' + id)
+    .digest('hex');
   return (
     <>
       <AnalyticsPageView
@@ -376,7 +382,9 @@ export async function PerformanceCalculatorPage({
           className="scroll-mt-24 border-b border-border"
         >
           <div className="mx-auto w-full max-w-7xl px-6 pb-10 lg:px-10">
-            <PerformanceCalculatorClient mode={config.calculatorMode} />
+            <ScenarioOwner key={owner} value={owner}>
+              <PerformanceCalculatorClient mode={config.calculatorMode} />
+            </ScenarioOwner>
             <p
               className="mt-4 max-w-4xl text-xs leading-5 text-muted-foreground"
               role="note"

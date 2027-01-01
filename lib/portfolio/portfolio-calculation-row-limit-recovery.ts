@@ -7,12 +7,13 @@ import { writeServerLog } from '@/lib/observability/server-logger';
 import { PortfolioCalculationRowLimitExceededError } from './portfolio-calculation-row-limit';
 
 /**
- * Converts an over-limit calculation read into an empty calculation input while
- * preserving unexpected failures.
+ * Logs over-limit calculations and lets the error boundary display an
+ * unavailable state. Missing history must never be treated as an empty ledger.
  *
  * @param input Promise for rows used only by derived portfolio calculations.
  * @param context Stable caller label for server diagnostics.
- * @returns The resolved rows, or an empty array when the configured row limit is exceeded.
+ * @returns The complete rows.
+ * @throws When the read fails or exceeds the supported ceiling.
  */
 export async function recoverPortfolioCalculationRows<T>(
   input: Promise<T[]>,
@@ -26,7 +27,7 @@ export async function recoverPortfolioCalculationRows<T>(
     }
 
     writeServerLog({
-      event: 'portfolio_calculation.row_limit_recovered',
+      event: 'portfolio_calculation.row_limit_exceeded',
       fields: {
         context,
         limit: error.limit,
@@ -35,6 +36,6 @@ export async function recoverPortfolioCalculationRows<T>(
       level: 'warn',
     });
 
-    return [];
+    throw error;
   }
 }

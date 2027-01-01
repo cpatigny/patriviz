@@ -10,6 +10,8 @@ import { CACHE_SCOPES } from './cache-keys';
 jest.mock('server-only', () => ({}));
 
 const redisMock = {
+  incr: jest.fn<(...args: unknown[]) => Promise<number>>(),
+  eval: jest.fn<(...args: unknown[]) => Promise<number>>(),
   del: jest.fn<(...args: unknown[]) => Promise<number>>(),
   get: jest.fn<(...args: unknown[]) => Promise<string | null>>(),
   scan: jest.fn<
@@ -92,6 +94,7 @@ describe('cache runtime', () => {
   });
 
   it('loads and writes through on cache misses', async () => {
+    redisMock.eval.mockResolvedValue(1);
     redisMock.get.mockResolvedValue(null);
     redisMock.set.mockResolvedValue('OK');
     const load = jest.fn(async () => ({ total: 42 }));
@@ -108,11 +111,47 @@ describe('cache runtime', () => {
       }),
     ).resolves.toEqual({ total: 42 });
     expect(load).toHaveBeenCalledTimes(1);
-    expect(redisMock.set).toHaveBeenCalledWith(
-      expect.stringMatching(/^patriviz:test:cache:v1:dashboard:summary:/),
-      JSON.stringify({ total: 42 }),
-      { EX: 60 },
+    expect(redisMock.eval).toHaveBeenCalledWith(
+      expect.stringContaining("redis.call('GET'"),
+      {
+        keys: [
+          'patriviz:test:cache:v1:dashboard:summary',
+          expect.stringMatching(/^patriviz:test:cache:v1:dashboard:summary:/),
+        ],
+        arguments: ['0', JSON.stringify({ total: 42 }), '60'],
+      },
     );
+  });
+  it('does not republish a cache miss after an intervening invalidation', async () => {
+    redisMock.get.mockResolvedValueOnce(null).mockResolvedValueOnce('8');
+    redisMock.eval.mockResolvedValueOnce(0);
+    const { invalidateCache, readThroughCache } =
+      await import('./cache-runtime');
+    const entry = {
+      name: 'summary',
+      parts: ['profile-1'],
+      scope: CACHE_SCOPES.dashboard,
+    };
+    const result = await readThroughCache({
+      ...entry,
+      schema,
+      ttlSeconds: 60,
+      load: async () => {
+        await invalidateCache(entry);
+        return { total: 43 };
+      },
+    });
+    expect(result.total).toBe(43);
+    expect(redisMock.incr).toHaveBeenCalledWith(
+      'patriviz:test:cache:v1:dashboard:summary',
+    );
+    expect(redisMock.eval).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        arguments: ['8', JSON.stringify({ total: 43 }), '60'],
+      }),
+    );
+    expect(redisMock.set).not.toHaveBeenCalled();
   });
 
   it('returns read-through cache hits without calling the loader', async () => {

@@ -84,18 +84,14 @@ describe('public auth integration', () => {
       ['brother@example.com', 'owner-test'],
     );
     await expect(
-      callbacks.signIn({
-        user: { email: 'brother@example.com' },
-      }),
+      callbacks.signIn(googleIdentity('brother@example.com')),
     ).resolves.toBe(true);
     await expect(
-      callbacks.signIn({
-        user: { email: 'outsider@example.com' },
-      }),
+      callbacks.signIn(googleIdentity('outsider@example.com')),
     ).resolves.toBe('/?error=AccessDenied');
-    await expect(
-      callbacks.signIn({ user: { email: adminEmail } }),
-    ).resolves.toBe(true);
+    await expect(callbacks.signIn(googleIdentity(adminEmail))).resolves.toBe(
+      true,
+    );
   });
 
   it('auth config signIn callback rejects banned users', async () => {
@@ -110,9 +106,7 @@ describe('public auth integration', () => {
     });
 
     await expect(
-      callbacks.signIn({
-        user: { email: 'banned@example.com' },
-      }),
+      callbacks.signIn(googleIdentity('banned@example.com')),
     ).resolves.toBe('/auth/error?error=AccountBanned');
   });
 
@@ -187,3 +181,12 @@ describe('public auth integration', () => {
     });
   });
 });
+
+/** Build the raw identity callback shape supplied by the Google provider. */
+function googleIdentity(email: string) {
+  return {
+    user: { email },
+    account: { provider: 'google', providerAccountId: 'google-id' },
+    profile: { email, email_verified: true, sub: 'google-id' },
+  };
+}

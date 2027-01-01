@@ -62,6 +62,7 @@ import {
   type TaxImportRowStatusCounts,
 } from './account-tax-import-display-helpers';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
+import { readCsvFileText } from '@/lib/browser/read-csv-file-text';
 import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
@@ -1017,17 +1018,4 @@ function RejectTaxImportRowForm({
       ) : null}
     </form>
   );
-}
-
-function readCsvFileText(file: File) {
-  if ('text' in file && typeof file.text === 'function') {
-    return file.text();
-  }
-
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('load', () => resolve(String(reader.result ?? '')));
-    reader.addEventListener('error', () => reject(reader.error));
-    reader.readAsText(file);
-  });
 }

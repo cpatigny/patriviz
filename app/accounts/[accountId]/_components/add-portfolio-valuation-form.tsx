@@ -29,8 +29,7 @@ import { isValidDateOnlyString } from '@/lib/validation/date-only';
 
 import {
   getTodayDateInputValue,
-  isDateInputAfterMaximum,
-  isDateInputBeforeMinimum,
+  getPortfolioHistoryDateBoundaryError,
   PortfolioDateField,
 } from './portfolio-date-field';
 import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
@@ -49,9 +48,6 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   status: 'idle',
   valueError: null,
 };
-const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
-  'La date ne peut pas être antérieure à l’ouverture du compte.';
-const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 
 type PortfolioValuationFormValues = {
   accountId: string;
@@ -288,26 +284,6 @@ export function AddPortfolioValuationForm({
       </Dialog>
     </>
   );
-}
-
-function getPortfolioHistoryDateBoundaryError({
-  accountOpenedAt,
-  todayDateInputValue,
-  value,
-}: {
-  accountOpenedAt: string | undefined;
-  todayDateInputValue: string;
-  value: string;
-}) {
-  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
-    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
-  }
-
-  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
-    return FUTURE_HISTORY_DATE_MESSAGE;
-  }
-
-  return null;
 }
 
 function getPortfolioValuationSubmitLabel(accountKind: PortfolioAccountKind) {

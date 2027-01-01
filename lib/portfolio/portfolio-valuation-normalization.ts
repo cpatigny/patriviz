@@ -2,6 +2,7 @@
  * @fileoverview User-input normalization helpers for portfolio valuations.
  */
 
+import { fitsPortfolioDecimal } from './money';
 import {
   isDateOnlyOnOrBeforeToday,
   parseDateOnlyToUtcDate,
@@ -33,7 +34,7 @@ export function normalizeValuationDate(value?: string | null) {
 export function normalizeValuationValue(value?: string | null) {
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return null;
   }
 

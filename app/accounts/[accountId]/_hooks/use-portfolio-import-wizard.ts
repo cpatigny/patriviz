@@ -43,6 +43,7 @@ import {
   type PortfolioImportBatchPreview,
 } from '../_actions/portfolio-import-actions';
 import { getPortfolioImportCopy } from '../_components/portfolio-import-copy';
+import { readCsvFileText } from '@/lib/browser/read-csv-file-text';
 import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 
 const INITIAL_IMPORT_STATE: PortfolioImportActionState = {
@@ -562,17 +563,4 @@ function getPortfolioImportDialogHeaderCopy(input: {
     description: input.copy.description,
     title: input.copy.title,
   };
-}
-
-function readCsvFileText(file: File) {
-  if ('text' in file && typeof file.text === 'function') {
-    return file.text();
-  }
-
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('load', () => resolve(String(reader.result ?? '')));
-    reader.addEventListener('error', () => reject(reader.error));
-    reader.readAsText(file);
-  });
 }

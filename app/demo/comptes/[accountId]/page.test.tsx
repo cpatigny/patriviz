@@ -87,7 +87,7 @@ describe('DemoAccountPage', () => {
         searchParams: Promise.resolve({ tab: 'transactions' }),
       }),
     );
-    expect(screen.getByText('Achat ETF MSCI World')).toBeVisible();
+    expect(await screen.findByText('Achat ETF MSCI World')).toBeVisible();
   });
 
   it('uses the real valuation and fiscal tab destinations', async () => {
@@ -98,7 +98,9 @@ describe('DemoAccountPage', () => {
       }),
     );
     expect(
-      screen.getByRole('heading', { name: 'Historique des valorisations' }),
+      await screen.findByRole('heading', {
+        name: 'Historique des valorisations',
+      }),
     ).toBeVisible();
     unmount();
 
@@ -109,7 +111,7 @@ describe('DemoAccountPage', () => {
       }),
     );
     expect(
-      screen.getByRole('heading', { name: 'Données fiscales' }),
+      await screen.findByRole('heading', { name: 'Données fiscales' }),
     ).toBeVisible();
   });
 

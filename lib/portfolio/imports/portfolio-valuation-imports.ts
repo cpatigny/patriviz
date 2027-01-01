@@ -12,9 +12,11 @@ import {
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 import {
   isDateOnlyOnOrBeforeToday,
+  isDateOnlyOnOrAfterDate,
   parseDateOnlyToUtcDate,
 } from '@/lib/validation/date-only';
 
+import { normalizeValuationValue } from '../portfolio-valuation-normalization';
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
 import type { PersistPortfolioValuationSnapshotInput } from '../portfolio-valuations';
@@ -28,6 +30,7 @@ import {
   readPortfolioImportCsvValue,
   type PortfolioImportCsvRecord,
 } from './portfolio-import-csv';
+import { finishPortfolioImport } from './portfolio-import-result';
 import { hashPortfolioImportRow } from './portfolio-import-hash';
 import {
   applyPrismaPortfolioImportBatchTransaction,
@@ -96,7 +99,7 @@ export async function stagePortfolioValuationsCsv(
     metadata: { parser: 'VALUATIONS_CSV_V1' },
     portfolioAccountId: input.portfolioAccountId,
     profileId: input.profileId,
-    rows,
+    rows: rejectValuationConflicts(rows),
   });
 }
 
@@ -126,6 +129,8 @@ export async function applyPortfolioValuationsImportBatch(input: {
 
       const rowResults = await getValuationImportRowsToApply({
         batch: context.batch,
+        openedAt: context.openedAt,
+        currency: context.currency,
         portfolioAccountId: input.portfolioAccountId,
         profileId: input.profileId,
         transaction,
@@ -138,29 +143,7 @@ export async function applyPortfolioValuationsImportBatch(input: {
         );
       }
 
-      await context.updateRowsStatus({
-        rowIds: rowResults.appliedRowIds,
-        status: 'APPLIED',
-      });
-
-      for (const invalidRow of rowResults.invalidRows) {
-        await context.updateRowsStatus({
-          errorMessage: invalidRow.errorMessage,
-          rowIds: [invalidRow.rowId],
-          status: 'ERROR',
-        });
-      }
-
-      await context.updateBatchStatus(
-        rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
-      );
-
-      return {
-        appliedRows: rowResults.appliedRowIds.length,
-        batchId: input.batchId,
-        failedRows: rowResults.failedRows,
-        ok: true,
-      } as const;
+      return finishPortfolioImport(context, rowResults);
     },
   );
 
@@ -173,7 +156,7 @@ function parseValuationImportRow({
   record,
   rowIndex,
 }: {
-  account: Pick<PortfolioAccountSummary, 'currency'>;
+  account: Pick<PortfolioAccountSummary, 'currency' | 'openedAt'>;
   positions: PositionResolutionCandidate[];
   record: PortfolioImportCsvRecord;
   rowIndex: number;
@@ -203,6 +186,15 @@ function parseValuationImportRow({
     return {
       errorMessage:
         'Ligne invalide : la date de valorisation ne peut pas être dans le futur.',
+      rawData: record,
+      rowIndex,
+      status: 'ERROR',
+    };
+  }
+
+  if (!isDateOnlyOnOrAfterDate(valuedAt, account.openedAt)) {
+    return {
+      errorMessage: 'La valorisation précède l’ouverture du compte.',
       rawData: record,
       rowIndex,
       status: 'ERROR',
@@ -242,7 +234,45 @@ function parseValuationImportRow({
   };
 }
 
+/** Reject every conflicting row so CSV order never chooses the surviving value. */
+function rejectValuationConflicts<
+  T extends {
+    status: PortfolioImportRowInput['status'];
+    normalizedData?: unknown;
+  },
+>(rows: readonly T[]) {
+  const keys = rows.map((row) => {
+    if (row.status !== 'READY') return null;
+    const parsed = valuationImportNormalizedDataSchema.safeParse(
+      row.normalizedData,
+    );
+    return parsed.success
+      ? parsed.data.positionId + ':' + parsed.data.valuedAt
+      : null;
+  });
+  const seen = new Set<string>();
+  const conflicts = new Set<string>();
+  for (const key of keys) {
+    if (!key) continue;
+    if (seen.has(key)) conflicts.add(key);
+    seen.add(key);
+  }
+  return rows.map((row, index) => {
+    const key = keys[index];
+    return key && conflicts.has(key)
+      ? {
+          ...row,
+          status: 'ERROR' as const,
+          errorMessage:
+            'Plusieurs valeurs pour ce support à la même date. Conservez une seule ligne.',
+        }
+      : row;
+  });
+}
+
 async function getValuationImportRowsToApply(input: {
+  openedAt: Date;
+  currency: string;
   batch: PortfolioImportBatchWithRows;
   portfolioAccountId: string;
   profileId: string;
@@ -255,7 +285,25 @@ async function getValuationImportRowsToApply(input: {
   const inputs: PersistPortfolioValuationSnapshotInput[] = [];
   let failedRows = 0;
 
-  for (const row of input.batch.rows) {
+  const positions = await input.transaction.portfolioPosition.findMany({
+    select: { id: true },
+    where: {
+      isArchived: false,
+      portfolioAccountId: input.portfolioAccountId,
+      portfolioAccount: { profileId: input.profileId, isArchived: false },
+    },
+  });
+  const available = new Set(positions.map((position) => position.id));
+  const rows = rejectValuationConflicts(input.batch.rows);
+  rows.forEach((row, index) => {
+    if (row.status === 'ERROR' && input.batch.rows[index]?.status === 'READY') {
+      invalidRows.push({
+        rowId: row.id,
+        errorMessage: row.errorMessage ?? 'Conflit de valorisation.',
+      });
+    }
+  });
+  for (const row of rows) {
     if (row.status === 'ERROR' || row.status === 'NEEDS_RESOLUTION') {
       failedRows += 1;
       continue;
@@ -278,20 +326,7 @@ async function getValuationImportRowsToApply(input: {
       continue;
     }
 
-    const position = await input.transaction.portfolioPosition.findFirst({
-      select: { id: true },
-      where: {
-        id: normalizedData.data.positionId,
-        isArchived: false,
-        portfolioAccountId: input.portfolioAccountId,
-        portfolioAccount: {
-          profileId: input.profileId,
-          isArchived: false,
-        },
-      },
-    });
-
-    if (!position) {
+    if (!available.has(normalizedData.data.positionId)) {
       invalidRows.push({
         errorMessage:
           'Support introuvable : corrigez le CSV ou recréez le support avant application.',
@@ -303,9 +338,14 @@ async function getValuationImportRowsToApply(input: {
 
     const valuedAt = parseDateOnlyToUtcDate(normalizedData.data.valuedAt);
 
-    if (!valuedAt || !isDateOnlyOnOrBeforeToday(normalizedData.data.valuedAt)) {
+    if (
+      !valuedAt ||
+      !isDateOnlyOnOrAfterDate(normalizedData.data.valuedAt, input.openedAt) ||
+      normalizedData.data.currency !== input.currency
+    ) {
       invalidRows.push({
-        errorMessage: 'Date de valorisation invalide ou située dans le futur.',
+        errorMessage:
+          'Date ou devise de valorisation incompatible avec le compte.',
         rowId: row.id,
       });
       failedRows += 1;
@@ -313,7 +353,7 @@ async function getValuationImportRowsToApply(input: {
     }
 
     inputs.push({
-      portfolioPositionId: position.id,
+      portfolioPositionId: normalizedData.data.positionId,
       source: PORTFOLIO_VALUATION_SOURCES.manual,
       value: normalizedData.data.value,
       valuedAt,
@@ -386,7 +426,7 @@ const valuationImportNormalizedDataSchema = z.object({
   currency: z.string().length(3),
   positionId: z.string().min(1),
   positionLabel: z.string().min(1),
-  value: z.string().regex(/^\d+(\.\d{2})$/),
+  value: z.string().refine((value) => normalizeValuationValue(value) !== null),
   valuedAt: z
     .string()
     .refine((value) => parseDateOnlyToUtcDate(value) !== null)

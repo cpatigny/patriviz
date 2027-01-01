@@ -5,6 +5,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 jest.mock('server-only', () => ({}));
+let mockSession: string | null = 'session-a';
+jest.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === 'authjs.session-token' && mockSession
+        ? { value: mockSession }
+        : undefined,
+  }),
+}));
 
 const redisMock = {
   del: jest.fn<(...args: unknown[]) => Promise<number>>(),
@@ -28,14 +37,43 @@ describe('sensitive auth store', () => {
       await import('./sensitive-auth-store');
     const key = createSensitiveAuthRedisKey({
       environment: 'Preview/Branch',
+      sessionToken: 'session-a',
       purpose: 'Account Deletion',
       userId: 'user-1',
     });
 
     expect(key).toMatch(
-      /^patriviz:preview-branch:sensitive-auth:v1:account-deletion:[a-f0-9]{64}$/,
+      /^patriviz:preview-branch:sensitive-auth:v2:account-deletion:[a-f0-9]{64}$/,
     );
     expect(key).not.toContain('user-1');
+    expect(key).not.toContain('session-a');
+  });
+
+  it('fails closed without an authenticated session cookie', async () => {
+    const {
+      markSensitiveAuthCompletedByUserId,
+      consumeSensitiveAuthByUserId,
+      findSensitiveAuthReadinessByUserId,
+      SENSITIVE_AUTH_PURPOSES,
+    } = await import('./sensitive-auth-store');
+    const input = {
+      purpose: SENSITIVE_AUTH_PURPOSES.dataExport,
+      userId: 'user-1',
+    };
+    mockSession = null;
+    try {
+      await expect(markSensitiveAuthCompletedByUserId(input)).resolves.toBe(
+        false,
+      );
+      await expect(
+        findSensitiveAuthReadinessByUserId(input),
+      ).resolves.toBeNull();
+      await expect(consumeSensitiveAuthByUserId(input)).resolves.toBe(false);
+      expect(redisMock.set).not.toHaveBeenCalled();
+      expect(redisMock.getDel).not.toHaveBeenCalled();
+    } finally {
+      mockSession = 'session-a';
+    }
   });
 
   it('stores a step-up marker with the configured reauth TTL', async () => {
@@ -51,7 +89,7 @@ describe('sensitive auth store', () => {
     ).resolves.toBe(true);
     expect(redisMock.set).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^patriviz:test:sensitive-auth:v1:account-deletion:[a-f0-9]{64}$/,
+        /^patriviz:test:sensitive-auth:v2:account-deletion:[a-f0-9]{64}$/,
       ),
       expect.any(String),
       { PX: 300_000 },
@@ -106,7 +144,7 @@ describe('sensitive auth store', () => {
     ).resolves.toBe(true);
     expect(redisMock.getDel).toHaveBeenCalledWith(
       expect.stringMatching(
-        /^patriviz:test:sensitive-auth:v1:account-deletion:[a-f0-9]{64}$/,
+        /^patriviz:test:sensitive-auth:v2:account-deletion:[a-f0-9]{64}$/,
       ),
     );
   });

@@ -2,6 +2,11 @@
  * @fileoverview Pure portfolio performance helpers for dashboard analytics.
  */
 
+import {
+  compareSnapshotsAscending,
+  compareSnapshotsDescending,
+} from './portfolio-snapshot-order';
+import { reconcilePortfolioDisposals } from './portfolio-disposal-valuations';
 import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -145,9 +150,15 @@ export function calculatePortfolioInvestmentValueTimeline(
   accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
   options: { maxTimelinePoints?: number } = {},
 ): PortfolioInvestmentValueTimelinePoint[] {
-  const investableAccounts = accounts.filter(
-    (account) => !isAccountExcludedFromUnrealizedGainLoss(account.accountKind),
-  );
+  const investableAccounts = accounts
+    .map((account) => ({
+      ...account,
+      valuationSnapshots: reconcilePortfolioDisposals(account),
+    }))
+    .filter(
+      (account) =>
+        !isAccountExcludedFromUnrealizedGainLoss(account.accountKind),
+    );
   const dayKeys = selectInvestmentTimelineDayKeys(
     getSortedValuationDayKeys(investableAccounts),
     options.maxTimelinePoints,
@@ -223,7 +234,7 @@ export function calculatePortfolioUnrealizedGainLoss(
 
       const latestValuationsByPositionId = getLatestValuationsByPositionId(
         account.positions,
-        account.valuationSnapshots,
+        reconcilePortfolioDisposals(account),
       );
       const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
         account.accountKind,
@@ -474,24 +485,6 @@ function getPositionIds(
   positions: readonly Pick<PortfolioPositionSummary, 'id'>[],
 ) {
   return new Set(positions.map((position) => position.id));
-}
-
-function compareSnapshotsDescending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return compareSnapshotsAscending(right, left);
-}
-
-function compareSnapshotsAscending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return (
-    left.valuedAt.getTime() - right.valuedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
 }
 
 function getDayKey(date: Date) {

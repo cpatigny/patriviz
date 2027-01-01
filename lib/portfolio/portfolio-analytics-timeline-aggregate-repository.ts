@@ -6,7 +6,17 @@
  */
 
 import 'server-only';
+import {
+  assertAnalyticsPublication,
+  type AnalyticsPublication,
+} from './portfolio-analytics-publication-repository';
 
+import type { z } from 'zod';
+import {
+  accountTimelinePointSchema,
+  profileTimelinePointSchema,
+  investmentTimelinePointSchema,
+} from './portfolio-analytics-schemas';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import {
@@ -20,6 +30,13 @@ export type PortfolioAnalyticsTimelineAggregatePoint<TValue = unknown> = {
   computedAt: Date | null;
   periodKey: string;
   value: TValue;
+};
+
+const published = {
+  is: {
+    status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
+    version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+  },
 };
 
 type TimelineAggregateInput = {
@@ -47,12 +64,14 @@ type TimelineAggregatePointInput<TValue> = {
 export async function replaceFreshPrismaPortfolioAccountTimelineAggregate<
   TValue,
 >(
-  input: AccountTimelineAggregateInput & {
-    computedAt?: Date | undefined;
-    points: readonly TimelineAggregatePointInput<TValue>[];
-  },
+  input: AccountTimelineAggregateInput &
+    AnalyticsPublication & {
+      computedAt?: Date | undefined;
+      points: readonly TimelineAggregatePointInput<TValue>[];
+    },
 ) {
   return prisma.$transaction(async (transaction) => {
+    await assertAnalyticsPublication(transaction, input);
     const account = await transaction.portfolioAccount.findFirst({
       select: { id: true },
       where: {
@@ -102,12 +121,14 @@ export async function replaceFreshPrismaPortfolioAccountTimelineAggregate<
 export async function replaceFreshPrismaPortfolioProfileTimelineAggregate<
   TValue,
 >(
-  input: TimelineAggregateInput & {
-    computedAt?: Date | undefined;
-    points: readonly TimelineAggregatePointInput<TValue>[];
-  },
+  input: TimelineAggregateInput &
+    AnalyticsPublication & {
+      computedAt?: Date | undefined;
+      points: readonly TimelineAggregatePointInput<TValue>[];
+    },
 ) {
   await prisma.$transaction(async (transaction) => {
+    await assertAnalyticsPublication(transaction, input);
     await transaction.portfolioProfileTimelineAggregate.deleteMany({
       where: {
         granularity: input.granularity,
@@ -139,9 +160,27 @@ export async function replaceFreshPrismaPortfolioProfileTimelineAggregate<
  * @param input Profile/account scope and timeline selector.
  * @returns Fresh/current timeline points sorted newest first.
  */
-export async function listUsablePrismaPortfolioAccountTimelineAggregate<TValue>(
+export async function listUsablePrismaPortfolioAccountTimelineAggregate(
+  input: AccountTimelineAggregateInput & { kind: 'WEALTH' },
+): Promise<
+  Array<
+    PortfolioAnalyticsTimelineAggregatePoint<
+      z.output<typeof accountTimelinePointSchema>
+    >
+  >
+>;
+export async function listUsablePrismaPortfolioAccountTimelineAggregate(
+  input: AccountTimelineAggregateInput & { kind: 'INVESTMENT_VALUE' },
+): Promise<
+  Array<
+    PortfolioAnalyticsTimelineAggregatePoint<
+      z.output<typeof investmentTimelinePointSchema>
+    >
+  >
+>;
+export async function listUsablePrismaPortfolioAccountTimelineAggregate(
   input: AccountTimelineAggregateInput,
-): Promise<PortfolioAnalyticsTimelineAggregatePoint<TValue>[]> {
+) {
   const rows = await prisma.portfolioAccountTimelineAggregate.findMany({
     orderBy: { periodKey: 'desc' },
     select: {
@@ -152,6 +191,7 @@ export async function listUsablePrismaPortfolioAccountTimelineAggregate<TValue>(
     where: {
       granularity: input.granularity,
       kind: input.kind,
+      portfolioAccount: { analyticsAggregate: published },
       portfolioAccountId: input.portfolioAccountId,
       profileId: input.profileId,
       status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
@@ -159,11 +199,12 @@ export async function listUsablePrismaPortfolioAccountTimelineAggregate<TValue>(
     },
   });
 
-  return rows.map((row) => ({
-    computedAt: row.computedAt,
-    periodKey: row.periodKey,
-    value: row.value as TValue,
-  }));
+  return parsePoints(
+    rows,
+    input.kind === 'WEALTH'
+      ? accountTimelinePointSchema
+      : investmentTimelinePointSchema,
+  );
 }
 
 /**
@@ -173,15 +214,27 @@ export async function listUsablePrismaPortfolioAccountTimelineAggregate<TValue>(
  * @returns Fresh/current account timeline points sorted by account then newest
  * period.
  */
-export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<
-  TValue,
->(input: TimelineAggregateInput): Promise<
+export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfile(
+  input: TimelineAggregateInput & { kind: 'WEALTH' },
+): Promise<
   Array<
-    PortfolioAnalyticsTimelineAggregatePoint<TValue> & {
-      portfolioAccountId: string;
-    }
+    PortfolioAnalyticsTimelineAggregatePoint<
+      z.output<typeof accountTimelinePointSchema>
+    > & { portfolioAccountId: string }
   >
-> {
+>;
+export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfile(
+  input: TimelineAggregateInput & { kind: 'INVESTMENT_VALUE' },
+): Promise<
+  Array<
+    PortfolioAnalyticsTimelineAggregatePoint<
+      z.output<typeof investmentTimelinePointSchema>
+    > & { portfolioAccountId: string }
+  >
+>;
+export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfile(
+  input: TimelineAggregateInput,
+) {
   const rows = await prisma.portfolioAccountTimelineAggregate.findMany({
     orderBy: [{ portfolioAccountId: 'asc' }, { periodKey: 'desc' }],
     select: {
@@ -195,6 +248,7 @@ export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfil
       kind: input.kind,
       portfolioAccount: {
         isArchived: false,
+        analyticsAggregate: published,
       },
       profileId: input.profileId,
       status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
@@ -202,12 +256,12 @@ export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfil
     },
   });
 
-  return rows.map((row) => ({
-    computedAt: row.computedAt,
-    periodKey: row.periodKey,
-    portfolioAccountId: row.portfolioAccountId,
-    value: row.value as TValue,
-  }));
+  return parsePoints(
+    rows,
+    input.kind === 'WEALTH'
+      ? accountTimelinePointSchema
+      : investmentTimelinePointSchema,
+  );
 }
 
 /**
@@ -216,9 +270,27 @@ export async function listUsablePrismaPortfolioAccountTimelineAggregatesByProfil
  * @param input Profile scope and timeline selector.
  * @returns Fresh/current timeline points sorted newest first.
  */
-export async function listUsablePrismaPortfolioProfileTimelineAggregate<TValue>(
+export async function listUsablePrismaPortfolioProfileTimelineAggregate(
+  input: TimelineAggregateInput & { kind: 'WEALTH' },
+): Promise<
+  Array<
+    PortfolioAnalyticsTimelineAggregatePoint<
+      z.output<typeof profileTimelinePointSchema>
+    >
+  >
+>;
+export async function listUsablePrismaPortfolioProfileTimelineAggregate(
+  input: TimelineAggregateInput & { kind: 'INVESTMENT_VALUE' },
+): Promise<
+  Array<
+    PortfolioAnalyticsTimelineAggregatePoint<
+      z.output<typeof investmentTimelinePointSchema>
+    >
+  >
+>;
+export async function listUsablePrismaPortfolioProfileTimelineAggregate(
   input: TimelineAggregateInput,
-): Promise<PortfolioAnalyticsTimelineAggregatePoint<TValue>[]> {
+) {
   const rows = await prisma.portfolioProfileTimelineAggregate.findMany({
     orderBy: { periodKey: 'desc' },
     select: {
@@ -229,15 +301,32 @@ export async function listUsablePrismaPortfolioProfileTimelineAggregate<TValue>(
     where: {
       granularity: input.granularity,
       kind: input.kind,
+      profile: { portfolioProfileAnalyticsAggregate: published },
       profileId: input.profileId,
       status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
       version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
     },
   });
 
-  return rows.map((row) => ({
-    computedAt: row.computedAt,
-    periodKey: row.periodKey,
-    value: row.value as TValue,
-  }));
+  return parsePoints(
+    rows,
+    input.kind === 'WEALTH'
+      ? profileTimelinePointSchema
+      : investmentTimelinePointSchema,
+  );
+}
+
+/** Reject the entire history on a malformed point to prevent misleading gaps. */
+function parsePoints<
+  TRow extends { value: unknown; periodKey: string },
+  TSchema extends z.ZodType<{ valuedAt: string }>,
+>(rows: TRow[], schema: TSchema) {
+  const points: Array<Omit<TRow, 'value'> & { value: z.output<TSchema> }> = [];
+  for (const { value, ...row } of rows) {
+    const parsed = schema.safeParse(value);
+    if (!parsed.success || parsed.data.valuedAt.slice(0, 10) !== row.periodKey)
+      return [];
+    points.push({ ...row, value: parsed.data });
+  }
+  return points;
 }

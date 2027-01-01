@@ -108,6 +108,11 @@ describe('portfolio performance', () => {
         valuedAt: new Date('2025-04-30T00:00:00.000Z'),
       },
       {
+        investedValue: '1100.00',
+        totalValue: '1320.00',
+        valuedAt: new Date('2025-04-05T00:00:00.000Z'),
+      },
+      {
         investedValue: '1500.00',
         totalValue: '1800.00',
         valuedAt: new Date('2025-03-31T00:00:00.000Z'),

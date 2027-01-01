@@ -24,8 +24,6 @@ import { listUsablePrismaPortfolioAccountTimelineAggregate } from '@/lib/portfol
 import {
   deserializeAccountWealthTimelineAggregatePoints,
   deserializeInvestmentValueTimelineAggregatePoints,
-  type SerializedPortfolioAccountValuationTimelinePoint,
-  type SerializedPortfolioInvestmentValueTimelinePoint,
 } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioCorporateActionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-corporate-action-repository';
@@ -314,15 +312,12 @@ async function loadUsableAccountValuationTimelineAggregate(input: {
     return null;
   }
 
-  const rows =
-    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioAccountValuationTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
-        portfolioAccountId: input.accountId,
-        profileId: input.profileId,
-      },
-    );
+  const rows = await listUsablePrismaPortfolioAccountTimelineAggregate({
+    granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+    kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+    portfolioAccountId: input.accountId,
+    profileId: input.profileId,
+  });
 
   if (rows.length === 0) {
     return null;
@@ -346,15 +341,12 @@ async function loadUsableAccountInvestmentValueTimelineAggregate(input: {
     return null;
   }
 
-  const rows =
-    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioInvestmentValueTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
-        portfolioAccountId: input.accountId,
-        profileId: input.profileId,
-      },
-    );
+  const rows = await listUsablePrismaPortfolioAccountTimelineAggregate({
+    granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+    kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+    portfolioAccountId: input.accountId,
+    profileId: input.profileId,
+  });
 
   if (rows.length === 0) {
     return null;

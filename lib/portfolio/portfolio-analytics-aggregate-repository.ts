@@ -7,7 +7,12 @@
  */
 
 import 'server-only';
+import {
+  assertAnalyticsPublication,
+  type AnalyticsPublication,
+} from './portfolio-analytics-publication-repository';
 
+import { aggregateJsonSchema } from './portfolio-analytics-schemas';
 import { prisma } from '@/lib/prisma';
 import {
   PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES,
@@ -109,6 +114,7 @@ type ProfileAggregateInput = {
 
 export type PortfolioAccountAnalyticsAggregateCoverage = {
   activeAccountIds: string[];
+  expiredAccountIds?: string[];
   aggregates: PortfolioAccountAnalyticsAggregateSummary[];
 };
 
@@ -207,9 +213,17 @@ export async function listPrismaActivePortfolioAccountAnalyticsAggregateCoverage
     },
   });
 
+  const expiredAccountIds: string[] = [];
   return {
+    expiredAccountIds,
     activeAccountIds: accounts.map((account) => account.id),
     aggregates: accounts.flatMap((account) => {
+      if (
+        account.analyticsAggregate?.status === 'FRESH' &&
+        account.analyticsAggregate.version !==
+          PORTFOLIO_ANALYTICS_AGGREGATE_VERSION
+      )
+        expiredAccountIds.push(account.id);
       if (
         !account.analyticsAggregate ||
         account.analyticsAggregate.status !==
@@ -222,7 +236,10 @@ export async function listPrismaActivePortfolioAccountAnalyticsAggregateCoverage
         return [];
       }
 
-      return [mapAccountAggregateRecord(account.analyticsAggregate)];
+      const row = mapAccountAggregateRecord(account.analyticsAggregate);
+      if (isCurrent(row)) return [row];
+      expiredAccountIds.push(account.id);
+      return [];
     }),
   };
 }
@@ -271,7 +288,8 @@ export async function findUsablePrismaPortfolioAccountAnalyticsAggregate(
     },
   });
 
-  return aggregate ? mapAccountAggregateRecord(aggregate) : null;
+  const row = aggregate ? mapAccountAggregateRecord(aggregate) : null;
+  return row && isCurrent(row) ? row : null;
 }
 
 /**
@@ -316,7 +334,8 @@ export async function findUsablePrismaPortfolioProfileAnalyticsAggregate(
     },
   });
 
-  return aggregate ? mapAggregateRecord(aggregate) : null;
+  const row = aggregate ? mapAggregateRecord(aggregate) : null;
+  return row && isCurrent(row) ? row : null;
 }
 
 /**
@@ -327,12 +346,14 @@ export async function findUsablePrismaPortfolioProfileAnalyticsAggregate(
  * @returns The fresh aggregate row, or null when the account is inaccessible.
  */
 export async function upsertFreshPrismaPortfolioAccountAnalyticsAggregate(
-  input: AccountAggregateInput & {
-    computedAt?: Date | undefined;
-    data?: PersistPortfolioAnalyticsAggregateData | undefined;
-  },
+  input: AccountAggregateInput &
+    AnalyticsPublication & {
+      computedAt?: Date | undefined;
+      data?: PersistPortfolioAnalyticsAggregateData | undefined;
+    },
 ): Promise<PortfolioAccountAnalyticsAggregateSummary | null> {
   return prisma.$transaction(async (transaction) => {
+    await assertAnalyticsPublication(transaction, input);
     const account = await transaction.portfolioAccount.findFirst({
       select: {
         id: true,
@@ -374,23 +395,28 @@ export async function upsertFreshPrismaPortfolioAccountAnalyticsAggregate(
  * @returns The fresh aggregate row.
  */
 export async function upsertFreshPrismaPortfolioProfileAnalyticsAggregate(
-  input: ProfileAggregateInput & {
-    computedAt?: Date | undefined;
-    data?: PersistPortfolioAnalyticsAggregateData | undefined;
-  },
+  input: ProfileAggregateInput &
+    AnalyticsPublication & {
+      computedAt?: Date | undefined;
+      data?: PersistPortfolioAnalyticsAggregateData | undefined;
+    },
 ): Promise<PortfolioAnalyticsAggregateSummary> {
-  const aggregate = await prisma.portfolioProfileAnalyticsAggregate.upsert({
-    create: {
-      profileId: input.profileId,
-      ...createFreshAggregatePersistenceData(input),
-    },
-    update: createFreshAggregatePersistenceData(input),
-    where: {
-      profileId: input.profileId,
-    },
-  });
+  return prisma.$transaction(async (transaction) => {
+    await assertAnalyticsPublication(transaction, input);
+    const aggregate =
+      await transaction.portfolioProfileAnalyticsAggregate.upsert({
+        create: {
+          profileId: input.profileId,
+          ...createFreshAggregatePersistenceData(input),
+        },
+        update: createFreshAggregatePersistenceData(input),
+        where: {
+          profileId: input.profileId,
+        },
+      });
 
-  return mapAggregateRecord(aggregate);
+    return mapAggregateRecord(aggregate);
+  });
 }
 
 /**
@@ -455,11 +481,13 @@ export async function markPrismaPortfolioProfileAnalyticsAggregateStale(input: {
  * @returns The failed aggregate row, or null when the account is inaccessible.
  */
 export async function markPrismaPortfolioAccountAnalyticsAggregateFailed(
-  input: AccountAggregateInput & {
-    error: string;
-  },
+  input: AccountAggregateInput &
+    AnalyticsPublication & {
+      error: string;
+    },
 ): Promise<PortfolioAccountAnalyticsAggregateSummary | null> {
   return prisma.$transaction(async (transaction) => {
+    await assertAnalyticsPublication(transaction, input);
     const account = await transaction.portfolioAccount.findFirst({
       select: {
         id: true,
@@ -478,6 +506,7 @@ export async function markPrismaPortfolioAccountAnalyticsAggregateFailed(
       await transaction.portfolioAccountAnalyticsAggregate.upsert({
         create: {
           lastError: input.error,
+          staleReason: null,
           portfolioAccountId: input.portfolioAccountId,
           profileId: input.profileId,
           status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
@@ -485,6 +514,7 @@ export async function markPrismaPortfolioAccountAnalyticsAggregateFailed(
         },
         update: {
           lastError: input.error,
+          staleReason: null,
           status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
         },
         where: {
@@ -505,27 +535,35 @@ export async function markPrismaPortfolioAccountAnalyticsAggregateFailed(
  * @param input Profile scope plus non-sensitive error message.
  * @returns The failed aggregate row.
  */
-export async function markPrismaPortfolioProfileAnalyticsAggregateFailed(input: {
-  error: string;
-  profileId: string;
-}): Promise<PortfolioAnalyticsAggregateSummary> {
-  const aggregate = await prisma.portfolioProfileAnalyticsAggregate.upsert({
-    create: {
-      lastError: input.error,
-      profileId: input.profileId,
-      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
-      version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
-    },
-    update: {
-      lastError: input.error,
-      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
-    },
-    where: {
-      profileId: input.profileId,
-    },
-  });
+export async function markPrismaPortfolioProfileAnalyticsAggregateFailed(
+  input: AnalyticsPublication & {
+    error: string;
+    profileId: string;
+  },
+): Promise<PortfolioAnalyticsAggregateSummary> {
+  return prisma.$transaction(async (transaction) => {
+    await assertAnalyticsPublication(transaction, input);
+    const aggregate =
+      await transaction.portfolioProfileAnalyticsAggregate.upsert({
+        create: {
+          lastError: input.error,
+          staleReason: null,
+          profileId: input.profileId,
+          status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
+          version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+        },
+        update: {
+          lastError: input.error,
+          staleReason: null,
+          status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
+        },
+        where: {
+          profileId: input.profileId,
+        },
+      });
 
-  return mapAggregateRecord(aggregate);
+    return mapAggregateRecord(aggregate);
+  });
 }
 
 function createFreshAggregatePersistenceData(input: {
@@ -562,14 +600,10 @@ function mapAccountAggregateRecord(
 function mapAggregateRecord(
   aggregate: PortfolioAnalyticsAggregateRecord,
 ): PortfolioAnalyticsAggregateSummary {
+  const parsed = aggregateJsonSchema.safeParse(aggregate);
   return {
-    annualPerformance:
-      mapNullableAggregateJson<PortfolioMaterializedAnnualPerformance>(
-        aggregate.annualPerformance,
-      ),
-    assetAllocation: mapNullableAggregateJson<PortfolioAssetAllocation>(
-      aggregate.assetAllocation,
-    ),
+    annualPerformance: parsed.data?.annualPerformance ?? null,
+    assetAllocation: parsed.data?.assetAllocation ?? null,
     cashBalance: formatDecimalString(aggregate.cashBalance),
     computedAt: aggregate.computedAt,
     feesTotal: formatDecimalString(aggregate.feesTotal),
@@ -601,10 +635,10 @@ function mapAggregateRecord(
     realizedGainLossTransactionCount:
       aggregate.realizedGainLossTransactionCount ?? null,
     staleReason: aggregate.staleReason,
-    status: aggregate.status as PortfolioAnalyticsAggregateStatus,
-    taxTrackingSummary: mapNullableAggregateJson<PortfolioTaxEstimateSummary>(
-      aggregate.taxTrackingSummary,
-    ),
+    status: parsed.success
+      ? aggregate.status
+      : PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.stale,
+    taxTrackingSummary: parsed.data?.taxTrackingSummary ?? null,
     unrealizedGainLossAmount: formatNullableDecimalString(
       aggregate.unrealizedGainLossAmount,
     ),
@@ -612,9 +646,7 @@ function mapAggregateRecord(
       aggregate.unrealizedGainLossRate,
     ),
     unrealizedGainTaxTrackingSummary:
-      mapNullableAggregateJson<PortfolioUnrealizedGainTaxEstimateSummary>(
-        aggregate.unrealizedGainTaxTrackingSummary,
-      ),
+      parsed.data?.unrealizedGainTaxTrackingSummary ?? null,
     version: aggregate.version,
   };
 }
@@ -629,8 +661,23 @@ function formatDecimalString(value: DecimalLike) {
   return value.toString();
 }
 
-function mapNullableAggregateJson<T>(value: unknown): T | null {
-  return value === null ? null : (value as T);
+/** Tax eligibility and annual boundaries can change without writes. */
+function isCurrent(
+  summary: PortfolioAnalyticsAggregateSummary,
+  now = new Date(),
+) {
+  if (
+    summary.status !== PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh ||
+    !summary.computedAt ||
+    summary.computedAt > now ||
+    summary.computedAt.getUTCFullYear() !== now.getUTCFullYear()
+  )
+    return false;
+  const validUntil = summary.taxTrackingSummary?.validUntil;
+  return validUntil
+    ? now < new Date(validUntil)
+    : summary.computedAt.toISOString().slice(0, 10) ===
+        now.toISOString().slice(0, 10);
 }
 
 type DecimalLike = {
@@ -659,7 +706,7 @@ type PortfolioAnalyticsAggregateRecord = {
   realizedGainLossSalesProceeds?: DecimalLike | null;
   realizedGainLossTransactionCount?: number | null;
   staleReason: string | null;
-  status: string;
+  status: PortfolioAnalyticsAggregateStatus;
   taxTrackingSummary: unknown;
   unrealizedGainLossAmount: DecimalLike | null;
   unrealizedGainLossRate: DecimalLike | null;

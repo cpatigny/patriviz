@@ -108,7 +108,7 @@ invitation table is empty, and is the only account that can edit invitations.
 All invited accounts receive the former Pro limits without a subscription.
 Only `/`, `/terms`, `/privacy-policy`, and the read-only fictional `/demo`
 portfolio are public. `/demo/comptes` and its six account details use static
-fictional data and are reachable directly, without a landing-page link. All
+fictional data. The landing page links to the read-only dashboard. All
 other former public pages require an authenticated invited account. Checkout and Customer Portal return
 HTTP 410 in private mode; the Stripe code and historical records remain for
 past operations.
@@ -119,10 +119,43 @@ The current contact address is `clementpatigny.pro@gmail.com`; older legal
 archives retain their historical contact details for acceptance proofs.
 Access can still be blocked by setting a persisted user status to `BANNED`.
 
-For the first operator, set `ADMIN_EMAIL` in `.env` before signing in. If that
-email signs in while no owner exists, the corresponding `User` row is promoted
-to `OWNER`; after an owner exists, the same bootstrap email is promoted only to
-`ADMIN`. Ongoing admin access comes from persisted user roles and statuses.
+At sign-in the configured `ADMIN_EMAIL` receives the OWNER role even if a historical
+owner exists. The Google subject must match the linked account and its verified
+email must match the invited address. Sensitive actions and export grants are
+bound to the freshly verified session. Active sessions may need a fresh step-up
+after this release. Bans and account deletion do not call Stripe in private mode.
+
+Saved calculator scenarios are separated by an opaque account namespace in
+browser storage. Old unscoped entries are not assigned to a new owner or deleted.
+They can be removed via browser site settings. Browser storage is not encrypted.
+
+### Portfolio integrity and upgrades
+
+Apply the additive import identity migration before serving the new code.
+New broker transaction IDs are unique per account. Existing rows retain null
+IDs and use business-key checks. A file with conflicting values for one support
+and date requires resolution. Back up PostgreSQL before deploying a migration.
+
+A sale ends the old holding's contribution without rewriting manual marks.
+Analytics version 7 rejects older or invalid summaries and uses the source
+history fallback until the next successful rebuild. Tax dates can invalidate a
+summary without a new trade. Compare a sold position, a replacement and cash
+against the source account after rollout. Do not edit historical valuations to
+work around old totals.
+
+Export format v2 uses a consistent snapshot, deterministic ordering, term
+deposit contracts, corporate actions, transaction links and intraday ordering.
+It is not a database backup. Deletion now clears derived financial data as well.
+To assess older tombstones without retrieving user information, run this
+read-only count against a restored copy before any separately approved cleanup.
+
+```sql
+SELECT count(*) FROM "Profile" p
+WHERE p."deletedAt" IS NOT NULL AND (
+  EXISTS (SELECT 1 FROM "PortfolioProfileAnalyticsAggregate" a WHERE a."profileId" = p.id)
+  OR EXISTS (SELECT 1 FROM "PortfolioProfileTimelineAggregate" t WHERE t."profileId" = p.id)
+);
+```
 
 Administrators can review user access from `/admin/accounts`. That screen is
 restricted to persisted admin or owner users.
@@ -307,6 +340,12 @@ curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/le
 
 ### Demo portfolio data
 
+Development utilities only accept the loopback database `patriviz_dev`. Select one
+profile explicitly. Both cleanup commands preview row counts in a rolled-back
+transaction unless you append `--confirm`. Tests require a separate local
+`patriviz_test` database and a dedicated local Redis instance on port 6380.
+Set `PATRIVIZ_TEST_REDIS_PORT` together with `REDIS_URL` for another isolated port.
+
 For local UI testing, you can seed deterministic demo accounts into an existing
 signed-in profile. Pass the email used to sign in, or a profile id:
 
@@ -473,9 +512,13 @@ The pre-commit hook runs fast local checks: `lint-staged`,
 The pre-push hook stays intentionally short and repeats the non-mutating local
 guards: `npm run check:encoding` and `npm run typecheck`.
 
-The full non-E2E Jest suite runs in CI with `npm run test:run` on pushes and
-pull requests. Run it locally before risky changes or when you want the same
-coverage before pushing:
+Open English PRs against main. CI cancels superseded PR runs. Direct pushes and
+manual runs get full validation. For a merge commit, the push workflow checks
+the prior base, PR head, successful CI run and tested tree stamp (seven days).
+Missing or inconsistent evidence runs the full suite. Jest includes the fiscal
+tests, freshness is checked separately, and Playwright builds the app once.
+
+Run the full non-E2E Jest suite locally before pushing:
 
 ```bash
 npm run test:run

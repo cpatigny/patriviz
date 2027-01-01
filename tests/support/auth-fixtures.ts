@@ -48,6 +48,7 @@ export async function seedAuthenticatedSession(input: {
 
   if (input.sensitiveAuthVerifiedAt) {
     await seedSensitiveAuthReadiness({
+      sessionToken,
       userId: user.id,
       verifiedAt: input.sensitiveAuthVerifiedAt,
     });

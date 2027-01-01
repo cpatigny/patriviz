@@ -17,7 +17,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { RowActionsMenuItem } from '@/components/ui/row-actions';
-import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Tooltip,
   TooltipContent,
@@ -32,6 +31,10 @@ import { getAdminUserRoleSensitiveAction } from '@/lib/constants/sensitive-actio
 import type { UserRole } from '@/lib/types/auth';
 import { cn } from '@/lib/utils';
 
+import {
+  AdminUserActionError,
+  AdminUserDisabledMessage,
+} from './admin-user-action-feedback';
 import { useAdminSensitiveActionDialogState } from './admin-sensitive-action-dialog-state';
 import {
   requestAdminUserManagementReauthAction,
@@ -166,7 +169,7 @@ export function AdminUserRoleForm({
           />
         </SensitiveActionDialog>
 
-        <RoleDisabledMessage
+        <AdminUserDisabledMessage
           display={helperDisplay}
           id={`role-help-${userId}`}
           message={roleAction.disabledMessage}
@@ -178,7 +181,7 @@ export function AdminUserRoleForm({
         </p>
       </div>
 
-      <ClosedRoleStatusAlert requestedOpen={requestedOpen} state={state} />
+      {!requestedOpen && <AdminUserActionError outsideDialog state={state} />}
     </div>
   );
 }
@@ -237,7 +240,7 @@ function AdminUserRoleConfirmationForm({
         text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
       />
 
-      <RoleStatusAlert state={state} />
+      <AdminUserActionError state={state} />
 
       <AlertDialogFooter>
         <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
@@ -263,40 +266,6 @@ function getAccessibleUserLabel(userEmail: string | null) {
   return userEmail ?? 'cet utilisateur';
 }
 
-function RoleStatusAlert({ state }: { state: UpdateAdminUserRoleState }) {
-  if (state.status !== 'error' || !state.message) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      className="rounded-xl !px-3 !py-3"
-      variant="error"
-      description={state.message}
-    />
-  );
-}
-
-function ClosedRoleStatusAlert({
-  requestedOpen,
-  state,
-}: {
-  requestedOpen: boolean;
-  state: UpdateAdminUserRoleState;
-}) {
-  if (requestedOpen || state.status !== 'error' || !state.message) {
-    return null;
-  }
-
-  return (
-    <StatusAlert
-      className="mt-2 max-w-60 rounded-xl !px-3 !py-3"
-      variant="error"
-      description={state.message}
-    />
-  );
-}
-
 function getRoleReauthReturnValue({
   sensitiveActionReturnValue,
   userId,
@@ -305,34 +274,6 @@ function getRoleReauthReturnValue({
   userId: string;
 }) {
   return sensitiveActionReturnValue ?? getAdminUserRoleSensitiveAction(userId);
-}
-
-function RoleDisabledMessage({
-  display,
-  id,
-  message,
-}: {
-  display: 'inline' | 'tooltip';
-  id: string;
-  message: string | null;
-}) {
-  if (!message) {
-    return null;
-  }
-
-  if (display === 'inline') {
-    return (
-      <p id={id} className="max-w-44 text-xs leading-5 text-muted-foreground">
-        {message}
-      </p>
-    );
-  }
-
-  return (
-    <span id={id} className="sr-only">
-      {message}
-    </span>
-  );
 }
 
 function RoleActionTrigger({

@@ -47,8 +47,7 @@ import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-di
 import { useBillingQuotaDialogState } from '../../use-billing-quota-dialog-state';
 import {
   getTodayDateInputValue,
-  isDateInputAfterMaximum,
-  isDateInputBeforeMinimum,
+  getPortfolioHistoryDateBoundaryError,
 } from './portfolio-date-field';
 import {
   OperationKindField,
@@ -64,9 +63,6 @@ import {
 } from './portfolio-transaction-form-fields';
 
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
-const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
-  'La date ne peut pas être antérieure à l’ouverture du compte.';
-const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 const BALANCE_TRANSACTION_IMPACT_COPY = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]:
     'Définit le solde de départ du suivi. Les prochains mouvements expliqueront son évolution.',
@@ -258,11 +254,11 @@ export function AddPortfolioTransactionForm({
     unitPrice: formFields.values.unitPrice,
   });
   const todayDateInputValue = getTodayDateInputValue();
-  const dateBoundaryError = getAccountHistoryDateBoundaryError(
-    formFields.values.executedAt,
+  const dateBoundaryError = getPortfolioHistoryDateBoundaryError({
+    value: formFields.values.executedAt,
     accountOpenedAt,
     todayDateInputValue,
-  );
+  });
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -1020,20 +1016,4 @@ function getMissingInitialPositionLabel(
   }
 
   return initialValues.positionLabel || 'un support qui n’est plus affiché';
-}
-
-function getAccountHistoryDateBoundaryError(
-  value: string,
-  accountOpenedAt: string | undefined,
-  todayDateInputValue: string,
-) {
-  if (isDateInputBeforeMinimum(value, accountOpenedAt)) {
-    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
-  }
-
-  if (isDateInputAfterMaximum(value, todayDateInputValue)) {
-    return FUTURE_HISTORY_DATE_MESSAGE;
-  }
-
-  return null;
 }

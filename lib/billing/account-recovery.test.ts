@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 
 const createAdminBillingOperationMock =
   jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -67,7 +74,11 @@ describe('recoverPaidAccountAccess', () => {
     },
   };
 
+  afterEach(() => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+  });
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     createAdminBillingOperationMock.mockResolvedValue({
       id: 'operation-1',
@@ -96,6 +107,23 @@ describe('recoverPaidAccountAccess', () => {
     prismaTransactionMock.mockImplementation(async (callback) =>
       callback(transactionMock),
     );
+  });
+
+  it('rejects private recovery before touching billing data or Stripe', async () => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+    const { recoverPaidAccountAccess } = await import('./account-recovery');
+    await expect(
+      recoverPaidAccountAccess({
+        adminUserId: 'admin-1',
+        confirmation: 'CONFIRMER',
+        sourceUserId: 'source-user',
+        targetUserId: 'target-user',
+        evidenceNote: 'Verified account evidence',
+      }),
+    ).resolves.toEqual({ ok: false, code: 'NO_RECOVERABLE_SUBSCRIPTION' });
+    expect(createAdminBillingOperationMock).not.toHaveBeenCalled();
+    expect(prismaTransactionMock).not.toHaveBeenCalled();
+    expect(getStripeClientMock).not.toHaveBeenCalled();
   });
 
   it('updates Stripe metadata and swaps profile access locally', async () => {

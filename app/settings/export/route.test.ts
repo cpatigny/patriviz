@@ -114,7 +114,7 @@ describe('settings data export route', () => {
     });
     findProfileDataExportMock.mockResolvedValue({
       profile: { id: 'profile-1' },
-      schemaVersion: 1,
+      schemaVersion: 2,
       user: { email: 'owner@example.com' },
     });
     const { GET } = await import('./route');
@@ -134,7 +134,7 @@ describe('settings data export route', () => {
     );
     await expect(response.json()).resolves.toEqual({
       profile: { id: 'profile-1' },
-      schemaVersion: 1,
+      schemaVersion: 2,
       user: { email: 'owner@example.com' },
     });
     expect(consumeDataExportDownloadTokenMock).toHaveBeenCalledWith(

@@ -23,7 +23,7 @@ test('authenticated users can download their personal data export', async ({
   page,
 }) => {
   const email = 'settings-export@example.com';
-  const { user } = await signInWithSeededSession(context, {
+  const { user, sessionToken } = await signInWithSeededSession(context, {
     email,
     name: 'Export User',
   });
@@ -35,6 +35,7 @@ test('authenticated users can download their personal data export', async ({
   });
   await seedSensitiveAuthReadiness({
     purpose: 'data-export',
+    sessionToken,
     userId: user.id,
   });
 
@@ -51,10 +52,12 @@ test('authenticated users can download their personal data export', async ({
   expect(downloadPath).not.toBeNull();
 
   const exportBody = JSON.parse(await readFile(downloadPath!, 'utf8')) as {
+    schemaVersion: number;
     profile: { portfolioAccounts: Array<{ name: string }> };
     user: { email: string };
   };
 
+  expect(exportBody.schemaVersion).toBe(2);
   expect(exportBody.user.email).toBe(email);
   expect(exportBody.profile.portfolioAccounts).toEqual(
     expect.arrayContaining([expect.objectContaining({ name: 'PEA export' })]),

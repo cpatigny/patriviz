@@ -7,6 +7,7 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import type { PortfolioCorporateActionSummary } from '@/lib/types/portfolio';
 import {
   PORTFOLIO_CORPORATE_ACTION_ERRORS,
@@ -24,6 +25,35 @@ export class PortfolioCorporateActionPersistenceError extends Error {
     super(code);
     this.name = 'PortfolioCorporateActionPersistenceError';
   }
+}
+
+/**
+ * Removes corporate actions before restricted positions during account erasure.
+ * @param transaction Account deletion transaction.
+ * @param profileId Owner of the accounts to erase.
+ * @returns Number of deleted actions.
+ */
+export async function deletePrismaPortfolioCorporateActionsByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioCorporateAction.deleteMany({
+    where: { portfolioAccount: { profileId } },
+  });
+}
+
+/** Lists splits for the active portfolio without an account-by-account query.
+ * @param profileId Owner of the portfolio.
+ * @returns Corporate actions scoped to active accounts.
+ */
+export async function listPrismaPortfolioCorporateActionsByProfileId(
+  profileId: string,
+) {
+  const rows = await prisma.portfolioCorporateAction.findMany({
+    where: { portfolioAccount: { profileId, isArchived: false } },
+    select: portfolioCorporateActionSelect,
+  });
+  return rows.map(mapPortfolioCorporateActionRecord);
 }
 
 /** Lists corporate actions for one profile-owned account. */
@@ -48,7 +78,7 @@ export async function listPrismaPortfolioCorporateActionsByAccountIdForProfile(
 export async function createPrismaPortfolioCorporateAction(
   input: PersistPortfolioCorporateActionInput,
 ) {
-  return prisma.$transaction((transaction) =>
+  return runQuotaWrite((transaction) =>
     createPrismaPortfolioCorporateActionInTransaction(transaction, input),
   );
 }
@@ -102,7 +132,7 @@ export async function updatePrismaPortfolioCorporateAction(
   actionId: string,
   input: PersistPortfolioCorporateActionInput,
 ) {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     await lockAndValidateScope(transaction, input);
     const existing = await transaction.portfolioCorporateAction.findFirst({
       where: {

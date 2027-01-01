@@ -9,24 +9,28 @@
 import 'server-only';
 
 import { createHash, randomUUID } from 'node:crypto';
+import { z } from 'zod';
 
+import { currentSensitiveSession } from './sensitive-auth-session';
 import { getRedisClient } from '@/lib/redis';
 
-export type DataExportDownloadGrant =
-  | {
-      kind: 'admin';
-      adminUserId: string;
-      targetProfileId: string;
-      targetUserId: string;
-    }
-  | {
-      kind: 'self';
-      profileId: string;
-      userId: string;
-    };
+const exportGrantSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('admin'),
+    adminUserId: z.string().min(1),
+    targetProfileId: z.string().min(1),
+    targetUserId: z.string().min(1),
+  }),
+  z.object({
+    kind: z.literal('self'),
+    profileId: z.string().min(1),
+    userId: z.string().min(1),
+  }),
+]);
+export type DataExportDownloadGrant = z.infer<typeof exportGrantSchema>;
 
 const DATA_EXPORT_TOKEN_TTL_MS = 60_000;
-const DATA_EXPORT_TOKEN_NAMESPACE = 'patriviz:data-export-download:v1';
+const DATA_EXPORT_TOKEN_NAMESPACE = 'patriviz:data-export-download:v2';
 
 /**
  * Issues a short-lived token that authorizes exactly one data-export download.
@@ -37,11 +41,13 @@ const DATA_EXPORT_TOKEN_NAMESPACE = 'patriviz:data-export-download:v1';
 export async function issueDataExportDownloadToken(
   grant: DataExportDownloadGrant,
 ) {
+  const sessionToken = await currentSensitiveSession();
+  if (!sessionToken) throw new Error('Export requires a current session.');
   const token = randomUUID();
   const redis = await getRedisClient();
 
   await redis.set(
-    createDataExportDownloadTokenKey(token),
+    createDataExportDownloadTokenKey(token, sessionToken),
     JSON.stringify(grant),
     {
       PX: DATA_EXPORT_TOKEN_TTL_MS,
@@ -58,8 +64,12 @@ export async function issueDataExportDownloadToken(
  * @returns Stored grant when the token exists and is well-formed.
  */
 export async function consumeDataExportDownloadToken(token: string) {
+  const sessionToken = await currentSensitiveSession();
+  if (!sessionToken) return null;
   const redis = await getRedisClient();
-  const rawGrant = await redis.getDel(createDataExportDownloadTokenKey(token));
+  const rawGrant = await redis.getDel(
+    createDataExportDownloadTokenKey(token, sessionToken),
+  );
 
   if (!rawGrant) {
     return null;
@@ -68,8 +78,10 @@ export async function consumeDataExportDownloadToken(token: string) {
   return parseDataExportDownloadGrant(rawGrant);
 }
 
-function createDataExportDownloadTokenKey(token: string) {
-  const tokenHash = createHash('sha256').update(token).digest('hex');
+function createDataExportDownloadTokenKey(token: string, sessionToken: string) {
+  const tokenHash = createHash('sha256')
+    .update(JSON.stringify([token, sessionToken]))
+    .digest('hex');
 
   return `${DATA_EXPORT_TOKEN_NAMESPACE}:${tokenHash}`;
 }
@@ -78,36 +90,9 @@ function parseDataExportDownloadGrant(
   value: string,
 ): DataExportDownloadGrant | null {
   try {
-    const parsed = JSON.parse(value) as Partial<DataExportDownloadGrant>;
-
-    if (
-      parsed.kind === 'self' &&
-      typeof parsed.profileId === 'string' &&
-      typeof parsed.userId === 'string'
-    ) {
-      return {
-        kind: 'self',
-        profileId: parsed.profileId,
-        userId: parsed.userId,
-      };
-    }
-
-    if (
-      parsed.kind === 'admin' &&
-      typeof parsed.adminUserId === 'string' &&
-      typeof parsed.targetProfileId === 'string' &&
-      typeof parsed.targetUserId === 'string'
-    ) {
-      return {
-        adminUserId: parsed.adminUserId,
-        kind: 'admin',
-        targetProfileId: parsed.targetProfileId,
-        targetUserId: parsed.targetUserId,
-      };
-    }
+    const grant = exportGrantSchema.safeParse(JSON.parse(value));
+    return grant.success ? grant.data : null;
   } catch {
     return null;
   }
-
-  return null;
 }

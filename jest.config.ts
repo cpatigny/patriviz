@@ -18,8 +18,6 @@ const config: Config = {
   moduleNameMapper: {
     '^@prisma/client/runtime/(query_compiler_fast_bg\\.postgresql(?:\\.wasm-base64)?)\\.mjs$':
       '<rootDir>/node_modules/@prisma/client/runtime/$1.js',
-    '^posthog-js/dist/module\\.no-external$':
-      '<rootDir>/tests/mocks/posthog-js-module-no-external.ts',
     '^@/(.*)$': '<rootDir>/$1',
   },
   setupFilesAfterEnv: ['<rootDir>/tests/setup/jest.setup.ts'],

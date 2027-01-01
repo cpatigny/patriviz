@@ -93,9 +93,9 @@ export function SavedScenariosDrawer({
                   Mes scénarios
                 </DrawerTitle>
                 <DrawerDescription className="leading-6 text-muted-foreground">
-                  Ces scénarios sont stockés uniquement dans ce navigateur.
-                  Toute personne ayant accès à ce navigateur et à cette session
-                  peut potentiellement les consulter.
+                  Ces scénarios sont stockés uniquement dans ce navigateur. Ils
+                  sont associés à votre profil, mais une autre personne
+                  utilisant ce navigateur peut accéder au stockage local.
                 </DrawerDescription>
               </div>
               <DrawerClose

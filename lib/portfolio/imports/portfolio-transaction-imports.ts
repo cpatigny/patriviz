@@ -7,6 +7,8 @@ import { z } from 'zod';
 
 import {
   PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_CORPORATE_ACTION_KINDS,
   PORTFOLIO_CORPORATE_ACTION_SOURCES,
@@ -14,8 +16,6 @@ import {
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type {
   PortfolioAccountSummary,
-  PortfolioAccountKind,
-  PortfolioPositionAssetType,
   PortfolioPositionSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
@@ -23,19 +23,26 @@ import type {
 } from '@/lib/types/portfolio';
 import {
   addMoneyAmounts,
-  decimalProductToSafeNumberCents,
+  decimalStringToScaledBigInt,
+  roundScaledBigInt,
+  fitsPortfolioDecimal,
   minorUnitsToMoneyAmount,
   subtractMoneyAmounts,
 } from '@/lib/portfolio/money';
-import { isDateOnlyOnOrBeforeToday } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrAfterDate,
+  isDateOnlyOnOrBeforeToday,
+} from '@/lib/validation/date-only';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
-import { createPrismaPortfolioCorporateActionInTransaction } from '../portfolio-corporate-action-repository';
+import {
+  createPrismaPortfolioCorporateActionInTransaction,
+  PortfolioCorporateActionPersistenceError,
+} from '../portfolio-corporate-action-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
 import {
-  createPrismaPortfolioTransactionInTransaction,
+  preparePrismaTransactionImport,
   listPrismaPortfolioTransactionsByAccountIdForProfile,
-  listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction,
 } from '../portfolio-transaction-repository';
 import {
   createPortfolioTransaction,
@@ -53,6 +60,7 @@ import {
   readPortfolioImportCsvValue,
   type PortfolioImportCsvRecord,
 } from './portfolio-import-csv';
+import { finishPortfolioImport } from './portfolio-import-result';
 import { hashPortfolioImportRow } from './portfolio-import-hash';
 import {
   applyPrismaPortfolioImportBatchTransaction,
@@ -119,7 +127,10 @@ export async function stagePortfolioTransactionsCsv(
     profileId: input.profileId,
   });
   const existingTransactionDuplicateScope =
-    createExistingTransactionDuplicateScope(existingTransactions);
+    createExistingTransactionDuplicateScope(
+      existingTransactions,
+      appliedImportRowKeys,
+    );
   const rows = parsePortfolioImportCsvRecords(input.text).map((record, index) =>
     parseTransactionImportRow({
       account,
@@ -169,34 +180,13 @@ export async function applyPortfolioTransactionsImportBatch(input: {
 
       const rowResults = await applyTransactionImportRows({
         batch: context.batch,
+        openedAt: context.openedAt,
         portfolioAccountId: input.portfolioAccountId,
         profileId: input.profileId,
         transaction,
       });
 
-      await context.updateRowsStatus({
-        rowIds: rowResults.appliedRowIds,
-        status: 'APPLIED',
-      });
-
-      for (const invalidRow of rowResults.invalidRows) {
-        await context.updateRowsStatus({
-          errorMessage: invalidRow.errorMessage,
-          rowIds: [invalidRow.rowId],
-          status: 'ERROR',
-        });
-      }
-
-      await context.updateBatchStatus(
-        rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
-      );
-
-      return {
-        appliedRows: rowResults.appliedRowIds.length,
-        batchId: input.batchId,
-        failedRows: rowResults.failedRows,
-        ok: true,
-      } as const;
+      return finishPortfolioImport(context, rowResults);
     },
   );
 
@@ -213,7 +203,10 @@ function parseTransactionImportRow({
   record,
   rowIndex,
 }: {
-  account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
+  account: Pick<
+    PortfolioAccountSummary,
+    'currency' | 'id' | 'kind' | 'openedAt'
+  >;
   appliedImportRowKeys: PortfolioAppliedImportRowKeys;
   existingTransactions: readonly PortfolioTransactionSummary[];
   existingTransactionDuplicateScope: TransactionDuplicateScope;
@@ -240,6 +233,27 @@ function parseTransactionImportRow({
     };
   }
 
+  if (
+    !isDateOnlyOnOrAfterDate(
+      getImportedDate(normalizedData.data),
+      account.openedAt,
+    )
+  ) {
+    return {
+      errorMessage: 'L’opération précède l’ouverture du compte.',
+      rawData: record,
+      rowIndex,
+      status: 'ERROR',
+    };
+  }
+  if ((normalizedData.data.externalId?.length ?? 0) > MAX_EXTERNAL_ID_LENGTH) {
+    return {
+      errorMessage: 'Identifiant externe trop long.',
+      rawData: record,
+      rowIndex,
+      status: 'ERROR',
+    };
+  }
   const rowHash = hashPortfolioImportRow(normalizedData.data);
   const duplicateMessage = getAppliedTransactionImportDuplicateMessage(
     appliedImportRowKeys,
@@ -312,28 +326,41 @@ function getAppliedTransactionImportDuplicateMessage(
   return null;
 }
 
+const MAX_EXTERNAL_ID_LENGTH = 255;
+
+/** Applies the same opening-date policy to movements and splits. */
+function getImportedDate(data: PortfolioImportNormalizedData) {
+  return 'importRecordType' in data ? data.effectiveAt : data.executedAt;
+}
+
 type TransactionDuplicateScope = {
+  anonymousKeys: Set<string>;
   businessKeys: Set<string>;
 };
 
 function createExistingTransactionDuplicateScope(
   transactions: readonly PortfolioTransactionSummary[],
+  keys: PortfolioAppliedImportRowKeys,
 ): TransactionDuplicateScope {
-  return {
-    businessKeys: new Set(
-      transactions.map((transaction) =>
-        getPersistedTransactionDuplicateKey({
-          amount: transaction.amount,
-          description: transaction.description,
-          executedAt: formatTransactionDuplicateDate(transaction.executedAt),
-          feeAmount: transaction.feeAmount,
-          kind: transaction.kind,
-          positionId: transaction.portfolioPositionId,
-          quantity: transaction.quantity,
-        }),
-      ),
-    ),
+  const scope: TransactionDuplicateScope = {
+    businessKeys: new Set(),
+    anonymousKeys: new Set(),
   };
+  for (const transaction of transactions) {
+    const key = getPersistedTransactionDuplicateKey({
+      amount: transaction.amount,
+      description: transaction.description,
+      executedAt: formatTransactionDuplicateDate(transaction.executedAt),
+      feeAmount: transaction.feeAmount,
+      kind: transaction.kind,
+      positionId: transaction.portfolioPositionId,
+      quantity: transaction.quantity,
+    });
+    scope.businessKeys.add(key);
+    if (!keys.externallyIdentifiedTransactions?.has(transaction.id))
+      scope.anonymousKeys.add(key);
+  }
+  return scope;
 }
 
 function getExistingTransactionDuplicateMessage(
@@ -342,11 +369,15 @@ function getExistingTransactionDuplicateMessage(
 ) {
   const key = getImportedTransactionDuplicateKey(transaction);
 
-  if (scope.businessKeys.has(key)) {
+  // Distinct broker IDs can describe legitimate identical trades.
+  if (
+    (transaction.externalId ? scope.anonymousKeys : scope.businessKeys).has(key)
+  ) {
     return 'Cette opération correspond déjà à une opération présente sur ce compte.';
   }
 
   scope.businessKeys.add(key);
+  if (!transaction.externalId) scope.anonymousKeys.add(key);
 
   return null;
 }
@@ -797,7 +828,13 @@ function readTransactionImportNumericValues(record: PortfolioImportCsvRecord):
       8,
     ) ?? null;
 
-  if (fees === 'INVALID' || quantity === 'INVALID' || unitPrice === 'INVALID') {
+  if (
+    (!grossAmount &&
+      readPortfolioImportCsvValue(record, 'gross_amount').trim()) ||
+    fees === 'INVALID' ||
+    quantity === 'INVALID' ||
+    unitPrice === 'INVALID'
+  ) {
     return { ok: false };
   }
 
@@ -815,7 +852,7 @@ function getTradeTransactionImportValues(
 ) {
   const amount = getImportedTradeGrossAmount(values);
 
-  if (!amount) {
+  if (!amount || !fitsPortfolioDecimal(amount)) {
     return getInvalidTransactionAmountResult(kind);
   }
 
@@ -841,7 +878,12 @@ function getTradeTransactionImportValues(
  */
 function calculateImportedGrossAmount(quantity: string, unitPrice: string) {
   return minorUnitsToMoneyAmount(
-    decimalProductToSafeNumberCents(quantity, unitPrice),
+    roundScaledBigInt(
+      decimalStringToScaledBigInt(quantity, 8) *
+        decimalStringToScaledBigInt(unitPrice, 8),
+      16,
+      2,
+    ),
   );
 }
 
@@ -920,16 +962,94 @@ function resolveImportedTransactionPosition(input: {
   return { ok: true, position };
 }
 
-async function applyTransactionImportRows(input: {
+type LockedTransactionImport = {
+  openedAt: Date;
   batch: PortfolioImportBatchWithRows;
   portfolioAccountId: string;
   profileId: string;
   transaction: Prisma.TransactionClient;
-}) {
+};
+
+/** Re-validate identity, date and duplicate keys under the account lock. */
+function readLockedMovement(
+  input: LockedTransactionImport,
+  row: PortfolioImportBatchWithRows['rows'][number],
+  keys: PortfolioAppliedImportRowKeys,
+  scope: TransactionDuplicateScope,
+) {
+  const parsed = importRecordSchema.safeParse(row.normalizedData);
+  if (
+    !parsed.success ||
+    parsed.data.profileId !== input.profileId ||
+    parsed.data.accountId !== input.portfolioAccountId ||
+    !isDateOnlyOnOrAfterDate(getImportedDate(parsed.data), input.openedAt)
+  ) {
+    return { error: 'Donnée d’opération normalisée invalide.' } as const;
+  }
+  const data = parsed.data;
+  const duplicate =
+    getAppliedTransactionImportDuplicateMessage(keys, {
+      externalId: data.externalId,
+      rowHash: row.rowHash ?? hashPortfolioImportRow(data),
+    }) ??
+    ('importRecordType' in data
+      ? null
+      : getExistingTransactionDuplicateMessage(scope, data));
+  return duplicate ? ({ error: duplicate } as const) : ({ data } as const);
+}
+
+/**
+ * A split can reorder existing operations before validation. Isolate that
+ * complete change so an invalid row cannot leave any side effects.
+ */
+async function applyImportedSplit(
+  transaction: Prisma.TransactionClient,
+  data: PortfolioCorporateActionImportNormalizedData,
+) {
+  await transaction.$executeRaw`SAVEPOINT import_corporate_action`;
+  try {
+    await createPrismaPortfolioCorporateActionInTransaction(transaction, {
+      cashInLieuAmount: data.cashInLieuAmount,
+      description: data.description,
+      effectiveAt: new Date(`${data.effectiveAt}T00:00:00.000Z`),
+      externalId: data.externalId,
+      intradayOrder: data.intradayOrder,
+      kind: data.kind,
+      portfolioAccountId: data.accountId,
+      portfolioPositionId: data.positionId,
+      profileId: data.profileId,
+      ratioDenominator: data.ratioDenominator,
+      ratioNumerator: data.ratioNumerator,
+      resultingQuantity: data.resultingQuantity,
+      source: PORTFOLIO_CORPORATE_ACTION_SOURCES.import,
+    });
+  } catch (error) {
+    await transaction.$executeRaw`ROLLBACK TO SAVEPOINT import_corporate_action`;
+    if (!(error instanceof PortfolioCorporateActionPersistenceError))
+      throw error;
+    await transaction.$executeRaw`RELEASE SAVEPOINT import_corporate_action`;
+    return false;
+  }
+  await transaction.$executeRaw`RELEASE SAVEPOINT import_corporate_action`;
+  return true;
+}
+
+/** Applies ordinary movements in chunks separated by corporate actions. */
+async function applyTransactionImportRows(input: LockedTransactionImport) {
   const appliedRowIds: string[] = [];
   const invalidRows: Array<{ errorMessage: string; rowId: string }> = [];
   let failedRows = 0;
-
+  let writer = await preparePrismaTransactionImport(input.transaction, input);
+  const keys = await listPrismaAppliedPortfolioImportRowKeys({
+    profileId: input.profileId,
+    portfolioAccountId: input.portfolioAccountId,
+    kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+  });
+  const scope = createExistingTransactionDuplicateScope(writer.ledger, keys);
+  const positions = new Map<
+    string,
+    ReturnType<typeof findPortfolioImportPositionInTransaction>
+  >();
   for (const row of input.batch.rows) {
     if (row.status === 'ERROR' || row.status === 'NEEDS_RESOLUTION') {
       failedRows += 1;
@@ -940,80 +1060,48 @@ async function applyTransactionImportRows(input: {
       continue;
     }
 
-    const normalizedData = z
-      .union([
-        transactionImportNormalizedDataSchema,
-        corporateActionImportNormalizedDataSchema,
-      ])
-      .safeParse(row.normalizedData);
-
-    if (!normalizedData.success) {
-      invalidRows.push({
-        errorMessage: 'Donnée d’opération normalisée invalide.',
-        rowId: row.id,
-      });
-      failedRows += 1;
+    const parsed = readLockedMovement(input, row, keys, scope);
+    if ('error' in parsed) {
+      invalidRows.push({ errorMessage: parsed.error, rowId: row.id });
+      failedRows++;
       continue;
     }
-
-    if ('importRecordType' in normalizedData.data) {
-      try {
-        await createPrismaPortfolioCorporateActionInTransaction(
-          input.transaction,
-          {
-            cashInLieuAmount: normalizedData.data.cashInLieuAmount,
-            description: normalizedData.data.description,
-            effectiveAt: new Date(
-              `${normalizedData.data.effectiveAt}T00:00:00.000Z`,
-            ),
-            externalId: normalizedData.data.externalId,
-            intradayOrder: normalizedData.data.intradayOrder,
-            kind: normalizedData.data.kind,
-            portfolioAccountId: normalizedData.data.accountId,
-            portfolioPositionId: normalizedData.data.positionId,
-            profileId: normalizedData.data.profileId,
-            ratioDenominator: normalizedData.data.ratioDenominator,
-            ratioNumerator: normalizedData.data.ratioNumerator,
-            resultingQuantity: normalizedData.data.resultingQuantity,
-            source: PORTFOLIO_CORPORATE_ACTION_SOURCES.import,
-          },
-        );
+    const data = parsed.data;
+    if ('importRecordType' in data) {
+      await writer.flush();
+      if (await applyImportedSplit(input.transaction, data)) {
         appliedRowIds.push(row.id);
-      } catch {
+      } else {
         invalidRows.push({
           errorMessage:
             'Opération sur titres impossible : vérifiez le ratio, l’ordre et l’historique de quantité.',
           rowId: row.id,
         });
-        failedRows += 1;
+        failedRows++;
       }
+      writer = await preparePrismaTransactionImport(input.transaction, input);
       continue;
     }
 
     const result = await createPortfolioTransaction(
-      (profileId, accountId) =>
-        findPortfolioImportAccountInTransaction(input.transaction, {
-          accountId,
-          profileId,
-        }),
-      (profileId, accountId, positionId) =>
-        findPortfolioImportPositionInTransaction(input.transaction, {
-          accountId,
-          positionId,
-          profileId,
-        }),
-      (transactionInput) =>
-        createPrismaPortfolioTransactionInTransaction(
-          input.transaction,
-          transactionInput,
-        ),
-      buildTransactionServiceInputFromImport(normalizedData.data),
-      (profileId, accountId) =>
-        listPrismaPortfolioTransactionLedgerByAccountIdForProfileInTransaction(
-          input.transaction,
-          profileId,
-          accountId,
-        ),
+      async () => writer.account,
+      (profileId, accountId, positionId) => {
+        let position = positions.get(positionId);
+        if (!position) {
+          position = findPortfolioImportPositionInTransaction(
+            input.transaction,
+            { accountId, positionId, profileId },
+          );
+          positions.set(positionId, position);
+        }
+        return position;
+      },
+      (transactionInput) => writer.append(transactionInput, data.externalId),
+      {
+        ...buildTransactionServiceInputFromImport(data),
+        accountKind: writer.account.kind,
+      },
+      async () => writer.ledger,
     );
 
     if (!result.ok) {
@@ -1028,6 +1116,7 @@ async function applyTransactionImportRows(input: {
     appliedRowIds.push(row.id);
   }
 
+  await writer.flush();
   return { appliedRowIds, failedRows, invalidRows };
 }
 
@@ -1102,20 +1191,6 @@ function resolveImportedPosition(input: {
   );
 
   return labelMatches.length === 1 ? labelMatches[0]! : null;
-}
-
-async function findPortfolioImportAccountInTransaction(
-  transaction: Prisma.TransactionClient,
-  input: { accountId: string; profileId: string },
-) {
-  return transaction.portfolioAccount.findFirst({
-    select: { id: true, kind: true },
-    where: {
-      id: input.accountId,
-      isArchived: false,
-      profileId: input.profileId,
-    },
-  });
 }
 
 async function findPortfolioImportPositionInTransaction(
@@ -1217,7 +1292,10 @@ function normalizeOptionalTransactionDecimal(
 
   const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
 
-  if (!decimalPattern.test(normalizedValue)) {
+  if (
+    !decimalPattern.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, fractionDigits)
+  ) {
     return 'INVALID';
   }
 
@@ -1228,37 +1306,49 @@ function normalizeOptionalTransactionDecimal(
   return isPositive ? normalizedValue : 'INVALID';
 }
 
+const persistedMoney = z
+  .string()
+  .refine((value) => fitsPortfolioDecimal(value));
+const persistedQuantity = z
+  .string()
+  .refine((value) => fitsPortfolioDecimal(value, 8));
+
 const transactionImportNormalizedDataSchema = z.object({
   accountId: z.string().min(1),
-  accountKind: z.custom<PortfolioAccountKind>(),
-  amount: z.string().optional().nullable(),
+  accountKind: z.enum(PORTFOLIO_ACCOUNT_KINDS),
+  amount: persistedMoney.optional().nullable(),
   description: z.string().nullable(),
   executedAt: z.string().min(1).refine(isDateOnlyOnOrBeforeToday),
-  externalId: z.string().nullable(),
-  feeAmount: z.string().nullable().optional(),
-  kind: z.custom<PortfolioTransactionKind>(),
-  positionAssetType: z.custom<PortfolioPositionAssetType>().nullable(),
+  externalId: z.string().max(MAX_EXTERNAL_ID_LENGTH).nullable(),
+  feeAmount: persistedMoney.nullable().optional(),
+  kind: z.enum(PORTFOLIO_TRANSACTION_KINDS),
+  positionAssetType: z.enum(PORTFOLIO_POSITION_ASSET_TYPES).nullable(),
   positionId: z.string().nullable(),
   profileId: z.string().min(1),
-  quantity: z.string().nullable().optional(),
-  unitPrice: z.string().nullable().optional(),
+  quantity: persistedQuantity.nullable().optional(),
+  unitPrice: persistedQuantity.nullable().optional(),
 });
 
 const corporateActionImportNormalizedDataSchema = z.object({
   accountId: z.string().min(1),
-  cashInLieuAmount: z.string().nullable().default(null),
+  cashInLieuAmount: persistedMoney.nullable().default(null),
   description: z.string().nullable(),
   effectiveAt: z.string().min(1).refine(isDateOnlyOnOrBeforeToday),
-  externalId: z.string().nullable(),
+  externalId: z.string().max(MAX_EXTERNAL_ID_LENGTH).nullable(),
   importRecordType: z.literal('CORPORATE_ACTION'),
   intradayOrder: z.number().int().nonnegative(),
-  kind: z.custom<PortfolioCorporateActionKind>(),
+  kind: z.enum(PORTFOLIO_CORPORATE_ACTION_KINDS),
   positionId: z.string().min(1),
   profileId: z.string().min(1),
   ratioDenominator: z.number().int().positive(),
   ratioNumerator: z.number().int().positive(),
-  resultingQuantity: z.string().nullable(),
+  resultingQuantity: persistedQuantity.nullable(),
 });
+
+const importRecordSchema = z.union([
+  transactionImportNormalizedDataSchema,
+  corporateActionImportNormalizedDataSchema,
+]);
 
 export type PortfolioTransactionImportNormalizedData = z.infer<
   typeof transactionImportNormalizedDataSchema

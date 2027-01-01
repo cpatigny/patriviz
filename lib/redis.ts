@@ -24,8 +24,12 @@ declare global {
  */
 export function createRedisClient(redisUrl: string): RedisClient {
   return createClient({
+    // Retry on a subsequent request. Never replay a sensitive command offline.
+    disableOfflineQueue: true,
+    commandOptions: { timeout: 2_000 },
     socket: {
-      reconnectStrategy: (retries) => Math.min(retries * 100, 3_000),
+      connectTimeout: 2_000,
+      reconnectStrategy: false,
     },
     url: redisUrl,
   });
@@ -65,20 +69,34 @@ export async function getRedisClient(): Promise<RedisClient> {
     });
   });
 
-  globalThis.redisConnectionPromise = client
-    .connect()
-    .then(() => {
-      globalThis.redisClient = client;
-      return client;
-    })
-    .catch((error: unknown) => {
-      if (globalThis.redisClient === client) {
-        globalThis.redisClient = undefined;
-      }
+  const pending = connectWithinBudget(client);
+  globalThis.redisConnectionPromise = pending;
+  try {
+    globalThis.redisClient = await pending;
+    return globalThis.redisClient;
+  } finally {
+    globalThis.redisConnectionPromise = undefined;
+  }
+}
 
-      globalThis.redisConnectionPromise = undefined;
-      throw error;
-    });
-
-  return globalThis.redisConnectionPromise;
+/** Bound the full handshake including DNS, TLS and authentication. */
+async function connectWithinBudget(client: RedisClient) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      client.connect(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Redis connection timed out')),
+          3000,
+        );
+      }),
+    ]);
+    return client;
+  } catch (error) {
+    if (client.isOpen) client.destroy();
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }

@@ -5,7 +5,7 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
-import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from './quota-transaction';
 
 import {
   BILLING_QUOTA_ERROR_MESSAGES,
@@ -53,7 +53,7 @@ export async function withBillingQuotaLock<T>(
   profileId: string,
   operation: () => Promise<T>,
 ): Promise<T | BillingQuotaCheckFailure> {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     const locked = await lockProfileForQuotaCheck(transaction, profileId);
 
     if (!locked) {

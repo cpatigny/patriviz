@@ -18,6 +18,20 @@ import {
 
 const CACHE_SCAN_COUNT = 100;
 
+// Keep the family generation outside the key prefix scanned for deletion.
+// Its cardinality is bounded by the static cache names, independent of users.
+function generationKey(input: CacheInvalidateInput) {
+  return createCacheRedisKeyPrefix(input).slice(0, -1);
+}
+
+// Check and publish on the Redis server. An invalidation during a slow load
+// must prevent the obsolete result from being published after deletion.
+const PUBLISH_IF_CURRENT = `
+  if (redis.call('GET', KEYS[1]) or '0') ~= ARGV[1] then return 0 end
+  redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3])
+  return 1
+`;
+
 export type CacheEntryInput<TSchema extends z.ZodType> = {
   name: string;
   parts: readonly string[];
@@ -92,10 +106,12 @@ export async function readCache<TSchema extends z.ZodType>(
  * Writes one Redis cache entry.
  *
  * @param input Cache key parts, TTL, schema, and payload.
+ * @param expectedGeneration For fills, reject any intervening invalidation.
  * @returns True when Redis accepted the cache entry.
  */
 export async function writeCache<TSchema extends z.ZodType>(
   input: CacheSetInput<TSchema>,
+  expectedGeneration?: string,
 ) {
   const key = createCacheRedisKey(input);
 
@@ -111,20 +127,21 @@ export async function writeCache<TSchema extends z.ZodType>(
     }
 
     const redis = await getRedisClient();
-    const result = await redis.set(
-      key,
-      JSON.stringify(serializeCacheValue(parsedValue.data)),
-      {
-        EX: input.ttlSeconds,
-      },
-    );
-
+    const payload = JSON.stringify(serializeCacheValue(parsedValue.data));
+    const accepted =
+      expectedGeneration === undefined
+        ? (await redis.set(key, payload, { EX: input.ttlSeconds })) === 'OK'
+        : (await redis.eval(PUBLISH_IF_CURRENT, {
+            keys: [generationKey(input), key],
+            arguments: [expectedGeneration, payload, String(input.ttlSeconds)],
+          })) === 1;
+    if (!accepted) return false;
     logCacheEvent('cache.set', {
       ...getCacheLogFields(input),
       ttlSeconds: input.ttlSeconds,
     });
 
-    return result === 'OK';
+    return true;
   } catch (error) {
     logCacheError('write', input, error);
     return false;
@@ -146,16 +163,27 @@ export async function readThroughCache<TSchema extends z.ZodType>(
     return cachedValue.value;
   }
 
+  let generation: string;
+  try {
+    const redis = await getRedisClient();
+    generation = (await redis.get(generationKey(input))) ?? '0';
+  } catch (error) {
+    logCacheError('read', input, error);
+    return input.load();
+  }
   const value = await input.load();
 
-  await writeCache({
-    name: input.name,
-    parts: input.parts,
-    schema: input.schema,
-    scope: input.scope,
-    ttlSeconds: input.ttlSeconds,
-    value,
-  });
+  await writeCache(
+    {
+      name: input.name,
+      parts: input.parts,
+      schema: input.schema,
+      scope: input.scope,
+      ttlSeconds: input.ttlSeconds,
+      value,
+    },
+    generation,
+  );
 
   return value;
 }
@@ -172,6 +200,7 @@ export async function invalidateCache(input: CacheInvalidateInput) {
   try {
     const redis = await getRedisClient();
 
+    await redis.incr(generationKey(input));
     if (input.parts) {
       const key = createCacheRedisKey({
         name: input.name,

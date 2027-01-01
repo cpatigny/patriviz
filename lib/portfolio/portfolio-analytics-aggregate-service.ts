@@ -13,6 +13,8 @@ import type {
   PortfolioValuationSnapshotSummary,
   PortfolioCorporateActionSummary,
 } from '@/lib/types/portfolio';
+import { nextAnalyticsCutover } from './portfolio-analytics-validity';
+import { reconcilePortfolioDisposals } from './portfolio-disposal-valuations';
 import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
 import {
   calculatePortfolioRealizedGainLoss,
@@ -108,6 +110,11 @@ export function calculatePortfolioAccountAnalyticsAggregate({
   const latestValuationSummary = createLatestAccountAggregateValuationSummary(
     currentLatestAccountValuation,
   );
+  const reconciledSnapshots = reconcilePortfolioDisposals({
+    transactions,
+    corporateActions,
+    valuationSnapshots,
+  });
   const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
@@ -136,8 +143,14 @@ export function calculatePortfolioAccountAnalyticsAggregate({
     taxLots,
     taxProfile,
     transactions,
-    valuationSnapshots,
+    valuationSnapshots: reconciledSnapshots,
   });
+  if (taxTrackingSummary)
+    taxTrackingSummary.validUntil = nextAnalyticsCutover(
+      estimatedAt,
+      account.openedAt,
+      taxLots,
+    );
   const unrealizedGainTaxTrackingSummary =
     createUnrealizedGainTaxTrackingSummary({
       account,
@@ -179,7 +192,7 @@ export function calculatePortfolioAccountAnalyticsAggregate({
         },
       ],
       positions: activePositions,
-      valuationSnapshots,
+      valuationSnapshots: reconciledSnapshots,
     }),
     cashBalance,
     feesTotal: incomeAndFees.feesTotal,
@@ -332,7 +345,16 @@ export function calculatePortfolioProfileAnalyticsAggregate({
     realizedGainLossTransactionCount: realizedGainLoss.transactionCount,
     taxTrackingSummary:
       taxEstimates.length > 0
-        ? calculatePortfolioTaxEstimate(taxEstimates)
+        ? {
+            ...calculatePortfolioTaxEstimate(taxEstimates),
+            validUntil: accountAggregates
+              .flatMap((a) =>
+                a.taxTrackingSummary?.validUntil
+                  ? [a.taxTrackingSummary.validUntil]
+                  : [],
+              )
+              .sort()[0],
+          }
         : null,
     unrealizedGainLossAmount: nullableAggregateMoneySum(
       accountAggregates.map((aggregate) => aggregate.unrealizedGainLossAmount),
@@ -538,28 +560,20 @@ function consolidatePortfolioRealizedGainLoss(
   );
 
   return {
-    amount: sumNullableRealizedMoney(
+    amount: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.amount),
     ),
-    directFeesTotal: sumNullableRealizedMoney(
+    directFeesTotal: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.directFeesTotal),
     ),
     excludedCount,
-    removedCostBasisTotal: sumNullableRealizedMoney(
+    removedCostBasisTotal: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.removedCostBasisTotal),
     ),
-    salesProceedsTotal: sumNullableRealizedMoney(
+    salesProceedsTotal: nullableAggregateMoneySum(
       calculatedSummaries.map((summary) => summary.salesProceedsTotal),
     ),
     status: transactionCount > 0 && excludedCount > 0 ? 'partial' : 'complete',
     transactionCount,
   };
-}
-
-function sumNullableRealizedMoney(values: readonly (string | null)[]) {
-  const presentValues = values.filter(
-    (value): value is string => value !== null,
-  );
-
-  return presentValues.length > 0 ? sumAggregateMoney(presentValues) : null;
 }

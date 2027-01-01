@@ -17,10 +17,7 @@ import {
   listUsablePrismaPortfolioAccountTimelineAggregate,
   type PortfolioAnalyticsTimelineAggregatePoint,
 } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-repository';
-import {
-  deserializeAccountWealthTimelineAggregatePoints,
-  type SerializedPortfolioAccountValuationTimelinePoint,
-} from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
+import { deserializeAccountWealthTimelineAggregatePoints } from '@/lib/portfolio/portfolio-analytics-timeline-aggregate-service';
 import { findPrismaEarliestPortfolioAccountHistoricalDataDate } from '@/lib/portfolio/portfolio-account-repository';
 import { isCompletePortfolioMaterializedAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
@@ -423,22 +420,6 @@ function memoizeRequestLoader<T>(load: () => Promise<T>) {
     promise ??= load();
     return promise;
   };
-}
-
-/**
- * Loads and derives the server-owned account-detail data passed to the page.
- *
- * @param input Profile, account, and current history query state.
- * @returns Account summary, tab data, fiscal data, and paginated histories.
- */
-export async function loadAccountDetailServerData(
-  input: LoadAccountDetailServerDataInput,
-): Promise<AccountDetailContentServerData> {
-  return loadAccountDetailContentServerData({
-    account: input.account,
-    dataLoaders: createAccountDetailServerDataLoaders(input),
-    profile: input.profile,
-  });
 }
 
 /**
@@ -845,15 +826,12 @@ async function loadCompleteAccountAggregateAnalysis({
     return null;
   }
 
-  const rows =
-    await listUsablePrismaPortfolioAccountTimelineAggregate<SerializedPortfolioAccountValuationTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
-        portfolioAccountId: account.id,
-        profileId,
-      },
-    );
+  const rows = await listUsablePrismaPortfolioAccountTimelineAggregate({
+    granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+    kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+    portfolioAccountId: account.id,
+    profileId,
+  });
   const accountValuationTimeline =
     deserializeAccountWealthTimelineAggregatePoints(
       rows.map((row) => row.value),

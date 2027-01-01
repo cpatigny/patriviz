@@ -4,6 +4,7 @@
  */
 
 import 'server-only';
+import { isLegacyBillingEnabled } from '@/lib/config/private-app-mode';
 
 import {
   BillingSubscriptionStatus,
@@ -77,6 +78,11 @@ const RECOVERABLE_SUBSCRIPTION_STATUSES = new Set<BillingSubscriptionStatus>([
 export async function recoverPaidAccountAccess(
   input: RecoverAccountAccessInput,
 ): Promise<RecoverAccountAccessResult> {
+  if (!isLegacyBillingEnabled())
+    return {
+      code: RECOVER_ACCOUNT_ACCESS_ERRORS.noRecoverableSubscription,
+      ok: false,
+    };
   if (input.confirmation !== 'CONFIRMER') {
     return {
       code: RECOVER_ACCOUNT_ACCESS_ERRORS.confirmationMismatch,

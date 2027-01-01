@@ -1586,104 +1586,129 @@ describe('portfolio transaction services', () => {
     });
   });
 
-  it('creates a paired assurance-vie arbitrage with one source and one target row', async () => {
-    const sourceTransaction = createTransactionSummary({
-      id: 'arbitrage-out-1',
-      amount: '1000.00',
-      feeAmount: '5.00',
-      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
-      portfolioPositionId: 'source-position',
-    });
-    const targetTransaction = createTransactionSummary({
-      id: 'arbitrage-in-1',
-      amount: '995.00',
-      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
-      portfolioPositionId: 'target-position',
-    });
-    const findAccessiblePortfolioAccount =
-      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
-    const findAccessiblePortfolioPosition =
-      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
-    const listAccessiblePortfolioTransactions =
-      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
-    const persistPortfolioArbitrage =
-      jest.fn() as jest.MockedFunction<PersistPortfolioArbitrage>;
-
-    findAccessiblePortfolioAccount.mockResolvedValue({
-      id: 'account-1',
-      kind: 'LIFE_INSURANCE',
-    });
-    findAccessiblePortfolioPosition.mockImplementation(
-      async (_profileId, _accountId, positionId) =>
-        positionId === 'source-position'
-          ? {
-              id: 'source-position',
-              assetType: 'FUND',
-              isin: 'FR001400XYZ1',
-              label: 'Fonds euros Suravenir',
-              symbol: null,
-            }
-          : {
-              id: 'target-position',
-              assetType: 'OPCVM',
-              isin: 'FR001400XYZ2',
-              label: 'OPCVM Monde',
-              symbol: null,
-            },
-    );
-    listAccessiblePortfolioTransactions.mockResolvedValue([
-      createTransactionSummary({
-        id: 'opening-1',
-        amount: '1500.00',
-        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
-        portfolioPositionId: 'source-position',
-      }),
-    ]);
-    persistPortfolioArbitrage.mockResolvedValue([
-      sourceTransaction,
-      targetTransaction,
-    ]);
-
-    await expect(
-      createPortfolioArbitrage(
-        findAccessiblePortfolioAccount,
-        findAccessiblePortfolioPosition,
-        persistPortfolioArbitrage,
-        {
-          profileId: 'profile-1',
-          accountKind: 'LIFE_INSURANCE',
-          accountId: 'account-1',
-          sourcePositionId: 'source-position',
-          targetPositionId: 'target-position',
-          amount: '1000',
-          feeAmount: '5',
-          executedAt: '2025-12-08',
-          description: '  Arbitrage vers UC  ',
-        },
-        listAccessiblePortfolioTransactions,
-      ),
-    ).resolves.toEqual({
-      ok: true,
-      transactions: [sourceTransaction, targetTransaction],
-    });
-
-    expect(persistPortfolioArbitrage).toHaveBeenCalledWith({
-      source: expect.objectContaining({
+  it.each([
+    {
+      scenario: 'opening',
+      transactions: [
+        createTransactionSummary({
+          id: 'opening-1',
+          amount: '1500.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'source-position',
+        }),
+      ],
+    },
+    {
+      scenario: 'deposit followed by a purchase on the same day',
+      transactions: [
+        createTransactionSummary({
+          id: 'deposit',
+          amount: '1500.00',
+          intradayOrder: 0,
+        }),
+        createTransactionSummary({
+          id: 'purchase',
+          amount: '1500.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'source-position',
+          intradayOrder: 1,
+        }),
+      ],
+    },
+  ])(
+    'creates a paired assurance-vie arbitrage after a $scenario',
+    async ({ transactions }) => {
+      const sourceTransaction = createTransactionSummary({
+        id: 'arbitrage-out-1',
         amount: '1000.00',
-        description: 'Arbitrage vers UC',
         feeAmount: '5.00',
         kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
         portfolioPositionId: 'source-position',
-      }),
-      target: expect.objectContaining({
+      });
+      const targetTransaction = createTransactionSummary({
+        id: 'arbitrage-in-1',
         amount: '995.00',
-        description: 'Arbitrage vers UC',
-        feeAmount: null,
         kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
         portfolioPositionId: 'target-position',
-      }),
-    });
-  });
+      });
+      const findAccessiblePortfolioAccount =
+        jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+      const findAccessiblePortfolioPosition =
+        jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+      const listAccessiblePortfolioTransactions =
+        jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+      const persistPortfolioArbitrage =
+        jest.fn() as jest.MockedFunction<PersistPortfolioArbitrage>;
+
+      findAccessiblePortfolioAccount.mockResolvedValue({
+        id: 'account-1',
+        kind: 'LIFE_INSURANCE',
+      });
+      findAccessiblePortfolioPosition.mockImplementation(
+        async (_profileId, _accountId, positionId) =>
+          positionId === 'source-position'
+            ? {
+                id: 'source-position',
+                assetType: 'FUND',
+                isin: 'FR001400XYZ1',
+                label: 'Fonds euros Suravenir',
+                symbol: null,
+              }
+            : {
+                id: 'target-position',
+                assetType: 'OPCVM',
+                isin: 'FR001400XYZ2',
+                label: 'OPCVM Monde',
+                symbol: null,
+              },
+      );
+      listAccessiblePortfolioTransactions.mockResolvedValue(transactions);
+      persistPortfolioArbitrage.mockResolvedValue([
+        sourceTransaction,
+        targetTransaction,
+      ]);
+
+      await expect(
+        createPortfolioArbitrage(
+          findAccessiblePortfolioAccount,
+          findAccessiblePortfolioPosition,
+          persistPortfolioArbitrage,
+          {
+            profileId: 'profile-1',
+            accountKind: 'LIFE_INSURANCE',
+            accountId: 'account-1',
+            sourcePositionId: 'source-position',
+            targetPositionId: 'target-position',
+            amount: '1000',
+            feeAmount: '5',
+            executedAt: '2025-12-08',
+            description: '  Arbitrage vers UC  ',
+          },
+          listAccessiblePortfolioTransactions,
+        ),
+      ).resolves.toEqual({
+        ok: true,
+        transactions: [sourceTransaction, targetTransaction],
+      });
+
+      expect(persistPortfolioArbitrage).toHaveBeenCalledWith({
+        source: expect.objectContaining({
+          amount: '1000.00',
+          description: 'Arbitrage vers UC',
+          feeAmount: '5.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          portfolioPositionId: 'source-position',
+        }),
+        target: expect.objectContaining({
+          amount: '995.00',
+          description: 'Arbitrage vers UC',
+          feeAmount: null,
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+          portfolioPositionId: 'target-position',
+        }),
+      });
+    },
+  );
 
   it('rejects paired arbitrage when fees consume the full source amount', async () => {
     const findAccessiblePortfolioAccount =

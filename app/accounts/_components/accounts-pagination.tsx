@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import {
+  getPaginationPages,
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -25,7 +26,7 @@ export function AccountsPagination({
   searchQuery,
   showsArchivedAccounts,
 }: AccountsPaginationProps) {
-  const pages = getAccountsPaginationPages(currentPage, pageCount);
+  const pages = getPaginationPages(currentPage, pageCount);
   const status = showsArchivedAccounts
     ? ARCHIVED_ACCOUNT_LIST_STATUS
     : undefined;
@@ -121,23 +122,4 @@ function AccountsPaginationLink({
       {text}
     </Link>
   );
-}
-
-function getAccountsPaginationPages(
-  currentPage: number,
-  pageCount: number,
-): Array<number | 'ellipsis'> {
-  if (pageCount <= 5) {
-    return Array.from({ length: pageCount }, (_, index) => index + 1);
-  }
-
-  if (currentPage <= 3) {
-    return [1, 2, 3, 'ellipsis', pageCount];
-  }
-
-  if (currentPage >= pageCount - 2) {
-    return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
-  }
-
-  return [1, 'ellipsis', currentPage, 'ellipsis', pageCount];
 }

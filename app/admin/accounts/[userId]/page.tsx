@@ -586,7 +586,8 @@ function getAdminAccountBillingAction({
           />
         </>
       ) : null}
-      {account.billingSubscription?.stripeSubscriptionId ? (
+      {isLegacyBillingEnabled() &&
+      account.billingSubscription?.stripeSubscriptionId ? (
         <AdminAccountRecoveryForm
           sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
           sensitiveActionReturnValue={accountRecoverySensitiveAction}

@@ -12,6 +12,7 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
+import { runQuotaWrite } from '@/lib/billing/quota-transaction';
 import { getUtcDateOnlyTime } from '@/lib/validation/date-only';
 import type {
   PortfolioAccountDetail,
@@ -73,12 +74,6 @@ export async function listPrismaActivePortfolioAccountsByProfileId(
 
   return accounts.map(formatPortfolioAccountSummary);
 }
-
-/**
- * Backward-compatible active account listing helper.
- */
-export const listPrismaPortfolioAccountsByProfileId =
-  listPrismaActivePortfolioAccountsByProfileId;
 
 /**
  * Lists archived portfolio accounts for a single profile in stable UI order.
@@ -199,7 +194,7 @@ export async function findPrismaArchivedPortfolioAccountByIdForProfile(
 export async function createPrismaPortfolioAccount(
   input: PersistPortfolioAccountInput,
 ): Promise<PortfolioAccountSummary> {
-  return prisma.$transaction(async (transaction) => {
+  return runQuotaWrite(async (transaction) => {
     const account = await transaction.portfolioAccount.create({
       data: {
         profileId: input.profileId,

@@ -26,6 +26,145 @@ import {
 } from '@/tests/support/portfolio-builders';
 
 describe('portfolio valuations', () => {
+  it.each([
+    { kind: 'BUY', amount: '1010.00', feeAmount: '10.00' },
+    { kind: 'ARBITRAGE_IN', amount: '1000.00', feeAmount: null },
+  ] as const)(
+    'includes intervening $kind capital once in amount-only sale proceeds',
+    ({ kind, amount, feeAmount }) => {
+      const support = {
+        portfolioPositionId: 'position-1',
+        quantity: null,
+        feeAmount: null,
+      };
+      const [latest] = calculatePortfolioAccountValuationTimeline(
+        [
+          createTransaction({
+            ...support,
+            id: 'initial',
+            kind: 'BUY',
+            amount: '900.00',
+            executedAt: new Date('2026-01-01'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'additional',
+            kind,
+            amount,
+            feeAmount,
+            executedAt: new Date('2026-02-02'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'first-sale',
+            kind: 'SELL',
+            amount: '990.00',
+            feeAmount: '10.00',
+            executedAt: new Date('2026-02-03'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'second-sale',
+            kind: 'SELL',
+            amount: '100.00',
+            executedAt: new Date('2026-02-04'),
+          }),
+        ],
+        [
+          createSnapshot({
+            valuedAt: new Date('2026-02-01'),
+            value: '1000.00',
+          }),
+        ],
+        [createPosition()],
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      );
+      expect(latest?.positionValueTotal).toBe('900.00');
+    },
+  );
+
+  it.each([
+    { kind: 'SELL', amount: '990.00' },
+    { kind: 'ARBITRAGE_OUT', amount: '1000.00' },
+  ] as const)(
+    'deducts the gross disposal exactly once for $kind with fees',
+    ({ kind, amount }) => {
+      const support = { portfolioPositionId: 'position-1', quantity: null };
+      const [latest] = calculatePortfolioAccountValuationTimeline(
+        [
+          createTransaction({
+            ...support,
+            id: 'purchase',
+            kind: 'BUY',
+            amount: '10000.00',
+            executedAt: new Date('2026-01-01'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'disposal',
+            kind,
+            amount,
+            feeAmount: '10.00',
+            executedAt: new Date('2026-03-01'),
+          }),
+        ],
+        [
+          createSnapshot({
+            valuedAt: new Date('2026-02-01'),
+            value: '12000.00',
+          }),
+        ],
+        [createPosition()],
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      );
+      expect(latest?.positionValueTotal).toBe('11000.00');
+    },
+  );
+
+  it('preserves amount-only gains when a sale equals the original contribution', () => {
+    const movement = {
+      portfolioPositionId: 'position-1',
+      quantity: null,
+      amount: '10000.00',
+    };
+    const timeline = calculatePortfolioAccountValuationTimeline(
+      [
+        createTransaction({
+          ...movement,
+          id: 'buy',
+          kind: 'BUY',
+          executedAt: new Date('2026-01-01'),
+        }),
+        createTransaction({
+          ...movement,
+          id: 'sell',
+          kind: 'SELL',
+          executedAt: new Date('2026-03-01'),
+        }),
+      ],
+      [
+        createSnapshot({ valuedAt: new Date('2026-02-01'), value: '12000.00' }),
+        createSnapshot({
+          id: 'updated',
+          valuedAt: new Date('2026-04-01'),
+          value: '2010.00',
+        }),
+      ],
+      [createPosition()],
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    );
+    expect(timeline).toMatchObject([
+      {
+        positionValueTotal: '2010.00',
+        valuationCoverage: { isComplete: true, totalPositionsCount: 1 },
+      },
+      {
+        positionValueTotal: '2000.00',
+        valuationCoverage: { isComplete: false, totalPositionsCount: 1 },
+      },
+      { positionValueTotal: '12000.00' },
+    ]);
+  });
   it('creates several valuation snapshots for one shared valuation date', async () => {
     const findAccessiblePortfolioPosition = async (
       profileId: string,
@@ -633,6 +772,72 @@ describe('portfolio valuations', () => {
     });
   });
 
+  it('carries only unsold units and never resurrects an old mark after a round trip', () => {
+    const trades = [
+      createTransaction({
+        id: 'buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'p',
+        amount: '1000.00',
+        quantity: '10',
+        executedAt: new Date('2026-01-01'),
+      }),
+      createTransaction({
+        id: 'partial',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'p',
+        amount: '480.00',
+        quantity: '4',
+        executedAt: new Date('2026-02-01'),
+      }),
+      createTransaction({
+        id: 'exit',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'p',
+        amount: '720.00',
+        quantity: '6',
+        executedAt: new Date('2026-03-01'),
+      }),
+      createTransaction({
+        id: 'rebuy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'p',
+        amount: '100.00',
+        quantity: '1',
+        executedAt: new Date('2026-03-02'),
+      }),
+    ];
+    const marks = [
+      createSnapshot({
+        id: 'old',
+        portfolioPositionId: 'p',
+        positionLabel: 'ETF',
+        valuedAt: new Date('2026-01-15'),
+        value: '1200.00',
+      }),
+      createSnapshot({
+        id: 'other',
+        portfolioPositionId: 'other',
+        positionLabel: 'Other',
+        valuedAt: new Date('2026-03-03'),
+        value: '50.00',
+      }),
+    ];
+    const points = calculatePortfolioAccountValuationTimeline(
+      trades,
+      marks,
+      [createPosition({ id: 'p', label: 'ETF' })],
+      PORTFOLIO_ACCOUNT_KINDS.pea,
+    );
+    expect(points.map((point) => point.positionValueTotal)).toEqual([
+      '50.00',
+      '0.00',
+      '720.00',
+      '1200.00',
+    ]);
+    expect(points[2]?.valuationCoverage.isComplete).toBe(false);
+    expect(marks[0]?.value).toBe('1200.00');
+  });
   it('excludes positions sold before the valuation date from expected coverage', () => {
     const positions: PortfolioPositionSummary[] = [
       createPosition({ id: 'position-held', label: 'Amundi MSCI World ETF' }),

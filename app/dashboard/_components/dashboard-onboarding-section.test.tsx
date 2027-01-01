@@ -30,7 +30,7 @@ describe('DashboardOnboardingSection', () => {
 });
 
 describe('DashboardSetupChecklistSection', () => {
-  it('does not require a starting operation to complete dashboard onboarding', async () => {
+  it('hides the checklist and fiscal reminder after valuation without requiring a starting operation', async () => {
     const { DashboardSetupChecklistSection } =
       await import('./dashboard-onboarding-section');
 
@@ -70,23 +70,5 @@ describe('DashboardSetupChecklistSection', () => {
     expect(
       screen.getByRole('link', { name: 'Choisir le compte à compléter' }),
     ).toHaveAttribute('href', '/accounts');
-  });
-
-  it('does not show the fiscal reminder once dashboard onboarding is complete', async () => {
-    const { DashboardSetupChecklistSection } =
-      await import('./dashboard-onboarding-section');
-
-    const { container } = render(
-      <DashboardSetupChecklistSection
-        setupStatus={{
-          hasAccount: true,
-          hasOperation: false,
-          hasPosition: true,
-          hasValuation: true,
-        }}
-      />,
-    );
-
-    expect(container).toBeEmptyDOMElement();
   });
 });

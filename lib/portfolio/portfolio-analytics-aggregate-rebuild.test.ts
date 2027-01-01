@@ -53,6 +53,9 @@ jest.mock('@/lib/observability/server-logger', () => ({
   writeServerLog: writeServerLogMock,
 }));
 
+jest.mock('./portfolio-analytics-publication-repository', () => ({
+  beginAnalyticsRebuild: jest.fn(async () => 'claim'),
+}));
 jest.mock('./portfolio-analytics-aggregate-repository', () => ({
   findPrismaPortfolioAnalyticsAggregateProfileTaxSettings:
     findProfileTaxSettingsMock,
@@ -242,6 +245,7 @@ describe('portfolio analytics aggregate rebuild', () => {
     });
 
     expect(markAccountFailedMock).toHaveBeenCalledWith({
+      generation: 'claim',
       error: 'Portfolio analytics rebuild failed: Error',
       portfolioAccountId: 'account-1',
       profileId: 'profile-1',
@@ -278,6 +282,7 @@ describe('portfolio analytics aggregate rebuild', () => {
     });
 
     expect(markProfileFailedMock).toHaveBeenCalledWith({
+      generation: 'claim',
       error: 'At least one account aggregate rebuild failed.',
       profileId: 'profile-1',
     });
@@ -511,6 +516,7 @@ describe('portfolio analytics aggregate rebuild', () => {
       }),
     );
     expect(markProfileFailedMock).toHaveBeenCalledWith({
+      generation: 'claim',
       error: 'At least one touched account aggregate recompute failed.',
       profileId: 'profile-1',
     });
@@ -538,11 +544,13 @@ describe('portfolio analytics aggregate rebuild', () => {
     });
 
     expect(markAccountFailedMock).toHaveBeenCalledWith({
+      generation: 'claim',
       error: 'Portfolio analytics rebuild failed: Error',
       portfolioAccountId: 'account-1',
       profileId: 'profile-1',
     });
     expect(markProfileFailedMock).toHaveBeenCalledWith({
+      generation: 'claim',
       error: 'At least one touched account aggregate recompute failed.',
       profileId: 'profile-1',
     });
@@ -570,6 +578,7 @@ describe('portfolio analytics aggregate rebuild', () => {
     });
 
     expect(markProfileFailedMock).toHaveBeenCalledWith({
+      generation: 'claim',
       error: 'At least one active account aggregate is missing or stale.',
       profileId: 'profile-1',
     });

@@ -78,8 +78,6 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -92,8 +90,6 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toContainText('appliqué');
   await expect(
@@ -130,8 +126,6 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-cession-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -176,8 +170,6 @@ test('crypto fiscal import warns when disposal global portfolio values are missi
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(
     page.getByText(/crypto-cession-incomplete-e2e\.csv/),
@@ -221,8 +213,6 @@ test('crypto fiscal import rejects incoherent disposal rows', async ({
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-cession-invalid-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -265,8 +255,6 @@ test('crypto fiscal import rejects zero amounts and market data during review', 
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-valeurs-nulles-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -311,17 +299,11 @@ test('crypto fiscal import rejects duplicate rows after a first apply', async ({
   await fillTaxImportFileName(page, 'crypto-first-e2e.csv');
   await page.getByLabel(/CSV crypto/).fill(csvText);
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await fillTaxImportFileName(page, 'crypto-duplicate-e2e.csv');
   await page.getByLabel(/CSV crypto/).fill(csvText);
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-duplicate-e2e\.csv/)).toContainText(
     'à appliquer',
@@ -377,8 +359,6 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -391,8 +371,6 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-e2e\.csv/)).toContainText('appliqué');
   await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
@@ -439,8 +417,6 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-cession-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -452,8 +428,6 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
   await expect(page.getByText('400.00')).toBeVisible();
 
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-cession-e2e\.csv/)).toContainText(
     'appliqué',
@@ -491,8 +465,6 @@ test('CTO fiscal import flags unknown position labels during review', async ({
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-position-e2e\.csv/)).toBeVisible();
   await expect(page.getByText('ETF Inconnu')).toBeVisible();
@@ -530,8 +502,6 @@ test('CTO fiscal import rejects disposals without cost basis during review', asy
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-cession-sans-pru-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -577,8 +547,6 @@ test('CTO fiscal import rejects zero amounts and market data during review', asy
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-valeurs-nulles-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -626,8 +594,6 @@ test('CTO fiscal import rejects zero cost basis during review', async ({
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-pru-nul-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -674,8 +640,6 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -687,8 +651,6 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
   await expect(page.getByText('prête', { exact: true })).toBeVisible();
 
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-e2e\.csv/)).toContainText(
     'appliqué',
@@ -747,8 +709,6 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-historique\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -762,8 +722,6 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   ).toHaveCount(2);
 
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-historique\.csv/)).toContainText(
     'appliqué',
@@ -807,8 +765,6 @@ test('assurance-vie fiscal import rejects zero amounts during review', async ({
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(
     page.getByText(/assurance-vie-valeurs-nulles-e2e\.csv/),
@@ -870,8 +826,6 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -892,8 +846,6 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-e2e\.csv/)).toContainText('appliqué');
   await expect(
@@ -935,8 +887,6 @@ test('employee savings fiscal import rejects payments without availability dates
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-invalid-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -978,8 +928,6 @@ test('employee savings fiscal import rejects zero amounts during review', async 
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-valeurs-nulles-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -1017,8 +965,6 @@ test('crypto fiscal import with invalid rows can be reviewed and ignored', async
       ['date;type;montant;frais', 'bad-date;cession;5000,00;12,50'].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-invalid-e2e\.csv/)).toBeVisible();
   await expect(page.getByText('en erreur').first()).toBeVisible();
@@ -1067,8 +1013,6 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
       ].join('\n'),
     );
   await prepareTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-mixed-e2e\.csv/)).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
@@ -1087,8 +1031,6 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
 
   await expect(page.getByText('ignorée', { exact: true })).toBeVisible();
   await applyPendingTaxImport(page);
-  await page.waitForTimeout(1000);
-  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-mixed-e2e\.csv/)).toContainText(
     'appliqué',

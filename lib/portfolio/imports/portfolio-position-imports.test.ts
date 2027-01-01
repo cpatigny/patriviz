@@ -16,6 +16,7 @@ import type {
 } from './portfolio-import-repository';
 
 type MockPortfolioImportTransaction = {
+  portfolioPosition: { findMany: () => Promise<[]> };
   portfolioAccount: {
     findFirst: (input: unknown) => Promise<{ id: string; kind: 'PEA' } | null>;
   };
@@ -363,6 +364,7 @@ describe('portfolio position imports', () => {
       ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
     >(async () => true);
     const transaction: MockPortfolioImportTransaction = {
+      portfolioPosition: { findMany: async () => [] },
       portfolioAccount: {
         findFirst: jest.fn(async () => ({
           id: 'account-1',
@@ -372,7 +374,16 @@ describe('portfolio position imports', () => {
     };
     applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
       async (_input, callback) =>
-        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+        callback(
+          {
+            batch,
+            openedAt: new Date('2020-01-01'),
+            currency: 'EUR',
+            updateBatchStatus,
+            updateRowsStatus,
+          },
+          transaction,
+        ),
     );
     createPrismaPortfolioPositionInTransactionMock.mockResolvedValue(
       createPosition({ id: 'position-created', label: 'ETF Europe' }),

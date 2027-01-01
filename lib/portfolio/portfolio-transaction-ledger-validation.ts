@@ -3,12 +3,16 @@
  */
 
 import {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+} from './portfolio-holding-kinds';
+import { decimalStringToScaledBigInt } from './money';
+import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
-  PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -18,7 +22,6 @@ import {
 } from './portfolio-transaction-errors';
 import type { PersistPortfolioTransactionInput } from './portfolio-transactions';
 import { getPortfolioPositionTradeInputMode } from './portfolio-transaction-persistence-input';
-import { scaledDecimalToBigInt } from './portfolio-ledger';
 
 /**
  * Validates a normalized decreasing transaction against the proposed
@@ -177,34 +180,34 @@ function getProposedPortfolioTransactionLedger(
 
   return transactions.map((transaction) =>
     transaction.id === ignoredTransactionId
-      ? createPortfolioTransactionSummaryFromInput(
-          input,
-          ignoredTransactionId,
-          {
-            createdAt: transaction.createdAt,
-            updatedAt: transaction.updatedAt,
-          },
-        )
+      ? createPortfolioTransactionSummaryFromInput(input, transaction)
       : transaction,
   );
 }
 
-function createPortfolioTransactionSummaryFromInput(
+/**
+ * Projects a proposed movement into the ledger used by service and persistence checks.
+ * New movements follow the day's trades and splits. Edits retain their original order.
+ *
+ * @param input Normalized movement awaiting persistence.
+ * @param existing Persisted movement when replacing a row.
+ * @returns A provisional row for chronological validation only.
+ */
+export function createPortfolioTransactionSummaryFromInput(
   input: PersistPortfolioTransactionInput,
-  id = '',
-  timestamps: { createdAt: Date; updatedAt: Date } = {
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
+  existing?: PortfolioTransactionSummary,
 ): PortfolioTransactionSummary {
   return {
-    id,
+    id: existing?.id ?? '',
+    intradayOrder: existing
+      ? (existing.intradayOrder ?? 0)
+      : Number.MAX_SAFE_INTEGER,
     amount: input.amount,
     assetIsin: input.assetIsin,
     assetLabel: input.assetLabel,
     assetSymbol: input.assetSymbol,
     assetType: input.assetType,
-    createdAt: timestamps.createdAt,
+    createdAt: existing?.createdAt ?? new Date(),
     currency: input.currency,
     description: input.description,
     executedAt: input.executedAt,
@@ -214,7 +217,7 @@ function createPortfolioTransactionSummaryFromInput(
     quantity: input.quantity,
     transactionGroupId: input.transactionGroupId ?? null,
     unitPrice: input.unitPrice,
-    updatedAt: timestamps.updatedAt,
+    updatedAt: existing?.updatedAt ?? new Date(),
   };
 }
 
@@ -241,24 +244,7 @@ function getPortfolioTransactionHoldingMovement(
     return null;
   }
 
-  const value = scaledDecimalToBigInt(rawValue, scale);
+  const value = decimalStringToScaledBigInt(rawValue, scale);
 
   return isPositionDecreasingTransactionKind(transaction.kind) ? -value : value;
-}
-
-function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
 }

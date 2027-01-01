@@ -81,40 +81,30 @@ export function getTodayDateInputValue() {
   return formatDateInputValue(new Date());
 }
 
+const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
+  'La date ne peut pas être antérieure à l’ouverture du compte.';
+const FUTURE_HISTORY_DATE_MESSAGE = 'La date ne peut pas être dans le futur.';
 /**
- * Returns whether one normalized form date is before a lower date boundary.
+ * Checks the inclusive history window once a form date is complete.
  *
- * @param value Candidate `yyyy-MM-dd` date value.
- * @param minimumDate Earliest allowed `yyyy-MM-dd` date value.
- * @returns Whether the candidate is complete and before the boundary.
+ * @param input ISO form date, optional account opening date and local current day.
+ * @returns The date restriction to show, or null while editing or inside the window.
  */
-export function isDateInputBeforeMinimum(
-  value: string,
-  minimumDate: string | undefined,
-) {
-  return isNormalizedDateInputValue(value) && Boolean(minimumDate)
-    ? value < minimumDate!
-    : false;
-}
-
-/**
- * Returns whether one normalized form date is after an upper date boundary.
- *
- * @param value Candidate `yyyy-MM-dd` date value.
- * @param maximumDate Latest allowed `yyyy-MM-dd` date value.
- * @returns Whether the candidate is complete and after the boundary.
- */
-export function isDateInputAfterMaximum(
-  value: string,
-  maximumDate: string | undefined,
-) {
-  return isNormalizedDateInputValue(value) && Boolean(maximumDate)
-    ? value > maximumDate!
-    : false;
-}
-
-function isNormalizedDateInputValue(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+export function getPortfolioHistoryDateBoundaryError({
+  value,
+  accountOpenedAt,
+  todayDateInputValue,
+}: {
+  value: string;
+  accountOpenedAt: string | undefined;
+  todayDateInputValue: string;
+}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  if (accountOpenedAt && value < accountOpenedAt)
+    return ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE;
+  if (todayDateInputValue && value > todayDateInputValue)
+    return FUTURE_HISTORY_DATE_MESSAGE;
+  return null;
 }
 
 export { formatDateInputValue, getDateFromInputValue };

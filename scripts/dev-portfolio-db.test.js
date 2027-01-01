@@ -1,10 +1,17 @@
 const {
+  resolveTargetProfileId,
   deletePortfolioDataForProfile,
   getCliOption,
   hasHelpFlag,
 } = require('./dev-portfolio-db.js');
 
 describe('dev portfolio database helpers', () => {
+  it('refuses implicit and ambiguous cleanup targets before querying', async () => {
+    const client = { query: jest.fn() };
+    for (const args of [[], ['--email=u', '--profile-id=p']])
+      await expect(resolveTargetProfileId(client, args)).rejects.toThrow();
+    expect(client.query).not.toHaveBeenCalled();
+  });
   it('parses help flags and named CLI options', () => {
     expect(hasHelpFlag(['node', 'script', '--help'])).toBe(true);
     expect(hasHelpFlag(['node', 'script', '-h'])).toBe(true);

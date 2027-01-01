@@ -18,6 +18,10 @@ const valuedAt = new Date('2026-07-12T12:00:00.000Z');
 const openedAt = new Date('2024-01-04T12:00:00.000Z');
 
 function assetType(category: string) {
+  if (category === 'Gestion pilotée')
+    return PORTFOLIO_POSITION_ASSET_TYPES.fund;
+  if (category === 'Épargne disponible')
+    return PORTFOLIO_POSITION_ASSET_TYPES.cash;
   if (category === 'Espèces') return PORTFOLIO_POSITION_ASSET_TYPES.cash;
   if (category === 'Cryptoactif') return PORTFOLIO_POSITION_ASSET_TYPES.crypto;
   if (category === 'Immobilier') return PORTFOLIO_POSITION_ASSET_TYPES.scpi;
@@ -33,26 +37,26 @@ function toDemoTransaction(
   id: string,
   positions: PortfolioPositionHoldingSummary[],
 ): PortfolioTransactionSummary {
-  const position = positions.find((item) =>
-    transaction.label.includes(item.label),
-  );
-  const date = new Date(
-    index === 0 ? '2026-07-01T12:00:00.000Z' : '2026-06-02T12:00:00.000Z',
-  );
+  const position = positions.find((item) => item.label === transaction.support);
+  const date = new Date(transaction.date + 'T12:00:00.000Z');
   const purchase: Pick<
     PortfolioTransactionSummary,
     'kind' | 'quantity' | 'unitPrice'
-  > = transaction.label.startsWith('Achat')
-    ? {
-        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
-        quantity: (Math.abs(transaction.amount) / 100).toFixed(2),
-        unitPrice: '100.00',
-      }
-    : {
-        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-        quantity: null,
-        unitPrice: null,
-      };
+  > =
+    transaction.kind === 'buy'
+      ? {
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          quantity: (Math.abs(transaction.amount) / 100).toFixed(2),
+          unitPrice: '100.00',
+        }
+      : {
+          kind:
+            transaction.kind === 'dividend'
+              ? PORTFOLIO_TRANSACTION_KINDS.dividend
+              : PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          quantity: null,
+          unitPrice: null,
+        };
   return {
     amount: Math.abs(transaction.amount).toFixed(2),
     assetIsin: position?.isin ?? null,
@@ -127,7 +131,7 @@ export function getDemoAccountDetailData(id: string) {
       value: rows[index]!.value.toFixed(2),
     }));
   const transactions: PortfolioTransactionSummary[] = account.transactions
-    .filter((transaction) => !transaction.label.startsWith('Valorisation'))
+    .filter((transaction) => transaction.kind !== 'valuation')
     .map((transaction, index) =>
       toDemoTransaction(transaction, index, id, positions),
     );

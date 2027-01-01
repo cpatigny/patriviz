@@ -21,7 +21,7 @@ if (isMainModule(import.meta.url)) {
     void resetUserOnboardingData(process.argv)
       .then((summary) => {
         console.log(
-          `Reset onboarding data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} fiscal history items, ${summary.importBatches} fiscal import batches, ${summary.carryforwards} tax carryforwards.`,
+          `${process.argv.includes('--confirm') ? 'Applied' : 'Preview (rolled back)'} - Reset onboarding data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} fiscal history items, ${summary.importBatches} fiscal import batches, ${summary.carryforwards} tax carryforwards.`,
         );
       })
       .catch((error) => {
@@ -78,7 +78,7 @@ export async function resetUserOnboardingData(argv) {
        WHERE "id" = $1`,
       [profileId],
     );
-    await client.query('COMMIT');
+    await client.query(argv.includes('--confirm') ? 'COMMIT' : 'ROLLBACK');
 
     return {
       profileId,
@@ -98,6 +98,7 @@ export async function resetUserOnboardingData(argv) {
 function printUsage() {
   console.log(`Resets one existing user profile to the first-run onboarding state while preserving sign-in data.
 
+Preview by default. Append --confirm to commit changes.
 Usage:
   npm run dev:reset-onboarding -- --email=you@example.com
   npm run dev:reset-onboarding -- --profile-id=<profile id>

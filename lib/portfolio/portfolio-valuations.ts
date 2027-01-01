@@ -4,6 +4,10 @@
  */
 
 import {
+  compareSnapshotsAscending,
+  compareSnapshotsDescending,
+} from './portfolio-snapshot-order';
+import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_VALUATION_SOURCES,
@@ -22,16 +26,20 @@ import type {
   PortfolioValuationSource,
 } from '@/lib/types/portfolio';
 
+import {
+  createValuationCoverageCursor,
+  reconcilePortfolioDisposals,
+} from './portfolio-disposal-valuations';
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import {
   calculatePortfolioPositionHoldings,
   getPortfolioTransactionCashFlowDirection,
 } from './portfolio-ledger';
 import {
-  addMoneyAmounts as addMoneyAmountsInternal,
+  addMoneyAmounts,
   minorUnitsToMoneyAmount,
   moneyAmountToMinorUnits,
-  sumMoneyAmounts as sumMoneyAmountsInternal,
+  sumMoneyAmounts,
 } from './money';
 import {
   normalizeValuationDate,
@@ -51,18 +59,6 @@ export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
  */
 export type CreatePortfolioValuationSnapshotErrorCode =
   (typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS];
-
-/**
- * User-submitted fields required to create or replace one manual valuation
- * snapshot.
- */
-export type CreatePortfolioValuationSnapshotInput = {
-  accountId: string;
-  positionId?: string | null | undefined;
-  profileId: string;
-  valuedAt?: string | null | undefined;
-  value?: string | null | undefined;
-};
 
 /**
  * User-submitted fields required to create or replace several valuation
@@ -89,13 +85,6 @@ export type PersistPortfolioValuationSnapshotInput = {
 };
 
 /**
- * Persistence port that creates or replaces one position valuation for a day.
- */
-export type UpsertPortfolioValuationSnapshot = (
-  input: PersistPortfolioValuationSnapshotInput,
-) => Promise<PortfolioValuationSnapshotSummary>;
-
-/**
  * Persistence port that creates or replaces several position valuations as one
  * atomic batch.
  */
@@ -118,13 +107,6 @@ export type FindAccessiblePortfolioPositionForValuation = (
   label: string;
   symbol: string | null;
 } | null>;
-
-/**
- * Command result for a single valuation snapshot creation.
- */
-export type CreatePortfolioValuationSnapshotResult =
-  | { ok: true; snapshot: PortfolioValuationSnapshotSummary }
-  | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
 /**
  * Command result for a batch valuation snapshot creation.
@@ -200,76 +182,6 @@ export type PortfolioValuationDateCoverage = {
   totalPositionsCount: number;
   valuedPositionsCount: number;
 };
-
-/**
- * Records one manual daily valuation for a position owned by the current
- * profile inside the targeted account, updating the existing same-day snapshot
- * when one already exists.
- *
- * @param findAccessiblePortfolioPosition Looks up the position while enforcing
- * profile and account ownership.
- * @param upsertPortfolioValuationSnapshot Persists the normalized manual
- * valuation, replacing an existing snapshot for the same position and day.
- * @param input User-submitted valuation fields and ownership scope.
- * @returns A successful snapshot result or a validation/access error code.
- */
-export async function createPortfolioValuationSnapshot(
-  findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
-  upsertPortfolioValuationSnapshot: UpsertPortfolioValuationSnapshot,
-  input: CreatePortfolioValuationSnapshotInput,
-): Promise<CreatePortfolioValuationSnapshotResult> {
-  const positionId = input.positionId?.trim() ?? '';
-
-  if (!positionId) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidPositionId,
-    };
-  }
-
-  const valuedAt = normalizeValuationDate(input.valuedAt);
-
-  if (!valuedAt) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValuedAt,
-    };
-  }
-
-  const normalizedValue = normalizeValuationValue(input.value);
-
-  if (!normalizedValue) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValue,
-    };
-  }
-
-  const accessiblePosition = await findAccessiblePortfolioPosition(
-    input.profileId,
-    input.accountId,
-    positionId,
-  );
-
-  if (!accessiblePosition) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
-    };
-  }
-
-  const snapshot = await upsertPortfolioValuationSnapshot({
-    portfolioPositionId: accessiblePosition.id,
-    source: PORTFOLIO_VALUATION_SOURCES.manual,
-    valuedAt,
-    value: normalizedValue,
-  });
-
-  return {
-    ok: true,
-    snapshot,
-  };
-}
 
 /**
  * Records several manual daily valuations sharing one valuation date.
@@ -398,33 +310,21 @@ export function calculatePortfolioValuationDateCoverage(
   accountKind?: PortfolioAccountKind,
   transactions: readonly PortfolioTransactionSummary[] = [],
 ) {
-  const groupedPositionIds = new Map<string, Set<string>>();
-
-  for (const snapshot of snapshots) {
-    const dayKey = getDayKey(snapshot.valuedAt);
-    const positionIds = groupedPositionIds.get(dayKey);
-
-    if (positionIds) {
-      positionIds.add(snapshot.portfolioPositionId);
-      continue;
-    }
-
-    groupedPositionIds.set(dayKey, new Set([snapshot.portfolioPositionId]));
-  }
-
+  const getExpected = createValuationCoverageCursor(
+    { transactions, valuationSnapshots: snapshots },
+    positions.map((position) => position.id),
+    Boolean(accountKind),
+  );
   const coverageByDate = new Map<string, PortfolioValuationDateCoverage>();
-
-  for (const [dayKey, positionIds] of groupedPositionIds) {
-    const trackedPositionIds = getExpectedValuationPositionIdsForDay(
-      accountKind,
-      positions,
-      transactions,
-      snapshots,
-      dayKey,
-    );
-    const valuedPositionsCount = [...positionIds].filter((positionId) =>
-      trackedPositionIds.has(positionId),
-    ).length;
+  for (const [dayKey, marks] of groupSnapshotsByDate(
+    [...snapshots].sort(compareSnapshotsAscending),
+  )) {
+    const trackedPositionIds = getExpected(dayKey, marks);
+    const valuedPositionsCount = new Set(
+      marks
+        .map((mark) => mark.portfolioPositionId)
+        .filter((id) => trackedPositionIds.has(id)),
+    ).size;
     const totalPositionsCount = trackedPositionIds.size;
 
     coverageByDate.set(dayKey, {
@@ -550,11 +450,24 @@ export function calculatePortfolioAccountValuationTimeline(
   const resolvedAccountKind = accountKind ?? PORTFOLIO_ACCOUNT_KINDS.brokerage;
   const includeValuationCoverage = options.includeValuationCoverage ?? true;
   const corporateActions = getTimelineCorporateActions(options);
-  const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
+  const sortedSnapshots = [
+    ...reconcilePortfolioDisposals({
+      transactions,
+      corporateActions,
+      valuationSnapshots: snapshots,
+    }),
+  ].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
     compareTransactionsAscending,
   );
   const groupedSnapshots = groupSnapshotsByDate(sortedSnapshots);
+  const getExpected = includeValuationCoverage
+    ? createValuationCoverageCursor(
+        { transactions, corporateActions, valuationSnapshots: snapshots },
+        positions.map((p) => p.id),
+        Boolean(accountKind),
+      )
+    : null;
   const latestValuesByPositionId = new Map<
     string,
     PortfolioValuationSnapshotSummary
@@ -585,9 +498,7 @@ export function calculatePortfolioAccountValuationTimeline(
       transactionCursor += 1;
     }
 
-    for (const snapshot of datedSnapshots) {
-      latestValuesByPositionId.set(snapshot.portfolioPositionId, snapshot);
-    }
+    carryPositionMarks(latestValuesByPositionId, datedSnapshots);
 
     const carriedSnapshots = [...latestValuesByPositionId.values()].sort(
       comparePositionSnapshots,
@@ -596,17 +507,10 @@ export function calculatePortfolioAccountValuationTimeline(
     const positionValueTotal = sumMoneyAmounts(
       carriedSnapshots.map((snapshot) => snapshot.value),
     );
-    const valuationCoverage = includeValuationCoverage
+    const valuationCoverage = getExpected
       ? getTimelinePointValuationCoverage(
-          getExpectedValuationPositionIdsForDay(
-            accountKind,
-            positions,
-            sortedTransactions,
-            sortedSnapshots,
-            valuedAtKey,
-            corporateActions,
-          ),
-          datedSnapshots,
+          getExpected(valuedAtKey, datedSnapshots),
+          datedSnapshots.filter((snapshot) => !snapshot.derivedFromDisposal),
         )
       : getSkippedTimelinePointValuationCoverage();
 
@@ -630,6 +534,17 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+function carryPositionMarks(
+  latest: Map<string, PortfolioValuationSnapshotSummary>,
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  for (const snapshot of snapshots) {
+    if ('derivedFromDisposal' in snapshot && snapshot.value === '0.00')
+      latest.delete(snapshot.portfolioPositionId);
+    else latest.set(snapshot.portfolioPositionId, snapshot);
+  }
 }
 
 function getTimelineCorporateActions(options: {
@@ -972,30 +887,6 @@ function compareWealthTimelineAccounts(
   );
 }
 
-function getExpectedValuationPositionIdsForDay(
-  accountKind: PortfolioAccountKind | undefined,
-  positions: readonly PortfolioPositionSummary[],
-  transactions: readonly PortfolioTransactionSummary[],
-  snapshots: readonly PortfolioValuationSnapshotSummary[],
-  dayKey: string,
-  corporateActions: readonly PortfolioCorporateActionSummary[] = [],
-) {
-  if (positions.length === 0) {
-    return new Set(snapshots.map((snapshot) => snapshot.portfolioPositionId));
-  }
-
-  return new Set(
-    getExpectedPortfolioValuationPositionsAtDate(
-      accountKind,
-      positions,
-      transactions,
-      snapshots,
-      new Date(`${dayKey}T00:00:00.000Z`),
-      corporateActions,
-    ).map((position) => position.id),
-  );
-}
-
 /**
  * Summarizes how complete the direct valuation entries are for one timeline
  * date.
@@ -1053,13 +944,10 @@ function isPositionHoldingTransaction(
  * Groups valuation snapshots by ISO calendar day while preserving input order
  * within each group.
  */
-function groupSnapshotsByDate(
-  snapshots: readonly PortfolioValuationSnapshotSummary[],
+function groupSnapshotsByDate<T extends PortfolioValuationSnapshotSummary>(
+  snapshots: readonly T[],
 ) {
-  const groupedSnapshots = new Map<
-    string,
-    PortfolioValuationSnapshotSummary[]
-  >();
+  const groupedSnapshots = new Map<string, T[]>();
 
   for (const snapshot of snapshots) {
     const dayKey = getDayKey(snapshot.valuedAt);
@@ -1076,40 +964,8 @@ function groupSnapshotsByDate(
   return groupedSnapshots;
 }
 
-/**
- * Adds database decimal money strings without floating-point arithmetic.
- */
-function sumMoneyAmounts(values: readonly string[]) {
-  return sumMoneyAmountsInternal(values);
-}
-
-/**
- * Adds two database decimal money strings without floating-point arithmetic.
- */
-function addMoneyAmounts(left: string, right: string) {
-  return addMoneyAmountsInternal(left, right);
-}
-
 function getDayKey(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-function compareSnapshotsAscending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return (
-    left.valuedAt.getTime() - right.valuedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
-}
-
-function compareSnapshotsDescending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return compareSnapshotsAscending(right, left);
 }
 
 function compareTransactionsAscending(

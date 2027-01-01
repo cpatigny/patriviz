@@ -79,6 +79,78 @@ const DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT = new Date(
   '2021-04-12T00:00:00.000Z',
 );
 
+/** Keep the fixture's reads and writes on one PostgreSQL connection. */
+async function withFixtureTransaction<T>(
+  work: (client: PoolClient) => Promise<T>,
+) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function findAccessiblePortfolioAccount(
+  profileId: string,
+  accountId: string,
+) {
+  const result = await pool.query(
+    `SELECT "id", "kind"
+     FROM "PortfolioAccount"
+     WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
+     LIMIT 1`,
+    [accountId, profileId],
+  );
+
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  return {
+    id: result.rows[0].id as string,
+    kind: result.rows[0].kind as PortfolioAccountKind,
+  };
+}
+
+async function findAccessiblePortfolioPosition(
+  profileId: string,
+  accountId: string,
+  positionId: string,
+) {
+  const result = await pool.query(
+    `SELECT "PortfolioPosition"."id", "PortfolioPosition"."label", "PortfolioPosition"."symbol", "PortfolioPosition"."isin", "PortfolioPosition"."assetType"
+     FROM "PortfolioPosition"
+     INNER JOIN "PortfolioAccount"
+       ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+     WHERE "PortfolioPosition"."id" = $1
+       AND "PortfolioPosition"."portfolioAccountId" = $2
+       AND "PortfolioAccount"."profileId" = $3
+       AND "PortfolioAccount"."isArchived" = FALSE
+       AND "PortfolioPosition"."isArchived" = FALSE
+     LIMIT 1`,
+    [positionId, accountId, profileId],
+  );
+
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  return {
+    id: result.rows[0].id as string,
+    label: result.rows[0].label as string,
+    symbol: (result.rows[0].symbol as string | null | undefined) ?? null,
+    isin: (result.rows[0].isin as string | null | undefined) ?? null,
+    assetType: result.rows[0].assetType as PortfolioPositionAssetType,
+  };
+}
+
 async function runPortfolioPositionMutation<T>(
   mutate: () => Promise<T>,
   duplicateIsinCode:
@@ -149,24 +221,7 @@ export function createPortfolioAccountDb() {
 
       return result.rows[0] as PortfolioAccountSummary;
     },
-    async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
-      const result = await pool.query(
-        `SELECT "id", "kind"
-         FROM "PortfolioAccount"
-         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
-         LIMIT 1`,
-        [accountId, profileId],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return {
-        id: result.rows[0].id as string,
-        kind: result.rows[0].kind as PortfolioAccountKind,
-      };
-    },
+    findAccessiblePortfolioAccount,
     async findDeletablePortfolioAccount(profileId: string, accountId: string) {
       const result = await pool.query(
         `SELECT "id", "kind", "name"
@@ -348,24 +403,7 @@ export function createPortfolioPositionDb() {
 
       return result.rows[0] as PortfolioPositionSummary;
     },
-    async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
-      const result = await pool.query(
-        `SELECT "id", "kind"
-         FROM "PortfolioAccount"
-         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
-         LIMIT 1`,
-        [accountId, profileId],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return {
-        id: result.rows[0].id as string,
-        kind: result.rows[0].kind as PortfolioAccountKind,
-      };
-    },
+    findAccessiblePortfolioAccount,
     async findAccessiblePortfolioPosition(
       profileId: string,
       accountId: string,
@@ -448,10 +486,8 @@ export function createPortfolioPositionDb() {
       positionId: string;
       profileId: string;
     }) {
-      await pool.query('BEGIN');
-
-      try {
-        const countResult = await pool.query(
+      return withFixtureTransaction(async (client) => {
+        const countResult = await client.query(
           `SELECT (
              SELECT COUNT(*)::int FROM "PortfolioTransaction" WHERE "portfolioPositionId" = $1
            ) + (
@@ -461,11 +497,10 @@ export function createPortfolioPositionDb() {
         );
 
         if ((countResult.rows[0]?.count ?? 0) > 0) {
-          await pool.query('COMMIT');
           return false;
         }
 
-        const result = await pool.query(
+        const result = await client.query(
           `DELETE FROM "PortfolioPosition"
            WHERE "id" = $1
              AND "portfolioAccountId" = $2
@@ -475,13 +510,8 @@ export function createPortfolioPositionDb() {
           [input.positionId, input.accountId, input.profileId],
         );
 
-        await pool.query('COMMIT');
-
         return (result.rowCount ?? 0) > 0;
-      } catch (error) {
-        await pool.query('ROLLBACK');
-        throw error;
-      }
+      });
     },
     async countLinkedPortfolioTransactions(positionId: string) {
       const result = await pool.query(
@@ -572,37 +602,7 @@ export function createPortfolioValuationDb() {
         client.release();
       }
     },
-    async findAccessiblePortfolioPosition(
-      profileId: string,
-      accountId: string,
-      positionId: string,
-    ) {
-      const result = await pool.query(
-        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."label", "PortfolioPosition"."symbol", "PortfolioPosition"."isin", "PortfolioPosition"."assetType"
-         FROM "PortfolioPosition"
-         INNER JOIN "PortfolioAccount"
-           ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
-         WHERE "PortfolioPosition"."id" = $1
-           AND "PortfolioPosition"."portfolioAccountId" = $2
-           AND "PortfolioAccount"."profileId" = $3
-           AND "PortfolioAccount"."isArchived" = FALSE
-           AND "PortfolioPosition"."isArchived" = FALSE
-         LIMIT 1`,
-        [positionId, accountId, profileId],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return {
-        id: result.rows[0].id as string,
-        label: result.rows[0].label as string,
-        symbol: (result.rows[0].symbol as string | null | undefined) ?? null,
-        isin: (result.rows[0].isin as string | null | undefined) ?? null,
-        assetType: result.rows[0].assetType as PortfolioPositionAssetType,
-      };
-    },
+    findAccessiblePortfolioPosition,
     async listPortfolioValuationSnapshotsByAccountId(accountId: string) {
       const result = await pool.query(
         `SELECT
@@ -675,10 +675,8 @@ export function createPortfolioValuationDb() {
       valuedAt: Date;
       value: string;
     }) {
-      await pool.query('BEGIN');
-
-      try {
-        const editableSnapshot = await pool.query(
+      return withFixtureTransaction(async (client) => {
+        const editableSnapshot = await client.query(
           `SELECT "PortfolioValuationSnapshot"."id"
            FROM "PortfolioValuationSnapshot"
            INNER JOIN "PortfolioPosition"
@@ -700,11 +698,10 @@ export function createPortfolioValuationDb() {
         );
 
         if (!editableSnapshot.rows[0]) {
-          await pool.query('COMMIT');
           return null;
         }
 
-        const conflictResult = await pool.query(
+        const conflictResult = await client.query(
           `SELECT "id"
            FROM "PortfolioValuationSnapshot"
            WHERE "id" <> $1
@@ -718,29 +715,27 @@ export function createPortfolioValuationDb() {
           : [];
 
         if (deletedSnapshotIds[0]) {
-          await pool.query(
+          await client.query(
             `DELETE FROM "PortfolioValuationSnapshot"
              WHERE "id" = $1`,
             [deletedSnapshotIds[0]],
           );
         }
 
-        const result = await pool.query(
+        const result = await client.query(
           `UPDATE "PortfolioValuationSnapshot"
            SET "value" = $2, "valuedAt" = $3, "updatedAt" = NOW()
            WHERE "id" = $1
            RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
           [input.snapshotId, input.value, input.valuedAt],
         );
-        const positionResult = await pool.query(
+        const positionResult = await client.query(
           `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"
            FROM "PortfolioPosition"
            WHERE "id" = $1
            LIMIT 1`,
           [input.portfolioPositionId],
         );
-
-        await pool.query('COMMIT');
 
         return {
           deletedSnapshotIds,
@@ -749,10 +744,7 @@ export function createPortfolioValuationDb() {
             ...(positionResult.rows[0] as Record<string, unknown>),
           }) as PortfolioValuationSnapshotSummary,
         };
-      } catch (error) {
-        await pool.query('ROLLBACK');
-        throw error;
-      }
+      });
     },
   };
 }
@@ -901,55 +893,8 @@ export function createPortfolioTransactionDb() {
         client.release();
       }
     },
-    async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
-      const result = await pool.query(
-        `SELECT "id", "kind"
-         FROM "PortfolioAccount"
-         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
-         LIMIT 1`,
-        [accountId, profileId],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return {
-        id: result.rows[0].id as string,
-        kind: result.rows[0].kind as PortfolioAccountKind,
-      };
-    },
-    async findAccessiblePortfolioPosition(
-      profileId: string,
-      accountId: string,
-      positionId: string,
-    ) {
-      const result = await pool.query(
-        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."label", "PortfolioPosition"."symbol", "PortfolioPosition"."isin", "PortfolioPosition"."assetType"
-         FROM "PortfolioPosition"
-         INNER JOIN "PortfolioAccount"
-           ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
-         WHERE "PortfolioPosition"."id" = $1
-           AND "PortfolioPosition"."portfolioAccountId" = $2
-           AND "PortfolioAccount"."profileId" = $3
-           AND "PortfolioAccount"."isArchived" = FALSE
-           AND "PortfolioPosition"."isArchived" = FALSE
-         LIMIT 1`,
-        [positionId, accountId, profileId],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return {
-        id: result.rows[0].id as string,
-        label: result.rows[0].label as string,
-        symbol: (result.rows[0].symbol as string | null | undefined) ?? null,
-        isin: (result.rows[0].isin as string | null | undefined) ?? null,
-        assetType: result.rows[0].assetType as PortfolioPositionAssetType,
-      };
-    },
+    findAccessiblePortfolioAccount,
+    findAccessiblePortfolioPosition,
     async listPortfolioTransactionsByAccountId(accountId: string) {
       const result = await pool.query(
         `SELECT "id", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"

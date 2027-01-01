@@ -65,6 +65,19 @@ const PROFILE_DATA_EXPORT_ACCOUNT_SELECT = {
   perContributionDeductibility: true,
   perDeductedContributionShareBps: true,
   taxExitMode: true,
+  termDepositContract: {
+    select: {
+      id: true,
+      principalAmount: true,
+      annualGrossRateBps: true,
+      maturityDate: true,
+      interestPaymentFrequency: true,
+      interestPaymentDetails: true,
+      earlyWithdrawalTerms: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  },
   updatedAt: true,
 } satisfies Prisma.PortfolioAccountSelect;
 
@@ -90,6 +103,7 @@ const PROFILE_DATA_EXPORT_POSITION_SELECT = {
 } satisfies Prisma.PortfolioPositionSelect;
 
 const PROFILE_DATA_EXPORT_VALUATION_SELECT = {
+  portfolioPositionId: true,
   createdAt: true,
   id: true,
   source: true,
@@ -110,6 +124,7 @@ const PROFILE_DATA_EXPORT_TAX_IMPORT_BATCH_SELECT = {
 } satisfies Prisma.PortfolioTaxImportBatchSelect;
 
 const PROFILE_DATA_EXPORT_TAX_IMPORT_ROW_SELECT = {
+  batchId: true,
   createdAt: true,
   errorMessage: true,
   id: true,
@@ -145,7 +160,30 @@ const PROFILE_DATA_EXPORT_TAX_LOT_SELECT = {
   updatedAt: true,
 } satisfies Prisma.PortfolioTaxLotSelect;
 
+const PROFILE_DATA_EXPORT_CORPORATE_ACTION_SELECT = {
+  id: true,
+  portfolioPositionId: true,
+  kind: true,
+  effectiveAt: true,
+  intradayOrder: true,
+  ratioNumerator: true,
+  ratioDenominator: true,
+  quantityBefore: true,
+  theoreticalQuantity: true,
+  resultingQuantity: true,
+  resultingQuantitySource: true,
+  cashInLieuAmount: true,
+  source: true,
+  description: true,
+  externalId: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.PortfolioCorporateActionSelect;
+
 const PROFILE_DATA_EXPORT_TRANSACTION_SELECT = {
+  importExternalId: true,
+  corporateActionId: true,
+  intradayOrder: true,
   amount: true,
   assetIsin: true,
   assetLabel: true,
@@ -174,8 +212,21 @@ const PROFILE_DATA_EXPORT_TRANSACTION_SELECT = {
  * @returns User identity, profile settings, portfolio records, and import data.
  */
 export async function findProfileDataExport(input: FindProfileDataExportInput) {
+  // A unique sort breaks ties within each page. Repeatable read also prevents
+  // concurrent inserts and deletes from moving rows between pages.
+  return prisma.$transaction((tx) => readExportSnapshot(tx, input), {
+    isolationLevel: 'RepeatableRead',
+    timeout: 60_000,
+  });
+}
+
+/** Read the entire export from the same authorized database snapshot. */
+async function readExportSnapshot(
+  tx: Prisma.TransactionClient,
+  input: FindProfileDataExportInput,
+) {
   const [user, profile] = await Promise.all([
-    prisma.user.findFirst({
+    tx.user.findFirst({
       where: {
         deletedAt: null,
         id: input.userId,
@@ -183,7 +234,7 @@ export async function findProfileDataExport(input: FindProfileDataExportInput) {
       },
       select: PROFILE_DATA_EXPORT_USER_SELECT,
     }),
-    prisma.profile.findFirst({
+    tx.profile.findFirst({
       where: {
         deletedAt: null,
         id: input.profileId,
@@ -196,7 +247,10 @@ export async function findProfileDataExport(input: FindProfileDataExportInput) {
     return null;
   }
 
-  const portfolioAccounts = await findPortfolioAccountExports(input.profileId);
+  const portfolioAccounts = await findPortfolioAccountExports(
+    tx,
+    input.profileId,
+  );
 
   return {
     exportedAt: new Date(),
@@ -204,214 +258,136 @@ export async function findProfileDataExport(input: FindProfileDataExportInput) {
       ...profile,
       portfolioAccounts,
     },
-    schemaVersion: 1,
+    schemaVersion: 2,
     user,
   };
 }
 
-async function findPortfolioAccountExports(profileId: string) {
-  const accounts = await findPortfolioAccountsPage(profileId);
+/** Bound individual result sets without making a query per position or batch. */
+async function readPages<T>(
+  load: (pagination: { skip: number; take: number }) => Promise<T[]>,
+) {
+  const records: T[] = [];
+  while (true) {
+    const page = await load({
+      skip: records.length,
+      take: DATA_EXPORT_PAGE_SIZE,
+    });
+    records.push(...page);
+    if (page.length < DATA_EXPORT_PAGE_SIZE) return records;
+  }
+}
 
-  return Promise.all(
-    accounts.map(async (account) => {
-      const [positions, taxImportBatches, taxLots, transactions] =
-        await Promise.all([
-          findPositionExports(account.id),
-          findTaxImportBatchExports(account.id),
-          findTaxLotsPage(account.id),
-          findTransactionsPage(account.id),
-        ]);
+/** Collect child rows without changing the order supplied by PostgreSQL. */
+function groupRows<T>(rows: T[], key: (row: T) => string) {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const id = key(row);
+    const group = groups.get(id);
+    if (group) group.push(row);
+    else groups.set(id, [row]);
+  }
+  return groups;
+}
 
-      return {
-        ...account,
-        positions,
-        taxImportBatches,
-        taxLots,
-        transactions,
-      };
+/** Limit fan-out within the single transaction to one account at a time. */
+async function findPortfolioAccountExports(
+  tx: Prisma.TransactionClient,
+  profileId: string,
+) {
+  const accounts = await readPages((page) =>
+    tx.portfolioAccount.findMany({
+      ...page,
+      where: { profileId },
+      select: PROFILE_DATA_EXPORT_ACCOUNT_SELECT,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     }),
   );
-}
-
-async function findPositionExports(portfolioAccountId: string) {
-  const positions = await findPositionsPage(portfolioAccountId);
-
-  return Promise.all(
-    positions.map(async (position) => ({
-      ...position,
-      valuationSnapshots: await findValuationSnapshotsPage(position.id),
-    })),
-  );
-}
-
-async function findTaxImportBatchExports(portfolioAccountId: string) {
-  const batches = await findTaxImportBatchesPage(portfolioAccountId);
-
-  return Promise.all(
-    batches.map(async (batch) => ({
-      ...batch,
-      rows: await findTaxImportRowsPage(batch.id),
-    })),
-  );
-}
-
-async function findPortfolioAccountsPage(profileId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioAccount.findMany({
-      orderBy: { createdAt: 'asc' },
-      select: PROFILE_DATA_EXPORT_ACCOUNT_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { profileId },
+  const result = [];
+  for (const account of accounts) {
+    const where = { portfolioAccountId: account.id };
+    const positions = await readPages((page) =>
+      tx.portfolioPosition.findMany({
+        ...page,
+        where,
+        select: PROFILE_DATA_EXPORT_POSITION_SELECT,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    const snapshots = await readPages((page) =>
+      tx.portfolioValuationSnapshot.findMany({
+        ...page,
+        where: { portfolioPosition: where },
+        select: PROFILE_DATA_EXPORT_VALUATION_SELECT,
+        orderBy: [{ valuedAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    const byPosition = groupRows(snapshots, (row) => row.portfolioPositionId);
+    const batches = await readPages((page) =>
+      tx.portfolioTaxImportBatch.findMany({
+        ...page,
+        where,
+        select: PROFILE_DATA_EXPORT_TAX_IMPORT_BATCH_SELECT,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    const rows = await readPages((page) =>
+      tx.portfolioTaxImportRow.findMany({
+        ...page,
+        where: { batch: where },
+        select: PROFILE_DATA_EXPORT_TAX_IMPORT_ROW_SELECT,
+        orderBy: [{ rowIndex: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    const byBatch = groupRows(rows, (row) => row.batchId);
+    const taxLots = await readPages((page) =>
+      tx.portfolioTaxLot.findMany({
+        ...page,
+        where,
+        select: PROFILE_DATA_EXPORT_TAX_LOT_SELECT,
+        orderBy: [{ acquiredAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    );
+    const transactions = await readPages((page) =>
+      tx.portfolioTransaction.findMany({
+        ...page,
+        where,
+        select: PROFILE_DATA_EXPORT_TRANSACTION_SELECT,
+        orderBy: [
+          { executedAt: 'asc' },
+          { intradayOrder: 'asc' },
+          { createdAt: 'asc' },
+          { id: 'asc' },
+        ],
+      }),
+    );
+    const corporateActions = await readPages((page) =>
+      tx.portfolioCorporateAction.findMany({
+        ...page,
+        where,
+        select: PROFILE_DATA_EXPORT_CORPORATE_ACTION_SELECT,
+        orderBy: [
+          { effectiveAt: 'asc' },
+          { intradayOrder: 'asc' },
+          { createdAt: 'asc' },
+          { id: 'asc' },
+        ],
+      }),
+    );
+    result.push({
+      ...account,
+      corporateActions,
+      positions: positions.map((position) => ({
+        ...position,
+        valuationSnapshots: byPosition.get(position.id) ?? [],
+      })),
+      taxImportBatches: batches.map((batch) => ({
+        ...batch,
+        rows: byBatch.get(batch.id) ?? [],
+      })),
+      taxLots,
+      transactions,
     });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
   }
-}
-
-async function findPositionsPage(portfolioAccountId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioPosition.findMany({
-      orderBy: { createdAt: 'asc' },
-      select: PROFILE_DATA_EXPORT_POSITION_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { portfolioAccountId },
-    });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
-  }
-}
-
-async function findValuationSnapshotsPage(portfolioPositionId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioValuationSnapshot.findMany({
-      orderBy: [{ valuedAt: 'asc' }, { createdAt: 'asc' }],
-      select: PROFILE_DATA_EXPORT_VALUATION_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { portfolioPositionId },
-    });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
-  }
-}
-
-async function findTaxImportBatchesPage(portfolioAccountId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioTaxImportBatch.findMany({
-      orderBy: { createdAt: 'asc' },
-      select: PROFILE_DATA_EXPORT_TAX_IMPORT_BATCH_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { portfolioAccountId },
-    });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
-  }
-}
-
-async function findTaxImportRowsPage(batchId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioTaxImportRow.findMany({
-      orderBy: { rowIndex: 'asc' },
-      select: PROFILE_DATA_EXPORT_TAX_IMPORT_ROW_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { batchId },
-    });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
-  }
-}
-
-async function findTaxLotsPage(portfolioAccountId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioTaxLot.findMany({
-      orderBy: [{ acquiredAt: 'asc' }, { createdAt: 'asc' }],
-      select: PROFILE_DATA_EXPORT_TAX_LOT_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { portfolioAccountId },
-    });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
-  }
-}
-
-async function findTransactionsPage(portfolioAccountId: string) {
-  const records = [];
-  let skip = 0;
-
-  while (true) {
-    const page = await prisma.portfolioTransaction.findMany({
-      orderBy: [{ executedAt: 'asc' }, { createdAt: 'asc' }],
-      select: PROFILE_DATA_EXPORT_TRANSACTION_SELECT,
-      skip,
-      take: DATA_EXPORT_PAGE_SIZE,
-      where: { portfolioAccountId },
-    });
-
-    records.push(...page);
-
-    if (page.length < DATA_EXPORT_PAGE_SIZE) {
-      return records;
-    }
-
-    skip += DATA_EXPORT_PAGE_SIZE;
-  }
+  return result;
 }

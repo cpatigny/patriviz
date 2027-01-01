@@ -4,6 +4,10 @@
  */
 
 import {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+} from './portfolio-holding-kinds';
+import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_CORPORATE_ACTION_QUANTITY_SOURCES,
@@ -27,17 +31,27 @@ import {
 } from './portfolio-position-capabilities';
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 import {
-  addMoneyAmounts as addMoneyAmountsInternal,
-  decimalStringToScaledBigInt,
-  minorUnitsToMoneyAmount as minorUnitsToMoneyAmountInternal,
-  moneyAmountToMinorUnits as moneyAmountToMinorUnitsInternal,
-  subtractMoneyAmounts as subtractMoneyAmountsInternal,
+  addMoneyAmounts,
+  decimalStringToScaledBigInt as scaledDecimalToBigInt,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+  subtractMoneyAmounts,
   scaledBigIntToDecimalString,
 } from './money';
 import {
   calculatePortfolioCorporateActionQuantity,
   getPortfolioCorporateActionQuantityDifference,
 } from './portfolio-corporate-action-math';
+
+export {
+  isPositionHoldingTransactionKind,
+  isPositionDecreasingTransactionKind,
+  scaledDecimalToBigInt,
+  addMoneyAmounts,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+  subtractMoneyAmounts,
+};
 
 /**
  * Income and fee totals derived from transaction history.
@@ -52,54 +66,6 @@ export type PortfolioIncomeAndFeesSummary = {
 };
 
 type PortfolioTransactionCashFlowDirection = 'credit' | 'debit' | 'neutral';
-
-/**
- * Derives the current holding for one position before a submitted transaction
- * is applied.
- *
- * @param accountKind Account kind controlling amount or quantity ledger mode.
- * @param positionId Position whose current holding should be derived.
- * @param transactions Account ledger rows to inspect.
- * @param ignoredTransactionId Existing transaction id to omit during edits.
- * @returns Normalized amount or quantity held before the submitted operation.
- */
-export function calculatePositionHoldingBeforeSubmittedTransaction(
-  accountKind: PortfolioAccountKind,
-  assetType: PortfolioPositionSummary['assetType'] | null,
-  positionId: string,
-  transactions: readonly PortfolioTransactionSummary[],
-  ignoredTransactionId: string | null,
-) {
-  const tradeInputMode = assetType
-    ? getPortfolioPositionCapabilities(accountKind, assetType).tradeInputMode
-    : getDefaultPortfolioAccountTradeInputMode(accountKind);
-  const initialHolding = getInitialHoldingValue(tradeInputMode);
-  const holdingsByPositionId = new Map([[positionId, initialHolding]]);
-
-  for (const transaction of transactions) {
-    if (
-      transaction.id === ignoredTransactionId ||
-      transaction.portfolioPositionId !== positionId ||
-      !isPositionHoldingTransactionKind(transaction.kind)
-    ) {
-      continue;
-    }
-
-    const linkedTransaction = {
-      ...transaction,
-      portfolioPositionId: positionId,
-    };
-
-    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
-      applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
-      continue;
-    }
-
-    applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
-  }
-
-  return holdingsByPositionId.get(positionId) ?? initialHolding;
-}
 
 /**
  * Derives the current cash balance of one account from its transaction ledger.
@@ -449,26 +415,9 @@ export function calculatePortfolioPositionHoldings(
   const latestValuationAtByPositionId =
     getLatestValuationAtByPositionId(valuationSnapshots);
 
-  const holdingEvents = [
-    ...transactions.map((transaction) => ({
-      date: transaction.executedAt,
-      id: transaction.id,
-      order: transaction.intradayOrder ?? 0,
-      transaction,
-      type: 'TRANSACTION' as const,
-    })),
-    ...corporateActions.map((corporateAction) => ({
-      corporateAction,
-      date: corporateAction.effectiveAt,
-      id: corporateAction.id,
-      order: corporateAction.intradayOrder,
-      type: 'CORPORATE_ACTION' as const,
-    })),
-  ].sort(
-    (left, right) =>
-      left.date.getTime() - right.date.getTime() ||
-      left.order - right.order ||
-      left.id.localeCompare(right.id),
+  const holdingEvents = orderPortfolioHoldingEvents(
+    transactions,
+    corporateActions,
   );
 
   for (const event of holdingEvents) {
@@ -635,60 +584,6 @@ function getLegacyCorporateActionTheoreticalQuantity(
 }
 
 /**
- * Converts a normalized decimal string into a scaled integer for exact
- * comparison.
- *
- * @param value Decimal string to scale.
- * @param scale Number of decimal digits to preserve.
- * @returns BigInt integer representation.
- */
-export function scaledDecimalToBigInt(value: string, scale: number) {
-  return decimalStringToScaledBigInt(value, scale);
-}
-
-/**
- * Converts a normalized money string to minor units.
- *
- * @param value Money string using dot decimal notation.
- * @returns Integer number of cents.
- */
-export function moneyAmountToMinorUnits(value: string) {
-  return moneyAmountToMinorUnitsInternal(value);
-}
-
-/**
- * Converts integer minor units to a normalized money string.
- *
- * @param value Integer number of cents.
- * @returns Money string with two decimals.
- */
-export function minorUnitsToMoneyAmount(value: bigint | number) {
-  return minorUnitsToMoneyAmountInternal(value);
-}
-
-/**
- * Adds two normalized money amounts.
- *
- * @param left First money amount.
- * @param right Second money amount.
- * @returns Sum as a normalized money string.
- */
-export function addMoneyAmounts(left: string, right: string) {
-  return addMoneyAmountsInternal(left, right);
-}
-
-/**
- * Subtracts one normalized money amount from another.
- *
- * @param left Base money amount.
- * @param right Money amount to subtract.
- * @returns Difference as a normalized money string.
- */
-export function subtractMoneyAmounts(left: string, right: string) {
-  return subtractMoneyAmountsInternal(left, right);
-}
-
-/**
  * Adds two normalized decimals at a fixed scale.
  *
  * @param left First decimal value.
@@ -697,7 +592,7 @@ export function subtractMoneyAmounts(left: string, right: string) {
  * @returns Sum as a scaled decimal string.
  */
 export function addScaledDecimals(left: string, right: string, scale: number) {
-  return scaledIntegerToDecimalString(
+  return scaledBigIntToDecimalString(
     scaledDecimalToBigInt(left, scale) + scaledDecimalToBigInt(right, scale),
     scale,
   );
@@ -716,7 +611,7 @@ export function subtractScaledDecimals(
   right: string,
   scale: number,
 ) {
-  return scaledIntegerToDecimalString(
+  return scaledBigIntToDecimalString(
     scaledDecimalToBigInt(left, scale) - scaledDecimalToBigInt(right, scale),
     scale,
   );
@@ -739,16 +634,6 @@ function isPositionHoldingTransaction(
     transaction.portfolioPositionId &&
     positionsById.has(transaction.portfolioPositionId) &&
     isPositionHoldingTransactionKind(transaction.kind),
-  );
-}
-
-function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 
@@ -918,13 +803,30 @@ function applyQuantityHoldingTransaction(
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
 }
 
-function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+/** Orders corporate actions and trades exactly as in the holdings ledger. */
+export function orderPortfolioHoldingEvents(
+  transactions: readonly PortfolioTransactionSummary[],
+  corporateActions: readonly PortfolioCorporateActionSummary[],
+) {
+  return [
+    ...transactions.map((transaction) => ({
+      date: transaction.executedAt,
+      id: transaction.id,
+      order: transaction.intradayOrder ?? 0,
+      transaction,
+      type: 'TRANSACTION' as const,
+    })),
+    ...corporateActions.map((corporateAction) => ({
+      corporateAction,
+      date: corporateAction.effectiveAt,
+      id: corporateAction.id,
+      order: corporateAction.intradayOrder,
+      type: 'CORPORATE_ACTION' as const,
+    })),
+  ].sort(
+    (left, right) =>
+      left.date.getTime() - right.date.getTime() ||
+      left.order - right.order ||
+      left.id.localeCompare(right.id),
   );
-}
-
-function scaledIntegerToDecimalString(value: bigint, scale: number) {
-  return scaledBigIntToDecimalString(value, scale);
 }

@@ -1,24 +1,11 @@
-import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { mockMatchMedia } from '@/tests/support/dom';
 
 import { AnnualPerformanceSection } from './annual-performance-section';
 
 describe('AnnualPerformanceSection', () => {
-  beforeAll(() => {
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: jest.fn((query: string) => ({
-        addEventListener: jest.fn(),
-        addListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-        matches: false,
-        media: query,
-        onchange: null,
-        removeEventListener: jest.fn(),
-        removeListener: jest.fn(),
-      })),
-    });
-  });
+  beforeAll(mockMatchMedia);
 
   it('renders annual performance rows with signed money and percent values', async () => {
     render(

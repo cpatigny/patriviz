@@ -3,6 +3,14 @@
  * account detail views.
  */
 
+import {
+  compareSnapshotsAscending,
+  compareSnapshotsDescending,
+} from './portfolio-snapshot-order';
+import {
+  isPositionIncreasingTransactionKind,
+  isPositionDecreasingFlow,
+} from './portfolio-holding-kinds';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -357,7 +365,9 @@ function calculateTimeWeightedReturn(
   transactions: readonly PortfolioTransactionSummary[],
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
 ) {
-  const sortedValuations = [...valuationSnapshots].sort(compareSnapshots);
+  const sortedValuations = [...valuationSnapshots].sort(
+    compareSnapshotsAscending,
+  );
 
   if (sortedValuations.length < 2) {
     return null;
@@ -584,7 +594,7 @@ function hasShortInternalRateOfReturnHistory(
 function getTimeWeightedReturnFlowAmount(
   transaction: PortfolioTransactionSummary,
 ) {
-  if (isPositionIncreasingFlow(transaction.kind)) {
+  if (isPositionIncreasingTransactionKind(transaction.kind)) {
     return moneyAmountToCents(transaction.amount);
   }
 
@@ -598,7 +608,7 @@ function getTimeWeightedReturnFlowAmount(
 function getInternalRateOfReturnCashFlow(
   transaction: PortfolioTransactionSummary,
 ): PositionCashFlow | null {
-  if (isPositionIncreasingFlow(transaction.kind)) {
+  if (isPositionIncreasingTransactionKind(transaction.kind)) {
     return {
       amount: -moneyAmountToCents(transaction.amount),
       occurredAt: transaction.executedAt,
@@ -620,22 +630,6 @@ function getInternalRateOfReturnCashFlow(
   }
 
   return null;
-}
-
-function isPositionIncreasingFlow(kind: PortfolioTransactionSummary['kind']) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
-  );
-}
-
-function isPositionDecreasingFlow(kind: PortfolioTransactionSummary['kind']) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
-  );
 }
 
 function groupTransactionsByPositionId(
@@ -718,24 +712,6 @@ function getLatestValuationsByPositionId(
   }
 
   return latestValuationsByPositionId;
-}
-
-function compareSnapshots(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return (
-    left.valuedAt.getTime() - right.valuedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
-}
-
-function compareSnapshotsDescending(
-  left: PortfolioValuationSnapshotSummary,
-  right: PortfolioValuationSnapshotSummary,
-) {
-  return -compareSnapshots(left, right);
 }
 
 function isPositionCashFlow(

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react';
 import type React from 'react';
 
+import type * as portfolioValuations from '@/lib/portfolio/portfolio-valuations';
+
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
 const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
 const getProfileBillingUsageMock = jest.fn<() => Promise<unknown>>();
@@ -98,6 +100,10 @@ jest.mock('@/lib/portfolio/portfolio-performance', () => ({
     calculatePortfolioUnrealizedGainLossMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-corporate-action-repository', () => ({
+  listPrismaPortfolioCorporateActionsByProfileId: jest.fn(async () => []),
+}));
+
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   listPrismaPortfolioPositionsByProfileId:
     listPrismaPortfolioPositionsByProfileIdMock,
@@ -120,6 +126,9 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
+  ...jest.requireActual<typeof portfolioValuations>(
+    '@/lib/portfolio/portfolio-valuations',
+  ),
   calculatePortfolioAccountValuationTimeline:
     calculatePortfolioAccountValuationTimelineMock,
 }));
@@ -664,7 +673,7 @@ describe('AccountsPage', () => {
         }),
       ],
       'LIFE_INSURANCE',
-      { includeValuationCoverage: false },
+      { corporateActions: [], includeValuationCoverage: false },
     );
     expect(
       within(

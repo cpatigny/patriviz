@@ -29,7 +29,9 @@ export type ScenarioStorageWriteResult =
  *
  * @returns Storage availability and supported scenarios.
  */
-export function readStoredScenarios(): ScenarioStorageReadResult {
+export function readStoredScenarios(
+  key: string = CALCULATOR_SCENARIO_STORAGE_KEY,
+): ScenarioStorageReadResult {
   const storage = getLocalStorage();
 
   if (!storage) {
@@ -37,7 +39,7 @@ export function readStoredScenarios(): ScenarioStorageReadResult {
   }
 
   try {
-    const rawScenarios = storage.getItem(CALCULATOR_SCENARIO_STORAGE_KEY);
+    const rawScenarios = storage.getItem(key);
 
     if (!rawScenarios) {
       return { scenarios: [], status: 'available' };
@@ -70,6 +72,7 @@ export function readStoredScenarios(): ScenarioStorageReadResult {
  */
 export function writeStoredScenarios(
   scenarios: readonly CalculatorScenarioEnvelope[],
+  key: string = CALCULATOR_SCENARIO_STORAGE_KEY,
 ): ScenarioStorageWriteResult {
   const storage = getLocalStorage();
 
@@ -88,37 +91,13 @@ export function writeStoredScenarios(
   }
 
   try {
-    storage.setItem(
-      CALCULATOR_SCENARIO_STORAGE_KEY,
-      JSON.stringify(validation.data),
-    );
+    storage.setItem(key, JSON.stringify(validation.data));
 
     return { scenarios: validation.data, status: 'saved' };
   } catch (error) {
     return isQuotaExceededError(error)
       ? { status: 'quota_exceeded' }
       : { status: 'unavailable' };
-  }
-}
-
-/**
- * Removes every saved calculator scenario from localStorage.
- *
- * @returns True when storage was reachable.
- */
-export function clearStoredScenarios() {
-  const storage = getLocalStorage();
-
-  if (!storage) {
-    return false;
-  }
-
-  try {
-    storage.removeItem(CALCULATOR_SCENARIO_STORAGE_KEY);
-
-    return true;
-  } catch {
-    return false;
   }
 }
 

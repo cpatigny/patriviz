@@ -4,6 +4,7 @@
  */
 
 import 'server-only';
+import { beginAnalyticsRebuild } from './portfolio-analytics-publication-repository';
 
 import { writeServerLog } from '@/lib/observability/server-logger';
 import {
@@ -39,8 +40,6 @@ import {
   createProfileWealthTimelineAggregatePoints,
   deserializeAccountWealthTimelineAggregatePoints,
   deserializeInvestmentValueTimelineAggregatePoints,
-  type SerializedPortfolioAccountValuationTimelinePoint,
-  type SerializedPortfolioInvestmentValueTimelinePoint,
 } from './portfolio-analytics-timeline-aggregate-service';
 import type { PortfolioAccountAnalyticsAggregateCalculation } from './portfolio-analytics-aggregate-types';
 import {
@@ -141,6 +140,27 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
   const touchedAccountIds = [
     ...new Set(input.accountIds.map((accountId) => accountId.trim())),
   ].filter(Boolean);
+  let generation: string | null;
+  try {
+    generation = await beginAnalyticsRebuild({ profileId: input.profileId });
+  } catch {
+    generation = null;
+  }
+  if (!generation) {
+    writePortfolioAnalyticsRebuildLog({
+      accountCount: touchedAccountIds.length,
+      event: 'portfolio_analytics.recompute.claim_failed',
+      profileCount: 1,
+      reason: input.reason,
+      status: 'failed',
+    });
+    return {
+      accountsFailed: touchedAccountIds.length,
+      accountsTouched: touchedAccountIds.length,
+      ok: false,
+      profileStatus: 'FAILED',
+    };
+  }
   const accountResults: PortfolioAnalyticsRebuildAccountResult[] = [];
 
   for (const accountId of touchedAccountIds) {
@@ -155,11 +175,6 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
     } catch (error) {
       const message = getPortfolioAnalyticsRebuildErrorMessage(error);
 
-      await markAccountAnalyticsAggregateFailedSafely({
-        accountId,
-        error: message,
-        profileId: input.profileId,
-      });
       writePortfolioAnalyticsRebuildLog({
         accountCount: 1,
         event: 'portfolio_analytics.recompute.touched_account_failed',
@@ -182,6 +197,7 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
 
   if (failedAccounts.length > 0) {
     await markProfileAnalyticsAggregateFailedSafely({
+      generation,
       error: 'At least one touched account aggregate recompute failed.',
       profileId: input.profileId,
     });
@@ -195,13 +211,28 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
   }
 
   try {
-    const coverage =
+    let coverage =
       await listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
         profileId: input.profileId,
       });
 
+    // Refresh expired account summaries on the next write, never during a GET.
+    if (coverage.expiredAccountIds?.length) {
+      for (const accountId of coverage.expiredAccountIds) {
+        await rebuildPortfolioAccountAnalyticsAggregate({
+          accountId,
+          profileId: input.profileId,
+          reason: input.reason,
+        });
+      }
+      coverage =
+        await listPrismaActivePortfolioAccountAnalyticsAggregateCoverage({
+          profileId: input.profileId,
+        });
+    }
     if (coverage.activeAccountIds.length !== coverage.aggregates.length) {
       await markProfileAnalyticsAggregateFailedSafely({
+        generation,
         error: 'At least one active account aggregate is missing or stale.',
         profileId: input.profileId,
       });
@@ -224,6 +255,7 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
 
     const profileTimeline =
       await replaceFreshPortfolioProfileTimelineAggregates({
+        generation,
         accountAggregates: coverage.aggregates,
         profileId: input.profileId,
       });
@@ -236,6 +268,7 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
     });
 
     await upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
+      generation,
       computedAt: new Date(),
       data: profileAggregate,
       profileId: input.profileId,
@@ -257,6 +290,7 @@ export async function recomputePortfolioAnalyticsForTouchedAccounts(input: {
     };
   } catch (error) {
     await markProfileAnalyticsAggregateFailedSafely({
+      generation,
       error: getPortfolioAnalyticsRebuildErrorMessage(error),
       profileId: input.profileId,
     });
@@ -320,35 +354,46 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
   profileId: string;
   reason: PortfolioAnalyticsRebuildReason;
 }): Promise<PortfolioAnalyticsRebuildAccountResult> {
-  const profileTaxSettings =
-    await findPrismaPortfolioAnalyticsAggregateProfileTaxSettings(
-      input.profileId,
-    );
-
-  if (!profileTaxSettings) {
-    return {
-      accountId: input.accountId,
-      error: 'Profile is not available.',
-      ok: false,
-      status: 'NOT_FOUND',
-    };
-  }
-
-  const account = await findPrismaPortfolioAccountByIdForProfile(
-    input.profileId,
-    input.accountId,
-  );
-
-  if (!account) {
+  const generation = await beginAnalyticsRebuild({
+    profileId: input.profileId,
+    portfolioAccountId: input.accountId,
+  });
+  if (!generation)
     return {
       accountId: input.accountId,
       error: 'Account is not available.',
       ok: false,
       status: 'NOT_FOUND',
     };
-  }
-
   try {
+    const profileTaxSettings =
+      await findPrismaPortfolioAnalyticsAggregateProfileTaxSettings(
+        input.profileId,
+      );
+
+    if (!profileTaxSettings) {
+      return {
+        accountId: input.accountId,
+        error: 'Profile is not available.',
+        ok: false,
+        status: 'NOT_FOUND',
+      };
+    }
+
+    const account = await findPrismaPortfolioAccountByIdForProfile(
+      input.profileId,
+      input.accountId,
+    );
+
+    if (!account) {
+      return {
+        accountId: input.accountId,
+        error: 'Account is not available.',
+        ok: false,
+        status: 'NOT_FOUND',
+      };
+    }
+
     const [
       positions,
       transactions,
@@ -385,6 +430,7 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
       valuationSnapshots,
       activePositions,
       account.kind,
+      { corporateActions },
     );
     const aggregate = calculatePortfolioAccountAnalyticsAggregate({
       account,
@@ -397,23 +443,25 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
       valuationTimeline: accountValuationTimeline,
       valuationSnapshots,
     });
-    const persisted = await upsertFreshPrismaPortfolioAccountAnalyticsAggregate(
-      {
-        computedAt: new Date(),
-        data: aggregate,
-        portfolioAccountId: input.accountId,
-        profileId: input.profileId,
-      },
-    );
-
     await replaceFreshPortfolioAccountTimelineAggregates({
+      generation,
       account,
       accountValuationTimeline,
+      corporateActions,
       positions,
       profileId: input.profileId,
       transactions,
       valuationSnapshots,
     });
+    const persisted = await upsertFreshPrismaPortfolioAccountAnalyticsAggregate(
+      {
+        computedAt: new Date(),
+        generation,
+        data: aggregate,
+        portfolioAccountId: input.accountId,
+        profileId: input.profileId,
+      },
+    );
 
     if (!persisted) {
       return {
@@ -441,9 +489,10 @@ export async function rebuildPortfolioAccountAnalyticsAggregate(input: {
   } catch (error) {
     const message = getPortfolioAnalyticsRebuildErrorMessage(error);
 
-    await markPrismaPortfolioAccountAnalyticsAggregateFailed({
+    await markAccountAnalyticsAggregateFailedSafely({
+      generation,
       error: message,
-      portfolioAccountId: input.accountId,
+      accountId: input.accountId,
       profileId: input.profileId,
     });
     writePortfolioAnalyticsRebuildLog({
@@ -474,12 +523,10 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
   profileId: string;
   reason: PortfolioAnalyticsRebuildReason;
 }): Promise<PortfolioAnalyticsRebuildProfileResult> {
-  const profileTaxSettings =
-    await findPrismaPortfolioAnalyticsAggregateProfileTaxSettings(
-      input.profileId,
-    );
-
-  if (!profileTaxSettings) {
+  const generation = await beginAnalyticsRebuild({
+    profileId: input.profileId,
+  });
+  if (!generation) {
     return {
       accountsFailed: 0,
       accountsRebuilt: 0,
@@ -513,7 +560,8 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
   if (failedAccounts.length > 0) {
     const message = 'At least one account aggregate rebuild failed.';
 
-    await markPrismaPortfolioProfileAnalyticsAggregateFailed({
+    await markProfileAnalyticsAggregateFailedSafely({
+      generation,
       error: message,
       profileId: input.profileId,
     });
@@ -531,6 +579,7 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
   try {
     const profileTimeline =
       await replaceFreshPortfolioProfileTimelineAggregates({
+        generation,
         accountAggregates: freshAccountAggregates,
         profileId: input.profileId,
       });
@@ -543,6 +592,7 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
     });
 
     await upsertFreshPrismaPortfolioProfileAnalyticsAggregate({
+      generation,
       computedAt: new Date(),
       data: profileAggregate,
       profileId: input.profileId,
@@ -566,7 +616,8 @@ export async function rebuildPortfolioProfileAnalyticsAggregate(input: {
   } catch (error) {
     const message = getPortfolioAnalyticsRebuildErrorMessage(error);
 
-    await markPrismaPortfolioProfileAnalyticsAggregateFailed({
+    await markProfileAnalyticsAggregateFailedSafely({
+      generation,
       error: message,
       profileId: input.profileId,
     });
@@ -636,6 +687,10 @@ function getPortfolioAnalyticsRebuildErrorMessage(error: unknown) {
 }
 
 async function replaceFreshPortfolioAccountTimelineAggregates(input: {
+  generation: string;
+  corporateActions: Awaited<
+    ReturnType<typeof listPrismaPortfolioCorporateActionsByAccountIdForProfile>
+  >;
   account: Awaited<ReturnType<typeof findPrismaPortfolioAccountByIdForProfile>>;
   accountValuationTimeline: ReturnType<
     typeof calculatePortfolioAccountValuationTimeline
@@ -667,6 +722,7 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
       {
         accountKind: input.account.kind,
         positions: activePositions,
+        corporateActions: input.corporateActions,
         transactions: input.transactions,
         valuationSnapshots: input.valuationSnapshots,
       },
@@ -677,6 +733,7 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
 
   await Promise.all([
     replaceFreshPrismaPortfolioAccountTimelineAggregate({
+      generation: input.generation,
       computedAt,
       granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
       kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
@@ -687,6 +744,7 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
       profileId: input.profileId,
     }),
     replaceFreshPrismaPortfolioAccountTimelineAggregate({
+      generation: input.generation,
       computedAt,
       granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
       kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
@@ -700,6 +758,7 @@ async function replaceFreshPortfolioAccountTimelineAggregates(input: {
 }
 
 async function replaceFreshPortfolioProfileTimelineAggregates(input: {
+  generation: string;
   accountAggregates: readonly PortfolioAccountAnalyticsAggregateCalculation[];
   profileId: string;
 }): Promise<{
@@ -707,20 +766,16 @@ async function replaceFreshPortfolioProfileTimelineAggregates(input: {
 }> {
   const [accounts, wealthRows, investmentRows] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(input.profileId),
-    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioAccountValuationTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
-        profileId: input.profileId,
-      },
-    ),
-    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile<SerializedPortfolioInvestmentValueTimelinePoint>(
-      {
-        granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
-        kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
-        profileId: input.profileId,
-      },
-    ),
+    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile({
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
+      profileId: input.profileId,
+    }),
+    listUsablePrismaPortfolioAccountTimelineAggregatesByProfile({
+      granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
+      kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
+      profileId: input.profileId,
+    }),
   ]);
   const accountsById = new Map(
     accounts.map((account) => [account.id, account]),
@@ -787,6 +842,7 @@ async function replaceFreshPortfolioProfileTimelineAggregates(input: {
 
   await Promise.all([
     replaceFreshPrismaPortfolioProfileTimelineAggregate({
+      generation: input.generation,
       computedAt,
       granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
       kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.wealth,
@@ -794,6 +850,7 @@ async function replaceFreshPortfolioProfileTimelineAggregates(input: {
       profileId: input.profileId,
     }),
     replaceFreshPrismaPortfolioProfileTimelineAggregate({
+      generation: input.generation,
       computedAt,
       granularity: PORTFOLIO_ANALYTICS_TIMELINE_GRANULARITIES.daily,
       kind: PORTFOLIO_ANALYTICS_TIMELINE_KINDS.investmentValue,
@@ -896,20 +953,25 @@ async function loadAccountTimelineInputsFromHistory(input: {
   account: ActivePortfolioAccount;
   profileId: string;
 }) {
-  const [positions, transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioPositionsByAccountIdForProfile(
-      input.profileId,
-      input.account.id,
-    ),
-    listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
-      input.profileId,
-      input.account.id,
-    ),
-    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-      input.profileId,
-      input.account.id,
-    ),
-  ]);
+  const [positions, transactions, valuationSnapshots, corporateActions] =
+    await Promise.all([
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+      listPrismaPortfolioCorporateActionsByAccountIdForProfile(
+        input.profileId,
+        input.account.id,
+      ),
+    ]);
   const activePositions = positions.filter((position) => !position.isArchived);
   const activePositionIds = new Set(
     activePositions.map((position) => position.id),
@@ -923,6 +985,7 @@ async function loadAccountTimelineInputsFromHistory(input: {
           {
             accountKind: input.account.kind,
             accountName: input.account.name,
+            corporateActions,
             positions: activePositions,
             transactions,
             valuationSnapshots: valuationSnapshots.filter((snapshot) =>
@@ -942,18 +1005,21 @@ async function loadAccountTimelineInputsFromHistory(input: {
         valuationSnapshots,
         activePositions,
         input.account.kind,
+        { corporateActions },
       ),
     },
   };
 }
 
 async function markAccountAnalyticsAggregateFailedSafely(input: {
+  generation: string;
   accountId: string;
   error: string;
   profileId: string;
 }) {
   try {
     await markPrismaPortfolioAccountAnalyticsAggregateFailed({
+      generation: input.generation,
       error: input.error,
       portfolioAccountId: input.accountId,
       profileId: input.profileId,
@@ -970,6 +1036,7 @@ async function markAccountAnalyticsAggregateFailedSafely(input: {
 }
 
 async function markProfileAnalyticsAggregateFailedSafely(input: {
+  generation: string;
   error: string;
   profileId: string;
 }) {

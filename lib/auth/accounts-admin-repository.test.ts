@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import {
-  ADMIN_BILLING_OPERATION_REASONS,
-  ADMIN_BILLING_OPERATION_REFUND_POLICIES,
-} from '@/lib/constants/admin-billing';
+const recordDecision = jest.fn();
 import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 
 const userCountMock = jest.fn<(input?: unknown) => Promise<number>>();
@@ -26,6 +23,11 @@ const deleteUserAccountMock =
       | { code: 'missing-user' | 'subscription-cancel-failed'; ok: false }
     >
   >();
+const legacyBilling = jest.fn(() => false);
+jest.mock('@/lib/config/private-app-mode', () => ({
+  isLegacyBillingEnabled: legacyBilling,
+}));
+const invalidateCaches = jest.fn<() => Promise<void>>();
 const deleteUserAccountInTransactionMock = jest.fn<
   (
     transaction: unknown,
@@ -36,7 +38,10 @@ const deleteUserAccountInTransactionMock = jest.fn<
       profileId: string;
       userId: string;
     },
-  ) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>
+  ) => Promise<
+    | { ok: true; invalidateCaches: typeof invalidateCaches }
+    | { code: 'missing-user'; ok: false }
+  >
 >();
 const cancelAdminBillingSubscriptionForProfileMock = jest.fn<
   (input: unknown) => Promise<
@@ -155,6 +160,7 @@ jest.mock('@/lib/billing/admin-billing-workflow', () => ({
 }));
 
 jest.mock('@/lib/billing/admin-billing-operation-repository', () => ({
+  recordPrivateAdminDecision: recordDecision,
   findAdminBillingOperationsByTargetUserId:
     findAdminBillingOperationsByTargetUserIdMock,
 }));
@@ -677,15 +683,11 @@ describe('updateAdminAccountStatus', () => {
       where: { id: 'user-2' },
       data: { status: USER_STATUSES.banned },
     });
-    expect(cancelAdminBillingSubscriptionForProfileMock).toHaveBeenCalledWith({
-      action: 'BAN',
-      adminUserId: 'admin-user',
-      internalNote: null,
-      reason: ADMIN_BILLING_OPERATION_REASONS.other,
-      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
-      targetProfileId: 'profile-2',
-      targetUserId: 'user-2',
-    });
+    expect(recordDecision).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ action: 'BAN', targetUserId: 'user-2' }),
+    );
+    expect(cancelAdminBillingSubscriptionForProfileMock).not.toHaveBeenCalled();
     expect(sessionDeleteManyMock).toHaveBeenCalledWith({
       where: { userId: 'user-2' },
     });
@@ -695,6 +697,7 @@ describe('updateAdminAccountStatus', () => {
   });
 
   it('rejects banning when Stripe subscription cancellation fails', async () => {
+    legacyBilling.mockReturnValueOnce(true);
     cancelAdminBillingSubscriptionForProfileMock.mockResolvedValue({
       code: 'STRIPE_CANCEL_FAILED',
       ok: false,
@@ -912,7 +915,10 @@ describe('deleteAdminAccount', () => {
       refunded: false,
     });
     deleteUserAccountMock.mockResolvedValue({ ok: true });
-    deleteUserAccountInTransactionMock.mockResolvedValue({ ok: true });
+    deleteUserAccountInTransactionMock.mockResolvedValue({
+      ok: true,
+      invalidateCaches,
+    });
     transactionMock.mockImplementation(async (callback) =>
       callback({
         $queryRaw: queryRawMock,
@@ -950,15 +956,15 @@ describe('deleteAdminAccount', () => {
       }),
     ).resolves.toEqual({ ok: true });
 
-    expect(cancelAdminBillingSubscriptionForProfileMock).toHaveBeenCalledWith({
-      action: 'ADMIN_DELETE',
-      adminUserId: 'admin-user',
-      internalNote: 'Suppression administrateur du compte utilisateur.',
-      reason: ADMIN_BILLING_OPERATION_REASONS.other,
-      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
-      targetProfileId: 'profile-2',
-      targetUserId: 'user-2',
-    });
+    expect(cancelAdminBillingSubscriptionForProfileMock).not.toHaveBeenCalled();
+    expect(recordDecision).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'ADMIN_DELETE',
+        targetUserId: 'user-2',
+      }),
+    );
+    expect(invalidateCaches).toHaveBeenCalledTimes(1);
     expect(deleteUserAccountInTransactionMock).toHaveBeenCalledWith(
       expect.objectContaining({ $queryRaw: queryRawMock }),
       {

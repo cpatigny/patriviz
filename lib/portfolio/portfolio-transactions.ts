@@ -34,6 +34,7 @@ import {
   moneyAmountToMinorUnits,
   roundScaledBigInt,
   scaledBigIntToDecimalString,
+  fitsPortfolioDecimal,
 } from './money';
 import {
   buildPersistPortfolioTransactionInput,
@@ -50,6 +51,7 @@ import {
   type CreatePortfolioTransactionErrorCode,
 } from './portfolio-transaction-errors';
 import {
+  createPortfolioTransactionSummaryFromInput,
   validatePortfolioTransactionLedgerNeverNegative,
   validatePersistedPositionOpeningIsFirstAndUnique,
   validatePersistedSellDoesNotExceedHolding,
@@ -687,35 +689,6 @@ function mapPortfolioTransactionPersistenceError(error: unknown) {
   throw error;
 }
 
-function createPortfolioTransactionSummaryFromInput(
-  input: PersistPortfolioTransactionInput,
-  id = '',
-  timestamps: { createdAt: Date; updatedAt: Date } = {
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-): PortfolioTransactionSummary {
-  return {
-    id,
-    amount: input.amount,
-    assetIsin: input.assetIsin,
-    assetLabel: input.assetLabel,
-    assetSymbol: input.assetSymbol,
-    assetType: input.assetType,
-    createdAt: timestamps.createdAt,
-    currency: input.currency,
-    description: input.description,
-    executedAt: input.executedAt,
-    feeAmount: input.feeAmount,
-    kind: input.kind,
-    portfolioPositionId: input.portfolioPositionId,
-    quantity: input.quantity,
-    transactionGroupId: input.transactionGroupId ?? null,
-    unitPrice: input.unitPrice,
-    updatedAt: timestamps.updatedAt,
-  };
-}
-
 function getIgnoredTransactionId(input: CreatePortfolioTransactionInput) {
   return 'transactionId' in input && typeof input.transactionId === 'string'
     ? input.transactionId
@@ -1226,7 +1199,7 @@ function normalizeOptionalText(value?: string | null) {
 function normalizeMoneyAmount(value?: string | null) {
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return null;
   }
 
@@ -1249,7 +1222,9 @@ function normalizePositiveInteger(value?: string | null) {
     return null;
   }
 
-  return Number(normalizedValue) > 0 ? normalizedValue : null;
+  return fitsPortfolioDecimal(normalizedValue, 8) && Number(normalizedValue) > 0
+    ? normalizedValue
+    : null;
 }
 
 /**
@@ -1273,7 +1248,7 @@ function normalizeOptionalFeeAmount(value?: string | null) {
     return null;
   }
 
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+  if (!fitsPortfolioDecimal(normalizedValue)) {
     return undefined;
   }
 
@@ -1296,7 +1271,10 @@ function normalizeScaledDecimal(
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
   const regex = new RegExp(`^\\d+(?:\\.\\d{1,${scale}})?$`);
 
-  if (!regex.test(normalizedValue)) {
+  if (
+    !regex.test(normalizedValue) ||
+    !fitsPortfolioDecimal(normalizedValue, scale)
+  ) {
     return null;
   }
 
@@ -1333,7 +1311,8 @@ function calculateTradeTransactionAmount(
   feeAmount: string | null,
 ) {
   const grossInScale16 =
-    scaledDecimalToBigInt(quantity, 8) * scaledDecimalToBigInt(unitPrice, 8);
+    decimalStringToScaledBigInt(quantity, 8) *
+    decimalStringToScaledBigInt(unitPrice, 8);
   const grossInMinorUnits = roundScaledBigInt(grossInScale16, 16, 2);
   const feeInMinorUnits = feeAmount
     ? moneyAmountToMinorUnits(feeAmount)
@@ -1349,7 +1328,10 @@ function calculateTradeTransactionAmount(
     feeInMinorUnits,
   );
 
-  if (netMinorUnits <= BigInt(0)) {
+  if (
+    netMinorUnits <= BigInt(0) ||
+    netMinorUnits > BigInt(Number.MAX_SAFE_INTEGER)
+  ) {
     return null;
   }
 
@@ -1372,7 +1354,7 @@ function calculateSecurityTradeTransactionAmount(
 
 function calculateUnitPriceFromGrossAmount(amount: string, quantity: string) {
   const grossInMinorUnits = moneyAmountToMinorUnits(amount);
-  const quantityInScale8 = scaledDecimalToBigInt(quantity, 8);
+  const quantityInScale8 = decimalStringToScaledBigInt(quantity, 8);
 
   if (quantityInScale8 <= BigInt(0)) {
     return null;
@@ -1383,7 +1365,8 @@ function calculateUnitPriceFromGrossAmount(amount: string, quantity: string) {
     quantityInScale8,
   );
 
-  return unitPriceInScale8 > BigInt(0)
+  return unitPriceInScale8 > BigInt(0) &&
+    unitPriceInScale8 < BigInt(10) ** BigInt(20)
     ? scaledBigIntToDecimalString(unitPriceInScale8, 8)
     : null;
 }
@@ -1419,7 +1402,10 @@ function calculateTradeTransactionAmountFromGrossAmount(
     feeInMinorUnits,
   );
 
-  if (netMinorUnits <= BigInt(0)) {
+  if (
+    netMinorUnits <= BigInt(0) ||
+    netMinorUnits > BigInt(Number.MAX_SAFE_INTEGER)
+  ) {
     return null;
   }
 
@@ -1466,11 +1452,4 @@ function calculateArbitrageTargetAmount(
   return targetMinorUnits > BigInt(0)
     ? minorUnitsToMoneyAmount(targetMinorUnits)
     : null;
-}
-
-/**
- * Converts one decimal string into a scaled bigint for exact arithmetic.
- */
-function scaledDecimalToBigInt(value: string, scale: number) {
-  return decimalStringToScaledBigInt(value, scale);
 }

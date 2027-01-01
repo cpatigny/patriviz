@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
 
 import {
   ADMIN_BILLING_OPERATION_REASONS,
@@ -434,7 +441,21 @@ describe('updateAdminUserStatusAction', () => {
     expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
   });
 
-  it('keeps the sensitive auth challenge available when the status update fails', async () => {
+  it('blocks status updates if another request consumed the marker after readiness', async () => {
+    consumeSensitiveAuthByUserIdMock.mockResolvedValueOnce(false);
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('userId', 'target-user');
+    formData.set('status', USER_STATUSES.active);
+    const { updateAdminUserStatusAction } = await import('./actions');
+    await expect(
+      updateAdminUserStatusAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toMatchObject({ status: 'error' });
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledTimes(1);
+    expect(updateAdminAccountStatusMock).not.toHaveBeenCalled();
+  });
+
+  it('consumes the challenge even when the status update fails', async () => {
     updateAdminAccountStatusMock.mockResolvedValue({
       code: 'SUBSCRIPTION_CANCEL_FAILED',
       ok: false,
@@ -459,7 +480,9 @@ describe('updateAdminUserStatusAction', () => {
     });
 
     expect(updateAdminAccountStatusMock).toHaveBeenCalled();
-    expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
+    expect(
+      consumeSensitiveAuthByUserIdMock.mock.invocationCallOrder[0],
+    ).toBeLessThan(updateAdminAccountStatusMock.mock.invocationCallOrder[0]!);
   });
 
   it('rejects invalid submitted statuses before writing', async () => {
@@ -769,7 +792,11 @@ describe('grantTemporaryTrialAction', () => {
 });
 
 describe('recoverAccountAccessAction', () => {
+  afterEach(() => {
+    delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+  });
   beforeEach(() => {
+    process.env.PATRIVIZ_LEGACY_BILLING_ENABLED = 'true';
     jest.clearAllMocks();
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -900,7 +927,29 @@ describe('recoverAccountAccessAction', () => {
     });
   });
 
-  it('keeps sensitive auth available when account recovery fails', async () => {
+  it.each(['private mode', 'already consumed'] as const)(
+    'rejects recovery before writing in %s',
+    async (reason) => {
+      if (reason === 'private mode')
+        delete process.env.PATRIVIZ_LEGACY_BILLING_ENABLED;
+      else consumeSensitiveAuthByUserIdMock.mockResolvedValueOnce(false);
+      const formData = new FormData();
+      formData.set('confirmation', 'CONFIRMER');
+      formData.set('evidenceNote', 'Verified account evidence');
+      formData.set('sourceUserId', 'source-user');
+      formData.set('targetUserId', 'target-user');
+      const { recoverAccountAccessAction } = await import('./actions');
+      await expect(
+        recoverAccountAccessAction({ message: null, status: 'idle' }, formData),
+      ).resolves.toMatchObject({ status: 'error' });
+      expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledTimes(
+        reason === 'private mode' ? 0 : 1,
+      );
+      expect(recoverPaidAccountAccessMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('consumes the challenge even when recovery fails', async () => {
     recoverPaidAccountAccessMock.mockResolvedValue({
       code: 'TARGET_NOT_EMPTY',
       ok: false,
@@ -918,7 +967,9 @@ describe('recoverAccountAccessAction', () => {
       message: 'Le nouveau compte doit être vierge et sans abonnement local.',
       status: 'error',
     });
-    expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
+    expect(
+      consumeSensitiveAuthByUserIdMock.mock.invocationCallOrder[0],
+    ).toBeLessThan(recoverPaidAccountAccessMock.mock.invocationCallOrder[0]!);
   });
 });
 

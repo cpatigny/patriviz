@@ -2,12 +2,15 @@
  * @fileoverview Pure annual portfolio performance calculations.
  */
 
+import {
+  isPositionIncreasingTransactionKind,
+  isPositionDecreasingFlow,
+} from './portfolio-holding-kinds';
 import Decimal from 'decimal.js';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
-  PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -716,7 +719,7 @@ function getAccountAnnualPerformanceFlowKind(
 function getPositionAnnualPerformanceFlowKind(
   transaction: Pick<PortfolioTransactionSummary, 'kind'>,
 ): PortfolioAnnualPerformanceFlowKind | null {
-  if (isPositionIncreasingFlow(transaction.kind)) {
+  if (isPositionIncreasingTransactionKind(transaction.kind)) {
     return 'contribution';
   }
 
@@ -729,22 +732,6 @@ function getPositionAnnualPerformanceFlowKind(
   }
 
   return null;
-}
-
-function isPositionIncreasingFlow(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
-  );
-}
-
-function isPositionDecreasingFlow(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
-  );
 }
 
 function isTransactionInAnnualPerformancePeriod(
