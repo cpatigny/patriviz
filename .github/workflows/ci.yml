@@ -35,6 +35,8 @@ jobs:
 
   verify:
     needs: merge-evidence
+    outputs:
+      docs: ${{ steps.scope.outputs.docs }}
     if: ${{ !cancelled() && needs.merge-evidence.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -82,6 +84,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -89,44 +94,82 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Check documentation scope
+        id: scope
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-docs-only.cjs
+
       - name: Install dependencies
         run: npm ci
 
+      - name: Validate documentation and CI policy
+        if: steps.scope.outputs.docs == 'true'
+        run: |
+          npx --no-install prettier --check "**/*.md"
+          npx --no-install jest --runInBand --runTestsByPath scripts/ci-docs-only.test.js scripts/verified-merge.test.js tests/architecture/ci-fiscal-workflow.test.ts
+
       - name: Audit production dependencies
+        if: steps.scope.outputs.docs != 'true'
         run: npm audit --omit=dev --audit-level=high
 
       - name: Apply Prisma migrations
+        if: steps.scope.outputs.docs != 'true'
         run: npx prisma migrate deploy
 
       - name: Check formatting
+        if: steps.scope.outputs.docs != 'true'
         run: npm run format:check
 
       - name: Check encoding
         run: npm run check:encoding
 
       - name: Verify legal documents
+        if: steps.scope.outputs.docs != 'true'
         run: npm run legal:verify
 
       - name: Lint
+        if: steps.scope.outputs.docs != 'true'
         run: npm run lint
 
       - name: Typecheck
+        if: steps.scope.outputs.docs != 'true'
         run: npm run typecheck
 
       # The full Jest suite includes all fiscal suites.
       - name: Fiscal source freshness
+        if: steps.scope.outputs.docs != 'true'
         run: npm run check:tax-freshness
 
       - name: Unit tests
+        if: steps.scope.outputs.docs != 'true'
         run: npm run test:run
 
       - name: Integration tests
+        if: steps.scope.outputs.docs != 'true'
         run: npm run test:integration
+
+      - name: Identify the checked documentation tree
+        if: steps.scope.outputs.docs == 'true'
+        id: tree
+        run: |
+          git rev-parse 'HEAD^{tree}' > verified-tree.txt
+          echo "sha=$(cat verified-tree.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Record successful documentation coverage
+        if: steps.scope.outputs.docs == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-pr-${{ github.event.number }}-${{ steps.tree.outputs.sha }}
+          path: verified-tree.txt
+          retention-days: 7
+          overwrite: true
 
   playwright:
     runs-on: ubuntu-latest
     needs: verify
-    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.docs != 'true' }}
     timeout-minutes: 60
     services:
       postgres:

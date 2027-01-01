@@ -524,6 +524,15 @@ the prior base, PR head, successful CI run and tested tree stamp (seven days).
 Missing or inconsistent evidence runs the full suite. Jest includes the fiscal
 tests, freshness is checked separately, and Playwright builds the app once.
 
+PRs limited to `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `PRODUCT.md` and Markdown
+under `docs/engineering/` run Markdown formatting, encoding and CI policy tests
+in the existing verification job. They skip application checks and Playwright.
+The [scope check](scripts/ci-docs-only.cjs) compares the tested merge tree to
+its expected first parent, including deleted paths. Mixed changes, the README,
+legal archives, fiscal guides and uncertain diffs keep full coverage. The same
+verified-tree rule applies after merge. Keep the allowlist limited to files
+that application code and domain tests do not consume.
+
 Run the full non-E2E Jest suite locally before pushing:
 
 ```bash
