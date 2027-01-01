@@ -18,6 +18,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Security and Configuration
 
+- Keep the site `noindex, nofollow`. Document and test any new anonymous access. Indexing directives never replace server-side authorization.
+- Preserve private-mode quotas and immediate invitation revocation. Keep historical Stripe code inactive unless explicitly asked to restore billing. Check routes, scheduled jobs and indirect calls before changing this boundary.
+- Use isolated, disposable services for destructive tests. Verify the destination before any reset. Leave existing apps and containers running and clean up only resources created for the task.
 - Do not inspect or read real `.env` files manually in normal task work.
 - Read only example env files such as `.env.example` when the variable structure matters.
 - Framework or tooling configuration that legitimately loads environment files at runtime (for example Next.js, Prisma, or Playwright test setup) is allowed, but do not add ad hoc secret-reading code in application modules or scripts unless explicitly required.
@@ -46,12 +49,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Promote types to `lib/types/<domain>.ts` only when they are true cross-module domain or contract shapes with multiple real consumers.
 - Do not move page props, component props, or repository-local shapes into shared type modules prematurely.
 
+## Financial correctness
+
+- Before changing ledger calculations, valuations, imports or derived balances, read [Financial invariants](docs/engineering/financial-invariants.md). Preserve exact money and quantity arithmetic, fee treatment and intraday order.
+- For backdated changes, replay affected later events and compare the resulting holdings and cash across relevant views. Check aggregate invalidation and fallback when calculation semantics change.
+
 ## Architecture and Code Design
 
 - Prefer splitting pure helpers from runtime wiring instead of using `await import()` inside functions to sidestep runtime dependencies.
 - When a helper needs framework or app-runtime services, keep the pure logic in one module and move the runtime-bound wrapper into a separate `*-runtime.ts` file.
-- Follow DRY and favor narrow responsibilities.
-- If the same business rule, validation rule, error mapping, or UI pattern appears more than once, extract the shared part instead of copying it.
+- Share rules that must change together. Keep similar-looking code separate when its behavior can evolve independently. Avoid pass-through wrappers, speculative compatibility layers and branches without a reachable case.
+- Before removing apparently unused code, check framework conventions, dynamic imports, configuration, scripts and external consumers. Preserve intentionally dormant features.
 - Keep functions and methods focused.
 - Prefer flat control flow, early returns, and extracted helpers over deeply nested logic or god functions.
 - Prefer early returns and guard clauses when they make control flow clearer, especially in server actions, auth checks, validation paths, and UI state handling.
@@ -101,6 +109,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Choose the right level of coverage for the change: unit or component tests for isolated logic and UI, integration tests for database or policy seams, and end-to-end tests for user-facing flows.
 - When changing an existing feature, review and update the tests that already cover that behavior.
 - Do not leave stale assertions, fixtures, or mocks behind.
+- For bug fixes, reproduce the failure with a regression test when feasible, then show that the same test passes. Assert the resulting values and identities of persisted records, especially for partial imports.
+- Investigate failures before changing app behavior. Never weaken assertions, extend timeouts or add retries just to turn CI green. Repeat suspected flaky cases without retries and report any first-attempt failures.
+- In Playwright, wait for observable readiness instead of fixed delays. For geometry checks, wait for hydration and fonts when relevant and read related rectangles in one browser frame.
 - Do not skip tests (`.skip`, `xit`, `xdescribe`, `test.skip`) without explicit user approval.
 - Run the relevant full test slice before finishing, not just the single test file that was edited, when the change touches shared behavior or contracts.
 - Before finishing a task that changes TypeScript code, run the relevant static checks explicitly.
@@ -111,7 +122,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Keep repository text files in UTF-8 and preserve readable French copy.
 - When editing user-visible text, verify that accents and apostrophes remain valid UTF-8 and do not introduce mojibake sequences.
-- Always document code intentionally, not opportunistically.
+- Explain constraints, side effects and non-obvious decisions. Avoid comments that merely repeat the implementation.
 - Every server action, exported function, service entry point, validation parser, repository function, and meaningful business helper should have concise documentation explaining its responsibility.
 - Use full JSDoc with `@param`, `@returns`, and when relevant `@throws` on non-trivial exported functions, services, parsers, repositories, and policy helpers.
 - Keep shorter comments or no comments for trivial local UI glue where TypeScript and the implementation are already self-explanatory.
@@ -122,6 +133,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Delivery Hygiene
 
+- Keep local agent skills, credentials and personal tooling configuration out of version control.
+- Optimize for billed runner minutes first. Batch related commits into one push when practical. Preserve test isolation, coverage and reproducible builds. Compare total rounded job minutes as well as elapsed time before adding parallel jobs.
+- Preserve CI reuse only for a verified, identical merge tree. Direct pushes and missing or inconsistent evidence must still receive full validation.
 - Prefer commit messages with a short subject and a brief body explaining intent when the change is more than a trivial one-line fix or formatting-only update.
 
 ## Git Workflow
@@ -132,4 +146,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Only merge with explicit user approval, using a merge commit unless requested otherwise.
 - When creating a pull request, always include an English description with `Summary`, `Changes`, and `Checks` sections.
 - Before opening a pull request, run the relevant checks for the change.
+- Verify the remote PR head after pushing. For substantial changes, request Codex code and security reviews on the latest substantive revision. Investigate findings even when CI passes. Flag confirmed unresolved business or security defects as merge blockers.
+- After merging, verify the resulting commit on `main` and report whether CI reused valid evidence or ran the full workflow.
 - Vercel production deploys only from `main`, so only merge pull requests after CI is green.
