@@ -6,6 +6,20 @@ import { describe, expect, it } from '@jest/globals';
 const CI_WORKFLOW_PATH = join(process.cwd(), '.github', 'workflows', 'ci.yml');
 
 describe('CI fiscal workflow coverage', () => {
+  it('pins actions and keeps Git credentials out of the checked-out tree', () => {
+    const workflow = readFileSync(CI_WORKFLOW_PATH, 'utf8');
+    const actions = workflow.split(/^(?: +)(?:- )?uses: /m).slice(1);
+    expect(actions.length).toBeGreaterThan(0);
+    for (const action of actions) {
+      expect(action).toMatch(/^actions\/[\w-]+@[0-9a-f]{40}(?:\s|$)/);
+      if (action.startsWith('actions/checkout@')) {
+        const step = action.split(/\n +-(?: |$)/)[0];
+        expect(step).toMatch(/^ +persist-credentials: false\s*$/m);
+      }
+    }
+    expect(workflow).not.toContain('pull_request_target');
+  });
+
   it('only uses the main base classifier before installing PR dependencies', () => {
     const workflow = readFileSync(CI_WORKFLOW_PATH, 'utf8');
     const scope = workflow

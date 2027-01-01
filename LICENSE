@@ -1,0 +1,26 @@
+Patriviz – Evaluation License
+Copyright © 2026–2027 Clément Patigny. All rights reserved.
+
+Permission is granted, free of charge, to individuals and organizations to
+inspect the source code, make private copies and run the software locally
+solely to evaluate its design, functionality and the author's professional
+skills. This includes evaluating the author for employment or a commercial
+engagement. You may make private configuration changes necessary for that
+evaluation. Retain this notice in all copies.
+
+No other permission is granted. In particular, without prior written
+permission you may not reuse the code in another product, operate the
+software for personal or business use beyond evaluation, offer a hosted
+service, sell, sublicense, publish or redistribute the software or modified
+versions. No rights to the Patriviz name or branding are granted.
+
+These terms do not limit rights granted by applicable law or the hosting
+platform's terms, including GitHub's rights to view and fork public
+repositories. Third-party materials remain subject to their own licenses,
+including the notices in vendor/deepmerge and vendor/picomatch.
+
+The software is provided as is, without warranties of any kind. To the
+extent permitted by applicable law, the author is not liable for claims or
+damages arising from its use.
+
+For other permissions, contact clementpatigny.pro@gmail.com.
