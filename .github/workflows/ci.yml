@@ -96,10 +96,21 @@ jobs:
 
       - name: Check documentation scope
         id: scope
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/ci-docs-only.cjs
+        # Never let the proposed classifier decide whether to test its own changes.
+        run: |
+          docs=false
+          classifier="$RUNNER_TEMP/ci-docs-only.cjs"
+          if [[ "$PR_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+             [[ "$(git rev-parse HEAD^1)" == "$PR_BASE_SHA" ]] &&
+             git diff --quiet --no-renames "$PR_BASE_SHA" HEAD -- .github scripts tests &&
+             git cat-file blob "$PR_BASE_SHA:scripts/ci-docs-only.cjs" > "$classifier" &&
+             result=$(node "$classifier") && [[ "$result" == true ]]; then
+            docs=true
+          fi
+          echo "docs=$docs" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
         run: npm ci

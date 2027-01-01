@@ -1,6 +1,5 @@
 /** @fileoverview Limit lightweight CI to editorial changes in the tested PR tree. */
 const { execFileSync } = process.getBuiltinModule('node:child_process');
-const { appendFileSync } = process.getBuiltinModule('node:fs');
 
 const guides = new Set(['AGENTS.md', 'CLAUDE.md', 'DESIGN.md', 'PRODUCT.md']);
 
@@ -38,6 +37,5 @@ function readGit(...args) {
 module.exports = { isDocsOnly };
 
 if (require.main === module) {
-  const docs = isDocsOnly(process.env.PR_BASE_SHA);
-  appendFileSync(process.env.GITHUB_OUTPUT, `docs=${docs}\n`);
+  console.log(isDocsOnly(process.env.PR_BASE_SHA));
 }

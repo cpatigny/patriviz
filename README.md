@@ -528,7 +528,11 @@ PRs limited to `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `PRODUCT.md` and Markdown
 under `docs/engineering/` run Markdown formatting, encoding and CI policy tests
 in the existing verification job. They skip application checks and Playwright.
 The [scope check](scripts/ci-docs-only.cjs) compares the tested merge tree to
-its expected first parent, including deleted paths. Mixed changes, the README,
+its expected first parent, including deleted paths. Only PRs targeting main
+can use this path. CI reads the classifier from the exact base commit into
+runner temporary storage. Changes under `.github/`, `scripts/` or `tests/`
+independently require full CI. Missing or failing classifiers (including the
+first PR introducing the classifier) also require full CI. Mixed changes, the README,
 legal archives, fiscal guides and uncertain diffs keep full coverage. The same
 verified-tree rule applies after merge. Keep the allowlist limited to files
 that application code and domain tests do not consume.

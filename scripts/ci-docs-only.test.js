@@ -26,6 +26,8 @@ test.each([
   'docs/portfolio-analytics-aggregates.md',
   '.github/workflows/ci.yml',
   'scripts/ci-docs-only.cjs',
+  'scripts/ci-docs-only.test.js',
+  'tests/architecture/ci-fiscal-workflow.test.ts',
   'docs/engineering/example.mdx',
   'app/page.tsx',
   'app/page.tsx\nAGENTS.md',
