@@ -27,6 +27,63 @@ import {
 
 describe('portfolio valuations', () => {
   it.each([
+    { kind: 'BUY', amount: '1010.00', feeAmount: '10.00' },
+    { kind: 'ARBITRAGE_IN', amount: '1000.00', feeAmount: null },
+  ] as const)(
+    'includes intervening $kind capital once in amount-only sale proceeds',
+    ({ kind, amount, feeAmount }) => {
+      const support = {
+        portfolioPositionId: 'position-1',
+        quantity: null,
+        feeAmount: null,
+      };
+      const [latest] = calculatePortfolioAccountValuationTimeline(
+        [
+          createTransaction({
+            ...support,
+            id: 'initial',
+            kind: 'BUY',
+            amount: '900.00',
+            executedAt: new Date('2026-01-01'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'additional',
+            kind,
+            amount,
+            feeAmount,
+            executedAt: new Date('2026-02-02'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'first-sale',
+            kind: 'SELL',
+            amount: '990.00',
+            feeAmount: '10.00',
+            executedAt: new Date('2026-02-03'),
+          }),
+          createTransaction({
+            ...support,
+            id: 'second-sale',
+            kind: 'SELL',
+            amount: '100.00',
+            executedAt: new Date('2026-02-04'),
+          }),
+        ],
+        [
+          createSnapshot({
+            valuedAt: new Date('2026-02-01'),
+            value: '1000.00',
+          }),
+        ],
+        [createPosition()],
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      );
+      expect(latest?.positionValueTotal).toBe('900.00');
+    },
+  );
+
+  it.each([
     { kind: 'SELL', amount: '990.00' },
     { kind: 'ARBITRAGE_OUT', amount: '1000.00' },
   ] as const)(

@@ -34,6 +34,8 @@ import {
   disconnectTestDb,
   resetTestAuthState,
   seedPortfolioAccount,
+  seedPortfolioCorporateAction,
+  seedPortfolioTransaction,
   seedPortfolioPosition,
   seedUser,
 } from '../support/test-auth-db';
@@ -108,6 +110,47 @@ describe('portfolio import invariants', () => {
       applyPortfolioTransactionsImportBatch(changed),
     ).resolves.toMatchObject({ appliedRows: 0, failedRows: 1 });
     expect(await prisma.portfolioTransaction.count()).toBe(1);
+  });
+  it('refreshes an existing split after a backdated sale within one batch', async () => {
+    const { scope, stage } = await setup();
+    const accountId = scope.portfolioAccountId;
+    const position = await seedPortfolioPosition({
+      accountId,
+      label: 'ETF World',
+      assetType: 'ETF',
+      symbol: 'CW8',
+    });
+    await seedPortfolioTransaction({
+      accountId,
+      portfolioPositionId: position.id,
+      kind: 'POSITION_OPENING',
+      amount: '100.00',
+      quantity: '10',
+      unitPrice: '10.00',
+      executedAt: new Date('2025-01-01'),
+    });
+    await seedPortfolioCorporateAction({
+      accountId,
+      positionId: position.id,
+      kind: 'SPLIT',
+      effectiveAt: new Date('2025-02-01'),
+      ratioNumerator: 2,
+      ratioDenominator: 1,
+      resultingQuantity: '20',
+    });
+    const batch = await stage([
+      '2025-01-15;VENTE;ETF World;;CW8;5;;50;;EUR;Earlier;earlier',
+      '2025-02-02;VENTE;ETF World;;CW8;20;;100;;EUR;Exit;exit',
+      '2025-02-03;VENTE;ETF World;;CW8;1;;5;;EUR;Oversell;oversell',
+    ]);
+    await expect(
+      applyPortfolioTransactionsImportBatch(batch),
+    ).resolves.toMatchObject({ appliedRows: 2, failedRows: 1 });
+    expect(
+      await prisma.portfolioTransaction.count({
+        where: { portfolioAccountId: accountId, importExternalId: 'exit' },
+      }),
+    ).toBe(1);
   });
   it('flushes trades before a split and validates subsequent same-day sales against the new quantity', async () => {
     const { scope } = await setup();

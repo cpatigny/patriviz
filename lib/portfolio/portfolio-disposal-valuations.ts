@@ -141,6 +141,29 @@ function createDisposalLedger() {
       return;
     adjustTrade(id, trade, adjustments);
   }
+  /** Carry invested capital forward without changing the last manual statement. */
+  function carryAmountInflow(
+    id: string,
+    trade: PortfolioTransactionSummary,
+    previous: DerivedSnapshot,
+    change: bigint,
+    adjustments: Map<string, DerivedSnapshot>,
+  ) {
+    if (trade.quantity) return;
+    // BUY includes fees, whereas an incoming switch stores the invested amount.
+    const fees =
+      trade.kind === PORTFOLIO_TRANSACTION_KINDS.buy && trade.feeAmount
+        ? moneyAmountToMinorUnits(trade.feeAmount)
+        : BigInt(0);
+    const updated = {
+      ...previous,
+      value: minorUnitsToMoneyAmount(
+        moneyAmountToMinorUnits(previous.value) + change - fees,
+      ),
+    };
+    last.set(id, updated);
+    if (adjustments.has(id)) adjustments.set(id, updated);
+  }
   function adjustTrade(
     id: string,
     trade: PortfolioTransactionSummary,
@@ -149,7 +172,11 @@ function createDisposalLedger() {
     if (!trade.quantity) amountOnly.add(id);
     const { change, before, after, disposal } = applyTrade(held, id, trade);
     const previous = last.get(id);
-    if (!disposal || !previous) return;
+    if (!previous) return;
+    if (!disposal) {
+      carryAmountInflow(id, trade, previous, change, adjustments);
+      return;
+    }
     if (after <= 0) prices.delete(id);
     const price = prices.get(id) ?? {
       cents: moneyAmountToMinorUnits(previous.value),

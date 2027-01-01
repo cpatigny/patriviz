@@ -900,7 +900,7 @@ export async function preparePrismaTransactionImport(
       cashInLieuAmount: true,
     },
   });
-  const ledger = mergeCorporateActionsIntoTransactionLedger(
+  let ledger = mergeCorporateActionsIntoTransactionLedger(
     transactions,
     actions,
   );
@@ -918,7 +918,9 @@ export async function preparePrismaTransactionImport(
   const checkedPositions = new Set<string>();
   return {
     account,
-    ledger,
+    get ledger() {
+      return ledger;
+    },
     async append(
       input: PersistPortfolioTransactionInput,
       importExternalId: string | null,
@@ -951,7 +953,23 @@ export async function preparePrismaTransactionImport(
         importExternalId,
       });
       transactions.push(summary);
-      ledger.push(summary);
+      // Same-day imports are ordered after existing actions. Earlier movements
+      // change the synthetic quantity adjustment used to validate the next row.
+      if (
+        summary.quantity &&
+        actions.some(
+          (action) =>
+            action.portfolioPositionId === summary.portfolioPositionId &&
+            action.effectiveAt.getTime() > day,
+        )
+      ) {
+        ledger = mergeCorporateActionsIntoTransactionLedger(
+          transactions,
+          actions,
+        );
+      } else {
+        ledger.push(summary);
+      }
       return summary;
     },
     async flush() {
