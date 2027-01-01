@@ -3,6 +3,12 @@
 Patriviz is a private French wealth dashboard for tracking investment accounts
 such as PEA, CTO, assurance-vie, and crypto portfolios.
 
+## Engineering references
+
+- [Project instructions](AGENTS.md)
+- [Portfolio domain policies](docs/portfolio-domain-policies.md)
+- [Financial invariants and regression examples](docs/engineering/financial-invariants.md)
+
 ## Local setup
 
 ### Dependency security
