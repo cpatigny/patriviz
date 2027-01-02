@@ -2,20 +2,29 @@
 
 **🇫🇷 Français** · [🇬🇧 English](README.en.md)
 
-**[Explorer la démo interactive](https://patriviz.com/demo)** · [Voir les comptes](https://patriviz.com/demo/comptes) · [Guide technique](docs/development.md)
+**[Explorer la démo](https://patriviz.com/demo)** · [Voir mon portfolio](https://clementpatigny.com/) · [Me contacter](mailto:clementpatigny.pro@gmail.com)
 
-**Mon patrimoine a augmenté de 12 400 € cette année. Combien mes placements m’ont-ils réellement rapporté ?**
+[![Aperçu de Patriviz avec la courbe d’évolution du patrimoine et sa répartition entre PEA, assurance-vie et livret](docs/assets/patriviz-preview.png)](https://patriviz.com/demo)
 
-J’ai créé Patriviz pour répondre à cette question. Avec 10 000 € de versements nets, il reste 2 400 € à expliquer. Patriviz détaille l’effet des marchés, des revenus et des frais sur ce résultat.
+**Quelle part de la hausse de mon patrimoine vient de mes placements ?**
 
-L’application réunit les comptes d’épargne, les investissements et les liquidités dans un même tableau de bord, sans connexion bancaire.
+J’ai créé Patriviz pour distinguer l’argent que j’épargne de celui que mes placements me rapportent. Dans l’exemple illustré ci-dessus, le patrimoine progresse de 12 400 €. Une fois les 10 000 € de versements nets déduits, il reste 2 400 € de gains. Patriviz détaille l’effet des marchés, des revenus et des frais sur ce résultat.
 
-La démo est accessible sans inscription et utilise des données fictives. L’espace personnel est privé, sur invitation.
+L’application réunit épargne, investissements et liquidités sans connexion bancaire. La démo est accessible sans inscription et présente un autre portefeuille fictif. L’espace personnel est privé, sur invitation.
+
+## Mon rôle, de la conception à la mise en production
+
+J’ai pris en charge la conception, le développement et la maintenance de Patriviz, que j’ai commercialisé sur abonnement.
+
+- **Interface** — J’ai conçu les tableaux de bord et les parcours de saisie pour ordinateur et mobile.
+- **Données et calculs** — J’ai modélisé les opérations en PostgreSQL et développé les calculs de performance, de plus-values et de fiscalité estimée.
+- **Accès et facturation** — J’ai intégré la connexion Google, les contrôles d’accès par utilisateur et les abonnements Stripe, aujourd’hui désactivés.
+- **Exploitation** — J’ai automatisé les tests et les vérifications avant déploiement avec Playwright et GitHub Actions, puis déployé l’application sur Vercel.
 
 ## Découvrir Patriviz en trois minutes
 
 1. **Comparez vos comptes.** Sur le tableau de bord, changez de période et sélectionnez plusieurs comptes pour comparer leur évolution. Repérez la part des versements dans la variation du patrimoine.
-2. **Ouvrez le PEA.** Suivez sa valeur dans le temps, puis examinez les titres qui le composent et le poids de chaque ligne.
+2. **[Ouvrez la liste des comptes](https://patriviz.com/demo/comptes)** et sélectionnez le PEA. Suivez sa valeur dans le temps, puis examinez les titres qui le composent et le poids de chaque ligne.
 3. **Explorez les analyses.** Consultez la performance annuelle, les plus-values latentes et la fiscalité estimée selon l’enveloppe, du PEA à l’assurance-vie en passant par le compte-titres.
 
 L’espace privé permet aussi de saisir des opérations, d’actualiser les valorisations et d’importer des fichiers CSV. La démo réutilise les composants d’affichage de l’application avec [des données statiques](app/demo). Elle fonctionne en lecture seule.
@@ -42,7 +51,7 @@ flowchart LR
     App --> Redis[("Cache et limitation des requêtes avec Redis")]
 ```
 
-[Logique métier en TypeScript](lib/portfolio) · [Schéma de la base](prisma/schema.prisma) · [Tests Playwright](tests/e2e) · [GitHub Actions](.github/workflows/ci.yml)
+[Guide technique](docs/development.md) · [Logique métier en TypeScript](lib/portfolio) · [Schéma de la base](prisma/schema.prisma) · [Tests Playwright](tests/e2e) · [GitHub Actions](.github/workflows/ci.yml)
 
 ## Évaluer le projet en local
 

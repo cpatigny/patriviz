@@ -2,16 +2,29 @@
 
 [🇫🇷 Français](README.md) · **🇬🇧 English**
 
-**[Explore the interactive demo](https://patriviz.com/demo)** · [Account breakdown](https://patriviz.com/demo/comptes) · [Development guide](docs/development.md)
+**[Explore the demo](https://patriviz.com/demo)** · [View my portfolio](https://clementpatigny.com/) · [Contact me](mailto:clementpatigny.pro@gmail.com)
+
+[![Patriviz dashboard showing portfolio growth and the allocation across a PEA, life insurance and savings](docs/assets/patriviz-preview.png)](https://patriviz.com/demo)
 
 Patriviz is a French-language portfolio tracker. It brings investments, savings and cash into one dashboard without connecting to a bank. I built it to answer a question a balance alone cannot settle: **how much of this year's growth came from my deposits, and how much did my investments earn?**
 
-The demo uses fictional accounts and requires no sign-in. The live application is private and invitation-only.
+In the example above, the portfolio grew by €12,400. Subtract €10,000 in net deposits and €2,400 remains in gains. Patriviz breaks down the effects of market movements, income and fees.
+
+The demo uses a different fictional portfolio and requires no sign-in. The live application is private and invitation-only.
+
+## My role from design to production
+
+I designed, built and operated Patriviz as a subscription service. My work covered the full product lifecycle.
+
+- **Interface** — I designed the dashboards and data entry workflows for desktop and mobile.
+- **Data and calculations** — I modeled transactions in PostgreSQL and implemented performance, capital gains and tax estimates.
+- **Access and billing** — I integrated Google sign-in, per-user access controls and Stripe subscriptions. Billing is now disabled.
+- **Operations** — I automated tests and pre-deployment checks with Playwright and GitHub Actions and deployed the application on Vercel.
 
 ## A three-minute tour
 
 1. **Start with the dashboard.** Change the time range and compare accounts. Separate net contributions from market movements, income and fees.
-2. **Open an account.** Pick the PEA (a French equity savings plan), follow its valuation over time and inspect the holdings behind the total.
+2. **[Open the account list](https://patriviz.com/demo/comptes)** and pick the PEA (a French equity savings plan). Follow its valuation over time and inspect the holdings behind the total.
 3. **Check the numbers.** Explore annual performance, allocation, unrealized gains and estimated taxes. The portfolio includes several French account types with different tax rules.
 
 The private workspace also supports manual transactions, valuations and CSV imports. The demo shares presentation components with the application and reads [static fixtures](app/demo). It cannot modify a real portfolio.
@@ -38,7 +51,7 @@ flowchart LR
     App --> Redis[("Redis cache and rate limits")]
 ```
 
-[TypeScript domain code](lib/portfolio) · [Database schema](prisma/schema.prisma) · [Browser tests](tests/e2e) · [GitHub Actions](.github/workflows/ci.yml)
+[Development guide](docs/development.md) · [TypeScript domain code](lib/portfolio) · [Database schema](prisma/schema.prisma) · [Browser tests](tests/e2e) · [GitHub Actions](.github/workflows/ci.yml)
 
 ## Local evaluation
 
